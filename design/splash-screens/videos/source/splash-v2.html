@@ -1,0 +1,247 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Flittry splash: Hold & Slide — v2. One timeline: window.frame(t), t in seconds, 0 … 2.0 -->
+<style>
+  html,body{margin:0;padding:0}
+  body{width:402px;height:874px;overflow:hidden;position:relative;font-family:'Nunito','Poppins',sans-serif}
+  .abs{position:absolute;left:0;top:0;will-change:transform,opacity}
+  img{display:block}
+  #trail{position:absolute;left:0;top:0;overflow:visible}
+</style></head>
+<body>
+  <div id="bg" class="abs" style="width:402px;height:874px"></div>
+  <div id="wash" class="abs" style="width:402px;height:874px;opacity:0"></div>
+  <div id="halo" class="abs"></div>
+  <div id="ring1" class="abs"></div>
+  <div id="ring2" class="abs"></div>
+  <svg id="trail" width="402" height="874"><defs>
+      <linearGradient id="tg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="402" y2="0">
+        <stop id="tg0" offset="0" stop-opacity="0"/><stop id="tg1" offset="1" stop-opacity="1"/></linearGradient>
+      <filter id="soft" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
+    <path id="trailGlow" fill="none" stroke-linecap="round" filter="url(#soft)"/>
+    <path id="trailLine" fill="none" stroke-linecap="round"/></svg>
+  <div id="glows"></div>
+  <div id="mascots"></div>
+  <div id="beam" class="abs"></div>
+  <div id="key" class="abs"><div id="thumb" class="abs"></div></div>
+  <div id="selring" class="abs"></div>
+  <img id="word" class="abs">
+  <div id="tag" class="abs" style="white-space:nowrap;font-weight:500;font-size:14.5px;letter-spacing:.1px">Your mood. Your words. Your Flittry.</div>
+<script>
+const MODE = new URLSearchParams(location.search).get('mode') || 'light';
+const L = MODE === 'light';
+const T = { page: L ? '#F6F2FF' : '#170D30', ink: L ? '#2A1B5E' : '#F3EFFF', muted: L ? '#5D5288' : '#B9B0D9',
+  violet: '#7A4DF0', violetDeep: '#5B39E3', lavender: '#CBB2F9', lilac: '#DCBAFC', pink: '#EFC3FD' };
+const MOODS = [{id:'sweet',c:'#F880AE'},{id:'playful',c:'#6CD17E'},{id:'sassy',c:'#FA4C60'},{id:'chill',c:'#66BAFA'},{id:'confident',c:'#5B39E3'}];
+
+/* ---------------- timeline (s) — retime everything here ---------------- */
+const B = {
+  breathe: [0.00, 0.10, 0.45],
+  press:   [0.14, 0.40], release: [1.40, 1.56],
+  ripple1: [0.28, 0.64], ripple2: [0.40, 0.76],
+  rise0: 0.38, riseGap: 0.055, riseDur: 0.42,
+  ringIn: [0.90, 1.00], seg1: [0.92, 1.12], seg2: [1.12, 1.40],   // Sweet -> Playful -> Sassy
+  land: [1.40, 1.66], bloom: [1.40, 1.50, 1.74],
+  keyCollapse: [1.30, 1.48], beam: [1.38, 1.64], word: [1.42, 1.68], tag: [1.52, 1.86],
+  wash: [1.56, 1.92], END: 2.00
+};
+/* ---------------- geometry (pt, iPhone 16 Pro 402×874) ---------------- */
+const CX = 201, KY = 437, KW = 124, KH = 25;            // identical to the static splash (imageWidth 200, centered)
+const ARC_Y = 330, ARC_A = 0.0015, STEP = 76, M = 64;    // arc ≈ 2/5 down, Sassy highest
+const arcY = x => ARC_Y + ARC_A * (x - CX) ** 2;
+const PTS = MOODS.map((m, i) => { const x = CX + (i - 2) * STEP; return {x, y: arcY(x)}; });
+const ROOM = [-1.5, -4, 0, 4, 1.5];
+// measured sphere of each PNG (px): image W×H, body diameter, body centre — accents (sparkle, zZ) sit outside it.
+// Every mood is sized and centred by its sphere, so all five bodies are exactly the same size.
+const BODY = [ {W:458,H:440,d:457,cx:228.0,cy:220.0}, {W:488,H:447,d:451,cx:225.0,cy:228.5}, {W:444,H:430,d:444,cx:221.5,cy:214.5},
+               {W:441,H:458,d:440,cx:220.5,cy:248.0}, {W:442,H:433,d:441,cx:220.0,cy:215.5} ];                      // neighbours make room when Sassy grows
+const WORD_W = 168, WORD_H = WORD_W * 216 / 618, WORD_Y = 447, TAG_Y = WORD_Y + WORD_H / 2 + 18;
+
+/* ---------------- easing ---------------- */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const prog = (t, [a, b]) => clamp((t - a) / (b - a));
+const lerp = (a, b, p) => a + (b - a) * p;
+const eio = p => p < .5 ? 4*p*p*p : 1 - Math.pow(-2*p + 2, 3) / 2;
+const eout = p => 1 - Math.pow(1 - p, 3);
+const eoutQ = p => 1 - Math.pow(1 - p, 5);
+const spring = (p, k = 7, w = 8.5) => p <= 0 ? 0 : p >= 1 ? 1 : 1 - Math.exp(-k*p) * (Math.cos(w*p) + (k/w) * Math.sin(w*p)) * (1 - Math.pow(p, 8));
+const wobble = (u, f = 16, d = 7) => u <= 0 ? 0 : Math.exp(-d*u) * Math.sin(f*u);   // decaying squash after impact
+const bump = (t, [a, peak, b]) => t <= a || t >= b ? 0 : t < peak ? eio((t-a)/(peak-a)) : 1 - eio((t-peak)/(b-peak));
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${Math.max(0,a).toFixed(4)})`; };
+
+/* ---------------- DOM ---------------- */
+const $ = id => document.getElementById(id);
+$('bg').style.background = T.page;
+$('wash').style.background = L
+  ? `radial-gradient(90% 40% at 0% 62%, ${rgba(T.pink,.28)} 0%, ${rgba(T.pink,0)} 100%), linear-gradient(180deg, ${rgba(T.lavender,.62)} 0%, ${rgba(T.lilac,.42)} 30%, ${rgba(T.pink,.16)} 56%, ${rgba(T.page,0)} 80%)`
+  : `radial-gradient(120% 55% at 50% -6%, ${rgba(T.violet,.42)} 0%, ${rgba(T.violetDeep,.20)} 45%, ${rgba(T.page,0)} 100%)`;
+const word = $('word'); word.src = `assets/wordmark-${MODE}.png`;
+$('tag').style.color = T.muted;
+const mascots = MOODS.map(m => { const el = document.createElement('img'); el.src = `assets/${m.id}.png`; el.className = 'abs';
+  el.style.objectFit = 'contain'; $('mascots').appendChild(el); return el; });
+const glows = MOODS.map(() => { const el = document.createElement('div'); el.className = 'abs'; el.style.borderRadius = '50%'; $('glows').appendChild(el); return el; });
+// z-order while rising: centre on top so outer moods tuck behind their neighbours instead of crossing over them
+[1,2,5,3,1].forEach((z, i) => mascots[i].style.zIndex = z);
+$('mascots').style.cssText = 'position:absolute;inset:0;isolation:isolate';
+// arc path for the ring trail (Sweet -> Sassy)
+const arcPath = (() => { let d = ''; for (let i = 0; i <= 40; i++) { const x = lerp(PTS[0].x, PTS[2].x, i/40); d += (i ? 'L' : 'M') + x.toFixed(2) + ' ' + arcY(x).toFixed(2); } return d; })();
+['trailLine','trailGlow'].forEach(id => $(id).setAttribute('d', arcPath));
+const ARC_LEN = $('trailLine').getTotalLength();
+$('tg0').setAttribute('stop-color', L ? T.violet : T.lavender); $('tg1').setAttribute('stop-color', L ? T.violet : T.lavender);
+
+function place(el, cx, cy, w, h, extra = '') { el.style.width = w + 'px'; el.style.height = h + 'px';
+  el.style.transform = `translate(${cx - w/2}px, ${cy - h/2}px) ${extra}`; }
+
+/* ring position in mood steps: 0 = Sweet, 1 = Playful, 2 = Sassy (speeds up, slows into each, overshoots Sassy) */
+function ringPos(t) {
+  if (t < B.seg1[0]) return 0;
+  if (t < B.seg1[1]) return eio(prog(t, B.seg1));
+  return 1 + spring(prog(t, B.seg2), 6.4, 8.2);
+}
+
+window.frame = function (t) {
+  /* -------- background wash (Scene 8) -------- */
+  const wp = eio(prog(t, B.wash));
+  $('wash').style.opacity = wp; $('wash').style.transform = `translateY(${lerp(-70, 0, eout(prog(t, B.wash)))}px)`;
+
+  /* -------- the key (Scenes 1, 2, 6, 7) -------- */
+  const press = spring(prog(t, B.press), 9, 7) * (1 - spring(prog(t, B.release), 8, 9));
+  const collapse = eio(prog(t, B.keyCollapse));
+  const kw = KW * (1 - 0.02 * press) * lerp(1, 0.06, collapse);
+  const kh = KH * lerp(1, 0.16, collapse);
+  const ky = KY + 2 * press;
+  const keyA = 1 - eio(prog(t, [1.32, 1.43]));
+  const tintA = 0.35 * press;
+  const tint = L ? rgba(T.lilac, tintA) : rgba(T.lavender, tintA * .45);
+  const key = $('key');
+  place(key, CX, ky, kw, kh);
+  Object.assign(key.style, { borderRadius: kh/2 + 'px', opacity: keyA, overflow: 'hidden',
+    background: `linear-gradient(0deg, ${tint}, ${tint}), linear-gradient(180deg, ${L ? 'rgba(255,255,255,.92)' : 'rgba(58,45,104,.82)'} 0%, ${L ? 'rgba(255,255,255,.75)' : 'rgba(42,31,79,.80)'} 55%)`,
+    boxShadow: L
+      ? `inset 0 ${lerp(1.25,.6,press)}px 0 rgba(255,255,255,${lerp(1,.6,press)}), inset 0 4px 4.5px -2px rgba(255,255,255,.7), inset 0 -1.75px 0 ${T.lavender}, inset 0 -5px 6.25px -2.5px ${rgba(T.lavender,.45)}, inset 0 2px 6px ${rgba(T.violetDeep, .25*press)}, 0 0 0 1px ${rgba(T.violet,.10)}, 0 1px 4px ${rgba(T.violetDeep, .22*press)}`
+      : `inset 0 ${lerp(1.25,.6,press)}px 0 rgba(255,255,255,${lerp(.18,.10,press)}), inset 0 4px 4.5px -2px rgba(255,255,255,.08), inset 0 -1.75px 0 ${rgba(T.lavender,.25)}, inset 0 -5px 6.25px -2.5px ${rgba(T.lavender,.12)}, inset 0 2px 6px ${rgba('#000000', .22*press)}, 0 0 0 1px ${rgba(T.lavender,.10)}, 0 1px 4px ${rgba(T.violet, .35*press)}`
+  });
+  // thumb light: appears under the thumb, eases left as the moods arrive (Sweet sits left), slides back to centre with the ring
+  const rp = ringPos(t);
+  const thumbA = eout(prog(t, [0.18, 0.38])) * (1 - eio(prog(t, B.release)));
+  let tx = lerp(0, -0.30, eio(prog(t, [0.62, 0.92])));
+  if (t >= B.seg1[0]) tx = lerp(-0.30, 0, rp / 2);
+  place($('thumb'), kw/2 + tx * kw, kh/2, 30, 20);
+  Object.assign($('thumb').style, {borderRadius: '50%', opacity: thumbA,
+    background: `radial-gradient(closest-side, rgba(255,255,255,${L ? .95 : .6}) 0%, rgba(255,255,255,${L ? .45 : .22}) 45%, rgba(255,255,255,0) 100%)`});
+
+  /* -------- halo: breathes, tightens on press, follows the thumb a touch, folds into the beam -------- */
+  const haloA = ((L ? 0.14 : 0.30) + 0.04 * bump(t, B.breathe)) * lerp(1, 1.25, press) * (1 - eio(prog(t, [1.34, 1.62])));
+  const hw = Math.min(KW * 1.8, 192) * lerp(1, 0.78, press), hh = KH * 3.6 * lerp(1, 0.8, press);
+  place($('halo'), CX + tx * KW * 0.35 * press, KY + KH * .35 * lerp(1, .6, press), hw, hh);
+  const hc = press > 0.01 ? (L ? T.violetDeep : T.violet) : T.violet;
+  Object.assign($('halo').style, {borderRadius: '50%',
+    background: `radial-gradient(closest-side, ${rgba(hc, haloA)} 0%, ${rgba(hc, haloA*.75)} 30%, ${rgba(hc, haloA*.3)} 62%, ${rgba(hc,0)} 100%)`});
+
+  /* -------- ripple (Scene 3): pill outline -> wider oval, two rings, once -------- */
+  [[$('ring1'), B.ripple1, 2.4], [$('ring2'), B.ripple2, 3.2]].forEach(([el, span, s]) => {
+    const p = prog(t, span), e = eoutQ(p);
+    const w = KW * lerp(1, s, e), h = KH * lerp(1, s * 2.0, e);
+    place(el, CX, KY + 2 * press, w, h);
+    const op = p <= 0 || p >= 1 ? 0 : (1 - eout(p)) * clamp(p / .1);
+    Object.assign(el.style, {borderRadius: `${w/2}px / ${h/2}px`, boxSizing: 'border-box',
+      border: `${lerp(1.6, .7, e)}px solid ${L ? rgba(T.violet, .55*op) : rgba(T.lavender, .5*op)}`,
+      boxShadow: L ? 'none' : `0 0 8px ${rgba(T.violet, .35*op)}`});
+  });
+
+  /* -------- moods: rise (Scene 4), ticks (Scene 5), landing (Scene 6) -------- */
+  const land = spring(prog(t, B.land), 7.5, 9);
+  const landU = t - B.land[0];
+  MOODS.forEach((m, i) => {
+    const t0 = B.rise0 + i * B.riseGap, p = prog(t, [t0, t0 + B.riseDur]);
+    const sp = spring(p, 6.5, 8.6);
+    const sp2 = spring(clamp(p + 0.02), 6.5, 8.6);
+    // start behind the key, under its own place in the arc, so paths fan out without crossing
+    const S = {x: CX + (i - 2) * KW * 0.16, y: KY + 2}, E = {x: PTS[i].x + ROOM[i] * land, y: PTS[i].y};
+    const C = {x: lerp(S.x, E.x, 0.15), y: E.y - 16};
+    const bez = q => ({x: (1-q)**2*S.x + 2*(1-q)*q*C.x + q*q*E.x, y: (1-q)**2*S.y + 2*(1-q)*q*C.y + q*q*E.y});
+    let {x, y} = bez(sp);
+    // squash & stretch: stretched along the fast upward flight, a tiny squash on arrival
+    const vel = Math.abs(sp2 - sp) / 0.02;                            // 0 … ~3
+    const arrive = wobble(t - (t0 + B.riseDur * 0.42), 15, 7);
+    let sx = 1 - 0.035 * clamp(vel / 3) + 0.05 * arrive, sy = 1 + 0.06 * clamp(vel / 3) - 0.05 * arrive;
+    let size = M * lerp(0.4, 1, sp);
+    // selection tick as the ring reaches each mood (mirrors the haptic ticks)
+    const tickAt = [B.seg1[0] + 0.02, B.seg1[1], null, null, null][i];
+    if (tickAt) { const k = bump(t, [tickAt - 0.02, tickAt + 0.05, tickAt + 0.20]); size *= 1 + 0.07 * k; y -= 3 * k; }
+    if (m.id === 'sassy') { size *= lerp(1, 80/64, land); y -= 12 * land;
+      const w = wobble(landU - 0.06, 17, 8); sx *= 1 + 0.045 * w; sy *= 1 - 0.045 * w; }
+    const op = eout(clamp(p / 0.4));
+    const el = mascots[i];
+    const b = BODY[i], k = size / b.d, iw = b.W * k, ih = b.H * k;
+    el.style.width = iw + 'px'; el.style.height = ih + 'px';
+    el.style.transform = `translate(${x - b.cx * k}px, ${y - b.cy * k}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+    el.style.transformOrigin = `${b.cx * k}px ${(b.cy + b.d * 0.35) * k}px`;
+    el.style.opacity = op;
+    // depth glow (behind / under — never on the mascot)
+    const g = glows[i];
+    if (L) {
+      place(g, x, y + size * 0.47, size * 1.05 * sx, size * 0.32);
+      g.style.background = `radial-gradient(closest-side, ${rgba(T.violet, .26 * op)} 0%, ${rgba(T.violet, .10 * op)} 55%, ${rgba(T.violet, 0)} 100%)`;
+    } else {
+      place(g, x, y + 2, size * 1.75, size * 1.75);
+      g.style.background = `radial-gradient(closest-side, ${rgba(m.c, .42 * op)} 0%, ${rgba(m.c, .16 * op)} 50%, ${rgba(m.c, 0)} 100%)`;
+    }
+    if (m.id === 'sassy') {                       // the selected glow: blooms once, settles; the ring becomes this glow
+      const bloom = bump(t, B.bloom), settle = eout(prog(t, B.land));
+      if (settle > 0) {
+        const gs = size * (L ? lerp(1.05, 1.6, settle) + 0.5 * bloom : lerp(1.75, 2.05, settle) + 0.55 * bloom);
+        const ga = (L ? 0.32 : 0.56) * settle + 0.2 * bloom;
+        place(g, x, y + 3, gs, gs);
+        g.style.background = `radial-gradient(closest-side, ${rgba(m.c, ga)} 0%, ${rgba('#FF7A45', ga*.45)} 45%, ${rgba('#FF7A45', 0)} 100%)`;
+        if (L) { const c = glows[2]; c.style.boxShadow = 'none'; }
+      }
+    }
+  });
+
+  /* -------- selection ring + trail (Scene 5), on top of the moods -------- */
+  const ringIn = eout(prog(t, B.ringIn)), ringOut = 1 - eio(prog(t, [1.42, 1.60]));
+  const rx = PTS[0].x + rp * STEP + ROOM[2] * 0, ry = arcY(PTS[0].x + rp * STEP) - 12 * land;
+  const rd = (M + 12) * lerp(1, 80/64, land) * lerp(1, 1.18, eout(1 - ringOut)) * lerp(0.85, 1, ringIn);
+  const sr = $('selring');
+  place(sr, rx, ry, rd, rd);
+  Object.assign(sr.style, {borderRadius: '50%', boxSizing: 'border-box', opacity: ringIn * ringOut,
+    border: `${lerp(2, 1, 1 - ringOut)}px solid ${T.violet}`,
+    boxShadow: L ? `0 0 10px ${rgba(T.violet,.30)}, inset 0 0 6px ${rgba(T.violet,.12)}`
+                 : `inset 0 0 0 1px ${rgba(T.lavender,.85)}, 0 0 14px ${rgba(T.violet,.8)}, 0 0 4px ${rgba(T.lavender,.4)}`});
+  // comet trail along the arc, behind the moods, fading at its tail
+  const head = clamp(rp / 2, 0, 1) * ARC_LEN, tail = Math.max(0, head - ARC_LEN * 0.55);
+  const trailA = ringIn * (1 - eio(prog(t, [1.30, 1.52])));
+  const hx = lerp(PTS[0].x, PTS[2].x, head / ARC_LEN), tlx = lerp(PTS[0].x, PTS[2].x, tail / ARC_LEN);
+  $('tg0').setAttribute('offset', (tlx / 402).toFixed(4)); $('tg1').setAttribute('offset', (hx / 402).toFixed(4));
+  [['trailLine', L ? 1.6 : 1.4, L ? .55 : .7], ['trailGlow', 5, L ? .25 : .55]].forEach(([id, w, a]) => {
+    const el = $(id); el.setAttribute('stroke', 'url(#tg)'); el.setAttribute('stroke-width', w);
+    el.setAttribute('stroke-dasharray', `${Math.max(0.01, head - tail)} ${ARC_LEN * 2}`); el.setAttribute('stroke-dashoffset', -tail);
+    el.style.opacity = a * trailA; });
+  $('trail').style.transform = `translateY(${0}px)`;
+
+  /* -------- the name (Scene 7): the key folds into a beam of light that writes "Flittry" -------- */
+  const bp = prog(t, B.beam);
+  const beamW = Math.max(kw, lerp(KW * 0.08, WORD_W * 1.18, eoutQ(bp)));   // grows straight out of the folding key
+  const beamA = eout(prog(t, [1.39, 1.46])) * (1 - eio(prog(t, [1.50, 1.68])));
+  const beamY = lerp(ky, WORD_Y + WORD_H * 0.31, eout(bp));   // drops to just under the letters (baseline), never across them
+  place($('beam'), CX, beamY, beamW, lerp(4, 1.5, eout(bp)));
+  Object.assign($('beam').style, {borderRadius: '99px', opacity: beamA,
+    background: `linear-gradient(90deg, ${rgba(T.violet,0)} 0%, ${L ? rgba(T.violet,.85) : rgba(T.lavender,.95)} 30%, ${L ? '#FFFFFF' : '#FFFFFF'} 50%, ${L ? rgba(T.violet,.85) : rgba(T.lavender,.95)} 70%, ${rgba(T.violet,0)} 100%)`,
+    boxShadow: 'none', filter: `drop-shadow(0 0 4px ${rgba(T.violet, L ? .7 : .95)}) drop-shadow(0 0 10px ${rgba(T.violet, L ? .35 : .6)})`});
+  const wpP = eout(prog(t, B.word)), wa = eio(prog(t, B.word));
+  const reveal = eoutQ(prog(t, [B.beam[0], B.beam[1] - 0.04]));
+  place(word, CX, lerp(WORD_Y + 8, WORD_Y, wpP), WORD_W, WORD_H);
+  const r = lerp(0, 75, reveal);                    // centre-out soft reveal following the beam
+  word.style.webkitMaskImage = word.style.maskImage =
+    `linear-gradient(90deg, transparent ${50 - r}%, #000 ${Math.min(50, 50 - r + 14)}%, #000 ${Math.max(50, 50 + r - 14)}%, transparent ${50 + r}%)`;
+  word.style.opacity = wa;
+  const tP = eout(prog(t, B.tag)), tA = eio(prog(t, B.tag));
+  const tag = $('tag'), tw = tag.offsetWidth, tH = tag.offsetHeight;
+  tag.style.transform = `translate(${CX - tw/2}px, ${lerp(TAG_Y + 6, TAG_Y, tP) - tH/2}px)`;
+  tag.style.opacity = tA;
+};
+window.ready = Promise.all([...document.images].map(i => i.decode())).then(() => document.fonts.ready);
+window.END = B.END;
+</script>
+</body></html>

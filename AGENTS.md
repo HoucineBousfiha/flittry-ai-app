@@ -34,6 +34,21 @@ Run lint and typecheck before declaring any task done.
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
 Docs: https://docs.expo.dev/eas/index.md
 
+## Plan
+
+`PLAN.md` is the project's living to-do list. Read it before starting any feature or change, and update it when the work is done: tick finished tasks, add new ones where they belong, mark blocked ones, and add a line to its change log. Its Decisions section overrides the product PDF where they differ.
+
+## Implementation rules (every feature)
+
+Every feature, screen or component must follow these before it counts as done:
+
+1. **Images go through ImageKit.** Every image the app uses, shows or saves is uploaded to ImageKit and loaded from its URL (with ImageKit transforms for size and format), not shipped as a loose file in the JS bundle. Exceptions, because they must work offline or before the app runs:
+   - the app icon and splash screen (from `design/Flittry Logo Kit` and `design/splash-screens`, set in `app.json`);
+   - images inside the keyboard extension (mascots and their states): they are bundled in the keyboard because it has no network without Full Access and a tight memory limit.
+   Keep the ImageKit private key on the server only; the app uses `EXPO_PUBLIC_IMAGEKIT_URL_ENDPOINT`.
+2. **Light and dark mode.** Every UI works and looks right in both themes, using the design tokens from `design/Flittry Design System` (no hard-coded colors). Check both themes before marking a task done. This includes the keyboard extension.
+3. **Three languages: English, French, Arabic.** All user-facing text (app, onboarding, paywall, keyboard panel, errors, notifications) is translated into EN/FR/AR. No hard-coded strings. Arabic uses full right-to-left layouts; leave room for longer French text.
+
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
