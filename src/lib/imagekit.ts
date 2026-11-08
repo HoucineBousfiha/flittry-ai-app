@@ -1,0 +1,67 @@
+import { PixelRatio } from 'react-native';
+
+const endpoint = process.env.EXPO_PUBLIC_IMAGEKIT_URL_ENDPOINT?.replace(/\/$/, '') ?? '';
+
+type Options = {
+  /** Display width in points; converted to device pixels. */
+  width?: number;
+  /** Display height in points; converted to device pixels. */
+  height?: number;
+  quality?: number;
+  /** Exact width in image pixels (same URL on every screen, so the cache is reused). */
+  px?: number;
+  /** Transform steps applied before resizing, e.g. a crop ("cm-extract,…:r-max"). */
+  before?: string;
+};
+
+/**
+ * Builds an ImageKit URL for an uploaded image, sized for this device.
+ * `path` is the file path in ImageKit, e.g. "/flittry/mascots/sassy.png".
+ * Uploads: scripts/upload-images.mjs.
+ */
+export function ik(path: string, { width, height, quality = 90, px, before }: Options = {}) {
+  const ratio = PixelRatio.get();
+  const tr = [`f-auto`, `q-${quality}`];
+  if (px) tr.push(`w-${px}`);
+  else if (width) tr.push(`w-${Math.ceil(width * ratio)}`);
+  if (height) tr.push(`h-${Math.ceil(height * ratio)}`);
+  return `${endpoint}${path}?tr=${before ? `${before}:` : ''}${tr.join(',')}`;
+}
+
+export const Images = {
+  mascot: (id: string, set: 'default' | 'hero' = 'default') => `/flittry/mascots/${set === 'hero' ? 'hero/' : ''}${id}.png`,
+  mascotExpression: (id: string, n: number) => `/flittry/mascots/expressions/${id}-${n}.png`,
+  wordmark: (scheme: 'light' | 'dark') => `/flittry/brand/wordmark-3d${scheme === 'dark' ? '-dark' : ''}.png`,
+  background: (kind: 'soft' | 'hero', scheme: 'light' | 'dark') => `/flittry/onboarding/bg-${kind}-${scheme}.png`,
+} as const;
+
+/** One standard size for every mascot: enough for the biggest on screen, and always cached. */
+const MASCOT_PX = 480;
+const WORDMARK_PX = 800;
+/** Trims the wordmark file's empty margin. */
+const WORDMARK_TRIM = 'cm-extract,x-41,y-41,w-1886,h-575';
+
+type MascotImage = { set?: 'default' | 'hero'; expression?: number; gray?: boolean; crop?: string };
+
+/** The one URL for a given mascot image, used by the screens and by the preloader. */
+export function mascotUri(id: string, { set = 'default', expression, gray, crop }: MascotImage = {}) {
+  const path = expression ? Images.mascotExpression(id, expression) : Images.mascot(id, set);
+  const before = [crop, gray ? 'e-grayscale' : undefined].filter(Boolean).join(':') || undefined;
+  return ik(path, { px: MASCOT_PX, before });
+}
+
+export const wordmarkUri = (scheme: 'light' | 'dark') => ik(Images.wordmark(scheme), { px: WORDMARK_PX, before: WORDMARK_TRIM });
+
+export const backgroundUri = (kind: 'soft' | 'hero', scheme: 'light' | 'dark') => ik(Images.background(kind, scheme), { width: 430 });
+
+/** Screen 13: a mascot peeking over the card, and the decorations used as emoji icons. */
+export const peekMascotUri = (mood: string) => ik(`/flittry/mascots/peek/${mood}.png`, { px: 600 });
+export const emojiUri = (mood: string) => ik(`/flittry/emoji/${mood}.png`, { px: 160 });
+
+/** Decorations cut from design/mascots/marks (sparkles, bursts, lock, toggle…). */
+/** `v` busts the cache when a mark file is replaced on ImageKit. */
+export const markUri = (name: string, v?: number) => ik(`/flittry/marks/${name}.png`, { px: 360 }) + (v ? `&v=${v}` : '');
+
+/** A slice of a mark (ImageKit extract), e.g. the parts of a 3-slice frame. */
+export const markSliceUri = (name: string, x: number, y: number, w: number, h: number, px: number) =>
+  ik(`/flittry/marks/${name}.png`, { px, before: `cm-extract,x-${x},y-${y},w-${w},h-${h}` });

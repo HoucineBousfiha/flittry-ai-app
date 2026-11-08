@@ -1,0 +1,60 @@
+// Uploads app images to ImageKit (server-side: uses IMAGEKIT_PRIVATE_KEY).
+// Run: node --env-file=.env scripts/upload-images.mjs
+import { readFile } from 'node:fs/promises';
+import { basename } from 'node:path';
+
+const key = process.env.IMAGEKIT_PRIVATE_KEY;
+if (!key) throw new Error('IMAGEKIT_PRIVATE_KEY is not set');
+
+const DS = 'design/Flittry Design System/assets/mascots';
+const BG = 'design/onboarding/backgrounds';
+
+/** [local file, ImageKit folder, file name] */
+const files = [
+  ...['sweet', 'sassy', 'playful', 'chill', 'confident'].map((m) => [`${DS}/${m}.png`, '/flittry/mascots', `${m}.png`]),
+  // Screen 1 hero mascots, cut from design/onboarding/screen-1-mascots/onb-01-mascots.png (scripts/cut-mascots.py)
+  ...['sweet', 'sassy', 'playful', 'chill', 'confident'].map((m) => [
+    `design/onboarding/screen-1-mascots/cut/${m}.png`,
+    '/flittry/mascots/hero',
+    `${m}.png`,
+  ]),
+  // Expressions, cut from design/mascots/<mood>-mascot.png (scripts/cut-mascot-grid.py)
+  ...['sweet', 'sassy', 'playful', 'chill', 'confident'].flatMap((m) =>
+    [1, 2, 3, 4, 5, 6].map((i) => [`design/mascots/expressions/${m}-${i}.png`, '/flittry/mascots/expressions', `${m}-${i}.png`]),
+  ),
+  // Peeking mascots and their emoji decorations (screen 13), cut by scripts/cut-peek-mascots.py
+  ...['sweet', 'sassy', 'playful', 'chill', 'confident'].flatMap((m) => [
+    [`design/mascots/onb13-mscots/cut/${m}.png`, '/flittry/mascots/peek', `${m}.png`],
+    [`design/mascots/onb13-mscots/cut/${m}-emoji.png`, '/flittry/emoji', `${m}.png`],
+  ]),
+  // Decorations ("marks"), cut by scripts/cut-marks.py
+  ...['burst', 'burst-small', 'keyboard-bubble', 'lock', 'shield', 'sparkle', 'sparkles', 'sweet-peek', 'confident-peek', 'confident-paws', 'card-sweet', 'card-sweet-keyboard', 'card-v2', 'swoosh', 'toggle', 'num-1', 'num-2', 'num-3', 'num-4', 'gear', 'keyboard', 'chevron'].map((m) => [
+    `design/mascots/marks/cut/${m}.png`,
+    '/flittry/marks',
+    `${m}.png`,
+  ]),
+  ...['soft', 'hero'].flatMap((k) =>
+    ['light', 'dark'].map((s) => [`${BG}/onboarding-bg-${k}-${s}@3x.png`, '/flittry/onboarding', `bg-${k}-${s}.png`]),
+  ),
+  ['design/splash-screens/videos/source/assets/wordmark-light.png', '/flittry/brand', 'wordmark.png'],
+  // 3D glossy wordmark with the sparkle (design/Flittry Logo Kit/wordmark)
+  ['design/Flittry Logo Kit/wordmark/flittry-wordmark@3x.png', '/flittry/brand', 'wordmark-3d.png'],
+  ['design/Flittry Logo Kit/wordmark/flittry-wordmark-dark-mode@3x.png', '/flittry/brand', 'wordmark-3d-dark.png'],
+];
+
+const only = process.argv[2]; // optional: upload just files whose ImageKit path contains this
+for (const [path, folder, fileName] of files.filter(([, f, n]) => !only || `${f}/${n}`.includes(only))) {
+  const form = new FormData();
+  form.append('file', new Blob([await readFile(path)]), basename(path));
+  form.append('fileName', fileName);
+  form.append('folder', folder);
+  form.append('useUniqueFileName', 'false');
+  form.append('overwriteFile', 'true');
+  const res = await fetch('https://upload.imagekit.io/api/v1/files/upload', {
+    method: 'POST',
+    headers: { Authorization: 'Basic ' + Buffer.from(key + ':').toString('base64') },
+    body: form,
+  });
+  const json = await res.json();
+  console.log(res.ok ? `ok   ${json.filePath}` : `FAIL ${fileName}: ${json.message}`);
+}

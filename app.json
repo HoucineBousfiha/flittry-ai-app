@@ -1,14 +1,18 @@
 {
   "expo": {
-    "name": "flittry-ai-app",
+    "name": "Flittry",
     "slug": "flittry-ai-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/brand/ios/icon-light.png",
     "scheme": "flittryaiapp",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": {
+        "light": "./assets/images/brand/ios/icon-light.png",
+        "dark": "./assets/images/brand/ios/icon-dark.png",
+        "tinted": "./assets/images/brand/ios/icon-tinted.png"
+      },
       "bundleIdentifier": "com.houcine-expo.flittry-ai-app"
     },
     "android": {
@@ -29,9 +33,10 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#F4F0FD",
+          "dark": {
+            "backgroundColor": "#160D2F"
+          }
         }
       ],
       [
@@ -41,7 +46,8 @@
           "organization": "imhcndev",
           "project": "flittry-ai-app"
         }
-      ]
+      ],
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

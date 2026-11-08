@@ -1,0 +1,182 @@
+import { SymbolView } from 'expo-symbols';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+
+import { LANGUAGES, MAX_LANGUAGES, type Language } from '@/components/onboarding/languages';
+import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { goNext } from '@/components/onboarding/steps';
+import { useOB } from '@/components/onboarding/tokens';
+import { Title } from '@/components/onboarding/Typography';
+import { Fonts, useTheme } from '@/theme';
+
+const byCode = (code: string) => LANGUAGES.find((l) => l.code === code)!;
+
+/** Screen 2 — Writing languages. The first pick is the main (app) language. */
+export default function Languages() {
+  const t = useTheme();
+  const ob = useOB();
+  const [picked, setPicked] = useState<string[]>(['en']);
+  const [query, setQuery] = useState('');
+  const next = () => goNext('/onboarding/languages');
+
+  const full = picked.length >= MAX_LANGUAGES;
+
+  const list = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? LANGUAGES.filter((l) => l.native.toLowerCase().includes(q) || l.english.toLowerCase().includes(q)) : LANGUAGES;
+  }, [query]);
+
+  const toggle = (code: string) =>
+    setPicked((p) => (p.includes(code) ? p.filter((c) => c !== code) : p.length < MAX_LANGUAGES ? [...p, code] : p));
+
+  return (
+    <OnboardingPage scroll={false} onSkip={next} primary={{ label: picked.length ? 'Continue' : 'Pick a language', locked: picked.length === 0, onPress: next }}>
+      <Title>Which languages{'\n'}do you text in?</Title>
+
+      {/* Search */}
+      <View
+        style={{
+          marginTop: ob.space.lg,
+          height: ob.row.compact,
+          borderRadius: ob.row.radius,
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingHorizontal: ob.row.padding,
+          gap: ob.space.md,
+          backgroundColor: t.row,
+          borderWidth: 1.2,
+          borderColor: t.rowBorder,
+          boxShadow: t.rowShadow,
+        }}>
+        <SymbolView name="magnifyingglass" size={ob.s(17)} tintColor={t.inkSoft} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search languages"
+          placeholderTextColor={t.inkMuted}
+          autoCorrect={false}
+          clearButtonMode="while-editing"
+          returnKeyType="search"
+          style={{ flex: 1, height: '100%', fontFamily: Fonts.body, fontSize: ob.row.label - 1, color: t.ink }}
+        />
+      </View>
+
+      {/* Picked */}
+      {picked.length > 0 && (
+        <View style={{ marginTop: ob.space.md, flexDirection: 'row', flexWrap: 'wrap', gap: ob.space.sm }}>
+          {picked.map((code, i) => (
+            <PickedChip key={code} language={byCode(code)} main={i === 0} onRemove={() => toggle(code)} />
+          ))}
+        </View>
+      )}
+      <Text style={{ marginTop: ob.space.sm, fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>
+        Pick up to {MAX_LANGUAGES}. Flittry replies in any of them.
+      </Text>
+
+      {/* List */}
+      <ScrollView
+        style={{ flex: 1, marginTop: ob.space.md, marginHorizontal: -ob.gutter }}
+        contentContainerStyle={{ paddingHorizontal: ob.gutter, paddingTop: ob.space.xs, paddingBottom: ob.space.lg, gap: ob.space.sm }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}>
+        {list.map((l) => (
+          <LanguageRow
+            key={l.code}
+            language={l}
+            selected={picked.includes(l.code)}
+            main={picked[0] === l.code}
+            disabled={full && !picked.includes(l.code)}
+            onPress={() => toggle(l.code)}
+          />
+        ))}
+        {list.length === 0 && (
+          <Text style={{ marginTop: ob.space.lg, fontFamily: Fonts.body, fontSize: ob.subtitle.size, color: t.inkMuted, textAlign: 'center' }}>
+            No language matches “{query.trim()}”.
+          </Text>
+        )}
+      </ScrollView>
+    </OnboardingPage>
+  );
+}
+
+function PickedChip({ language, main, onRemove }: { language: Language; main: boolean; onRemove: () => void }) {
+  const t = useTheme();
+  const ob = useOB();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Remove ${language.english}`}
+      onPress={onRemove}
+      style={{
+        height: ob.s(34),
+        paddingLeft: main ? ob.s(5) : ob.s(14),
+        paddingRight: ob.s(12),
+        borderRadius: 999,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: ob.s(7),
+        backgroundImage: t.primaryGradient,
+        boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.3), 0 2px 0 #4A2BCB, 0 6px 12px rgba(91,57,227,0.25)',
+      }}>
+      {main && (
+        <View style={{ paddingHorizontal: ob.s(7), height: ob.s(22), borderRadius: 999, backgroundColor: '#FFFFFF', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(10), letterSpacing: 0.6, color: t.violetDeep }}>MAIN</Text>
+        </View>
+      )}
+      <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: '#FFFFFF' }}>{language.english}</Text>
+      <SymbolView name="xmark" size={ob.s(10)} weight="bold" tintColor="rgba(255,255,255,0.85)" />
+    </Pressable>
+  );
+}
+
+type RowProps = { language: Language; selected: boolean; main: boolean; disabled: boolean; onPress: () => void };
+
+function LanguageRow({ language, selected, main, disabled, onPress }: RowProps) {
+  const t = useTheme();
+  const ob = useOB();
+  const box = ob.s(24);
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: selected, disabled }}
+      accessibilityLabel={`${language.native}, ${language.english}`}
+      onPress={onPress}
+      disabled={disabled}
+      style={{
+        minHeight: ob.s(62),
+        paddingHorizontal: ob.row.padding,
+        paddingVertical: ob.s(9),
+        borderRadius: ob.row.radius,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: ob.space.md,
+        opacity: disabled ? 0.45 : 1,
+        backgroundColor: selected ? (t.scheme === 'dark' ? 'rgba(122,77,240,0.18)' : 'rgba(255,255,255,0.85)') : t.row,
+        borderWidth: selected ? 1.8 : 1.2,
+        borderColor: selected ? t.rowSelectedBorder : t.rowBorder,
+        boxShadow: selected ? '0 6px 18px rgba(122,77,240,0.22)' : t.rowShadow,
+      }}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.row.label, color: t.ink }}>{language.native}</Text>
+        <Text style={{ marginTop: 1, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted }}>
+          {language.english}
+          {main ? ' · main language' : ''}
+        </Text>
+      </View>
+      <View
+        style={{
+          width: box,
+          height: box,
+          borderRadius: ob.s(7),
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderWidth: selected ? 0 : 1.6,
+          borderColor: t.radio,
+          backgroundImage: selected ? t.primaryGradient : undefined,
+        }}>
+        {selected && <SymbolView name="checkmark" size={ob.s(12)} weight="heavy" tintColor="#FFFFFF" />}
+      </View>
+    </Pressable>
+  );
+}

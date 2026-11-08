@@ -1,0 +1,123 @@
+/**
+ * Flittry theme for the app.
+ * Ported from design/Flittry Design System/tokens/theme.ts, plus the surface
+ * colors the onboarding screens use (glass cards, option rows, primary key).
+ */
+import { useColorScheme } from 'react-native';
+
+export const Brand = {
+  violet: '#7A4DF0',
+  violetDeep: '#5B39E3',
+  lavender: '#CBB2F9',
+  lilac: '#DCBAFC',
+  pastelPink: '#EFC3FD',
+} as const;
+
+/** Mascot colors: fills only, never text. */
+export const MoodColors = {
+  sweet: '#F880AE',
+  sassy: '#FA4C60',
+  playful: '#6CD17E',
+  chill: '#66BAFA',
+  confident: '#5B39E3',
+} as const;
+
+export type MoodId = keyof typeof MoodColors;
+
+/**
+ * Order whenever all five mascots are shown together. Brand rule: Sassy (red) is the
+ * face of Flittry and always sits in the center.
+ */
+export const ONBOARDING_MOODS: MoodId[] = ['sweet', 'playful', 'sassy', 'chill', 'confident'];
+
+const light = {
+  scheme: 'light' as 'light' | 'dark',
+  surfacePage: '#F6F2FF',
+  surfaceRaised: '#FFFFFF',
+  ink: '#2A1B5E',
+  inkMuted: '#5D5288',
+  inkSoft: '#8A80AE',
+  ...Brand,
+  /** Wordmark, links and "Skip". */
+  accent: '#5B39E3',
+  /** Line icons on cards and chips. */
+  icon: Brand.violet as string,
+  wordmark: '#5B39E3',
+  onPrimary: '#FFFFFF',
+  primaryGradient: 'linear-gradient(180deg, #7653F6 0%, #5D3BE6 55%, #5032DA 100%)',
+  primaryShadow:
+    'inset 0 2px 1px rgba(255,255,255,0.32), inset 0 -3px 0 rgba(60,30,180,0.35), 0 4px 0 #4A2BCB, 0 14px 26px rgba(91,57,227,0.32)',
+  primaryBorder: 'rgba(160,135,255,0.9)',
+  lockedGradient: 'linear-gradient(180deg, #ACA8BC 0%, #928EA6 55%, #86829B 100%)',
+  lockedShadow:
+    'inset 0 2px 1px rgba(255,255,255,0.32), inset 0 -3px 0 rgba(70,66,92,0.3), 0 4px 0 #736F88, 0 14px 26px rgba(90,85,115,0.28)',
+  lockedBorder: 'rgba(196,192,210,0.9)',
+  glass: 'rgba(255,255,255,0.62)',
+  glassBorder: 'rgba(255,255,255,0.95)',
+  glassShadow: '0 14px 34px rgba(122,77,240,0.16), inset 0 1px 0 rgba(255,255,255,1)',
+  row: 'rgba(255,255,255,0.58)',
+  rowBorder: 'rgba(255,255,255,0.95)',
+  rowShadow: '0 6px 16px rgba(122,77,240,0.10), inset 0 1px 0 rgba(255,255,255,1)',
+  rowSelectedBorder: '#9C7CF7',
+  radio: '#A99FCB',
+  bubble: 'rgba(255,255,255,0.9)',
+  bubbleGrey: '#ECEAF2',
+  key: '#FFFFFF',
+  keyDark: '#D5D3E0',
+  keyboard: 'rgba(255,255,255,0.55)',
+  divider: 'rgba(122,77,240,0.12)',
+  orbit: 'rgba(255,255,255,0.7)',
+};
+
+export type Theme = typeof light;
+
+const dark: Theme = {
+  scheme: 'dark',
+  surfacePage: '#170D30',
+  surfaceRaised: '#2A1F4F',
+  ink: '#F3EFFF',
+  inkMuted: '#B9B0D9',
+  inkSoft: '#8F86B5',
+  ...Brand,
+  accent: '#B9A2FF',
+  icon: '#B9A2FF',
+  wordmark: '#B49BFF',
+  onPrimary: '#FFFFFF',
+  primaryGradient: 'linear-gradient(180deg, #8461FA 0%, #6644EC 55%, #5536DE 100%)',
+  primaryShadow:
+    'inset 0 2px 1px rgba(255,255,255,0.28), inset 0 -3px 0 rgba(40,20,140,0.4), 0 4px 0 #3B21A8, 0 14px 30px rgba(122,77,240,0.45)',
+  primaryBorder: 'rgba(170,145,255,0.7)',
+  lockedGradient: 'linear-gradient(180deg, #6E6889 0%, #5A5476 55%, #4F4A6A 100%)',
+  lockedShadow:
+    'inset 0 2px 1px rgba(255,255,255,0.22), inset 0 -3px 0 rgba(25,20,50,0.35), 0 4px 0 #3D3855, 0 14px 30px rgba(0,0,0,0.35)',
+  lockedBorder: 'rgba(150,144,175,0.6)',
+  glass: 'rgba(42,31,79,0.62)',
+  glassBorder: 'rgba(203,178,249,0.18)',
+  glassShadow: '0 14px 34px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08)',
+  row: 'rgba(42,31,79,0.66)',
+  rowBorder: 'rgba(203,178,249,0.14)',
+  rowShadow: '0 6px 16px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.06)',
+  rowSelectedBorder: '#9C7CF7',
+  radio: '#7D74A6',
+  bubble: 'rgba(58,45,104,0.92)',
+  bubbleGrey: '#3A2F63',
+  key: '#3A2F63',
+  keyDark: '#2A2149',
+  keyboard: 'rgba(42,31,79,0.6)',
+  divider: 'rgba(203,178,249,0.14)',
+  orbit: 'rgba(203,178,249,0.25)',
+};
+
+export function useTheme(): Theme {
+  return useColorScheme() === 'dark' ? dark : light;
+}
+
+/** Fonts loaded in the root layout (@expo-google-fonts). */
+export const Fonts = {
+  display: 'Fredoka_600SemiBold',
+  displayBold: 'Fredoka_700Bold',
+  displayMedium: 'Fredoka_500Medium',
+  body: 'Nunito_500Medium',
+  bodySemi: 'Nunito_600SemiBold',
+  bodyBold: 'Nunito_700Bold',
+} as const;

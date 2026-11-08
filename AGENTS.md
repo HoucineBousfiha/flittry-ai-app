@@ -51,6 +51,7 @@ Every feature, screen or component must follow these before it counts as done:
 
 ## Rules
 
+- **Never run the app yourself.** Don't start or build it: no `npx expo start`, `npx expo run:ios|android`, `eas build`, `xcodebuild`, `pod install` or launching it in a simulator. Houcine runs the app. When you need it running (to test, take screenshots or check a native change), ask him to start it and say what you need. Lint, typecheck and other checks that don't run the app are fine.
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md

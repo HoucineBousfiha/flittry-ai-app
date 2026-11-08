@@ -34,7 +34,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 - [ ] Database migration tool (proposal: Drizzle ORM + drizzle-kit) (before M1)
 - [ ] How to add the keyboard target with Continuous Native Generation (config plugin vs. a targets library): check current Expo SDK 58 docs (before M2)
 - [ ] Production host for the API routes (before M11); serverless hosts need `Sentry.flush()` at the end of each request
-- [ ] Designs for onboarding screens 15–24 (provided by Houcine) (before M7b)
+- [x] Designs for onboarding screens 15–24 (provided by Houcine; 15 dropped)
 - [ ] Mascot "selected" and "asleep" images per mood (before M2 keyboard mood strip)
 
 ---
@@ -43,12 +43,12 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 
 - [x] Spec interview and decisions
 - [x] Git-ignore `.env`; add `.env.example` (names only)
-- [ ] Clean starter template leftovers; confirm `app.json` (name, bundle id, iOS only, icons from `design/Flittry Logo Kit/ios`)
-- [ ] Splash screen (light/dark) from `design/splash-screens`
-- [ ] Port design tokens (`design/Flittry Design System/tokens/theme.ts`) into the app theme
-- [ ] Fonts: Fredoka (display); rounded system font for body text on iOS
-- [ ] ImageKit setup: upload app images (mascots, onboarding art, backgrounds) and an image helper that builds sized URLs
-- [ ] Base UI kit: key-style buttons (rest/pressed), cards, pills, glass surfaces, mascot component
+- [~] Clean starter template leftovers; confirm `app.json` (name, bundle id, iOS only, icons from `design/Flittry Logo Kit/ios`) — iOS icons done (light/dark/tinted)
+- [x] Splash screen (light/dark) from `design/splash-screens`: native pill splash + bundled splash video (`expo-video`) that takes over on the same frame
+- [x] Port design tokens (`design/Flittry Design System/tokens/theme.ts`) into the app theme (`src/theme`)
+- [~] Fonts: Fredoka (display) + Nunito (body) loaded in the root layout; rounded system font for body not decided
+- [x] ImageKit setup: `scripts/upload-images.mjs` (mascots, onboarding backgrounds, wordmark) + `ik()` helper in `src/lib/imagekit.ts` (sizes, crops)
+- [~] Base UI kit: onboarding kit done in `src/components/onboarding` (tokens, page layout, progress bar, buttons, rows, chips, glass cards, mascots); app-wide kit later
 - [ ] i18n setup: EN/FR/AR, device language fallback to EN, in-app switcher, full RTL for Arabic
 - [ ] Typed env config (server vs `EXPO_PUBLIC_`) and API base URL (localhost on simulator, Mac LAN IP on iPhone)
 - [x] Sentry in the app (`src/lib/sentry.ts`): errors, Expo Router tracing, feedback helper, strict privacy
@@ -125,7 +125,11 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 
 ## M7a — Onboarding screens 1–14 (designs in `design/onboarding`)
 
-- [ ] Flow container: progress, back/skip, answers saved to the guest user
+Status: all 14 screens built as **static UI, English only, light + dark** (`src/app/onboarding/*`). Still to do per screen: EN/FR/AR strings + RTL, real interactions (physics, keyboard demo, persona roll), saving answers.
+
+- [ ] Missing art: sleeping mascots (screen 4), heart-eyes Sweet (8, 12), sad/sweaty Chill (9); placeholders use the normal mascots + overlays
+
+- [~] Flow container: shared `OnboardingPage` (progress bar, back, Skip, one footer); answers not saved yet
 - [ ] 1 Get started (language switcher, floating mascots, "I already have an account")
 - [ ] 2 Writing languages (device suggestions, search, max 3, skip)
 - [ ] 3 The Stare
@@ -141,18 +145,19 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 - [ ] 13 Here's what we heard
 - [ ] 14 Texting persona roll (persona → default mood; Ghost = Sassy only if 18+, else Chill), share card
 
-## M7b — Onboarding screens 15–24 (blocked: waiting for designs)
+## M7b — Onboarding screens 16–24 (designs in `design/onboarding`)
 
-- [ ] 15 Your turn, for real (notification mockups + chat + Flittry keyboard)
-- [ ] 16 Keyboard setup + "Why Full Access?"
-- [ ] 17 Keyboard check (real detection, specific fixes, See demo, Skip for now)
-- [ ] 18 Review moment (native rating prompt)
-- [ ] 19 Your Flittry is ready (summary card, shareable)
-- [ ] 20 Flittry Squad invite
-- [ ] 21 Allow notifications
-- [ ] 22 You're all set (7 free days ready)
-- [ ] 23 Trial reminder timeline
-- [ ] 24 Paywall
+Status: built as **static UI, English, light + dark** (`src/app/onboarding/*`). Screen 15 ("Your turn, for real") was dropped by Houcine on 2026-11-08; the flow has 23 screens.
+
+- [x] 16 Keyboard setup + "Why Full Access?" (`keyboard-setup`) — Open Settings works
+- [~] 17 Keyboard check (`keyboard-check`) — unlocks on any typing; real Flittry-keyboard detection needs the extension (M2)
+- [~] 18 Review moment (`review`) — in-app card; hand stars to `expo-store-review` later
+- [~] 19 Your Flittry is ready (`ready`) — Share my card not wired
+- [x] 20 Flittry Squad invite (`squad`)
+- [~] 21 Allow notifications (`notifications`) — Allow needs `expo-notifications` (M9)
+- [x] 22 You're all set (`all-set`)
+- [x] 23 Trial reminder timeline (`trial`)
+- [~] 24 Paywall (`paywall`) — purchase, restore, close and the hand-off to the app need RevenueCat + the home screen (M8, M6)
 
 ## M8 — Monetization and accounts
 
@@ -197,3 +202,14 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 - 2026-11-08 — Added implementation rules to `AGENTS.md`: ImageKit for images, light/dark mode, EN/FR/AR.
 - 2026-11-08 — Installed Clerk skills for Claude Code (`.claude/skills/`, pinned in `skills-lock.json`): clerk, clerk-setup, clerk-expo, clerk-custom-ui, clerk-webhooks, clerk-backend-api, clerk-cli.
 - 2026-11-08 — Sentry set up: projects `imhcndev/flittry-ai-app` and `imhcndev/flittry-ai-server`; errors, tracing (app → server linked), feedback helper, OpenAI cost monitoring, strict privacy.
+- 2026-11-08 — Onboarding 1–14 static UI (EN, light/dark) with a shared onboarding design system, progress bar (n / 24), new writing-languages screen (search, MAIN language chip, max 3); native splash light/dark; images served from ImageKit.
+- 2026-11-08 — Screen 3 (The Stare) is now an animated chat flashback (Reanimated); progress bar moved to the onboarding layout (fixed during transitions); shared wordmark + slogan header; added `react-native-svg` (needs a new dev build) for the hand-drawn circle.
+- 2026-11-08 — App icon from the logo kit (light/dark/tinted); splash video plays after the native splash (`expo-video`, bundled, Reduce Motion skips it).
+- 2026-11-08 — Screen 5 is interactive: finger hint, hold space to blur the keys, slide across a half circle of moods (selected in color, others gray), reply changes with the mood; same Sam chat as screen 3 (`ChatParts`). Added `expo-blur` (needs a new dev build).
+- 2026-11-08 — Screen 10 branches on the tricky-text answer: "Overthink it for ages" opens the interactive slider (`overthinking.tsx`); the other answers still use the Oops screen until their designs arrive.
+- 2026-11-08 — "Reply too fast" answer opens its own screen 10 (`reply-too-fast.tsx`): animated chat replay.
+- 2026-11-08 — "Leave them on read" screen 10 is a time-lapse: the Read label runs from days through the months, and the chat card changes with the seasons.
+- 2026-11-08 — "Glow-up" answer opens its own screen 10 (`glow-up.tsx`): tap a mood and the text is rewritten. All four tricky-text answers now branch to their own screen.
+- 2026-11-08 — Screen 13 rebuilt: answers read one by one, then the matching mascot (`recapMood`) peeks over the recap card; peeking mascots + emoji icons cut by `scripts/cut-peek-mascots.py`. Uses sample answers until onboarding saves them.
+- 2026-11-08 — Review pass: 18+ switch starts off and gender isn't pre-picked; every question screen locks Continue with a hint until answered; persona reel grays out the non-winners. Content width now uses the real screen width (fixes 1-column tiles on narrower iPhones).
+- 2026-11-08 — Onboarding 16–24 built (static); screen 15 dropped; progress bar counts 23 screens and hides on the paywall.
