@@ -1,0 +1,52 @@
+/* Flittry — generated from tokens.json */
+:root {
+  --surface-page: #F6F2FF;
+  --surface-raised: #FFFFFF;
+  --ink: #2A1B5E;
+  --ink-muted: #5D5288;
+  --violet: #7A4DF0;
+  --violet-deep: #5B39E3;
+  --lavender: #CBB2F9;
+  --lilac: #DCBAFC;
+  --pastel-pink: #EFC3FD;
+  --mood-sweet: #F880AE;
+  --mood-sassy: #FA4C60;
+  --mood-playful: #6CD17E;
+  --mood-chill: #66BAFA;
+  --mood-confident: #5B39E3;
+  --font-display: "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-body: "Nunito", ui-rounded, system-ui, sans-serif;
+  --type-display-lg: 600 48px/52px var(--font-display);
+  --type-display-md: 600 32px/38px var(--font-display);
+  --type-title: 600 22px/28px var(--font-display);
+  --type-body: 500 16px/24px var(--font-body);
+  --type-body-strong: 700 16px/24px var(--font-body);
+  --type-caption: 600 13px/18px var(--font-body);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-10: 40px;
+  --radius-key: 14px;
+  --radius-card: 24px;
+  --radius-pill: 999px;
+  --glow-soft: 0 10px 28px rgba(122,77,240,0.28);
+  --key-rest: inset 0 1px 0 rgba(255,255,255,0.9), 0 3px 0 rgba(122,77,240,0.22), 0 10px 22px rgba(122,77,240,0.22);
+  --key-pressed: inset 0 2px 6px rgba(91,57,227,0.25), 0 1px 0 rgba(122,77,240,0.25);
+}
+
+/* Dark theme: set data-theme="dark" on <html>, or follow the system setting */
+:root[data-theme="dark"] {
+  --surface-page: #170D30;
+  --surface-raised: #2A1F4F;
+  --ink: #F3EFFF;
+  --ink-muted: #B9B0D9;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface-page: #170D30;
+    --surface-raised: #2A1F4F;
+    --ink: #F3EFFF;
+    --ink-muted: #B9B0D9;
+  }
+}
