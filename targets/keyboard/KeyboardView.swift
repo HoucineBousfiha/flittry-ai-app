@@ -695,36 +695,40 @@ final class KeyPopupView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
-        layer.cornerRadius = 10
+        layer.cornerRadius = 14
         layer.cornerCurve = .continuous
-        layer.shadowOffset = CGSize(width: 0, height: 2)
-        layer.shadowRadius = 4
-        layer.shadowOpacity = 0.25
+        layer.shadowOffset = CGSize(width: 0, height: 4)
+        layer.shadowRadius = 10
+        layer.shadowOpacity = 1
         label.textAlignment = .center
-        label.font = .systemFont(ofSize: 34, weight: .regular)
+        label.font = .systemFont(ofSize: 38, weight: .regular)
         addSubview(label)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     func apply(theme: KeyboardTheme) {
-        backgroundColor = theme.key
+        backgroundColor = theme.popup
         label.textColor = theme.ink
-        layer.shadowColor = theme.keyShadow.cgColor
+        layer.shadowColor = theme.popupShadow.cgColor
     }
 
-    /// Above the key; on the top row it stays inside the keyboard (iOS clips anything above it).
+    /// Like iOS: a bigger, lighter bubble that floats above the pressed key, so the finger doesn't
+    /// hide the letter. iOS clips anything above a keyboard, so on the top row it can only go as
+    /// high as the keyboard's edge.
     func show(text: String, above key: CGRect, in bounds: CGRect) {
         label.text = text
-        let width = key.width + 18
-        let height = key.height + 38
-        let x = min(max(key.midX - width / 2, bounds.minX + 2), bounds.maxX - width - 2)
-        let y = max(key.maxY - height, bounds.minY)
+        let width = key.width * 1.55
+        let height = key.height * 1.45
+        let x = min(max(key.midX - width / 2, bounds.minX + 1), bounds.maxX - width - 1)
+        let y = max(key.minY - height - 4, bounds.minY)
         frame = CGRect(x: x, y: y, width: width, height: height)
-        label.frame = CGRect(x: 0, y: 4, width: width, height: height * 0.55)
+        label.frame = CGRect(x: 0, y: -2, width: width, height: height)
+        layer.shadowPath = UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: width, height: height), cornerRadius: layer.cornerRadius).cgPath
         superview?.bringSubviewToFront(self)
         isHidden = false
     }
+
 }
 
 /// The row of accents shown by a long press; the finger slides to pick one.
