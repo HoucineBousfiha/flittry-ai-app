@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
@@ -12,22 +13,23 @@ import { chosenMood, picksToStyle, styleToPicks, type StylePicks } from '@/compo
 import { Segmented } from '@/components/onboarding/Segmented';
 import { GlassCard, OptionRow } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
+import { AppearancePicker } from '@/components/settings/AppearancePicker';
 import { Title } from '@/components/onboarding/Typography';
 import { APP_LANGUAGES, isRTL, needsRestart, setLanguage, useLanguage, useT, type AppLanguage } from '@/i18n';
-import { CHATS, GENDERS, HARDEST, SPICE_LEVELS, TRICKY, type Chat, type Hardest } from '@/lib/answerOptions';
-import { setAppearanceMode, useAppearanceMode, type AppearanceMode } from '@/lib/appearance';
+import { GENDERS, SPICE_LEVELS } from '@/lib/answerOptions';
 import { saveAndSync, scheduleSync } from '@/lib/backend';
 import { backgroundUri } from '@/lib/imagekit';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
-const APPEARANCE: AppearanceMode[] = ['device', 'light', 'dark'];
 const PAIRS: (keyof StylePicks)[] = ['emoji', 'length', 'vibe', 'laugh'];
+/** From app.json, plus the iOS build number once EAS sets one. */
+const APP_VERSION = [Constants.expoConfig?.version, Constants.expoConfig?.ios?.buildNumber && `(${Constants.expoConfig.ios.buildNumber})`].filter(Boolean).join(' ');
 /** Lets the sheet finish closing before the app restarts. */
 const RESTART_DELAY_MS = 450;
 
-type SheetId = 'appLanguage' | 'writing' | 'gender' | 'chats' | 'hardest' | 'tricky';
+type SheetId = 'appLanguage' | 'writing' | 'gender';
 
-/** Everything the user set in onboarding, plus the appearance. Saved at once; the backend follows. */
+/** Appearance, languages, mood, and the answers that shape replies (name, gender, texting style). Saved at once; the backend follows. */
 export function SettingsScreen() {
   const t = useTheme();
   const ob = useOB();
@@ -35,7 +37,6 @@ export function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const a = useAnswers();
   const appLanguage = useLanguage();
-  const appearance = useAppearanceMode();
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const [name, setName] = useState(a.name);
   const [limitHit, setLimitHit] = useState(false);
@@ -72,12 +73,6 @@ export function SettingsScreen() {
     }
   };
 
-  /** Adds or removes `item`, keeping at least one picked. */
-  function toggled<T>(list: T[], item: T): T[] {
-    if (!list.includes(item)) return [...list, item];
-    return list.length > 1 ? list.filter((x) => x !== item) : list;
-  }
-
   return (
     <View style={{ flex: 1, backgroundColor: t.surfacePage }}>
       <Image source={{ uri: backgroundUri('soft', t.scheme) }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
@@ -90,11 +85,7 @@ export function SettingsScreen() {
         <Title align="left">{s.title}</Title>
 
         <Section title={s.appearance}>
-          <Segmented
-            options={APPEARANCE.map((m) => s.appearanceModes[m])}
-            value={APPEARANCE.indexOf(appearance)}
-            onChange={(i) => setAppearanceMode(APPEARANCE[i])}
-          />
+          <AppearancePicker />
         </Section>
 
         <Section title={s.language}>
@@ -104,28 +95,23 @@ export function SettingsScreen() {
           </Card>
         </Section>
 
-        <Section title={s.mood}>
+        <Section title={s.defaultMood}>
           <Card>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: ob.space.md }}>
               {ONBOARDING_MOODS.map((m) => (
                 <MoodChoice key={m} mood={m} selected={m === mood} locked={m === 'sassy' && !a.adult} onPress={() => saveAndSync({ mood: m })} />
               ))}
             </View>
-            <View style={{ minHeight: ob.s(58), flexDirection: 'row', alignItems: 'center', gap: ob.space.md, borderTopWidth: 1, borderTopColor: t.divider }}>
-              <View style={{ flex: 1 }}>
-                <Text style={label(ob, t)}>{tr.gender.adult}</Text>
-                <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.gender.unlocks(tr.moods.sassy)}</Text>
-              </View>
-              <Switch value={a.adult} onValueChange={toggleAdult} trackColor={{ true: t.violetDeep }} accessibilityLabel={tr.gender.adultA11y} />
-            </View>
           </Card>
-          <Text style={[caption(ob, t), { marginTop: ob.space.md }]}>{s.spice}</Text>
+          <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.defaultMoodHint}</Text>
+          <Text style={[caption(ob, t), { marginTop: ob.space.lg }]}>{s.spice}</Text>
           <Segmented
             disabled={!a.adult}
             options={s.spiceLevels}
             value={SPICE_LEVELS.indexOf(a.spice)}
             onChange={(i) => saveAndSync({ spice: SPICE_LEVELS[i] })}
           />
+          {!a.adult && <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.spiceLocked}</Text>}
         </Section>
 
         <Section title={s.about}>
@@ -150,9 +136,16 @@ export function SettingsScreen() {
               />
             </View>
             <Row divider label={s.gender} value={a.gender ? tr.gender.options[a.gender] : notSet} onPress={() => setSheet('gender')} />
-            <Row divider label={s.chats} value={names(a.chats.map((c) => tr.chats.chips[c]))} onPress={() => setSheet('chats')} />
-            <Row divider label={s.hardest} value={names(a.hardest.map((h) => tr.hardest.tiles[h].label))} onPress={() => setSheet('hardest')} />
-            <Row divider label={s.tricky} value={a.tricky ? tr.tricky.options[a.tricky] : notSet} onPress={() => setSheet('tricky')} />
+            <View style={{ minHeight: ob.s(64), paddingVertical: ob.space.sm, flexDirection: 'row', alignItems: 'center', gap: ob.space.md, borderTopWidth: 1, borderTopColor: t.divider }}>
+              <View style={{ flex: 1 }}>
+                <Text style={label(ob, t)}>{tr.gender.adult}</Text>
+                <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.gender.unlocks(tr.moods.sassy)}</Text>
+              </View>
+              {/* The native switch (Liquid Glass on iOS 26+) is drawn off its frame: this box centers it in the row. */}
+              <View style={{ height: ob.s(44), justifyContent: 'center', alignItems: 'flex-end' }}>
+                <Switch value={a.adult} onValueChange={toggleAdult} trackColor={{ true: t.violetDeep }} accessibilityLabel={tr.gender.adultA11y} />
+              </View>
+            </View>
           </Card>
         </Section>
 
@@ -163,6 +156,10 @@ export function SettingsScreen() {
             ))}
           </View>
         </Section>
+
+        <Text style={{ marginTop: ob.space.xxl, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkSoft, textAlign: 'center' }}>
+          {s.version(APP_VERSION)}
+        </Text>
       </ScrollView>
 
       <Sheet title={s.appLanguage} visible={sheet === 'appLanguage'} onClose={() => setSheet(null)}>
@@ -187,24 +184,6 @@ export function SettingsScreen() {
       <Sheet title={s.gender} visible={sheet === 'gender'} onClose={() => setSheet(null)}>
         {GENDERS.map((g) => (
           <OptionRow key={g} label={tr.gender.options[g]} selected={a.gender === g} onPress={() => saveAndSync({ gender: g })} />
-        ))}
-      </Sheet>
-
-      <Sheet title={s.chats} visible={sheet === 'chats'} onClose={() => setSheet(null)}>
-        {CHATS.map((c) => (
-          <OptionRow key={c} label={tr.chats.chips[c]} selected={a.chats.includes(c)} onPress={() => saveAndSync({ chats: toggled<Chat>(a.chats, c) })} />
-        ))}
-      </Sheet>
-
-      <Sheet title={s.hardest} visible={sheet === 'hardest'} onClose={() => setSheet(null)}>
-        {HARDEST.map((h) => (
-          <OptionRow key={h} label={tr.hardest.tiles[h].label} selected={a.hardest.includes(h)} onPress={() => saveAndSync({ hardest: toggled<Hardest>(a.hardest, h) })} />
-        ))}
-      </Sheet>
-
-      <Sheet title={s.tricky} visible={sheet === 'tricky'} onClose={() => setSheet(null)}>
-        {TRICKY.map((x) => (
-          <OptionRow key={x} tall label={tr.tricky.options[x]} selected={a.tricky === x} onPress={() => saveAndSync({ tricky: x })} />
         ))}
       </Sheet>
     </View>

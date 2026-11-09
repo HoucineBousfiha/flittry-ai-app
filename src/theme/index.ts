@@ -110,6 +110,9 @@ const dark: Theme = {
   orbit: 'rgba(203,178,249,0.25)',
 };
 
+/** Both themes, for showing one regardless of the current mode (Settings previews). */
+export const THEMES = { light, dark };
+
 export function useTheme(): Theme {
   return useColorScheme() === 'dark' ? dark : light;
 }
