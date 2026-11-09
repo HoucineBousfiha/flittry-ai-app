@@ -11,7 +11,7 @@ import { goNext } from '@/components/onboarding/steps';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
-import { useT } from '@/i18n';
+import { INPUT_ALIGN, useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
 
 /**
@@ -139,7 +139,7 @@ export default function KeyboardCheck() {
             returnKeyType="send"
             submitBehavior="submit"
             accessibilityLabel={tr.keyboardCheck.replyA11y}
-            style={{ flex: 1, paddingVertical: ob.s(10), fontFamily: Fonts.body, fontSize: ob.s(16), color: t.ink }}
+            style={{ flex: 1, marginRight: ob.s(8), paddingVertical: ob.s(10), fontFamily: Fonts.body, fontSize: ob.s(16), color: t.ink, textAlign: INPUT_ALIGN }}
           />
           <Pressable
             accessibilityRole="button"

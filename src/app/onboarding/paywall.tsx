@@ -15,7 +15,7 @@ import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { GlassCard, Radio } from '@/components/onboarding/Surfaces';
 import { LIQUID_GLASS, useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
-import { useT } from '@/i18n';
+import { isArabicLaunch, useT } from '@/i18n';
 import { markUri, paywallBgUri } from '@/lib/imagekit';
 import { Fonts, useTheme } from '@/theme';
 
@@ -117,11 +117,11 @@ export default function Paywall() {
         </View>
         {/* Price with its period under it */}
         <View style={{ alignItems: 'flex-end' }}>
-          <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(25), lineHeight: ob.s(29), color: t.ink }}>{price}</Text>
+          <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(25), lineHeight: ob.s(isArabicLaunch ? 38 : 29), color: t.ink }}>{price}</Text>
           <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.s(15.5), lineHeight: ob.s(20), color: t.inkMuted }}>{per}</Text>
         </View>
         {p === 'yearly' && (
-          <View style={{ position: 'absolute', right: ob.s(14), top: -ob.s(13), height: ob.s(26), paddingHorizontal: ob.s(11), flexDirection: 'row', alignItems: 'center', gap: ob.s(4), borderRadius: 999, backgroundImage: t.primaryGradient }}>
+          <View style={{ position: 'absolute', right: ob.s(14), top: -ob.s(isArabicLaunch ? 18 : 13), height: ob.s(26), paddingHorizontal: ob.s(11), flexDirection: 'row', alignItems: 'center', gap: ob.s(4), borderRadius: 999, backgroundImage: t.primaryGradient }}>
             <SymbolView name="sparkles" size={ob.s(12)} tintColor={t.onPrimary} />
             <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(13), color: t.onPrimary }}>{tr.paywall.trialBadge}</Text>
           </View>

@@ -29,6 +29,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 | Team | Solo + Claude, no deadline. Each milestone ends in a TestFlight-ready build. |
 | Onboarding flow | 21 screens. Screen 15 dropped, the Flittry card merged into the persona screen (14), Flittry Squad removed. Ends: review → notifications → you're all set → trial reminder → paywall. |
 | Flittry card | Four styles per mascot (soft, cosmic, sticker, bubbles). The persona screen is a swipeable 3D ring where the user can pick another mascot; Share opens a picker of the four styles. |
+| App language | English, French, Arabic. Starts on the saved choice, else the iPhone's language, else English. The switcher is on screen 1 (Settings later). Moving to or from Arabic restarts the app. The app language is separate from the writing languages (up to 3, any of the 22 listed). |
 | Paywall | Free vs Plus table instead of the perks list. Yearly button says "Start free trial"; Restore is a glass button top right; Terms of use and Privacy policy under the button. The X opens Home. |
 
 ## Open questions (decide before the task that needs them)
@@ -54,7 +55,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 - [~] Clean starter template leftovers; confirm `app.json` (name, bundle id, iOS only, icons from `design/Flittry Logo Kit/ios`) — iOS icons done (light/dark/tinted)
 - [x] Splash screen (light/dark) from `design/splash-screens`: native pill splash + bundled splash video (`expo-video`) that takes over on the same frame
 - [x] Port design tokens (`design/Flittry Design System/tokens/theme.ts`) into the app theme (`src/theme`)
-- [~] Fonts: Fredoka (display) + Nunito (body) loaded in the root layout; rounded system font for body not decided
+- [~] Fonts: Fredoka (display) + Nunito (body) loaded in the root layout, Baloo Bhaijaan 2 + Tajawal instead when the app is in Arabic; rounded system font for body not decided
 - [x] ImageKit setup: `scripts/upload-images.mjs` (mascots, onboarding backgrounds, wordmark) + `ik()` helper in `src/lib/imagekit.ts` (sizes, crops)
 - [~] Base UI kit: onboarding kit done in `src/components/onboarding` (tokens, page layout, progress bar, buttons, rows, chips, glass cards, mascots); app-wide kit later
 - [~] i18n setup (`src/i18n`): EN/FR/AR typed text, device language with fallback to EN, in-app switcher on screen 1, full RTL and Arabic fonts for Arabic. Needs a new dev build and a check on a real iPhone
@@ -125,7 +126,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 ## M6 — Main app
 
 - [~] Home (`src/app/home.tsx`, `src/components/HomeScreen.tsx`): simple greeting with the mascot built. Still to do: current default mood, keyboard status, quick test area
-- [ ] Settings: app language, writing languages (max 3), default mood, spice level, 18+ toggle, analytics opt-out
+- [ ] Settings: app language (reuse `LanguagePicker`), writing languages (max 3), default mood, spice level, 18+ toggle, analytics opt-out
 - [ ] Free moods: quiz default + 2 picked by the user; Sassy never free
 - [ ] Custom moods (subscribers): name, mascot, traits, length, emoji use, formality, instructions (moderated), preview, edit / duplicate / delete; locked (not deleted) when subscription ends
 - [ ] Privacy screen ("Learn more" wording)
@@ -135,13 +136,14 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 
 Status: all 14 screens built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`); Arabic RTL still to be checked on a real iPhone. Still to do per screen: real interactions (physics, keyboard demo, persona roll), saving answers.
 
+- [ ] Check on a real iPhone, after a new dev build: switching language and restarting; in Arabic the demo keyboard, overthinking slider, mood bars, left-on-read animation and clipped titles; long French titles on narrow iPhones
 - [ ] Missing art: sleeping mascots (screen 4), heart-eyes Sweet (8, 12), sad/sweaty Chill (9); placeholders use the normal mascots + overlays
 
-- [~] Flow container: shared `OnboardingPage` (progress bar, back, Skip, one footer). Answers are kept in memory (`answers.ts`): only the name and the picked mascot are saved so far, the rest are still sample answers
+- [~] Flow container: shared `OnboardingPage` (progress bar, back, Skip, one footer). Answers are kept in memory (`answers.ts`): only the name, the writing languages and the picked mascot are saved so far, the rest are still sample answers
 - [ ] Save all onboarding answers, and persist them on the device and backend
 - [ ] Remember that onboarding is finished: later launches open Home (today every launch opens onboarding)
 - [~] 1 Get started: language switcher works (`LanguagePicker`); floating mascots done; "I already have an account" still to do
-- [ ] 2 Writing languages (device suggestions, search, max 3, skip)
+- [~] 2 Writing languages: search, max 3 and skip work; starts on the app language; picks are saved in memory and shown on You're all set. Device suggestions still to do
 - [ ] 3 The Stare
 - [ ] 4 Meet the Moods (shake / tilt physics, tap fallback, Reduce Motion)
 - [ ] 5 The Aha (in-app keyboard demo, hold space + slide)
@@ -198,7 +200,7 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 
 ## M11 — Quality and release
 
-- [ ] Manual QA checklist (onboarding, keyboard, panel, paywall) on a real iPhone
+- [ ] Manual QA checklist (onboarding, keyboard, panel, paywall) on a real iPhone, in all 3 languages and both themes
 - [ ] Accessibility: Dynamic Type, VoiceOver labels, Reduce Motion
 - [ ] Choose production host and deploy API routes
 - [ ] EAS build profiles (development, preview, production)
@@ -267,3 +269,7 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-09 — Paywall X: the paywall slides down fast (240 ms) over Home, then the route changes.
 - 2026-11-09 — Plan body brought in line with the build: decisions, open questions, flow order, screen statuses, Home and remaining tasks.
 - 2026-11-09 — Onboarding translated into EN/FR/AR (`src/i18n`, one typed file per language) and the language switcher on screen 1 is live. The choice is saved on the device; moving to or from Arabic restarts the app (RTL + Arabic fonts Baloo Bhaijaan 2 and Tajawal). Writing-languages screen starts on the app language and its picks now show on You're all set. Added `expo-localization` (needs a new dev build).
+- 2026-11-09 — Plan brought in line with the translation work: app language decision, Arabic fonts, screen 2 status, and the iPhone checks still to do.
+- 2026-11-09 — Arabic text: "Oops" is now the Latin word Oups! instead of عفوًا.
+- 2026-11-09 — Arabic: text fields (name, language search, keyboard check) now start on the right, with a gap before the send button.
+- 2026-11-09 — Paywall in Arabic: prices no longer cut off at the top, and the trial badge sits higher, clear of the price.

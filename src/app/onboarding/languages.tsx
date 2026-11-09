@@ -8,7 +8,7 @@ import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { goNext } from '@/components/onboarding/steps';
 import { useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
-import { useLanguage, useT } from '@/i18n';
+import { INPUT_ALIGN, useLanguage, useT } from '@/i18n';
 import { Fonts, tracking, useTheme } from '@/theme';
 
 const byCode = (code: string) => LANGUAGES.find((l) => l.code === code)!;
@@ -63,7 +63,7 @@ export default function Languages() {
           autoCorrect={false}
           clearButtonMode="while-editing"
           returnKeyType="search"
-          style={{ flex: 1, height: '100%', fontFamily: Fonts.body, fontSize: ob.row.label - 1, color: t.ink }}
+          style={{ flex: 1, height: '100%', fontFamily: Fonts.body, fontSize: ob.row.label - 1, color: t.ink, textAlign: INPUT_ALIGN }}
         />
       </View>
 

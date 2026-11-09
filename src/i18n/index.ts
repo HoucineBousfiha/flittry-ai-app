@@ -42,6 +42,8 @@ export const isArabicLaunch = language === 'ar';
 export const isRTL = I18nManager.isRTL;
 /** Multiply a horizontal offset by this: React Native mirrors `left`/`right` in RTL, not transforms. */
 export const DIR = isRTL ? -1 : 1;
+/** For TextInput: unlike Text, it isn't told the layout direction, so it needs its side set. */
+export const INPUT_ALIGN = isRTL ? 'right' : 'left';
 
 /** Whether switching to `next` needs the app to restart. */
 export const needsRestart = (next: AppLanguage) => (next === 'ar') !== isArabicLaunch;

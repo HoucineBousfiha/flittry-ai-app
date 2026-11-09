@@ -20,7 +20,7 @@ import { saveAnswers } from '@/components/onboarding/answers';
 import { goNext } from '@/components/onboarding/steps';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
-import { useT } from '@/i18n';
+import { INPUT_ALIGN, useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
 
 /** Screen 6 — Your name: one mascot opens, another reacts to the name as it's typed (random pairing). */
@@ -119,6 +119,7 @@ export default function Name() {
           fontFamily: Fonts.display,
           fontSize: ob.s(22),
           color: t.ink,
+          textAlign: INPUT_ALIGN,
           backgroundColor: t.bubble,
           borderWidth: focused ? 1.8 : 1.2,
           borderColor: focused ? t.rowSelectedBorder : t.rowBorder,
