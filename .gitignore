@@ -44,3 +44,7 @@ example
 
 # secrets
 .env
+
+# Made from assets/keyboard by @bacons/apple-targets at prebuild
+targets/*/Assets.xcassets
+targets/*/gen-image

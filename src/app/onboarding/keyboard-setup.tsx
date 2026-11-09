@@ -27,7 +27,8 @@ export default function KeyboardSetup() {
   const tr = useT();
   const reduceMotion = useReducedMotion();
 
-  // Opens this app's page in Settings (Keyboards appears there once the extension ships), then moves on.
+  // iOS has no public link to its Keyboard settings: this opens Flittry's own page, where the
+  // Keyboards row turns the keyboard and Full Access on (the shortest way Apple allows).
   const open = () => {
     Linking.openSettings().catch(() => {});
     goNext('/onboarding/keyboard-setup');
