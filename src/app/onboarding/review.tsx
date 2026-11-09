@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import * as StoreReview from 'expo-store-review';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, {
   Easing,
@@ -18,6 +18,9 @@ import { Title, emphasize } from '@/components/onboarding/Typography';
 import { isArabicLaunch, useT } from '@/i18n';
 import { markUri } from '@/lib/imagekit';
 import { Fonts, useTheme } from '@/theme';
+
+/** The next screen waits this long, so its slide-in doesn't compete with the prompt opening. */
+const PROMPT_HEAD_START_MS = 600;
 
 /**
  * Screen 18 — Review moment: star on a podium, a 5-star row, Rate App / Maybe Later.
@@ -41,13 +44,18 @@ export default function Review() {
     }, stars === 0 ? 400 : 140);
     return () => clearTimeout(timer);
   }, [stars, touched, reduceMotion]);
-  const next = () => goNext('/onboarding/review');
+  const leaving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const next = () => {
+    clearTimeout(leaving.current);
+    leaving.current = undefined;
+    goNext('/onboarding/review');
+  };
   const askForReview = () => {
-    // iOS decides whether the prompt actually shows (never in TestFlight, a few times a year at most).
-    StoreReview.isAvailableAsync()
-      .then((available) => (available ? StoreReview.requestReview() : undefined))
-      .catch(() => {});
-    next();
+    if (leaving.current) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    // Asked at once. iOS draws the prompt and decides if it shows (never in TestFlight, a few times a year at most).
+    StoreReview.requestReview().catch(() => {});
+    leaving.current = setTimeout(next, PROMPT_HEAD_START_MS);
   };
 
   const rate = (n: number) => {
