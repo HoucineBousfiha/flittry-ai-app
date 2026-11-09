@@ -105,15 +105,20 @@ final class KeyboardView: UIView {
 
     // Apple's iPhone keyboard proportions, in points.
     private struct Metrics {
+        /// The strip above the keys, like Apple's suggestion bar. Empty for now (it will hold the
+        /// AI and mood tools); it also gives the top row's letter bubbles room to show above the key.
+        let bar: CGFloat
         let keyHeight: CGFloat
         let rowGap: CGFloat
         let keyGap: CGFloat = 6
         let side: CGFloat = 3
         let top: CGFloat
         let bottom: CGFloat
-        static let portrait = Metrics(keyHeight: 42, rowGap: 12, top: 8, bottom: 4)
-        static let landscape = Metrics(keyHeight: 32, rowGap: 6, top: 5, bottom: 3)
-        var height: CGFloat { top + keyHeight * 4 + rowGap * 3 + bottom }
+        static let portrait = Metrics(bar: 48, keyHeight: 42, rowGap: 12, top: 8, bottom: 4)
+        static let landscape = Metrics(bar: 36, keyHeight: 32, rowGap: 6, top: 5, bottom: 3)
+        /// Where the first row of keys starts.
+        var keysTop: CGFloat { bar + top }
+        var height: CGFloat { keysTop + keyHeight * 4 + rowGap * 3 + bottom }
     }
 
     private var metrics: Metrics { bounds.width > 500 ? .landscape : .portrait }
@@ -280,7 +285,7 @@ final class KeyboardView: UIView {
         }
 
         for (r, row) in allRows.enumerated() {
-            let y = m.top + CGFloat(r) * (m.keyHeight + m.rowGap)
+            let y = m.keysTop + CGFloat(r) * (m.keyHeight + m.rowGap)
             switch r {
             case 0, 1:
                 place(centered(row.count, width: keyW, y: y))
@@ -714,14 +719,14 @@ final class KeyPopupView: UIView {
     }
 
     /// Like iOS: a bigger, lighter bubble that floats above the pressed key, so the finger doesn't
-    /// hide the letter. iOS clips anything above a keyboard, so on the top row it can only go as
-    /// high as the keyboard's edge.
+    /// hide the letter. On the top row it rises into the strip above the keys (iOS clips anything
+    /// above the keyboard itself).
     func show(text: String, above key: CGRect, in bounds: CGRect) {
         label.text = text
         let width = key.width * 1.55
-        let height = key.height * 1.45
+        let height = key.height * 1.35
         let x = min(max(key.midX - width / 2, bounds.minX + 1), bounds.maxX - width - 1)
-        let y = max(key.minY - height - 4, bounds.minY)
+        let y = max(key.minY - height - 3, bounds.minY)
         frame = CGRect(x: x, y: y, width: width, height: height)
         label.frame = CGRect(x: 0, y: -2, width: width, height: height)
         layer.shadowPath = UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: width, height: height), cornerRadius: layer.cornerRadius).cgPath
