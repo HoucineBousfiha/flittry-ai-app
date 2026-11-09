@@ -85,9 +85,9 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 - [ ] App Group (shared settings) + shared Keychain (guest token)
 - [ ] Expo module bridge: app ↔ keyboard (settings, token, keyboard status, Full Access status)
 - [~] Layouts: English QWERTY with 123 and #+= pages done. Still to do: French AZERTY, Arabic (RTL), switching following writing languages
-- [~] Apple-like key sizes, key popups, shift / caps lock (double tap), numbers & symbols, delete repeat, adaptive return key label, auto-capitals, double-space period, tap the nearest key in gaps, multi-finger typing. Still to do: long-press accents
+- [~] Apple-like key sizes, key popups, long-press accents, word delete, shift / caps lock (double tap), numbers & symbols, delete repeat, adaptive return key label, auto-capitals, double-space period, tap the nearest key in gaps, multi-finger typing
 - [~] Haptics and key click; light and dark mode from Flittry's colors (click and haptics need Full Access, an iOS rule)
-- [~] Works fully without Full Access (`RequestsOpenAccess` is off until the AI needs it)
+- [~] Works fully without Full Access; `RequestsOpenAccess` is on so users can allow it (needed for haptics, key clicks and later the AI)
 - [ ] Bundled mascot images (signature, selected, asleep) within memory limits
 - [ ] Sentry (crash reports only) in the keyboard; measure memory
 - [ ] Tests: layout logic, shift/caps state, RTL handling
@@ -293,3 +293,5 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-09 — Inngest is now the backbone: every backend action runs as an Inngest function (rule added to `AGENTS.md`). Routes validate and queue events; runs apply changes only if nothing newer is saved. Added `inngest` (v4). 37 tests.
 - 2026-11-09 — Flittry keyboard started (`targets/keyboard`, Swift + UIKit via `@bacons/apple-targets`): the design's layout and colors, typing with 123/#+= pages, shift and caps lock, delete repeat, popups, auto-capitals, double-space period, light/dark. AI, moods, emoji, FR/AR layouts still to come.
 - 2026-11-09 — Keyboard: hold or slide the space bar to choose a mood, as on "Now you try" (keys blur, glass bar of mascots, selected in color, tick on each switch, name under the bar); last mood remembered. Mascots bundled (`scripts/make-keyboard-mascots.py`). Setup screen steps now follow Flittry's own Settings page (Settings → Flittry → Keyboards).
+- 2026-11-09 — Keyboard: mascots now load (shipped as `Mascots.xcassets` in the target), mic key removed, Apple's key proportions (42 pt keys, 12 pt rows, shift/delete at the edges, 123 · emoji · space · return), lighter blur behind the mood bar, long-press accents, held delete moves to whole words. Full Access is now requested, so haptics and key clicks work once the user allows it.
+

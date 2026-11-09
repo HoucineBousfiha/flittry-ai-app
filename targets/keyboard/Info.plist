@@ -12,9 +12,10 @@
 			<false/>
 			<key>PrimaryLanguage</key>
 			<string>en-US</string>
-			<!-- Off until AI replies need the network (M5): typing never needs Full Access. -->
+			<!-- Shows "Allow Full Access" in Settings. iOS only gives a keyboard haptics, key clicks
+			     and the network with it; typing itself never needs it. -->
 			<key>RequestsOpenAccess</key>
-			<false/>
+			<true/>
 		</dict>
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.keyboard-service</string>

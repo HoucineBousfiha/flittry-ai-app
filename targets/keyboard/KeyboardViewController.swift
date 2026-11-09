@@ -134,6 +134,17 @@ extension KeyboardViewController: KeyboardViewDelegate {
         refresh()
     }
 
+    /// Deletes back to the start of the previous word (held delete, after a moment).
+    func keyboardViewDeleteWord(_ view: KeyboardView) {
+        lastWasSpace = false
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        guard !before.isEmpty else { return }
+        let trailingSpaces = before.reversed().prefix { $0.isWhitespace }.count
+        let word = before.dropLast(trailingSpaces).reversed().prefix { !$0.isWhitespace }.count
+        for _ in 0..<max(1, trailingSpaces + word) { textDocumentProxy.deleteBackward() }
+        refresh()
+    }
+
     func keyboardViewReturn(_ view: KeyboardView) {
         lastWasSpace = false
         textDocumentProxy.insertText("\n")
