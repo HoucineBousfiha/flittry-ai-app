@@ -49,6 +49,20 @@ Every feature, screen or component must follow these before it counts as done:
 2. **Light and dark mode.** Every UI works and looks right in both themes, using the design tokens from `design/Flittry Design System` (no hard-coded colors). Check both themes before marking a task done. This includes the keyboard extension.
 3. **Three languages: English, French, Arabic.** All user-facing text (app, onboarding, paywall, keyboard panel, errors, notifications) is translated into EN/FR/AR. No hard-coded strings. Arabic uses full right-to-left layouts; leave room for longer French text.
 
+## Every backend action runs through Inngest (fundamental)
+
+Every action the backend performs (a change to the database, a notification, a call to an outside service, a scheduled or delayed job) runs as an **Inngest function**, so each one appears as a run in the Inngest dashboard (http://localhost:8288 in development). No exceptions without asking Houcine first.
+
+- **API routes** (`src/app/api/*+api.ts`) only authenticate, validate, check rules, then hand the action to Inngest with `queue(event)` from `src/server/inngest/queue.ts`, and answer `202 { queued: true }`. They never write to the database themselves.
+- **Events** are declared in `src/server/inngest/events.ts` with a zod schema, named `flittry/<thing>.<past-tense verb>` (e.g. `flittry/profile.updated`). Events that change saved data carry `at` (ms, API server clock).
+- **Functions** live in `src/server/inngest/functions.ts` and must be added to its `functions` list (served at `/api/inngest`). Do the work inside `step.run(...)`, so each step is a retry-safe checkpoint. Put the work itself in plain functions (`src/server/actions.ts`) so it can be tested.
+- **Safe to retry and to run out of order:** a run may repeat or arrive late. Apply a change only if nothing newer is saved (compare `at` with `updated_at`), and never double-send.
+- **Rules that can't pass on retry** (e.g. 18+) throw `NonRetriableError`. One user's changes run one at a time (`concurrency` keyed on `event.data.userId`).
+- **Reads** (GET) change nothing and stay in the route. **The one current exception** is guest creation (`POST /api/guest`): the app needs its token at once, so the row is inserted in the route and the `guest-created` run records it.
+- **If Inngest can't take an event**, the route answers 503 so the app retries; an action is never silently dropped.
+- **Tests** use `src/server/testInngest.ts` (runs each action at once) and `src/server/testDb.ts`.
+- **Local development:** `INNGEST_DEV=1` in `.env`, then `npm run inngest` (the Dev Server, which finds the app at `http://localhost:8081/api/inngest`). Production needs `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY` (never in `EXPO_PUBLIC_`).
+
 ## Rules
 
 - **Never run the app yourself.** Don't start or build it: no `npx expo start`, `npx expo run:ios|android`, `eas build`, `xcodebuild`, `pod install` or launching it in a simulator. Houcine runs the app. When you need it running (to test, take screenshots or check a native change), ask him to start it and say what you need. Lint, typecheck and other checks that don't run the app are fine.

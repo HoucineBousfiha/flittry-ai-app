@@ -5,10 +5,12 @@ import { POST as createGuest } from '@/app/api/guest+api';
 import { DELETE as deleteToken, PUT as putToken } from '@/app/api/push-token+api';
 
 import { getDb } from './db';
+import { removePushToken } from './actions';
 import { checkReceipts, notifyUser, sendPush } from './push';
 import { pushTokens, users } from './schema';
 
 vi.mock('./db', () => import('./testDb'));
+vi.mock('./inngest/client', () => import('./testInngest'));
 
 const send = (method: string, token: string, body: unknown) =>
   new Request('http://test/api/push-token', { method, headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
@@ -37,8 +39,8 @@ describe('push token endpoints', () => {
   it('saves a token once, even when sent again', async () => {
     const { token, userId } = await newGuest();
     const device = pushToken();
-    expect((await putToken(send('PUT', token, { token: device }))).status).toBe(204);
-    expect((await putToken(send('PUT', token, { token: device }))).status).toBe(204);
+    expect((await putToken(send('PUT', token, { token: device }))).status).toBe(202);
+    expect((await putToken(send('PUT', token, { token: device }))).status).toBe(202);
     expect(await tokensOf(userId)).toHaveLength(1);
   });
 
@@ -47,6 +49,7 @@ describe('push token endpoints', () => {
     const second = await newGuest();
     const device = pushToken();
     await putToken(send('PUT', first.token, { token: device }));
+    await new Promise((resolve) => setTimeout(resolve, 5));
     await putToken(send('PUT', second.token, { token: device }));
     expect(await tokensOf(first.userId)).toHaveLength(0);
     expect(await tokensOf(second.userId)).toHaveLength(1);
@@ -57,10 +60,20 @@ describe('push token endpoints', () => {
     const other = await newGuest();
     const device = pushToken();
     await putToken(send('PUT', owner.token, { token: device }));
+    await new Promise((resolve) => setTimeout(resolve, 5));
     await deleteToken(send('DELETE', other.token, { token: device }));
     expect(await tokensOf(owner.userId)).toHaveLength(1);
     await deleteToken(send('DELETE', owner.token, { token: device }));
     expect(await tokensOf(owner.userId)).toHaveLength(0);
+  });
+
+  it('keeps a token registered again after a removal that runs late', async () => {
+    const { token, userId } = await newGuest();
+    const device = pushToken();
+    const removedAt = Date.now() - 1;
+    await putToken(send('PUT', token, { token: device }));
+    expect(await removePushToken(userId, removedAt, device)).toEqual({ applied: false });
+    expect(await tokensOf(userId)).toHaveLength(1);
   });
 
   it('rejects something that is not an Expo push token', async () => {
