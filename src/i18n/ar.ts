@@ -487,6 +487,7 @@ export const ar: Strings = {
   },
 
   card: {
+    kickerYou: 'شخصيتك',
     kicker: (name) => `شخصية ${name}`,
     personas: { overthinking_romantic: 'الرومانسي كثير التفكير', speedy_sender: 'صاحب الرد السريع', mysterious_ghost: 'الشبح الغامض', main_character: 'البطل الرئيسي' },
     texts: 'الرسائل: ',
@@ -634,6 +635,7 @@ export const ar: Strings = {
   },
 
   home: {
+    hiNoName: 'أهلًا!',
     hi: (name) => `أهلًا ${name}!`,
     ready: (mood) => `${mood} جاهز متى شئت.`,
   },

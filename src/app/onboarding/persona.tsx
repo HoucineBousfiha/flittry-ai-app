@@ -51,7 +51,7 @@ function cardFor(a: Answers, m: MoodId, tr: Strings): CardData {
     mood: m,
     persona: c.personas[personaFor(a).persona],
     mascotName: tr.moods[m],
-    number: `#${String(a.name.length * 137).padStart(3, '0')}`,
+    number: `#${String(Math.max(a.name.length, 1) * 137).padStart(3, '0')}`,
     texts: c.list(a.style.vibe === 'chaotic' ? c.bold : c.sweet, a.style.length === 'short' ? c.short : c.long, a.style.emojis ? c.emojiHeavy : c.noEmojis),
     hardest: a.hardest[0] ? tr.hardest.tiles[a.hardest[0]].label : '—',
     stats: [

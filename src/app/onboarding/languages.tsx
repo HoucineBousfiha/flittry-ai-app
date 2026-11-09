@@ -1,3 +1,4 @@
+import { getLocales } from 'expo-localization';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -13,6 +14,18 @@ import { Fonts, tracking, useTheme } from '@/theme';
 
 const byCode = (code: string) => LANGUAGES.find((l) => l.code === code)!;
 
+/** The offered language for one of the device's languages, if there is one. */
+function matchDeviceLanguage({ languageTag, languageCode, languageScriptCode }: ReturnType<typeof getLocales>[number]) {
+  if (languageScriptCode === 'Hant') return undefined; // only Simplified Chinese is offered
+  return LANGUAGES.find((l) => l.code === languageTag || l.code === languageCode) ?? LANGUAGES.find((l) => l.code.startsWith(`${languageCode}-`));
+}
+
+/** The app language first, then the languages set on the device. */
+function suggestedLanguages(appLanguage: string) {
+  const device = getLocales().flatMap((locale) => matchDeviceLanguage(locale)?.code ?? []);
+  return [...new Set([appLanguage, ...device])];
+}
+
 /** Screen 2 — Writing languages. The first pick is the main (app) language. */
 export default function Languages() {
   const t = useTheme();
@@ -21,9 +34,10 @@ export default function Languages() {
   const language = useLanguage();
   const [picked, setPicked] = useState<string[]>(() => {
     const saved = getAnswers().languages;
-    return saved.length ? saved : [language];
+    return saved.length ? saved : suggestedLanguages(language).slice(0, MAX_LANGUAGES);
   });
   const [query, setQuery] = useState('');
+  const [limitHit, setLimitHit] = useState(false);
   // Skipped with nothing picked: the writing language is the app language.
   useEffect(() => saveAnswers({ languages: picked.length ? picked : [language] }), [picked, language]);
   const next = () => goNext('/onboarding/languages');
@@ -32,14 +46,31 @@ export default function Languages() {
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? LANGUAGES.filter((l) => [l.native, l.english, tr.languageNames[l.code]].some((name) => name.toLowerCase().includes(q))) : LANGUAGES;
-  }, [query, tr]);
+    if (!q) {
+      // The device's languages come first.
+      const first = suggestedLanguages(language).map(byCode);
+      return [...first, ...LANGUAGES.filter((l) => !first.includes(l))];
+    }
+    return LANGUAGES.filter((l) => [l.native, l.english, tr.languageNames[l.code]].some((name) => name.toLowerCase().includes(q)));
+  }, [query, tr, language]);
 
-  const toggle = (code: string) =>
-    setPicked((p) => (p.includes(code) ? p.filter((c) => c !== code) : p.length < MAX_LANGUAGES ? [...p, code] : p));
+  const toggle = (code: string) => {
+    if (full && !picked.includes(code)) {
+      setLimitHit(true);
+      return;
+    }
+    setLimitHit(false);
+    setPicked((p) => (p.includes(code) ? p.filter((c) => c !== code) : [...p, code]));
+  };
+
+  // Skipped: the writing language is the app language.
+  const skip = () => {
+    saveAnswers({ languages: [language] });
+    goNext('/onboarding/languages');
+  };
 
   return (
-    <OnboardingPage scroll={false} onSkip={next} primary={{ label: picked.length ? tr.common.continue : tr.languages.pickLanguage, locked: picked.length === 0, onPress: next }}>
+    <OnboardingPage scroll={false} onSkip={skip} primary={{ label: picked.length ? tr.common.continue : tr.languages.pickLanguage, locked: picked.length === 0, onPress: next }}>
       <Title>{tr.languages.title}</Title>
 
       {/* Search */}
@@ -78,8 +109,8 @@ export default function Languages() {
           ))}
         </View>
       )}
-      <Text style={{ marginTop: ob.space.sm, fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>
-        {tr.languages.pickUpTo(MAX_LANGUAGES)}
+      <Text style={{ marginTop: ob.space.sm, fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: limitHit ? t.accent : t.inkMuted }}>
+        {limitHit ? tr.settings.languageLimit(MAX_LANGUAGES) : tr.languages.pickUpTo(MAX_LANGUAGES)}
       </Text>
 
       {/* List */}
@@ -95,7 +126,7 @@ export default function Languages() {
             language={l}
             selected={picked.includes(l.code)}
             main={picked[0] === l.code}
-            disabled={full && !picked.includes(l.code)}
+            dimmed={full && !picked.includes(l.code)}
             onPress={() => toggle(l.code)}
           />
         ))}
@@ -141,9 +172,9 @@ function PickedChip({ language, main, onRemove }: { language: Language; main: bo
   );
 }
 
-type RowProps = { language: Language; selected: boolean; main: boolean; disabled: boolean; onPress: () => void };
+type RowProps = { language: Language; selected: boolean; main: boolean; dimmed: boolean; onPress: () => void };
 
-function LanguageRow({ language, selected, main, disabled, onPress }: RowProps) {
+function LanguageRow({ language, selected, main, dimmed, onPress }: RowProps) {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
@@ -152,10 +183,9 @@ function LanguageRow({ language, selected, main, disabled, onPress }: RowProps) 
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected, disabled }}
+      accessibilityState={{ checked: selected }}
       accessibilityLabel={`${language.native}, ${name}`}
       onPress={onPress}
-      disabled={disabled}
       style={{
         minHeight: ob.s(62),
         paddingHorizontal: ob.row.padding,
@@ -164,7 +194,7 @@ function LanguageRow({ language, selected, main, disabled, onPress }: RowProps) 
         flexDirection: 'row',
         alignItems: 'center',
         gap: ob.space.md,
-        opacity: disabled ? 0.45 : 1,
+        opacity: dimmed ? 0.45 : 1,
         backgroundColor: selected ? (t.scheme === 'dark' ? 'rgba(122,77,240,0.18)' : 'rgba(255,255,255,0.85)') : t.row,
         borderWidth: selected ? 1.8 : 1.2,
         borderColor: selected ? t.rowSelectedBorder : t.rowBorder,

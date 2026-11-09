@@ -484,6 +484,7 @@ export const fr: Strings = {
   },
 
   card: {
+    kickerYou: 'TON PROFIL',
     kicker: (name) => `PROFIL DE ${name.toUpperCase()}`,
     personas: { overthinking_romantic: 'Romantique en surchauffe', speedy_sender: 'Réponse éclair', mysterious_ghost: 'Fantôme mystérieux', main_character: 'Personnage principal' },
     texts: 'Textos : ',
@@ -631,6 +632,7 @@ export const fr: Strings = {
   },
 
   home: {
+    hiNoName: 'Salut !',
     hi: (name) => `Salut, ${name} !`,
     ready: (mood) => `Ton ${mood} est prêt quand tu veux.`,
   },

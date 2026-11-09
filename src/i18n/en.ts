@@ -518,6 +518,7 @@ export const en = {
 
   card: {
     /** The small line above the persona name, on the card. */
+    kickerYou: 'YOU ARE',
     kicker: (name: string) => `${name.toUpperCase()} IS`,
     personas: { overthinking_romantic: 'The Overthinking Romantic', speedy_sender: 'The Speedy Sender', mysterious_ghost: 'The Mysterious Ghost', main_character: 'The Main Character' } as Record<Persona, string>,
     texts: 'Texts: ',
@@ -666,6 +667,7 @@ export const en = {
   },
 
   home: {
+    hiNoName: 'Hi there!',
     hi: (name: string) => `Hi, ${name}!`,
     ready: (mood: string) => `Your ${mood} is ready when you are.`,
   },

@@ -374,7 +374,7 @@ export const PersonaCard = memo(function PersonaCard({
           }}>
           <View>
             <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: Fonts.bodyBold, fontSize: px(11), letterSpacing: tracking(px(1.5)), color: k.kicker, textAlign: 'center' }}>
-              {tr.card.kicker(data.name)}
+              {data.name ? tr.card.kicker(data.name) : tr.card.kickerYou}
             </Text>
             <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: Fonts.displayBold, fontSize: px(22), color: k.title, textAlign: 'center' }}>
               {data.persona}
