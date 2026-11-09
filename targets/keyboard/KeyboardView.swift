@@ -325,7 +325,8 @@ final class KeyboardView: UIView {
         if let hit = keyViews.firstIndex(where: { $0.frame.insetBy(dx: -m.keyGap / 2, dy: -m.rowGap / 2).contains(point) }) {
             return hit
         }
-        guard bounds.contains(point) else { return nil }
+        // Only the key area counts: a touch in the strip above the keys does nothing.
+        guard bounds.contains(point), point.y >= m.keysTop - m.rowGap / 2 else { return nil }
         return keyViews.indices.min { distance(point, keyViews[$0].frame) < distance(point, keyViews[$1].frame) }
     }
 
