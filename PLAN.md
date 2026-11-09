@@ -285,3 +285,4 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-09 — Settings appearance: Light, Dark and Device are preview tiles showing a small version of the app; Device is split half light, half dark.
 - 2026-11-09 — Settings: About you keeps only name and gender (chats, hardest texts and tricky text are onboarding-only); the appearance previews no longer show a mascot.
 - 2026-11-09 — Settings: app version shown at the bottom.
+- 2026-11-09 — Settings: the 18+ toggle moved to About you; the mood section is now "Default mood" with a note that moods can be switched anytime while typing; spice level explains how to unlock it.

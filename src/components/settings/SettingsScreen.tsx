@@ -95,28 +95,23 @@ export function SettingsScreen() {
           </Card>
         </Section>
 
-        <Section title={s.mood}>
+        <Section title={s.defaultMood}>
           <Card>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: ob.space.md }}>
               {ONBOARDING_MOODS.map((m) => (
                 <MoodChoice key={m} mood={m} selected={m === mood} locked={m === 'sassy' && !a.adult} onPress={() => saveAndSync({ mood: m })} />
               ))}
             </View>
-            <View style={{ minHeight: ob.s(58), flexDirection: 'row', alignItems: 'center', gap: ob.space.md, borderTopWidth: 1, borderTopColor: t.divider }}>
-              <View style={{ flex: 1 }}>
-                <Text style={label(ob, t)}>{tr.gender.adult}</Text>
-                <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.gender.unlocks(tr.moods.sassy)}</Text>
-              </View>
-              <Switch value={a.adult} onValueChange={toggleAdult} trackColor={{ true: t.violetDeep }} accessibilityLabel={tr.gender.adultA11y} />
-            </View>
           </Card>
-          <Text style={[caption(ob, t), { marginTop: ob.space.md }]}>{s.spice}</Text>
+          <Text style={hint}>{s.defaultMoodHint}</Text>
+          <Text style={[caption(ob, t), { marginTop: ob.space.lg }]}>{s.spice}</Text>
           <Segmented
             disabled={!a.adult}
             options={s.spiceLevels}
             value={SPICE_LEVELS.indexOf(a.spice)}
             onChange={(i) => saveAndSync({ spice: SPICE_LEVELS[i] })}
           />
+          {!a.adult && <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.spiceLocked}</Text>}
         </Section>
 
         <Section title={s.about}>
@@ -141,6 +136,13 @@ export function SettingsScreen() {
               />
             </View>
             <Row divider label={s.gender} value={a.gender ? tr.gender.options[a.gender] : notSet} onPress={() => setSheet('gender')} />
+            <View style={{ minHeight: ob.s(58), flexDirection: 'row', alignItems: 'center', gap: ob.space.md, borderTopWidth: 1, borderTopColor: t.divider }}>
+              <View style={{ flex: 1 }}>
+                <Text style={label(ob, t)}>{tr.gender.adult}</Text>
+                <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.gender.unlocks(tr.moods.sassy)}</Text>
+              </View>
+              <Switch value={a.adult} onValueChange={toggleAdult} trackColor={{ true: t.violetDeep }} accessibilityLabel={tr.gender.adultA11y} />
+            </View>
           </Card>
         </Section>
 
