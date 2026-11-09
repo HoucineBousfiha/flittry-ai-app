@@ -1,23 +1,19 @@
-import { eq } from 'drizzle-orm';
-
 import { requireUser } from '@/server/auth';
-import { getDb } from '@/server/db';
 import { readBody, route } from '@/server/http';
+import { profileUpdated } from '@/server/inngest/events';
+import { queue } from '@/server/inngest/queue';
 import { assertAdultRules, profilePatch, publicProfile } from '@/server/profile';
-import { users } from '@/server/schema';
 
+/** Reading changes nothing, so it doesn't go through Inngest. */
 export const GET = route('/api/profile', async (request) => {
   return Response.json(publicProfile(await requireUser(request)));
 });
 
+/** Changes the profile, in the `update-profile` Inngest function. */
 export const PATCH = route('/api/profile', async (request) => {
   const user = await requireUser(request);
   const patch = await readBody(request, profilePatch);
   assertAdultRules({ ...user, ...patch });
-  const [updated] = await getDb()
-    .update(users)
-    .set({ ...patch, updatedAt: new Date() })
-    .where(eq(users.id, user.id))
-    .returning();
-  return Response.json(publicProfile(updated));
+  await queue(profileUpdated.create({ userId: user.id, at: Date.now(), patch }));
+  return Response.json({ queued: true }, { status: 202 });
 });

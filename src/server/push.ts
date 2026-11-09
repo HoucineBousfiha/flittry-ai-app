@@ -86,7 +86,7 @@ export async function checkReceipts(sent: SentTicket[]) {
 }
 
 /** Sends a notification to every device of a user, in the user's app language. */
-export async function notifyUser(userId: string, content: Record<string, PushContent>, options: Omit<PushMessage, 'to' | keyof PushContent> = {}) {
+export async function notifyUser(userId: string, content: Record<string, PushContent>, options: Omit<PushMessage, 'to' | 'title' | 'body'> = {}) {
   const db = getDb();
   const [user] = await db.select({ appLanguage: users.appLanguage }).from(users).where(eq(users.id, userId)).limit(1);
   if (!user) return [];

@@ -34,6 +34,7 @@
     "expo-system-ui": "~58.0.7",
     "expo-video": "~58.0.13",
     "expo-web-browser": "~58.0.7",
+    "inngest": "^4.26.2",
     "openai": "^7.53.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -64,7 +65,8 @@
     "lint": "expo lint",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node --env-file=.env ./node_modules/drizzle-kit/bin.cjs migrate"
+    "db:migrate": "node --env-file=.env ./node_modules/drizzle-kit/bin.cjs migrate",
+    "inngest": "npx --ignore-scripts=false inngest-cli@latest dev -u http://localhost:8081/api/inngest"
   },
   "private": true,
   "allowScripts": {

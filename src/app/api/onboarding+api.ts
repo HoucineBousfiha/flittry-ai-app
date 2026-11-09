@@ -1,27 +1,14 @@
-import { eq } from 'drizzle-orm';
-
 import { requireUser } from '@/server/auth';
-import { getDb } from '@/server/db';
 import { readBody, route } from '@/server/http';
-import { assertAdultRules, onboardingBody, publicProfile } from '@/server/profile';
-import { onboardingAnswers, users } from '@/server/schema';
+import { onboardingSaved } from '@/server/inngest/events';
+import { queue } from '@/server/inngest/queue';
+import { assertAdultRules, onboardingBody } from '@/server/profile';
 
-/** Saves the finished onboarding. Safe to repeat: the app retries if a call doesn't get through. */
+/** Saves the finished onboarding, in the `save-onboarding` Inngest function. Safe to repeat. */
 export const PUT = route('/api/onboarding', async (request) => {
   const user = await requireUser(request);
   const { profile, answers } = await readBody(request, onboardingBody);
   assertAdultRules({ ...user, ...profile });
-
-  const db = getDb();
-  const [updated] = await db
-    .update(users)
-    .set({ ...profile, updatedAt: new Date() })
-    .where(eq(users.id, user.id))
-    .returning();
-  await db
-    .insert(onboardingAnswers)
-    .values({ userId: user.id, ...answers })
-    .onConflictDoUpdate({ target: onboardingAnswers.userId, set: { ...answers, updatedAt: new Date() } });
-
-  return Response.json(publicProfile(updated));
+  await queue(onboardingSaved.create({ userId: user.id, at: Date.now(), profile, answers }));
+  return Response.json({ queued: true }, { status: 202 });
 });

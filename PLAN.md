@@ -31,6 +31,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 | Flittry card | Four styles per mascot (soft, cosmic, sticker, bubbles). The persona screen is a swipeable 3D ring where the user can pick another mascot; Share opens a picker of the four styles. |
 | App language | English, French, Arabic. Starts on the saved choice, else the iPhone's language, else English. The switcher is on screen 1 (Settings later). Moving to or from Arabic restarts the app. The app language is separate from the writing languages (up to 3, any of the 22 listed). |
 | Build order | Keyboard (M2–M4), OpenAI replies (M5) and RevenueCat (M8) are on hold for now. |
+| Backend actions | Every backend action runs as an Inngest function and shows as a run in the dashboard (rule in `AGENTS.md`). Routes validate and queue; functions do the work. |
 | Navigation | No swipe back anywhere in the app: the back arrow is the only way back (`NO_SWIPE_BACK`, applied to every stack). |
 | Paywall | Free vs Plus table instead of the perks list. Yearly button says "Start free trial"; Restore is a glass button top right; Terms of use and Privacy policy under the button. The X opens Home. |
 
@@ -188,6 +189,7 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 ## M9 — Notifications and background jobs
 
 - [~] Push: tokens saved per device (`PUT`/`DELETE /api/push-token`), kept in step at launch and on every return to the app; sender with batches, retries and dead-token cleanup (`src/server/push.ts`); dev-only `POST /api/push-test`. Needs `eas init` (project id) and push credentials before real pushes arrive
+- [x] Inngest set up (`src/server/inngest`): onboarding save, profile updates, push token register/remove and notification sending run as functions; `npm run inngest` starts the local Dev Server. Production keys come with hosting (M11)
 - [ ] Inngest: day-5 trial reminder (skipped if cancelled), in mascot voice and app language. A local version already exists (`startTrialReminder`); the server one comes with hosting
 - [~] Local trial reminder: day 5 at 10:00 local time, rebuilt at each launch in the current language; starts once the purchase flow calls `startTrialReminder` (M8). Still to do: reminder date in Settings if notifications are declined
 
@@ -288,3 +290,4 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-09 — Settings: the 18+ toggle moved to About you; the mood section is now "Default mood" with a note that moods can be switched anytime while typing; spice level explains how to unlock it.
 - 2026-11-09 — Notifications: iOS prompt on Allow, switch in Settings (opens iOS Settings if blocked there), push tokens kept in step with the backend, Expo push sender with retries and cleanup, local trial reminder ready for M8. Added `expo-notifications` (needs a new dev build). 10 new tests.
 - 2026-11-09 — Settings: Notifications is a row showing On/Off that opens Flittry's notification page in iOS Settings (asks first if the user was never asked); no in-app switch.
+- 2026-11-09 — Inngest is now the backbone: every backend action runs as an Inngest function (rule added to `AGENTS.md`). Routes validate and queue events; runs apply changes only if nothing newer is saved. Added `inngest` (v4). 37 tests.
