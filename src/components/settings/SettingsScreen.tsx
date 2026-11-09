@@ -103,7 +103,7 @@ export function SettingsScreen() {
               ))}
             </View>
           </Card>
-          <Text style={hint}>{s.defaultMoodHint}</Text>
+          <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.defaultMoodHint}</Text>
           <Text style={[caption(ob, t), { marginTop: ob.space.lg }]}>{s.spice}</Text>
           <Segmented
             disabled={!a.adult}
