@@ -1,18 +1,17 @@
 import * as Haptics from 'expo-haptics';
 import { Pressable, Text, View } from 'react-native';
 
-import { Mascot } from '@/components/onboarding/Mascot';
 import { CheckBadge } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { useT } from '@/i18n';
 import { setAppearanceMode, useAppearanceMode, type AppearanceMode } from '@/lib/appearance';
-import { Fonts, THEMES, useTheme, type MoodId, type Theme } from '@/theme';
+import { Fonts, THEMES, useTheme, type Theme } from '@/theme';
 
 const MODES: AppearanceMode[] = ['light', 'dark', 'device'];
 const ASPECT = 1.38;
 
 /** The three looks, each shown as a small version of the app. */
-export function AppearancePicker({ mood }: { mood: MoodId }) {
+export function AppearancePicker() {
   const ob = useOB();
   const tr = useT();
   const current = useAppearanceMode();
@@ -25,7 +24,6 @@ export function AppearancePicker({ mood }: { mood: MoodId }) {
         <Tile
           key={mode}
           mode={mode}
-          mood={mood}
           width={width}
           label={tr.settings.appearanceModes[mode]}
           selected={mode === current}
@@ -35,7 +33,7 @@ export function AppearancePicker({ mood }: { mood: MoodId }) {
   );
 }
 
-function Tile({ mode, mood, width, label, selected }: { mode: AppearanceMode; mood: MoodId; width: number; label: string; selected: boolean }) {
+function Tile({ mode, width, label, selected }: { mode: AppearanceMode; width: number; label: string; selected: boolean }) {
   const t = useTheme();
   const ob = useOB();
   const border = 2.5;
@@ -56,12 +54,12 @@ function Tile({ mode, mood, width, label, selected }: { mode: AppearanceMode; mo
       style={({ pressed }) => ({ width, alignItems: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       <View style={{ borderRadius: radius + border, borderWidth: border, borderColor: selected ? t.accent : 'transparent' }}>
         <View style={{ width: inner, height, borderRadius: radius, overflow: 'hidden', borderWidth: 1, borderColor: t.rowBorder }}>
-          <MiniApp theme={THEMES[mode === 'dark' ? 'dark' : 'light']} mood={mood} width={inner} height={height} />
+          <MiniApp theme={THEMES[mode === 'dark' ? 'dark' : 'light']} width={inner} height={height} />
           {mode === 'device' && (
             // The dark half: the same screen, cut off down the middle.
             <View style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: inner / 2, overflow: 'hidden' }}>
               <View style={{ position: 'absolute', top: 0, right: 0 }}>
-                <MiniApp theme={THEMES.dark} mood={mood} width={inner} height={height} />
+                <MiniApp theme={THEMES.dark} width={inner} height={height} />
               </View>
             </View>
           )}
@@ -79,8 +77,8 @@ function Tile({ mode, mood, width, label, selected }: { mode: AppearanceMode; mo
   );
 }
 
-/** A tiny drawing of the app in one theme: mascot, title, two rows and the main button. */
-function MiniApp({ theme, mood, width, height }: { theme: Theme; mood: MoodId; width: number; height: number }) {
+/** A tiny drawing of the app in one theme: title, three rows and the main button. */
+function MiniApp({ theme, width, height }: { theme: Theme; width: number; height: number }) {
   const u = width / 100;
   const bar = (w: number, color: string, h = 5) => <View style={{ width: w * u, height: h * u, borderRadius: 999, backgroundColor: color }} />;
   const row = (w: number) => (
@@ -92,11 +90,11 @@ function MiniApp({ theme, mood, width, height }: { theme: Theme; mood: MoodId; w
 
   return (
     <View style={{ width, height, alignItems: 'center', justifyContent: 'space-evenly', backgroundColor: theme.surfacePage }}>
-      <Mascot mood={mood} set="hero" size={32 * u} glow={false} />
-      {bar(46, theme.ink)}
+      {bar(46, theme.ink, 7)}
       <View style={{ gap: 4 * u }}>
         {row(42)}
         {row(30)}
+        {row(36)}
       </View>
       <View style={{ width: 62 * u, height: 12 * u, borderRadius: 999, backgroundImage: theme.primaryGradient }} />
     </View>

@@ -15,7 +15,7 @@ import { useOB } from '@/components/onboarding/tokens';
 import { AppearancePicker } from '@/components/settings/AppearancePicker';
 import { Title } from '@/components/onboarding/Typography';
 import { APP_LANGUAGES, isRTL, needsRestart, setLanguage, useLanguage, useT, type AppLanguage } from '@/i18n';
-import { CHATS, GENDERS, HARDEST, SPICE_LEVELS, TRICKY, type Chat, type Hardest } from '@/lib/answerOptions';
+import { GENDERS, SPICE_LEVELS } from '@/lib/answerOptions';
 import { saveAndSync, scheduleSync } from '@/lib/backend';
 import { backgroundUri } from '@/lib/imagekit';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
@@ -24,9 +24,9 @@ const PAIRS: (keyof StylePicks)[] = ['emoji', 'length', 'vibe', 'laugh'];
 /** Lets the sheet finish closing before the app restarts. */
 const RESTART_DELAY_MS = 450;
 
-type SheetId = 'appLanguage' | 'writing' | 'gender' | 'chats' | 'hardest' | 'tricky';
+type SheetId = 'appLanguage' | 'writing' | 'gender';
 
-/** Everything the user set in onboarding, plus the appearance. Saved at once; the backend follows. */
+/** Appearance, languages, mood, and the answers that shape replies (name, gender, texting style). Saved at once; the backend follows. */
 export function SettingsScreen() {
   const t = useTheme();
   const ob = useOB();
@@ -70,12 +70,6 @@ export function SettingsScreen() {
     }
   };
 
-  /** Adds or removes `item`, keeping at least one picked. */
-  function toggled<T>(list: T[], item: T): T[] {
-    if (!list.includes(item)) return [...list, item];
-    return list.length > 1 ? list.filter((x) => x !== item) : list;
-  }
-
   return (
     <View style={{ flex: 1, backgroundColor: t.surfacePage }}>
       <Image source={{ uri: backgroundUri('soft', t.scheme) }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
@@ -88,7 +82,7 @@ export function SettingsScreen() {
         <Title align="left">{s.title}</Title>
 
         <Section title={s.appearance}>
-          <AppearancePicker mood={mood} />
+          <AppearancePicker />
         </Section>
 
         <Section title={s.language}>
@@ -144,9 +138,6 @@ export function SettingsScreen() {
               />
             </View>
             <Row divider label={s.gender} value={a.gender ? tr.gender.options[a.gender] : notSet} onPress={() => setSheet('gender')} />
-            <Row divider label={s.chats} value={names(a.chats.map((c) => tr.chats.chips[c]))} onPress={() => setSheet('chats')} />
-            <Row divider label={s.hardest} value={names(a.hardest.map((h) => tr.hardest.tiles[h].label))} onPress={() => setSheet('hardest')} />
-            <Row divider label={s.tricky} value={a.tricky ? tr.tricky.options[a.tricky] : notSet} onPress={() => setSheet('tricky')} />
           </Card>
         </Section>
 
@@ -181,24 +172,6 @@ export function SettingsScreen() {
       <Sheet title={s.gender} visible={sheet === 'gender'} onClose={() => setSheet(null)}>
         {GENDERS.map((g) => (
           <OptionRow key={g} label={tr.gender.options[g]} selected={a.gender === g} onPress={() => saveAndSync({ gender: g })} />
-        ))}
-      </Sheet>
-
-      <Sheet title={s.chats} visible={sheet === 'chats'} onClose={() => setSheet(null)}>
-        {CHATS.map((c) => (
-          <OptionRow key={c} label={tr.chats.chips[c]} selected={a.chats.includes(c)} onPress={() => saveAndSync({ chats: toggled<Chat>(a.chats, c) })} />
-        ))}
-      </Sheet>
-
-      <Sheet title={s.hardest} visible={sheet === 'hardest'} onClose={() => setSheet(null)}>
-        {HARDEST.map((h) => (
-          <OptionRow key={h} label={tr.hardest.tiles[h].label} selected={a.hardest.includes(h)} onPress={() => saveAndSync({ hardest: toggled<Hardest>(a.hardest, h) })} />
-        ))}
-      </Sheet>
-
-      <Sheet title={s.tricky} visible={sheet === 'tricky'} onClose={() => setSheet(null)}>
-        {TRICKY.map((x) => (
-          <OptionRow key={x} tall label={tr.tricky.options[x]} selected={a.tricky === x} onPress={() => saveAndSync({ tricky: x })} />
         ))}
       </Sheet>
     </View>
