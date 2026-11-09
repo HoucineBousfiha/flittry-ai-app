@@ -11,6 +11,8 @@ export type Answers = {
   hardest: string[];
   tricky: 'overthink' | 'fast' | 'ghost' | 'glowup';
   style: { vibe: 'sweet' | 'chaotic'; length: 'long' | 'short'; emojis: boolean };
+  /** The mascot picked on the persona screen (defaults to the best match). */
+  mood?: MoodId;
 };
 
 export const SAMPLE_ANSWERS: Answers = {
@@ -34,6 +36,11 @@ export function recapMood(a: Answers): MoodId {
   if (!a.adult) score.sassy = -1;
   const order: MoodId[] = ['sassy', 'playful', 'sweet', 'chill', 'confident'];
   return order.reduce((best, m) => (score[m] > score[best] ? m : best), order[a.adult ? 0 : 1]);
+}
+
+/** The user's default mascot: the one they picked, else the best match. */
+export function chosenMood(a: Answers): MoodId {
+  return a.mood ?? recapMood(a);
 }
 
 /** Headline per mascot; **double stars** mark the words shown in bold. */

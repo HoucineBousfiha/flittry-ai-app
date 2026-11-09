@@ -3,7 +3,7 @@
 The living to-do list for Flittry v1. **Check it before starting any work, and update it when the work is done.**
 
 - Product spec: `docs/Flittry AI — Product Recap.pdf`
-- Design reference: `design/` (design system, logo kit, mascots, onboarding screens 1–14)
+- Design reference: `design/` (design system, logo kit, mascots, onboarding screens, Flittry cards in `design/cards-masctos`, paywall art in `design/paywell`)
 - Where this plan and the PDF disagree, the **Decisions** section below wins.
 
 **Every task must also follow the implementation rules in `AGENTS.md`:** images through ImageKit, light and dark mode, and EN/FR/AR text.
@@ -27,6 +27,9 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 | Monitoring | Sentry in app, backend and keyboard (keyboard trimmed to crash reports). |
 | Testing | Automated tests for backend + keyboard logic; manual QA checklist for UI on a real iPhone. |
 | Team | Solo + Claude, no deadline. Each milestone ends in a TestFlight-ready build. |
+| Onboarding flow | 21 screens. Screen 15 dropped, the Flittry card merged into the persona screen (14), Flittry Squad removed. Ends: review → notifications → you're all set → trial reminder → paywall. |
+| Flittry card | Four styles per mascot (soft, cosmic, sticker, bubbles). The persona screen is a swipeable 3D ring where the user can pick another mascot; Share opens a picker of the four styles. |
+| Paywall | Free vs Plus table instead of the perks list. Yearly button says "Start free trial"; Restore is a glass button top right; Terms of use and Privacy policy under the button. The X opens Home. |
 
 ## Open questions (decide before the task that needs them)
 
@@ -36,6 +39,9 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 - [ ] Production host for the API routes (before M11); serverless hosts need `Sentry.flush()` at the end of each request
 - [x] Designs for onboarding screens 15–24 (provided by Houcine; 15 dropped)
 - [ ] Mascot "selected" and "asleep" images per mood (before M2 keyboard mood strip)
+- [ ] "You're all set" says "Your 7-day free trial starts today", but the PDF says that screen must not claim the trial has started (it only starts on the paywall). Keep or go back to "Your 7 free days are ready"? (before M8)
+- [ ] Terms of use and Privacy policy URLs for the paywall links (before M8)
+- [ ] Paywall button: "Start free trial", while the two screens before it say "Try for $0.00". Keep both?
 
 ---
 
@@ -116,7 +122,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 
 ## M6 — Main app
 
-- [ ] Home: current default mood, keyboard status, quick test area
+- [~] Home (`src/app/home.tsx`, `src/components/HomeScreen.tsx`): simple greeting with the mascot built. Still to do: current default mood, keyboard status, quick test area
 - [ ] Settings: app language, writing languages (max 3), default mood, spice level, 18+ toggle, analytics opt-out
 - [ ] Free moods: quiz default + 2 picked by the user; Sassy never free
 - [ ] Custom moods (subscribers): name, mascot, traits, length, emoji use, formality, instructions (moderated), preview, edit / duplicate / delete; locked (not deleted) when subscription ends
@@ -129,7 +135,9 @@ Status: all 14 screens built as **static UI, English only, light + dark** (`src/
 
 - [ ] Missing art: sleeping mascots (screen 4), heart-eyes Sweet (8, 12), sad/sweaty Chill (9); placeholders use the normal mascots + overlays
 
-- [~] Flow container: shared `OnboardingPage` (progress bar, back, Skip, one footer); answers not saved yet
+- [~] Flow container: shared `OnboardingPage` (progress bar, back, Skip, one footer). Answers are kept in memory (`answers.ts`): only the name and the picked mascot are saved so far, the rest are still sample answers
+- [ ] Save all onboarding answers, and persist them on the device and backend
+- [ ] Remember that onboarding is finished: later launches open Home (today every launch opens onboarding)
 - [ ] 1 Get started (language switcher, floating mascots, "I already have an account")
 - [ ] 2 Writing languages (device suggestions, search, max 3, skip)
 - [ ] 3 The Stare
@@ -143,25 +151,26 @@ Status: all 14 screens built as **static UI, English only, light + dark** (`src/
 - [ ] 11 Hardest texts
 - [ ] 12 Texting style
 - [ ] 13 Here's what we heard
-- [ ] 14 Texting persona roll (persona → default mood; Ghost = Sassy only if 18+, else Chill), share card
+- [~] 14 Texting persona + your Flittry card (`persona`): a 3D ring of cards spins and lands on the matching mascot; swipe or tap to pick another; tap a card to spin it full size; Share opens a picker of the four card styles (`ShareCardSheet`). Still to do: persona from real answers (Ghost = Sassy only if 18+, else Chill); test the shared image on a build that includes `react-native-view-shot` + `expo-sharing`
 
 ## M7b — Onboarding screens 16–24 (designs in `design/onboarding`)
 
-Status: built as **static UI, English, light + dark** (`src/app/onboarding/*`). Screen 15 ("Your turn, for real") was dropped by Houcine on 2026-11-08; the flow has 23 screens.
+Status: built as **static UI, English, light + dark** (`src/app/onboarding/*`), listed in flow order. Screen 15 ("Your turn, for real") was dropped by Houcine on 2026-11-08; the flow has 21 screens. Still to do: EN/FR/AR strings + RTL.
 
 - [x] 16 Keyboard setup + "Why Full Access?" (`keyboard-setup`) — Open Settings works
 - [~] 17 Keyboard check (`keyboard-check`) — unlocks on any typing; real Flittry-keyboard detection needs the extension (M2)
 - [~] 18 Review moment (`review`) — in-app card; hand stars to `expo-store-review` later
-- [~] 19 Your Flittry is ready (`ready`) — Share my card not wired
-- [x] 20 Flittry Squad invite (`squad`)
-- [~] 21 Allow notifications (`notifications`) — Allow needs `expo-notifications` (M9)
-- [x] 22 You're all set (`all-set`)
-- [x] 23 Trial reminder timeline (`trial`)
-- [~] 24 Paywall (`paywall`) — purchase, restore, close and the hand-off to the app need RevenueCat + the home screen (M8, M6)
+- [x] ~~19 Your Flittry card~~ — merged into screen 14 (card wheel lands on your card)
+- [x] ~~20 Flittry Squad invite~~ — removed
+- [~] 21 Allow notifications (`notifications`) — rebuilt to the new design; comes right after the review. Allow and Not now only move on: Allow needs `expo-notifications` (M9)
+- [~] 22 You're all set (`all-set`) — rebuilt with the crown and thumbs-up mascots. The keyboard row always shows the gray ! and Finish later: it needs real keyboard detection (M2)
+- [x] 23 Trial reminder timeline (`trial`) — new text and 3D number marks
+- [~] 24 Paywall (`paywall`) — new art, Free vs Plus table, plan cards; the X slides it down to Home. Purchase and Restore need RevenueCat (M8); Terms and Privacy need their URLs
 
 ## M8 — Monetization and accounts
 
 - [ ] RevenueCat SDK: offerings, weekly + yearly (7-day trial), purchase, restore
+- [ ] Paywall: replace the placeholder prices ($29.99, $1.99) with RevenueCat's localized prices; the per-month price and the saving are calculated from them
 - [ ] RevenueCat webhooks → `subscriptions` in Neon; backend checks entitlement per request
 - [ ] Free tier after paywall close or trial end
 - [ ] Clerk sign-in (Apple, Google, email): after paywall ("Save your Flittry"), first custom mood, new device
@@ -182,6 +191,7 @@ Status: built as **static UI, English, light + dark** (`src/app/onboarding/*`). 
 - [ ] Reply/mood events logged by backend only (keyboard sends no analytics)
 - [ ] Analytics opt-out
 - [ ] Privacy policy + App Store privacy label wording
+- [ ] Terms of use; link both from the paywall
 - [ ] Apply for OpenAI Zero Data Retention
 
 ## M11 — Quality and release
@@ -213,3 +223,44 @@ Status: built as **static UI, English, light + dark** (`src/app/onboarding/*`). 
 - 2026-11-08 — Screen 13 rebuilt: answers read one by one, then the matching mascot (`recapMood`) peeks over the recap card; peeking mascots + emoji icons cut by `scripts/cut-peek-mascots.py`. Uses sample answers until onboarding saves them.
 - 2026-11-08 — Review pass: 18+ switch starts off and gender isn't pre-picked; every question screen locks Continue with a hint until answered; persona reel grays out the non-winners. Content width now uses the real screen width (fixes 1-column tiles on narrower iPhones).
 - 2026-11-08 — Onboarding 16–24 built (static); screen 15 dropped; progress bar counts 23 screens and hides on the paywall.
+- 2026-11-09 — Screen 19 replaced by a collectible "Your Flittry card" (trading-card design in the default mascot's colors, stats from the answers) with Share as image. Added `react-native-view-shot` and `expo-sharing`.
+- 2026-11-09 — Flittry card redesigned (glass collectible: pastel mood top, mascot-name pill, 4 stat bars out of 100, texts/weak-spot box). Each mood gets its own look: tinted 3D marks (`scripts/tint-marks.py`, uploaded as `marks/<mark>-<mood>.png`), pill icon, tagline and a speech bubble line.
+- 2026-11-09 — Screens 14 and 19 merged: the persona screen is now a spinning wheel of Flittry cards that lands on yours ("Meet your texting persona" → "Your Flittry card"), with Share + "Let's go, <mascot>". `ready` removed; the flow has 22 screens.
+- 2026-11-09 — Onboarding answers store (`src/components/onboarding/answers.ts`, in memory): the name screen saves the name; the card, recap, squad and all-set read it. Other answers still fall back to the sample ones.
+- 2026-11-09 — Persona screen: the 3D card ring stays after landing; swipe (or tap a side card) to pick another mascot. The front card is shared and saved as the default mood (`answers.mood`, read via `chosenMood`). Sassy is left off the ring for under-18s.
+- 2026-11-09 — Persona ring reworked after the references (3D card carousel): smaller cards on a full-width ring, front card a bit bigger, side cards dimmed, backs show the wordmark. Swipe/tap run on the UI thread (react-native-gesture-handler; app root now wrapped in `GestureHandlerRootView`) with a spring snap; tap the front card for a full-size view. Cards are memoized and drawn without shadows on the ring for speed.
+- 2026-11-09 — Persona ring fix: 15 cards (odd, so backs sit in the gaps) and backs drawn in a layer under the faces (iOS does not depth-sort 3D views).
+- 2026-11-09 — Persona ring: each card has a back in its mascot color; backs show at half opacity behind a blur band, under the faces.
+- 2026-11-09 — Persona ring: solid 3D look (only the front half shows, cards fade as they turn away; backs and blur removed). Fixed sliced cards (3D turn kept in its own layer per card) and the cut subtitle; card data memoized and front cards drawn on top, for smooth scrolling.
+- 2026-11-09 — Persona ring: always snaps a card to the center when a touch ends (a tap or a cancelled swipe used to leave it stopped between cards).
+- 2026-11-09 — Flittry cards rebuilt from `design/cards-masctos`: four styles per mascot (soft, cosmic, sticker, bubbles) with their own backgrounds (`scripts/cut-card-bgs.py`), faces and marks. Ring: bigger cards with gaps, follows the finger on the UI thread, sharp centered pick with light blur on the sides at rest. Tap a card: it spins round and shows full size. Share opens a picker of the four styles (`ShareCardSheet`).
+- 2026-11-09 — Flittry card pill: each mascot has its own icon (Sweet heart, Playful sparkles, Sassy flame, Chill snowflake, Confident crown).
+- 2026-11-09 — Flittry card: paw prints removed from the Sticker style.
+- 2026-11-09 — Flittry Squad screen removed. New end of the flow: review → all set → notifications → trial → paywall (21 screens).
+- 2026-11-09 — Notifications screen rebuilt to the new design: bell hero (`scripts/clean-hero.py`), accented title, trial pill, vertical list of what you get, Allow / Not now.
+- 2026-11-09 — Notifications: calendar icon drawn to match the design, pinker trial pill.
+- 2026-11-09 — Notifications: the trial reminder is now a row in the list instead of a separate pill.
+- 2026-11-09 — You're all set rebuilt to the new design: mascot with crown and thumbs up (`design/mascots/all-set-screen`), Continue / Explore Flittry.
+- 2026-11-09 — You're all set: slow drifting shapes and twinkling sparkles behind the screen, free-trial message kept.
+- 2026-11-09 — You're all set: footer back to the trial one (No payment due now / Continue / yearly price); Explore Flittry removed.
+- 2026-11-09 — You're all set: free-trial message reworded and moved above the checklist.
+- 2026-11-09 — You're all set: button now says Try for $0.00.
+- 2026-11-09 — You're all set: background shapes removed, sparkles kept.
+- 2026-11-09 — Order changed: review → notifications → all set → trial → paywall.
+- 2026-11-09 — Trial reminder: new text, and the timeline uses the 3D number marks 1, 5, 7 instead of icons.
+- 2026-11-09 — Trial reminder: mascot removed.
+- 2026-11-09 — Trial reminder: button now says Try for $0.00.
+- 2026-11-09 — You're all set: checklist uses a 3D check mark (`scripts/make-check-mark.py`).
+- 2026-11-09 — You're all set: Keyboard set up row shows a gray ! mark and Finish later.
+- 2026-11-09 — Paywall rebuilt on the new art (`design/paywell/lastversion.png`); content in the empty lower part, same check marks as the previous screens; in dark mode the lower part fades to the page color.
+- 2026-11-09 — Paywall: Privacy and Terms links on the same line as Restore purchases (targets still to add).
+- 2026-11-09 — Paywall: bigger text in the plan cards, with the period under the amount.
+- 2026-11-09 — Paywall plans: trial badge, per-month price and saving on Yearly, billing line on Weekly, disclosure under the button, Terms of use · Privacy policy · Restore.
+- 2026-11-09 — Paywall: features list replaced by a Free vs Plus table (limits from the product recap).
+- 2026-11-09 — Paywall: more space between items (art drawn slightly higher).
+- 2026-11-09 — Paywall table: plain check marks in the Plus column.
+- 2026-11-09 — Simple Home page added (`src/app/home.tsx`): the paywall's X opens it, the paywall slides down to reveal it.
+- 2026-11-09 — Paywall: content block moved slightly lower.
+- 2026-11-09 — Paywall: Restore moved to the top right as a glass button, matching Close.
+- 2026-11-09 — Paywall X: the paywall slides down fast (240 ms) over Home, then the route changes.
+- 2026-11-09 — Plan body brought in line with the build: decisions, open questions, flow order, screen statuses, Home and remaining tasks.

@@ -45,9 +45,9 @@ export default function KeyboardSetup() {
 
   return (
     <OnboardingPage
-      header={false}
+      header
       scroll={false}
-      contentStyle={{ paddingTop: ob.space.lg, paddingBottom: ob.space.lg, justifyContent: 'center' }}
+      contentStyle={{ paddingTop: ob.space.md, paddingBottom: ob.space.md, justifyContent: 'center' }}
       primary={{ label: 'Open Settings  ›', onPress: open }}>
       <View>
         <Title>{'Bring Flittry into\nyour chats'}</Title>

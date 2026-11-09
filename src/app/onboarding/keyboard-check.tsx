@@ -1,31 +1,38 @@
-import { router, useNavigation } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { useNavigation } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 
-import { Mascot } from '@/components/onboarding/Mascot';
+import { ChatHeader, IncomingBubble, OutgoingBubble, TypingDots, receive } from '@/components/onboarding/ChatParts';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { goNext } from '@/components/onboarding/steps';
+import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
-import { Fonts, MoodColors, useTheme } from '@/theme';
+import { Fonts, useTheme } from '@/theme';
+
+const SAM_ANSWER = 'ok you’re officially a natural 😳';
 
 /**
- * Screen 17 — Keyboard check. For now it unlocks once something is typed; real detection
- * of the Flittry keyboard comes with the keyboard extension.
+ * Screen 17 — Keyboard check: the "so… what are we?" chat again, but this time the user really
+ * types and sends a reply. Until the Flittry keyboard ships, this opens the iOS keyboard.
  */
 export default function KeyboardCheck() {
   const t = useTheme();
   const ob = useOB();
   const reduceMotion = useReducedMotion();
-  const [text, setText] = useState('');
-  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const navigation = useNavigation();
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const chat = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [draft, setDraft] = useState('');
+  const [sent, setSent] = useState<string | null>(null);
+  const [samTyping, setSamTyping] = useState(false);
+  const [answered, setAnswered] = useState(false);
   const next = () => goNext('/onboarding/keyboard-check');
-  const typed = text.trim().length > 0;
 
-  // Open the keyboard after the page has slid in.
+  // Open the keyboard once the page has slid in.
   useEffect(() => {
     const focus = () => input.current?.focus();
     const fallback = setTimeout(focus, 600);
@@ -39,93 +46,121 @@ export default function KeyboardCheck() {
     };
   }, [navigation]);
 
-  // A soft ring pulsing around the mascot while it waits.
-  const pulse = useSharedValue(0);
+  // Sam reacts to the reply.
   useEffect(() => {
-    if (!reduceMotion) pulse.value = withRepeat(withTiming(1, { duration: 1600, easing: Easing.out(Easing.quad) }), -1, false);
-  }, [pulse, reduceMotion]);
-  const ring = useAnimatedStyle(() => ({ opacity: 0.6 * (1 - pulse.value), transform: [{ scale: 1 + pulse.value * 0.45 }] }));
+    if (!sent) return;
+    const typing = setTimeout(() => setSamTyping(true), 500);
+    const answer = setTimeout(() => {
+      setSamTyping(false);
+      setAnswered(true);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    }, 1900);
+    return () => {
+      clearTimeout(typing);
+      clearTimeout(answer);
+    };
+  }, [sent]);
 
-  const size = ob.s(76);
-  const ringSize = ob.s(112);
+  const send = () => {
+    const text = draft.trim();
+    if (!text || sent) return;
+    setSent(text);
+    setDraft('');
+    Haptics.selectionAsync().catch(() => {});
+  };
+
+  const hasText = draft.trim().length > 0;
+  const enter = reduceMotion ? undefined : receive;
+  const label = answered ? 'Continue' : sent ? 'Waiting for Sam…' : 'Send a reply to test';
 
   return (
     <OnboardingPage
       avoidKeyboard
-      header={false}
+      header
       scroll={false}
-      contentStyle={{ paddingTop: ob.space.md }}
+      contentStyle={{ paddingTop: ob.space.sm, paddingBottom: ob.space.sm }}
       onSkip={next}
-      primary={{ label: typed ? 'Continue' : 'Type something to test', locked: !typed, onPress: next }}>
+      primary={{ label, locked: !answered, onPress: next }}>
       <Title>Let’s make sure it works</Title>
-      <View
-        style={{
-          alignSelf: 'center',
-          marginTop: ob.space.sm,
-          height: ob.s(32),
-          paddingHorizontal: ob.s(14),
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: ob.s(6),
-          borderRadius: 999,
-          backgroundColor: t.row,
-          borderWidth: 1.2,
-          borderColor: t.rowBorder,
-        }}>
-        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.caption.size + 1, color: t.accent }}>Tap</Text>
-        <SymbolView name="globe" size={ob.s(15)} tintColor={t.icon} />
-        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.caption.size + 1, color: t.accent }}>and choose Flittry</Text>
-      </View>
 
-      <TextInput
-        ref={input}
-        value={text}
-        onChangeText={setText}
-        placeholder="Say hi to Flittry…"
-        placeholderTextColor={t.inkSoft}
-        selectionColor={t.violetDeep}
-        accessibilityLabel="Test field"
-        style={{
-          marginTop: ob.space.md,
-          height: ob.s(54),
-          paddingHorizontal: ob.row.padding,
-          borderRadius: ob.row.radius,
-          fontFamily: Fonts.body,
-          fontSize: ob.s(17),
-          color: t.ink,
-          backgroundColor: t.bubble,
-          borderWidth: 1.2,
-          borderColor: t.rowBorder,
-          boxShadow: t.rowShadow,
-        }}
-      />
+      {/* The same chat as screen 3, now for real */}
+      <GlassCard style={{ flex: 1, marginTop: ob.space.md, padding: ob.s(14) }}>
+        <ChatHeader typing={samTyping} />
+        <ScrollView
+          ref={chat}
+          style={{ flex: 1, marginVertical: ob.s(10) }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          onContentSizeChange={() => chat.current?.scrollToEnd({ animated: !reduceMotion })}>
+          <View style={{ alignSelf: 'flex-start' }}>
+            <IncomingBubble />
+            <Text style={{ marginTop: ob.s(4), marginLeft: ob.s(4), fontFamily: Fonts.bodySemi, fontSize: ob.s(11), color: t.inkMuted }}>Read 1:47 AM</Text>
+          </View>
+          {sent && (
+            <Animated.View entering={enter} style={{ alignSelf: 'flex-end', maxWidth: '88%', marginTop: ob.s(6), transformOrigin: 'right bottom' }}>
+              <OutgoingBubble text={sent} />
+            </Animated.View>
+          )}
+          {samTyping && (
+            <Animated.View entering={enter} style={{ marginTop: ob.s(12) }}>
+              <TypingDots />
+            </Animated.View>
+          )}
+          {answered && (
+            <Animated.View entering={enter} style={{ alignSelf: 'flex-start', marginTop: ob.s(12), transformOrigin: 'left bottom' }}>
+              <IncomingBubble text={SAM_ANSWER} />
+            </Animated.View>
+          )}
+        </ScrollView>
 
-      <View style={{ marginTop: ob.space.lg, alignItems: 'center' }}>
-        <View style={{ width: ringSize, height: ringSize, alignItems: 'center', justifyContent: 'center' }}>
-          <Animated.View style={[{ position: 'absolute', width: ringSize, height: ringSize, borderRadius: ringSize / 2, borderWidth: 2, borderColor: MoodColors.sassy }, ring]} />
-          <Mascot mood="sassy" set="hero" size={size} glow={false} />
-        </View>
-        <Text style={{ marginTop: ob.space.sm, fontFamily: Fonts.display, fontSize: ob.s(18), color: t.ink }}>{typed ? 'Nice, keep going!' : 'Waiting for Flittry…'}</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/onboarding/aha')}
-          style={({ pressed }) => ({
-            marginTop: ob.space.sm,
-            height: ob.s(36),
-            paddingHorizontal: ob.s(16),
+        {/* Real reply field */}
+        <View
+          style={{
+            minHeight: ob.s(46),
+            borderRadius: ob.s(23),
             flexDirection: 'row',
             alignItems: 'center',
-            gap: ob.s(6),
-            borderRadius: 999,
-            borderWidth: 1.2,
-            borderColor: t.accent,
+            paddingLeft: ob.s(16),
+            paddingRight: ob.s(6),
             backgroundColor: t.bubble,
-            opacity: pressed ? 0.7 : 1,
-          })}>
-          <SymbolView name="play.fill" size={ob.s(12)} tintColor={t.accent} />
-          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(14), color: t.accent }}>See demo</Text>
-        </Pressable>
-      </View>
+            borderWidth: 1.2,
+            borderColor: t.rowBorder,
+            boxShadow: '0 6px 16px rgba(122,77,240,0.12)',
+          }}>
+          <TextInput
+            ref={input}
+            value={draft}
+            onChangeText={setDraft}
+            onSubmitEditing={send}
+            editable={!sent}
+            placeholder={sent ? 'Sent!' : 'Say hi to Flittry…'}
+            placeholderTextColor={t.inkSoft}
+            selectionColor={t.violetDeep}
+            returnKeyType="send"
+            submitBehavior="submit"
+            accessibilityLabel="Your reply"
+            style={{ flex: 1, paddingVertical: ob.s(10), fontFamily: Fonts.body, fontSize: ob.s(16), color: t.ink }}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Send"
+            disabled={!hasText}
+            onPress={send}
+            hitSlop={8}
+            style={({ pressed }) => ({
+              width: ob.s(34),
+              height: ob.s(34),
+              borderRadius: ob.s(17),
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: pressed ? 0.75 : 1,
+              backgroundColor: hasText ? t.violetDeep : undefined,
+              backgroundImage: hasText ? undefined : t.lockedGradient,
+            })}>
+            <SymbolView name="arrow.up" size={ob.s(15)} weight="bold" tintColor="#FFFFFF" />
+          </Pressable>
+        </View>
+      </GlassCard>
     </OnboardingPage>
   );
 }

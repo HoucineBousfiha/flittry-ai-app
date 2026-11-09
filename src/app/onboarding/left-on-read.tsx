@@ -18,7 +18,6 @@ import Animated, {
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 
 import { ChatHeader, IncomingBubble, TypingDots, receive } from '@/components/onboarding/ChatParts';
-import { Mascot } from '@/components/onboarding/Mascot';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { goNext } from '@/components/onboarding/steps';
 import { GlassCard } from '@/components/onboarding/Surfaces';
@@ -28,17 +27,17 @@ import { Fonts, useTheme } from '@/theme';
 
 type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
 
-/** The time-lapse: Read line, how long it lasts, the season on the card and the mascots' faces. */
-const STAGES: { label: string; ms: number; season: SeasonId | null; faces: [number, number, number] }[] = [
+/** The time-lapse: Read line, how long it lasts, and the season on the card. */
+const STAGES: { label: string; ms: number; season: SeasonId | null }[] = [
   // A plain chat for the first days; the seasons only start once time really drags.
-  { label: 'Sunday', ms: 1300, season: null, faces: [1, 3, 1] },
-  { label: 'Monday', ms: 1100, season: null, faces: [1, 3, 1] },
-  { label: 'Tuesday', ms: 1100, season: null, faces: [3, 3, 6] },
-  { label: 'Last month', ms: 3000, season: 'spring', faces: [3, 1, 6] },
-  { label: '3 months ago', ms: 3000, season: 'summer', faces: [3, 1, 6] },
-  { label: '6 months ago', ms: 3000, season: 'autumn', faces: [4, 5, 2] },
-  { label: '9 months ago', ms: 3000, season: 'winter', faces: [4, 4, 4] },
-  { label: 'A year ago', ms: 3000, season: 'spring', faces: [4, 4, 5] },
+  { label: 'Sunday', ms: 1300, season: null },
+  { label: 'Monday', ms: 1100, season: null },
+  { label: 'Tuesday', ms: 1100, season: null },
+  { label: 'Last month', ms: 3000, season: 'spring' },
+  { label: '3 months ago', ms: 3000, season: 'summer' },
+  { label: '6 months ago', ms: 3000, season: 'autumn' },
+  { label: '9 months ago', ms: 3000, season: 'winter' },
+  { label: 'A year ago', ms: 3000, season: 'spring' },
 ];
 
 /** Illustration colors (the art looks the same in both themes). */
@@ -96,8 +95,7 @@ export default function LeftOnRead() {
     };
   }, [reduceMotion, sway]);
 
-  const { label, season, faces } = STAGES[stage];
-  const size = ob.s(58);
+  const { label, season } = STAGES[stage];
   const cardH = ob.s(250);
 
   return (
@@ -131,13 +129,7 @@ export default function LeftOnRead() {
         </View>
       </GlassCard>
 
-      <View style={{ marginTop: ob.space.lg, flexDirection: 'row', justifyContent: 'center', gap: ob.s(14) }}>
-        <Mascot mood="sweet" expression={faces[0]} size={size} />
-        <Mascot mood="playful" expression={faces[1]} size={size} />
-        <Mascot mood="chill" expression={faces[2]} size={size} />
-      </View>
-
-      <Title style={{ marginTop: ob.space.lg }}>{'Oops. Left on read\nagain?'}</Title>
+      <Title style={{ marginTop: ob.space.xl }}>{'Oops. Left on read\nagain?'}</Title>
       <Subtitle style={{ marginTop: ob.space.sm }}>
         You’re not alone. Sometimes it’s just hard to find the words. Flittry gives you a reply in seconds, so no one gets ghosted by accident.
       </Subtitle>

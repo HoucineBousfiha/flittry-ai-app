@@ -1,28 +1,48 @@
 import * as Haptics from 'expo-haptics';
 import { GlassView } from 'expo-glass-effect';
+import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
-import { Mascot } from '@/components/onboarding/Mascot';
+import { HomeScreen } from '@/components/HomeScreen';
+import { PrimaryButton, TextLink } from '@/components/onboarding/Buttons';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
-import { CheckBadge, Radio } from '@/components/onboarding/Surfaces';
+import { GlassCard, Radio } from '@/components/onboarding/Surfaces';
 import { LIQUID_GLASS, useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
-import { Fonts, useTheme, type MoodId } from '@/theme';
+import { markUri, paywallBgUri } from '@/lib/imagekit';
+import { Fonts, useTheme } from '@/theme';
 
-const FEATURES = ['All 5 moods and unlimited replies', 'Sassy (18+)', 'Rewrite and translate', 'Create your own Flittry'];
-
-/** Mascot arc: x offset from center and drop (share of the arc height), size. Sassy center and highest. */
-const ARC: { mood: MoodId; x: number; drop: number; size: number }[] = [
-  { mood: 'sweet', x: -1, drop: 0.75, size: 52 },
-  { mood: 'playful', x: -0.55, drop: 0.3, size: 60 },
-  { mood: 'chill', x: 0.55, drop: 0.3, size: 58 },
-  { mood: 'confident', x: 1, drop: 0.75, size: 52 },
-  { mood: 'sassy', x: 0, drop: 0, size: 78 },
+/** Free tier vs Plus (product recap): a string is shown as is, true is a check, false a cross. */
+const COMPARE: { label: string; free: string | boolean; plus: string | boolean }[] = [
+  { label: 'Moods', free: '3', plus: 'All 5' },
+  { label: 'AI replies', free: '3 a day', plus: 'Unlimited' },
+  { label: 'Sassy (18+)', free: false, plus: true },
+  { label: 'Rewrite and translate', free: false, plus: true },
+  { label: 'Create your own Flittry', free: false, plus: true },
 ];
 
+/** Where the art's clouds end, as a share of the image height. */
+const ART_END = 0.36;
+/** The art is drawn this much higher (points), to give the content more room. */
+const ART_SHIFT = 34;
+const ART_RATIO = 1847 / 851;
+
 type Plan = 'yearly' | 'weekly';
+
+/** Placeholder prices until RevenueCat gives the real, localized ones (M8). */
+const YEARLY_PRICE = 29.99;
+const WEEKLY_PRICE = 1.99;
+const money = (n: number) => `$${n.toFixed(2)}`;
+/** Per-month price of the yearly plan, rounded down to the cent. */
+const YEARLY_PER_MONTH = money(Math.floor((YEARLY_PRICE / 12) * 100) / 100);
+/** How much the yearly plan saves against paying weekly for a full year. */
+const YEARLY_SAVING = Math.floor((1 - YEARLY_PRICE / (WEEKLY_PRICE * 52)) * 100);
 
 /**
  * Screen 24 — Paywall. Static for now: purchases, restore and closing to the app come with
@@ -33,16 +53,35 @@ export default function Paywall() {
   const ob = useOB();
   const [plan, setPlan] = useState<Plan>('yearly');
   const Surface = LIQUID_GLASS ? GlassView : View;
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const artEnd = width * ART_RATIO * ART_END - insets.top - ob.s(ART_SHIFT);
+  const colW = ob.s(76);
+
+  // X: the paywall drops quickly off the bottom of the screen, then the route changes (no animation).
+  const { height } = useWindowDimensions();
+  const reduceMotion = useReducedMotion();
+  const slide = useSharedValue(0);
+  const slideStyle = useAnimatedStyle(() => ({ transform: [{ translateY: slide.value }] }));
+  const goHome = () => router.replace('/home');
+  const close = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    if (reduceMotion) return goHome();
+    slide.set(
+      withTiming(height, { duration: 240, easing: Easing.in(Easing.cubic) }, (done) => {
+        'worklet';
+        if (done) scheduleOnRN(goHome);
+      }),
+    );
+  };
+  const cta = plan === 'yearly' ? 'Start free trial' : 'Continue';
 
   const choose = (p: Plan) => {
     if (p !== plan) Haptics.selectionAsync().catch(() => {});
     setPlan(p);
   };
 
-  const arcW = ob.s(270);
-  const arcH = ob.s(70);
-
-  const card = (p: Plan, title: string, sub: string, price: string, per: string) => {
+  const card = (p: Plan, title: string, sub: string, price: string, per: string, save?: string) => {
     const on = plan === p;
     return (
       <Pressable
@@ -50,29 +89,40 @@ export default function Paywall() {
         accessibilityState={{ selected: on }}
         onPress={() => choose(p)}
         style={{
-          height: ob.s(70),
+          height: ob.s(72),
           paddingHorizontal: ob.s(16),
           flexDirection: 'row',
           alignItems: 'center',
           gap: ob.s(12),
           borderRadius: ob.s(20),
           backgroundColor: t.row,
-          borderWidth: on ? 2 : 1.2,
+          borderWidth: 2, // same when selected, so nothing shifts
           borderColor: on ? t.rowSelectedBorder : t.rowBorder,
           boxShadow: on ? '0 6px 18px rgba(122,77,240,0.22)' : t.rowShadow,
         }}>
-        {on ? <CheckBadge size={ob.s(22)} /> : <Radio size={ob.s(22)} />}
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(17), color: t.ink }}>{title}</Text>
-          <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.s(12.5), color: on && p === 'yearly' ? t.accent : t.inkMuted }}>{sub}</Text>
+        <View style={{ width: ob.s(28), height: ob.s(28), alignItems: 'center', justifyContent: 'center' }}>
+          {on ? <Image source={{ uri: markUri('check-badge') }} style={{ width: ob.s(28), height: ob.s(28) }} contentFit="contain" cachePolicy="memory-disk" /> : <Radio size={ob.s(24)} />}
         </View>
-        <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(18), color: t.ink }}>
-          {price}
-          <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(12), color: t.inkMuted }}> {per}</Text>
-        </Text>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(21), lineHeight: ob.s(26), color: t.ink }}>{title}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(7) }}>
+            <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.s(15), lineHeight: ob.s(20), color: t.inkMuted }}>{sub}</Text>
+            {save && (
+              <View style={{ paddingHorizontal: ob.s(8), height: ob.s(21), justifyContent: 'center', borderRadius: 999, backgroundColor: `${t.accent}24` }}>
+                <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(12.5), color: t.accent }}>{save}</Text>
+              </View>
+            )}
+          </View>
+        </View>
+        {/* Price with its period under it */}
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(25), lineHeight: ob.s(29), color: t.ink }}>{price}</Text>
+          <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.s(15.5), lineHeight: ob.s(20), color: t.inkMuted }}>{per}</Text>
+        </View>
         {p === 'yearly' && (
-          <View style={{ position: 'absolute', right: ob.s(14), top: -ob.s(11), height: ob.s(22), paddingHorizontal: ob.s(10), justifyContent: 'center', borderRadius: 999, backgroundImage: t.primaryGradient }}>
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(10.5), letterSpacing: 0.6, color: '#FFFFFF' }}>BEST VALUE</Text>
+          <View style={{ position: 'absolute', right: ob.s(14), top: -ob.s(13), height: ob.s(26), paddingHorizontal: ob.s(11), flexDirection: 'row', alignItems: 'center', gap: ob.s(4), borderRadius: 999, backgroundImage: t.primaryGradient }}>
+            <SymbolView name="sparkles" size={ob.s(12)} tintColor={t.onPrimary} />
+            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(13), color: t.onPrimary }}>7-day free trial</Text>
           </View>
         )}
       </Pressable>
@@ -80,50 +130,105 @@ export default function Paywall() {
   };
 
   return (
-    <OnboardingPage
-      background="hero"
-      header={false}
-      scroll={false}
-      contentStyle={{ justifyContent: 'center' }}
-      primary={{ label: plan === 'yearly' ? 'Start my free 7 days' : 'Continue' }}
-      secondary={{ label: 'Restore purchases' }}>
-      {/* Close (top left, glass like the back button) */}
-      <Surface
-        {...(LIQUID_GLASS ? { isInteractive: true } : {})}
-        style={[
-          { position: 'absolute', top: ob.space.xs, left: 0, width: ob.s(38), height: ob.s(38), borderRadius: ob.s(19) },
-          LIQUID_GLASS ? null : { backgroundColor: t.glass, borderWidth: 1.5, borderColor: t.glassBorder },
-        ]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <SymbolView name="xmark" size={ob.s(15)} weight="semibold" tintColor={t.ink} />
-        </Pressable>
-      </Surface>
-
-      <View style={{ alignSelf: 'center', width: arcW, height: arcH + ob.s(78) }}>
-        {ARC.map((m) => {
-          const s = ob.s(m.size);
-          return (
-            <View key={m.mood} style={{ position: 'absolute', left: arcW / 2 + (m.x * (arcW - s)) / 2 - s / 2, top: m.drop * arcH }}>
-              <Mascot mood={m.mood} set="hero" size={s} glow={false} />
+    <View style={{ flex: 1 }}>
+      {/* Home waits underneath, so it is there as the paywall slides away */}
+      <View style={StyleSheet.absoluteFill}>
+        <HomeScreen />
+      </View>
+      <Animated.View style={[{ flex: 1 }, slideStyle]}>
+        <OnboardingPage
+          header={false}
+          backdrop={<PaywallArt />}
+          // The content starts where the art's clouds end; small phones scroll.
+          contentStyle={{ justifyContent: 'flex-end', paddingTop: artEnd, paddingBottom: ob.s(22) }}
+          primary={{ label: cta }}
+          linkSlot={0}
+          footer={
+            // Slightly into the bottom margin, so the whole block sits lower.
+            <View style={{ marginBottom: -ob.s(8) }}>
+              <PrimaryButton label={cta} />
+              <Text style={{ marginTop: ob.s(12), minHeight: ob.s(36), fontFamily: Fonts.body, fontSize: ob.s(13.5), lineHeight: ob.s(18), color: t.inkMuted, textAlign: 'center' }}>
+                {plan === 'yearly' ? `Free for 7 days, then ${money(YEARLY_PRICE)} a year. Cancel before the trial ends and you won’t be charged.` : `${money(WEEKLY_PRICE)} a week. Cancel anytime.`}
+              </Text>
+              {/* Legal links, on one line. They need their real targets (M8). */}
+              <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: ob.s(8), marginTop: 0, marginBottom: ob.s(10) }}>
+                <TextLink label="Terms of use" underline size={ob.s(14.5)} style={{ paddingHorizontal: 0, paddingVertical: 0 }} />
+                <Text style={{ color: t.inkMuted }}>·</Text>
+                <TextLink label="Privacy policy" underline size={ob.s(14.5)} style={{ paddingHorizontal: 0, paddingVertical: 0 }} />
+              </View>
             </View>
-          );
-        })}
-      </View>
-      <Title hero style={{ marginTop: ob.space.sm }}>Unlock every mood</Title>
+          }>
+          {/* Close (top left, glass like the back button) */}
+          <Surface
+            {...(LIQUID_GLASS ? { isInteractive: true } : {})}
+            style={[
+              { position: 'absolute', top: ob.space.xs, left: ob.gutter, width: ob.s(38), height: ob.s(38), borderRadius: ob.s(19) },
+              LIQUID_GLASS ? null : { backgroundColor: t.glass, borderWidth: 1.5, borderColor: t.glassBorder },
+            ]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={close} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+              <SymbolView name="xmark" size={ob.s(15)} weight="semibold" tintColor={t.ink} />
+            </Pressable>
+          </Surface>
 
-      <View style={{ alignSelf: 'center', marginTop: ob.space.md, gap: ob.s(10) }}>
-        {FEATURES.map((f) => (
-          <View key={f} style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(10) }}>
-            <CheckBadge size={ob.s(20)} />
-            <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.s(16), color: t.ink }}>{f}</Text>
+          {/* Restore (top right, same glass as Close). Needs RevenueCat (M8). */}
+          <Surface
+            {...(LIQUID_GLASS ? { isInteractive: true } : {})}
+            style={[
+              { position: 'absolute', top: ob.space.xs, right: ob.gutter, height: ob.s(38), borderRadius: ob.s(19) },
+              LIQUID_GLASS ? null : { backgroundColor: t.glass, borderWidth: 1.5, borderColor: t.glassBorder },
+            ]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Restore purchases" hitSlop={8} style={{ flex: 1, paddingHorizontal: ob.s(16), alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: t.ink }}>Restore</Text>
+            </Pressable>
+          </Surface>
+
+          <Title hero>Unlock every mood</Title>
+
+          {/* Free vs Plus */}
+          <GlassCard radius={ob.s(20)} style={{ marginTop: ob.s(16), paddingLeft: ob.s(14), overflow: 'hidden' }}>
+            {/* The Plus column, highlighted */}
+            <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: colW, backgroundColor: `${t.accent}1F` }} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', height: ob.s(28) }}>
+              <View style={{ flex: 1 }} />
+              <Text style={{ width: colW, textAlign: 'center', fontFamily: Fonts.bodyBold, fontSize: ob.s(14), color: t.inkMuted }}>Free</Text>
+              <Text style={{ width: colW, textAlign: 'center', fontFamily: Fonts.displayBold, fontSize: ob.s(16), color: t.accent }}>Plus</Text>
+            </View>
+            {COMPARE.map((row) => (
+              <View key={row.label} style={{ flexDirection: 'row', alignItems: 'center', height: ob.s(27), borderTopWidth: 1, borderTopColor: t.divider }}>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: ob.s(14.5), color: t.ink }}>{row.label}</Text>
+                {[row.free, row.plus].map((value, c) => (
+                  <View key={c} style={{ width: colW, alignItems: 'center' }}>
+                    {typeof value === 'string' ? (
+                      <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(14), color: c ? t.accent : t.inkMuted }}>{value}</Text>
+                    ) : value ? (
+                      <SymbolView name="checkmark" size={ob.s(15)} weight="bold" tintColor={t.accent} />
+                    ) : (
+                      <SymbolView name="xmark" size={ob.s(12)} weight="bold" tintColor={t.inkMuted} />
+                    )}
+                  </View>
+                ))}
+              </View>
+            ))}
+          </GlassCard>
+
+          <View style={{ marginTop: ob.s(24), gap: ob.s(14) }}>
+            {card('yearly', 'Yearly', `${YEARLY_PER_MONTH}/month`, money(YEARLY_PRICE), 'per year', `Save ${YEARLY_SAVING}%`)}
+            {card('weekly', 'Weekly', 'Billed every week', money(WEEKLY_PRICE), 'per week')}
           </View>
-        ))}
-      </View>
+        </OnboardingPage>
+      </Animated.View>
+    </View>
+  );
+}
 
-      <View style={{ marginTop: ob.space.xl, gap: ob.space.md }}>
-        {card('yearly', 'Yearly', '7 days free', '$29.99', '/year')}
-        {card('weekly', 'Weekly', 'No trial', '$1.99', '/week')}
-      </View>
-    </OnboardingPage>
+/** The art behind the paywall. In dark mode its empty lower part fades into the page color so the text stays readable. */
+function PaywallArt() {
+  const t = useTheme();
+  const ob = useOB();
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
+      <Image source={{ uri: paywallBgUri() }} style={[StyleSheet.absoluteFill, { top: -ob.s(ART_SHIFT) }]} contentFit="cover" contentPosition="top" cachePolicy="memory-disk" />
+      {t.scheme === 'dark' && <View style={[StyleSheet.absoluteFill, { backgroundImage: `linear-gradient(180deg, ${t.surfacePage}00 26%, ${t.surfacePage}D9 37%, ${t.surfacePage} 100%)` }]} />}
+    </View>
   );
 }

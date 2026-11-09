@@ -19,15 +19,13 @@ export const STEPS = [
   '/onboarding/keyboard-setup',
   '/onboarding/keyboard-check',
   '/onboarding/review',
-  '/onboarding/ready',
-  '/onboarding/squad',
   '/onboarding/notifications',
   '/onboarding/all-set',
   '/onboarding/trial',
   '/onboarding/paywall',
 ] as const satisfies readonly Href[];
 
-/** Screen 15 ("Your turn, for real") was dropped, so the flow has 23 screens. */
+/** Screen 15 ("Your turn, for real") was dropped and the Flittry card was merged into the persona screen, and Flittry Squad was removed: 21 screens. */
 export const TOTAL_STEPS = STEPS.length;
 
 /** Screens without the progress bar (the paywall has its own close button). */

@@ -28,11 +28,28 @@ const files = [
     [`design/mascots/onb13-mscots/cut/${m}-emoji.png`, '/flittry/emoji', `${m}.png`],
   ]),
   // Decorations ("marks"), cut by scripts/cut-marks.py
-  ...['burst', 'burst-small', 'keyboard-bubble', 'lock', 'shield', 'sparkle', 'sparkles', 'sweet-peek', 'confident-peek', 'confident-paws', 'card-sweet', 'card-sweet-keyboard', 'card-v2', 'swoosh', 'toggle', 'num-1', 'num-2', 'num-3', 'num-4', 'gear', 'keyboard', 'chevron'].map((m) => [
+  ...['burst', 'burst-small', 'keyboard-bubble', 'lock', 'shield', 'sparkle', 'sparkles', 'sweet-peek', 'confident-peek', 'confident-paws', 'card-sweet', 'card-sweet-keyboard', 'card-v2', 'rate-hero', 'star-gold', 'star-empty', 'star-empty-v3', 'swoosh', 'toggle', 'num-1', 'num-2', 'num-3', 'num-4', 'gear', 'keyboard', 'chevron'].map((m) => [
     `design/mascots/marks/cut/${m}.png`,
     '/flittry/marks',
     `${m}.png`,
   ]),
+  // Flittry card marks, cut by scripts/cut-marks.py from marks/image.png and marks/numbers-emojis.png
+  ...['crown', 'heart', 'heart-pink', 'heart-purple', 'heart-small', 'bubble-dots', 'bubble-heart', 'star-purple', 'star-violet', 'hearts-duo', 'zzz', 'notif-hero', 'star-sky', 'num-5', 'num-7', 'check-badge', 'alert-gray'].map((m) => [
+    `design/mascots/marks/cut/${m}.png`,
+    '/flittry/marks',
+    `${m}.png`,
+  ]),
+  // "You're all set" mascots with crown and thumbs up, cut by scripts/clean-hero.py
+  ...['sweet', 'playful', 'sassy', 'chill', 'confident'].map((m) => [`design/mascots/all-set-screen/cut/${m}.png`, '/flittry/mascots/all-set', `${m}.png`]),
+  ['design/paywell/lastversion.png', '/flittry/onboarding', 'paywall-bg-3.png'],
+  // Flittry card backgrounds, one per mascot and style, cut by scripts/cut-card-bgs.py
+  ...['sweet', 'playful', 'sassy', 'chill', 'confident'].flatMap((m) =>
+    ['soft', 'cosmic', 'sticker', 'bubbles'].map((st) => [`design/cards-masctos/cut/${m}-${st}.jpg`, '/flittry/cards', `${m}-${st}.jpg`]),
+  ),
+  // Mood-colored marks for the Flittry card, made by scripts/tint-marks.py
+  ...['burst', 'sparkles', 'swoosh', 'sparkle', 'heart'].flatMap((m) =>
+    ['sassy', 'sweet', 'playful', 'chill'].map((d) => [`design/mascots/marks/cut/${m}-${d}.png`, '/flittry/marks', `${m}-${d}.png`]),
+  ),
   ...['soft', 'hero'].flatMap((k) =>
     ['light', 'dark'].map((s) => [`${BG}/onboarding-bg-${k}-${s}@3x.png`, '/flittry/onboarding', `bg-${k}-${s}.png`]),
   ),

@@ -5,7 +5,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { preloadOnboardingImages } from '@/components/onboarding/preloadImages';
 import { SplashVideo } from '@/components/SplashVideo';
@@ -36,17 +36,20 @@ function RootLayout() {
   const ready = fontsLoaded || !!fontError;
 
   return (
-    <View style={{ flex: 1 }}>
+    // Root view for native gestures (the persona card ring).
+    <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar style="auto" />
       {ready && (
         <Stack screenOptions={{ headerShown: false }}>
           {/* The onboarding flow can't be swiped away either. */}
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+          {/* No animation here: the paywall has already slid away, with Home under it. */}
+          <Stack.Screen name="home" options={{ gestureEnabled: false, animation: 'none' }} />
         </Stack>
       )}
       {/* Animated splash on top of the app; fades out when the video ends (cold start only). */}
       {!(splashDone && ready && imagesReady) && <SplashVideo onDone={() => setSplashDone(true)} />}
-    </View>
+    </GestureHandlerRootView>
   );
 }
 

@@ -56,6 +56,10 @@ export const backgroundUri = (kind: 'soft' | 'hero', scheme: 'light' | 'dark') =
 
 /** Screen 13: a mascot peeking over the card, and the decorations used as emoji icons. */
 export const peekMascotUri = (mood: string) => ik(`/flittry/mascots/peek/${mood}.png`, { px: 600 });
+/** Paywall art: design/paywell/lastversion.png (851 wide, the source size). */
+export const paywallBgUri = () => ik('/flittry/onboarding/paywall-bg-3.png', { px: 851 });
+/** Mascot with crown and thumbs up ("You're all set"). */
+export const allSetMascotUri = (mood: string) => ik(`/flittry/mascots/all-set/${mood}.png`, { px: 800 });
 export const emojiUri = (mood: string) => ik(`/flittry/emoji/${mood}.png`, { px: 160 });
 
 /** Decorations cut from design/mascots/marks (sparkles, bursts, lock, toggle…). */

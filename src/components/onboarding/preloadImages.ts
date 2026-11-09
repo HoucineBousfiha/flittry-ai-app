@@ -1,10 +1,11 @@
 import { Image } from 'expo-image';
 import { Appearance } from 'react-native';
 
-import { backgroundUri, emojiUri, markUri, mascotUri, wordmarkUri } from '@/lib/imagekit';
+import { allSetMascotUri, paywallBgUri, backgroundUri, emojiUri, markUri, mascotUri, wordmarkUri } from '@/lib/imagekit';
 import { ONBOARDING_MOODS } from '@/theme';
 
 import { BALL_CROP } from './Mascot';
+import { ringCardUris } from './PersonaCard';
 import { EXPRESSIONS } from './mascotExpressions';
 
 /** Never hold the app back longer than this for images. */
@@ -35,8 +36,14 @@ export function preloadOnboardingImages(): Promise<unknown> {
       mascotUri(mood, { set: 'hero', gray: true }),
       ...EXPRESSIONS[mood].map((_, i) => mascotUri(mood, { expression: i + 1 })),
       emojiUri(mood),
+      allSetMascotUri(mood),
     ]),
-    ...['burst', 'burst-small', 'keyboard-bubble', 'lock', 'shield', 'sparkle', 'sparkles', 'confident-peek', 'confident-paws', 'swoosh', 'toggle', 'num-1', 'num-2', 'num-3', 'num-4', 'gear', 'keyboard', 'chevron'].map(markUri),
+    ...['burst', 'burst-small', 'keyboard-bubble', 'lock', 'shield', 'sparkle', 'sparkles', 'confident-peek', 'confident-paws', 'rate-hero', 'star-gold', 'star-empty-v3', 'swoosh', 'toggle', 'num-1', 'num-2', 'num-3', 'num-4', 'gear', 'keyboard', 'chevron'].map(markUri),
+    paywallBgUri(),
+    // Notifications screen
+    ...['notif-hero', 'star-sky', 'heart-pink', 'num-5', 'num-7', 'check-badge', 'alert-gray'].map((m) => markUri(m)),
+    // The cards on the persona ring
+    ...ringCardUris(),
     ...Object.entries(BALL_CROP).map(([mood, crop]) => mascotUri(mood, { crop })),
   ];
 

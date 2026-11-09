@@ -47,7 +47,8 @@
           "project": "flittry-ai-app"
         }
       ],
-      "expo-video"
+      "expo-video",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

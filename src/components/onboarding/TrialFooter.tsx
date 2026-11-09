@@ -7,7 +7,7 @@ import { PrimaryButton } from './Buttons';
 import { useOB } from './tokens';
 
 /** Footer for the trial screens: "No payment due now", the button, and the yearly price. */
-export function TrialFooter({ onPress }: { onPress: () => void }) {
+export function TrialFooter({ onPress, label = 'Continue' }: { onPress: () => void; label?: string }) {
   const t = useTheme();
   const ob = useOB();
   return (
@@ -16,7 +16,7 @@ export function TrialFooter({ onPress }: { onPress: () => void }) {
         <SymbolView name="checkmark" size={ob.s(12)} weight="bold" tintColor={t.accent} />
         <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.caption.size + 0.5, color: t.accent }}>No payment due now</Text>
       </View>
-      <PrimaryButton label="Continue" onPress={onPress} />
+      <PrimaryButton label={label} onPress={onPress} />
       <Text style={{ marginTop: ob.space.sm, fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted, textAlign: 'center' }}>just $29.99 per year</Text>
     </View>
   );

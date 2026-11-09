@@ -1,26 +1,18 @@
 import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
 import { Text, View, type GestureResponderEvent } from 'react-native';
-import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { Mascot, type Overlay } from '@/components/onboarding/Mascot';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { goNext } from '@/components/onboarding/steps';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
-import { Fonts, useTheme, type MoodId } from '@/theme';
+import { Fonts, useTheme } from '@/theme';
 
 const LEVELS = ['I reply instantly 😎', 'A few seconds, max', 'A few minutes…', 'Way too long', 'I need a week to recover 💀'];
 const LAST = LEVELS.length - 1;
 /** Starts in the middle: "A few minutes…". */
 const START = 2;
-
-/** The three mascots and their expression at each level, from relaxed to panicking. */
-const FACES: { mood: MoodId; expressions: number[] }[] = [
-  { mood: 'sweet', expressions: [1, 3, 4, 4, 6] },
-  { mood: 'playful', expressions: [3, 1, 5, 4, 4] },
-  { mood: 'chill', expressions: [1, 6, 2, 5, 5] },
-];
 
 /** Screen 10 (overthinking version): the slider decides how stressed the mascots look. */
 export default function Overthinking() {
@@ -64,21 +56,11 @@ export default function Overthinking() {
   // The knob stays inside the track at both ends.
   const knob = useAnimatedStyle(() => ({ left: `${value.value * 100}%`, transform: [{ translateX: -thumb * value.value }] }));
 
-  const size = ob.s(84);
-  const overlay: Overlay = level >= 2 ? 'sweat' : 'none';
 
   return (
     <OnboardingPage scroll={false} contentStyle={{ justifyContent: 'center' }} primary={{ label: 'Continue', onPress: () => goNext('/onboarding/overthinking') }}>
       <Title>{'How bad is your\noverthinking?'}</Title>
       <Subtitle style={{ marginTop: ob.space.xs }}>Be honest. They can tell.</Subtitle>
-
-      <View style={{ marginTop: ob.space.xxl, flexDirection: 'row', justifyContent: 'center', gap: ob.s(16) }}>
-        {FACES.map(({ mood, expressions }) => (
-          <Squash key={mood} value={value}>
-            <Mascot mood={mood} expression={expressions[level]} size={size} overlay={overlay} />
-          </Squash>
-        ))}
-      </View>
 
       <View style={{ marginTop: ob.space.xxl, height: ob.s(34), justifyContent: 'center' }}>
         <Animated.Text
@@ -137,11 +119,3 @@ export default function Overthinking() {
   );
 }
 
-/** Flattens its child toward the floor over the top part of the slider. */
-function Squash({ value, children }: { value: SharedValue<number>; children: React.ReactNode }) {
-  const style = useAnimatedStyle(() => {
-    const k = Math.min(1, Math.max(0, (value.value - 0.55) / 0.45));
-    return { transformOrigin: 'bottom', transform: [{ scaleX: 1 + 0.16 * k }, { scaleY: 1 - 0.3 * k }] };
-  });
-  return <Animated.View style={style}>{children}</Animated.View>;
-}

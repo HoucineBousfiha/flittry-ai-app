@@ -1,174 +1,404 @@
+import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
-import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { memo, useEffect, useMemo, useState } from 'react';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
   FadeIn,
-  FadeInDown,
+  cancelAnimation,
+  useAnimatedProps,
   useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withDelay,
+  withSpring,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { PrimaryButton, SecondaryButton } from '@/components/onboarding/Buttons';
-import { Mascot } from '@/components/onboarding/Mascot';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
-import { PERSONA, SAMPLE_ANSWERS, recapMood } from '@/components/onboarding/recap';
+import { PersonaCard, type CardData } from '@/components/onboarding/PersonaCard';
+import { ShareCardSheet } from '@/components/onboarding/ShareCardSheet';
+import { saveAnswers, useAnswers } from '@/components/onboarding/answers';
+import { PERSONA, chosenMood, type Answers } from '@/components/onboarding/recap';
 import { goNext } from '@/components/onboarding/steps';
-import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
+import { wordmarkUri } from '@/lib/imagekit';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
-import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme } from '@/theme';
+import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
-/** How many times the five moods go by before the reel stops. */
-const CYCLES = 6;
-const SPIN_MS = 3600;
-const REEL = Array.from({ length: CYCLES }, () => ONBOARDING_MOODS).flat();
+const TURNS = 2;
+const SPIN_MS = 2600;
+/** Card size on the ring (of the full card), and how much bigger the front card gets. */
+const RING = 0.62;
+const FRONT_BOOST = 0.12;
+/** Cards on the ring (each mascot three times); only the front half shows. */
+const CARDS = 15;
+/** Perspective distance for the 3D ring, in points. */
+const PERSPECTIVE = 1000;
 
-/** Screen 14 — Texting persona: a slot reel spins and lands on your default mascot. */
+function cardFor(a: Answers, m: MoodId): CardData {
+  return {
+    name: a.name,
+    mood: m,
+    persona: 'The Mysterious Ghost',
+    mascotName: PERSONA[m].name,
+    number: `#${String(a.name.length * 137).padStart(3, '0')}`,
+    texts: `${a.style.vibe === 'chaotic' ? 'Bold' : 'Sweet'}, ${a.style.length === 'short' ? 'Short' : 'Long'}, ${a.style.emojis ? 'Emoji-heavy' : 'No emojis'}`,
+    hardest: 'Flirting',
+    stats: [
+      { label: 'Flirt', value: 96, icon: 'sparkle' },
+      { label: 'Chaos', value: a.style.vibe === 'chaotic' ? 84 : 38, icon: 'bolt.fill' },
+      { label: 'Emoji', value: a.style.emojis ? 81 : 20, icon: 'face.smiling' },
+      { label: 'Reply speed', value: a.tricky === 'ghost' ? 22 : a.tricky === 'fast' ? 98 : 60, icon: 'wifi' },
+    ],
+  };
+}
+
+/** An angle in degrees brought into -180…180. */
+function wrapAngle(deg: number) {
+  'worklet';
+  let a = deg % 360;
+  if (a > 180) a -= 360;
+  if (a < -180) a += 360;
+  return a;
+}
+
+/** Index of the card at the front for a given ring rotation. */
+function frontIndex(turn: number, step: number, count: number) {
+  'worklet';
+  const i = Math.round(-turn / step) % count;
+  return i < 0 ? i + count : i;
+}
+
+/**
+ * Screen 14 — Texting persona + your Flittry card (merged).
+ * A 3D ring of Flittry cards (one per mascot, twice round) spins in and stops on the mascot that
+ * fits the answers. Then the user turns the ring (swipe, or tap a side card) to pick another
+ * mascot; tapping the front card shows it full size. The front card is shared and saved as the default mood.
+ */
 export default function Persona() {
-  const t = useTheme();
   const ob = useOB();
+  const t = useTheme();
   const reduceMotion = useReducedMotion();
-  // Static for now: the answers will decide the persona later.
-  const mood = recapMood(SAMPLE_ANSWERS);
-  const personaName = 'The Mysterious Ghost';
-  const [landed, setLanded] = useState(reduceMotion);
+  const a = useAnswers();
 
-  const cardW = ob.s(272);
-  const cardH = ob.s(330);
-  const step = ob.s(84); // distance between two balls on the reel
-  const size = ob.s(74);
-  const start = ONBOARDING_MOODS.indexOf('sassy'); // reel starts centered on Sassy
-  const target = (CYCLES - 1) * ONBOARDING_MOODS.length + ONBOARDING_MOODS.indexOf(mood);
-  /** Reel position, in balls: the ball at this index sits in the middle. */
-  const pos = useSharedValue(reduceMotion ? target : start);
-  /** 0 while spinning, 1 once landed: the other balls fade to gray. */
-  const settle = useSharedValue(reduceMotion ? 1 : 0);
+  // Sassy is only offered to 18+.
+  const moods = useMemo(() => (a.adult ? ONBOARDING_MOODS : ONBOARDING_MOODS.filter((m) => m !== 'sassy')), [a.adult]);
+  const wheel = useMemo(() => Array.from({ length: CARDS }, (_, i) => moods[i % moods.length]), [moods]);
+  // One card per mascot, built once per answers (keeps the ring from redrawing cards).
+  const cards = useMemo(() => Object.fromEntries(ONBOARDING_MOODS.map((m) => [m, cardFor(a, m)])) as Record<MoodId, CardData>, [a]);
+  const count = wheel.length;
+  const step = 360 / count;
+
+  const winner = Math.max(0, wheel.indexOf(chosenMood(a)));
+  const target = -(winner * step) - 360 * TURNS;
+
+  const [landed, setLanded] = useState(reduceMotion);
+  const [front, setFront] = useState(winner);
+  const [preview, setPreview] = useState(false);
+  const [sharePicker, setSharePicker] = useState(false);
+  const mood = wheel[front];
+
+  /** Ring rotation in degrees: card i sits at angle i·step + turn (0 = front). */
+  const turn = useSharedValue(reduceMotion ? target : 0);
+  const dragFrom = useSharedValue(0);
+  /** True while a tap is being handled (the tap, not the pan, then decides where the ring goes). */
+  const tapping = useSharedValue(false);
+  /** Last swipe speed (px/s), for the throw when the finger lifts. */
+  const speed = useSharedValue(0);
+  /** 1 while the ring rests on a card (side cards blurred, the pick drawn sharp in the middle), 0 while it moves. */
+  const rest = useSharedValue(reduceMotion ? 1 : 0);
 
   useEffect(() => {
     if (reduceMotion) return;
-    // Fast spin, slowing down like a slot machine, with a tiny settle at the end.
-    pos.value = withDelay(400, withTiming(target, { duration: SPIN_MS, easing: Easing.bezier(0.12, 0.7, 0.2, 1.02) }));
+    // Fast spin that slows down and stops on the matching mascot.
+    turn.set(withDelay(300, withTiming(target, { duration: SPIN_MS, easing: Easing.bezier(0.15, 0.75, 0.25, 1) })));
     const timer = setTimeout(() => {
       setLanded(true);
-      settle.value = withTiming(1, { duration: 450 });
+      // Make sure the ring rests exactly on the card.
+      turn.set(withTiming(target, { duration: 120 }, (done) => {
+        'worklet';
+        if (done) rest.set(withTiming(1, { duration: 180 }));
+      }));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    }, 400 + SPIN_MS);
+    }, 300 + SPIN_MS);
     return () => clearTimeout(timer);
-  }, [pos, settle, target, reduceMotion]);
+  }, [turn, rest, target, reduceMotion]);
 
-  // A tick each time a ball passes the middle, like the clicks of a slot reel.
-  const tick = () => Haptics.selectionAsync().catch(() => {});
+  // A tick each time a card passes the front. The pick itself only changes once the ring settles:
+  // re-rendering the screen for every passing card would make the scroll stutter.
+  const tick = () => {
+    Haptics.selectionAsync().catch(() => {});
+  };
   useAnimatedReaction(
-    () => Math.round(pos.value),
+    () => frontIndex(turn.value, step, count),
     (now, before) => {
       if (before !== null && now !== before) scheduleOnRN(tick);
     },
   );
 
+  // Gestures run on the UI thread: the ring follows the finger, then springs to the nearest card.
+  const W = ob.s(262);
+  const degPerPx = step / ob.s(175);
+  const cx = ob.content / 2;
+  const frontHalf = (W * RING * (1 + FRONT_BOOST)) / 2;
+  const snap = { damping: 20, stiffness: 150, mass: 0.8 };
+  /** Springs the ring onto a card, then brings the blur and the sharp pick back. */
+  const settleTo = (to: number) => {
+    'worklet';
+    turn.set(
+      withSpring(to, snap, (done) => {
+        'worklet';
+        if (!done) return;
+        turn.set(to);
+        scheduleOnRN(setFront, frontIndex(to, step, count));
+        // A short delay so the sharp card has already changed when it fades in.
+        rest.set(withDelay(70, withTiming(1, { duration: 180 })));
+      }),
+    );
+  };
+  const openPreview = () => {
+    setPreview(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  };
+  const pan = usePanGesture({
+    enabled: landed,
+    activeOffsetX: [-8, 8],
+    failOffsetY: [-24, 24],
+    onBegin: () => {
+      'worklet';
+      cancelAnimation(turn);
+      dragFrom.set(turn.get());
+      speed.set(0);
+      tapping.set(false);
+      rest.set(withTiming(0, { duration: 120 }));
+    },
+    onUpdate: (e) => {
+      'worklet';
+      turn.set(dragFrom.get() + e.translationX * degPerPx);
+      speed.set(e.velocityX);
+    },
+    // Runs however the touch ends (swipe, tap, or cancelled), so the ring never stops between cards.
+    onFinalize: () => {
+      'worklet';
+      if (tapping.get()) return; // the tap gesture picks the card
+      // Carry on with the swipe's speed, then settle on a card.
+      const to = Math.round((turn.get() + speed.get() * 0.22 * degPerPx) / step) * step;
+      settleTo(to);
+    },
+  });
+  const tap = useTapGesture({
+    enabled: landed,
+    maxDistance: 10,
+    onActivate: () => {
+      'worklet';
+      tapping.set(true);
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      const nearest = Math.round(turn.get() / step) * step;
+      const x = e.x - cx;
+      if (e.canceled || Math.abs(x) <= frontHalf) {
+        settleTo(nearest);
+        if (!e.canceled) scheduleOnRN(openPreview);
+        return;
+      }
+      // A side card comes to the front.
+      settleTo(nearest + (x > 0 ? -step : step));
+    },
+  });
+  const gesture = useCompetingGestures(pan, tap);
+
+  const next = () => {
+    saveAnswers({ mood });
+    goNext('/onboarding/persona');
+  };
+
+  const pad = ob.s(10); // room around the card so its shadow is in the shared image
+  const boxW = W + pad * 2;
+  const boxH = W * 1.52 + pad * 2;
+  const areaH = boxH * RING * (1 + FRONT_BOOST) + ob.s(24);
+  const radius = ob.s(445);
+  const blurProps = useAnimatedProps(() => ({ intensity: rest.value * 4 }));
+  const pickStyle = useAnimatedStyle(() => ({ opacity: rest.value }));
+  const geo = useMemo<Geo>(() => ({ boxW, boxH, step, radius, cx, cy: areaH / 2 }), [boxW, boxH, step, radius, cx, areaH]);
+
   return (
     <OnboardingPage
       background="hero"
+      scroll={false}
+      contentStyle={{ justifyContent: 'center' }}
       primary={{ label: 'Let’s go' }}
       footer={
         <View style={{ flexDirection: 'row', gap: ob.space.md }}>
-          <SecondaryButton label="Share" style={{ width: ob.s(110) }} />
-          <PrimaryButton label={landed ? `Let’s go, ${PERSONA[mood].name}` : 'Spinning…'} locked={!landed} onPress={() => goNext('/onboarding/persona')} style={{ flex: 1 }} />
+          <View pointerEvents={landed ? 'auto' : 'none'} style={{ opacity: landed ? 1 : 0.45 }}>
+            <SecondaryButton label="Share" onPress={() => setSharePicker(true)} style={{ width: ob.s(110) }} />
+          </View>
+          <PrimaryButton label={landed ? `Let’s go, ${PERSONA[mood].name}` : 'Spinning…'} locked={!landed} onPress={next} style={{ flex: 1 }} />
         </View>
       }>
-      <View style={{ height: ob.title.line }}>
+      <View style={{ height: ob.title.line + ob.space.xs + ob.subtitle.line }}>
         <Animated.View key={landed ? 'a' : 'b'} entering={reduceMotion ? undefined : FadeIn.duration(250)}>
-          <Title>{landed ? 'Meet your texting persona' : 'Finding your texting persona…'}</Title>
+          <Title>{landed ? 'Your Flittry card' : 'Meet your texting persona'}</Title>
+          <Subtitle style={{ marginTop: ob.space.xs }}>{landed ? 'Made from your answers.' : 'Shuffling through your answers…'}</Subtitle>
         </Animated.View>
       </View>
 
-      <GlassCard radius={ob.s(36)} style={{ alignSelf: 'center', marginTop: ob.space.lg, width: cardW, height: cardH, overflow: 'hidden' }}>
-        {/* Glow and rays behind the middle slot, once it lands */}
-        {landed && <Rays color={MoodColors[mood]} cx={cardW / 2} cy={cardH / 2} />}
+      <GestureDetector gesture={gesture}>
+        {/* Full width so the ring runs off both edges of the screen */}
+        <View style={{ marginTop: ob.space.lg, width: ob.content, height: areaH, alignSelf: 'center' }}>
+          <Ring wheel={wheel} cards={cards} turn={turn} geo={geo} pad={pad} width={W} />
+          {/* At rest: side cards blurred, the pick drawn sharp and exactly in the middle */}
+          <AnimatedBlur pointerEvents="none" tint={t.scheme === 'dark' ? 'dark' : 'light'} animatedProps={blurProps} style={styles.blur} />
+          <Animated.View
+            pointerEvents="none"
+            style={[{ position: 'absolute', left: cx - boxW / 2, top: areaH / 2 - boxH / 2, width: boxW, height: boxH, transform: [{ scale: RING * (1 + FRONT_BOOST) }] }, pickStyle]}>
+            <View style={{ padding: pad }}>
+              <PersonaCard data={cards[mood]} width={W} />
+            </View>
+          </Animated.View>
+        </View>
+      </GestureDetector>
 
-        {REEL.map((m, i) => (
-          <ReelBall key={i} index={i} pos={pos} step={step} size={size} cx={cardW / 2} cy={cardH / 2}>
-            <Mascot mood={m} size={size} glow={false} set="hero" gray />
-            <ColorLayer settle={settle} winner={i === target}>
-              <Mascot mood={m} size={size} glow={false} set="hero" />
-            </ColorLayer>
-          </ReelBall>
-        ))}
+      {/* Hint (keeps its room while spinning, so nothing jumps) */}
+      <View style={{ marginTop: ob.space.sm, height: ob.s(22), alignItems: 'center' }}>
+        {landed && (
+          <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(200)}>
+            <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted }}>Swipe to change · Tap to view</Text>
+          </Animated.View>
+        )}
+      </View>
 
-        {/* Soft fade at the top and bottom of the window */}
-        <View
-          pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            {
-              backgroundImage: `linear-gradient(180deg, ${t.surfacePage} 0%, ${t.surfacePage}00 26%, ${t.surfacePage}00 74%, ${t.surfacePage} 100%)`,
-              opacity: 0.85,
-            },
-          ]}
-        />
-      </GlassCard>
+      {/* Share: pick one of the four card styles */}
+      <ShareCardSheet data={cards[mood]} visible={sharePicker} onClose={() => setSharePicker(false)} />
 
-      {landed ? (
-        <Animated.View entering={reduceMotion ? undefined : FadeInDown.duration(380)} style={{ marginTop: ob.space.lg, alignItems: 'center' }}>
-          <Title hero>{personaName}</Title>
-          <Subtitle style={{ marginTop: ob.space.xs, color: t.ink }}>…and I’m your {PERSONA[mood].name}.</Subtitle>
-          <View
-            style={{
-              marginTop: ob.space.md,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: ob.s(6),
-              paddingHorizontal: ob.s(12),
-              paddingVertical: ob.s(7),
-              borderRadius: 999,
-              backgroundColor: t.row,
-              borderWidth: 1.2,
-              borderColor: t.rowBorder,
-            }}>
-            <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted }}>Your default mood. Change it anytime.</Text>
-          </View>
-        </Animated.View>
-      ) : (
-        <View style={{ marginTop: ob.space.lg, height: ob.titleHero.line + ob.space.xs + ob.subtitle.line + ob.space.md + ob.s(32) }} />
-      )}
+      {/* Full-size view of the front card */}
+      <Modal visible={preview} transparent animationType="fade" onRequestClose={() => setPreview(false)}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setPreview(false)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(10,6,30,0.72)' }}>
+          <SpinReveal data={cards[mood]} width={ob.s(300)} reduceMotion={reduceMotion} />
+          <Text style={{ marginTop: ob.space.lg, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: 'rgba(255,255,255,0.7)' }}>Tap anywhere to close</Text>
+        </Pressable>
+      </Modal>
     </OnboardingPage>
   );
 }
 
-type BallProps = { index: number; pos: SharedValue<number>; step: number; size: number; cx: number; cy: number; children: React.ReactNode };
+type Geo = { boxW: number; boxH: number; step: number; radius: number; cx: number; cy: number };
+type RingProps = {
+  wheel: MoodId[];
+  cards: Record<MoodId, CardData>;
+  turn: SharedValue<number>;
+  geo: Geo;
+  pad: number;
+  width: number;
+};
 
-/** One ball on the reel: smaller and fainter the further it is from the middle. */
-function ReelBall({ index, pos, step, size, cx, cy, children }: BallProps) {
-  const style = useAnimatedStyle(() => {
-    const d = index - pos.value;
-    const far = Math.min(Math.abs(d), 2.6);
+/**
+ * The cards on the ring. Only the half facing the user shows: like a solid 3D ring, the cards
+ * behind are hidden. Neighbours never overlap, so draw order does not matter. Each card's data is memoized, so
+ * turning the ring only moves cards, it never redraws them.
+ */
+const Ring = memo(function Ring({ wheel, cards, turn, geo, pad, width }: RingProps) {
+  return wheel.map((m, i) => (
+    <RingCard key={i} index={i} turn={turn} geo={geo}>
+      <View shouldRasterizeIOS style={{ padding: pad }}>
+        <PersonaCard data={cards[m]} width={width} shadow={false} />
+      </View>
+    </RingCard>
+  ));
+});
+
+type RingCardProps = { index: number; turn: SharedValue<number>; geo: Geo; children: React.ReactNode };
+
+/**
+ * One card on the 3D ring: cards stand around a vertical axis, the front one faces the user
+ * (a little bigger) and the side ones turn away, then fade out before they go round the back.
+ * Two layers: the outer one moves and scales the card flat (2D), the inner one turns it in 3D.
+ * Keeping the 3D turn inside its own layer stops iOS from slicing cards where they cross each other.
+ */
+const RingCard = memo(function RingCard({ index, turn, geo, children }: RingCardProps) {
+  // Each style reads turn.value itself: Reanimated only re-runs a style for the shared values
+  // it reads directly (reading it through a helper left the ring frozen between renders).
+  const place = useAnimatedStyle(() => {
+    const a = wrapAngle(index * geo.step + turn.value);
+    const rad = (a * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const depth = PERSPECTIVE / (PERSPECTIVE - geo.radius * (cos - 1));
+    const boost = 1 + FRONT_BOOST * Math.max(0, 1 - Math.abs(a) / geo.step);
     return {
-      opacity: far > 2.5 ? 0 : 1 - far * 0.28,
-      transform: [{ translateY: d * step }, { scale: 1.14 - far * 0.16 }],
+      // Fades out as it turns to the side; hidden behind.
+      opacity: Math.min(Math.max((cos - 0.08) / 0.3, 0), 1),
+      transform: [{ translateX: geo.radius * Math.sin(rad) }, { scale: RING * depth * boost }],
     };
   });
-  return <Animated.View style={[{ position: 'absolute', left: cx - size / 2, top: cy - size / 2, width: size, height: size }, style]}>{children}</Animated.View>;
-}
-
-/** The color version of a ball: stays for the winner, fades out for the others once landed. */
-function ColorLayer({ settle, winner, children }: { settle: SharedValue<number>; winner: boolean; children: React.ReactNode }) {
-  const style = useAnimatedStyle(() => ({ opacity: winner ? 1 : 1 - settle.value }));
-  return <Animated.View style={[StyleSheet.absoluteFill, style]}>{children}</Animated.View>;
-}
-
-/** The win moment: just a soft glow in the winner's color. */
-function Rays({ color, cx, cy }: { color: string; cx: number; cy: number }) {
-  const ob = useOB();
-  const R = ob.s(100);
+  const turnStyle = useAnimatedStyle(() => ({ transform: [{ perspective: PERSPECTIVE }, { rotateY: `${wrapAngle(index * geo.step + turn.value)}deg` }] }));
   return (
-    <Animated.View entering={FadeIn.duration(350)} pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <View style={{ position: 'absolute', left: cx - R, top: cy - R, width: R * 2, height: R * 2, borderRadius: R, backgroundImage: `radial-gradient(circle, ${color}55 0%, ${color}1A 45%, rgba(255,255,255,0) 70%)` }} />
+    <Animated.View
+      pointerEvents="none"
+      style={[{ position: 'absolute', left: geo.cx - geo.boxW / 2, top: geo.cy - geo.boxH / 2, width: geo.boxW, height: geo.boxH }, place]}>
+      <Animated.View style={[styles.fill, turnStyle]}>
+        {children}
+      </Animated.View>
+    </Animated.View>
+  );
+});
+
+/**
+ * The full-size view of a card: it spins all the way round in 3D (its back shows halfway)
+ * while growing, then stays facing the user.
+ */
+function SpinReveal({ data, width, reduceMotion }: { data: CardData; width: number; reduceMotion: boolean }) {
+  const spin = useSharedValue(reduceMotion ? 1 : 0);
+  useEffect(() => {
+    if (!reduceMotion) spin.set(withTiming(1, { duration: 800, easing: Easing.out(Easing.cubic) }));
+  }, [spin, reduceMotion]);
+  const holder = useAnimatedStyle(() => ({
+    transform: [{ perspective: 1200 }, { rotateY: `${spin.value * 360}deg` }, { scale: 0.62 + 0.38 * spin.value }],
+  }));
+  const face = useAnimatedStyle(() => ({ opacity: Math.cos(spin.value * 2 * Math.PI) >= 0 ? 1 : 0 }));
+  const back = useAnimatedStyle(() => ({ opacity: Math.cos(spin.value * 2 * Math.PI) < 0 ? 1 : 0 }));
+  return (
+    <Animated.View style={holder}>
+      <Animated.View style={face}>
+        <PersonaCard data={data} width={width} />
+      </Animated.View>
+      {/* Mirrored so the back reads the right way round */}
+      <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ scaleX: -1 }] }, back]}>
+        <CardBack mood={data.mood} width={width} />
+      </Animated.View>
     </Animated.View>
   );
 }
+
+/** The back of a card: the mascot's color with the wordmark. */
+function CardBack({ mood, width }: { mood: MoodId; width: number }) {
+  const logo = width * 0.62;
+  return (
+    <View
+      style={{
+        flex: 1,
+        borderRadius: width * 0.107,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundImage: `linear-gradient(160deg, ${MoodColors[mood]} 0%, #1A0F45 110%)`,
+        borderWidth: 2,
+        borderColor: 'rgba(255,255,255,0.35)',
+      }}>
+      <Image source={{ uri: wordmarkUri('dark') }} style={{ width: logo, height: logo / (1886 / 575) }} contentFit="contain" cachePolicy="memory-disk" />
+    </View>
+  );
+}
+
+const AnimatedBlur = Animated.createAnimatedComponent(BlurView);
+
+const styles = StyleSheet.create({
+  // Runs off both screen edges so the blur has no side edges.
+  blur: { position: 'absolute', top: 0, bottom: 0, left: -60, right: -60 },
+  fill: { flex: 1 },
+});

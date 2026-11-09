@@ -16,6 +16,7 @@ import { Mascot, mascotIn, mascotOut } from '@/components/onboarding/Mascot';
 import { nextExpression } from '@/components/onboarding/mascotExpressions';
 import { pickNameLine } from '@/components/onboarding/nameLines';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { saveAnswers } from '@/components/onboarding/answers';
 import { goNext } from '@/components/onboarding/steps';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
@@ -52,9 +53,11 @@ export default function Name() {
       off();
     };
   }, [navigation]);
-  const next = () => goNext('/onboarding/name');
-
   const clean = name.trim();
+  const next = () => {
+    if (clean) saveAnswers({ name: clean });
+    goNext('/onboarding/name');
+  };
   const state = clean ? 'typed' : 'empty';
   const mood = clean ? talk.reply.mood : talk.idle.mood;
   const line = clean ? talk.reply.line(clean) : talk.idle.line;

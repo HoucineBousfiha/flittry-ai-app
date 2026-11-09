@@ -7,7 +7,8 @@ import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanim
 import { TypingDots, receive } from '@/components/onboarding/ChatParts';
 import { mascotIn } from '@/components/onboarding/Mascot';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
-import { PERSONA, SAMPLE_ANSWERS, recapLines, recapMood } from '@/components/onboarding/recap';
+import { useAnswers } from '@/components/onboarding/answers';
+import { PERSONA, recapLines, recapMood } from '@/components/onboarding/recap';
 import { goNext } from '@/components/onboarding/steps';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
@@ -24,7 +25,7 @@ export default function Heard() {
   const reduceMotion = useReducedMotion();
   // Shorter phones get a tighter layout, so the screen never needs to scroll.
   const compact = useWindowDimensions().height < 780;
-  const answers = SAMPLE_ANSWERS;
+  const answers = useAnswers();
   const mood = recapMood(answers);
   const lines = recapLines(answers);
   const [shown, setShown] = useState(reduceMotion ? lines.length : 0);

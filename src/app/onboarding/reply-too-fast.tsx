@@ -3,20 +3,12 @@ import { View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
 import { ChatHeader, IncomingBubble, OutgoingBubble, TypingDots, receive } from '@/components/onboarding/ChatParts';
-import { Mascot } from '@/components/onboarding/Mascot';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { goNext } from '@/components/onboarding/steps';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
-import { Fonts, useTheme, type MoodId } from '@/theme';
-
-/** The three mascots: relaxed first, then their "oh no" expression once the regret hits. */
-const FACES: { mood: MoodId; calm: number; regret: number }[] = [
-  { mood: 'sweet', calm: 1, regret: 4 },
-  { mood: 'playful', calm: 3, regret: 4 },
-  { mood: 'chill', calm: 1, regret: 5 },
-];
+import { Fonts, useTheme } from '@/theme';
 
 /** How far the replay has got: 0 nothing, 1 Sam typing, 2 question, 3 "no lol", 4 regret, 5 read. */
 const TIMELINE: [ms: number, stage: number][] = [
@@ -42,7 +34,6 @@ export default function ReplyTooFast() {
 
   const enter = reduceMotion ? undefined : receive;
   const gap = ob.s(6);
-  const size = ob.s(58);
 
   return (
     <OnboardingPage primary={{ label: 'Phew, okay', onPress: () => goNext('/onboarding/reply-too-fast') }}>
@@ -79,13 +70,7 @@ export default function ReplyTooFast() {
         </View>
       </GlassCard>
 
-      <View style={{ marginTop: ob.space.lg, flexDirection: 'row', justifyContent: 'center', gap: ob.s(14) }}>
-        {FACES.map(({ mood, calm, regret }) => (
-          <Mascot key={mood} mood={mood} expression={stage >= 4 ? regret : calm} size={size} overlay={stage >= 4 ? 'sweat' : 'none'} />
-        ))}
-      </View>
-
-      <Title style={{ marginTop: ob.space.lg }}>{'Oops. We’ve all hit\nsend too fast.'}</Title>
+      <Title style={{ marginTop: ob.space.xl }}>{'Oops. We’ve all hit\nsend too fast.'}</Title>
       <Subtitle style={{ marginTop: ob.space.sm }}>
         Don’t worry, you’re not alone. With Flittry you get a better reply in seconds, so fast never means sorry again.
       </Subtitle>
