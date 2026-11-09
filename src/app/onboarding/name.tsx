@@ -84,6 +84,7 @@ export default function Name() {
   return (
     <OnboardingPage
       avoidKeyboard
+      onSkip={next}
       header={false}
       scroll={false}
       contentStyle={{ paddingTop: ob.space.md }}

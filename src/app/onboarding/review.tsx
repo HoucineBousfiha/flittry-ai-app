@@ -1,5 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
+import * as StoreReview from 'expo-store-review';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, {
@@ -41,6 +42,13 @@ export default function Review() {
     return () => clearTimeout(timer);
   }, [stars, touched, reduceMotion]);
   const next = () => goNext('/onboarding/review');
+  const askForReview = () => {
+    // iOS decides whether the prompt actually shows (never in TestFlight, a few times a year at most).
+    StoreReview.isAvailableAsync()
+      .then((available) => (available ? StoreReview.requestReview() : undefined))
+      .catch(() => {});
+    next();
+  };
 
   const rate = (n: number) => {
     setTouched(true);
@@ -61,7 +69,7 @@ export default function Review() {
       primary={{ label: tr.review.rate }}
       footer={
         <View>
-          <PrimaryButton label={tr.review.rate} onPress={next} style={{ height: ob.s(64) }} />
+          <PrimaryButton label={tr.review.rate} onPress={askForReview} style={{ height: ob.s(64) }} />
           <Pressable accessibilityRole="button" onPress={next} hitSlop={10} style={{ alignSelf: 'center', marginTop: ob.space.lg, marginBottom: ob.space.sm }}>
             <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(16), color: t.accent, textDecorationLine: 'underline' }}>{tr.review.later}</Text>
           </Pressable>

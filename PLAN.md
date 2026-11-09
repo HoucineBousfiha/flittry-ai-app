@@ -146,18 +146,18 @@ Status: all 14 screens built as **static UI, EN/FR/AR, light + dark** (`src/app/
 - [~] Resume onboarding: closing the app mid-flow reopens the same screen with the picks restored, and the back arrow still follows the user's path. Built; to be checked on a real iPhone
 - [~] Remember that onboarding is finished: leaving the paywall marks it done and later launches open Home; Home has a dev-only "Restart onboarding" link. Built; to be checked on a real iPhone
 - [~] 1 Get started: language switcher works (`LanguagePicker`); floating mascots done; "I already have an account" still to do
-- [~] 2 Writing languages: search, max 3 and skip work; starts on the app language; picks are saved in memory and shown on You're all set. Device suggestions still to do
-- [ ] 3 The Stare
+- [~] 2 Writing languages: search, skip (defaults to the app language), max 3 with a friendly message on a 4th, device languages suggested first and pre-selected. To be checked on a real iPhone
+- [~] 3 The Stare: built, answers saved. To be checked in the iPhone QA pass
 - [~] 4 Meet the Moods: physics playground on the UI thread (`MoodsPlayground`): first shake wakes them one by one (Chill on the second), they follow the tilt, bump, bounce; tap to wake or greet, drag and flick; calmer with Reduce Motion; button appears after a few seconds. Shake strength and feel to be tuned on a real iPhone. Still to do: sleeping art, line up into the mood strip
-- [ ] 5 The Aha (in-app keyboard demo, hold space + slide)
-- [ ] 6 Your name (optional)
-- [ ] 7 Gender + "I'm 18 or older"
-- [ ] 8 Who's in your chats?
-- [ ] 9 Tricky texts (drives screen 10 and the persona)
-- [ ] 10 Dynamic screen (overthinking slider / Oops fast / Oops ghost / glow-up)
-- [ ] 11 Hardest texts
-- [ ] 12 Texting style
-- [ ] 13 Here's what we heard
+- [~] 5 The Aha (in-app keyboard demo, hold space + slide): built, answers saved. To be checked in the iPhone QA pass
+- [~] 6 Your name: optional with Skip; without a name the card and Home say "you". To be checked on a real iPhone
+- [~] 7 Gender + "I'm 18 or older": built, answers saved. To be checked in the iPhone QA pass
+- [~] 8 Who's in your chats?: built, answers saved. To be checked in the iPhone QA pass
+- [~] 9 Tricky texts (drives screen 10 and the persona): built, answers saved. To be checked in the iPhone QA pass
+- [~] 10 Dynamic screen (overthinking slider / Oops fast / Oops ghost / glow-up): built, answers saved. To be checked in the iPhone QA pass
+- [~] 11 Hardest texts: built, answers saved. To be checked in the iPhone QA pass
+- [~] 12 Texting style: built, answers saved. To be checked in the iPhone QA pass
+- [~] 13 Here's what we heard: built, answers saved. To be checked in the iPhone QA pass
 - [~] 14 Texting persona + your Flittry card (`persona`): a 3D ring of cards spins and lands on the matching mascot; swipe or tap to pick another; tap a card to spin it full size; Share opens a picker of the four card styles (`ShareCardSheet`). The persona and matching mascot now come from the tricky-text answer (Ghost = Sassy only if 18+, else Chill). Still to do: test the shared image on a build that includes `react-native-view-shot` + `expo-sharing`
 
 ## M7b — Onboarding screens 16–24 (designs in `design/onboarding`)
@@ -166,7 +166,7 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 
 - [x] 16 Keyboard setup + "Why Full Access?" (`keyboard-setup`) — Open Settings works
 - [~] 17 Keyboard check (`keyboard-check`) — unlocks on any typing; real Flittry-keyboard detection needs the extension (M2)
-- [~] 18 Review moment (`review`) — in-app card; hand stars to `expo-store-review` later
+- [~] 18 Review moment (`review`): Rate us asks iOS for the App Store rating prompt (`expo-store-review`). It doesn't show in TestFlight, and iOS limits how often it appears
 - [x] ~~19 Your Flittry card~~ — merged into screen 14 (card wheel lands on your card)
 - [x] ~~20 Flittry Squad invite~~ — removed
 - [~] 21 Allow notifications (`notifications`) — rebuilt to the new design; comes right after the review. Allow and Not now only move on: Allow needs `expo-notifications` (M9)
@@ -280,3 +280,4 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-09 — Swipe back turned off across the app, including the iOS 26 full-screen swipe; only the back arrow goes back.
 - 2026-11-09 — Onboarding resumes where the user closed the app: same screen, picks restored as they change, back arrow still works after a resume.
 - 2026-11-09 — Main app gets a native tab bar (Home, Settings). Settings screen built: appearance, languages, moods, 18+, spice and all the onboarding answers, saved on the device and synced to the backend.
+- 2026-11-09 — Onboarding gaps: name is optional, writing languages are suggested from the device with a friendly limit message, Skip uses the app language, Rate us opens the App Store prompt. Added `expo-store-review` (needs a new dev build).

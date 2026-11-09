@@ -28,7 +28,7 @@ export function HomeScreen() {
       </View>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Mascot mood={mood} set="hero" size={ob.s(170)} />
-        <Title hero style={{ marginTop: ob.space.xl }}>{tr.home.hi(answers.name)}</Title>
+        <Title hero style={{ marginTop: ob.space.xl }}>{answers.name ? tr.home.hi(answers.name) : tr.home.hiNoName}</Title>
         <Subtitle style={{ marginTop: ob.space.xs }}>{tr.home.ready(tr.moods[mood])}</Subtitle>
       </View>
       {/* Development only: onboarding now runs once, and this brings it back. */}
