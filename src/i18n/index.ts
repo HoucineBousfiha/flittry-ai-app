@@ -21,6 +21,7 @@ const DICTIONARIES: Record<AppLanguage, Strings> = { en, fr, ar };
 /** Saved with iOS `Settings`: read synchronously, so the very first frame is in the right language. */
 const LANGUAGE_KEY = 'flittry.appLanguage';
 const SKIP_SPLASH_KEY = 'flittry.skipSplash';
+const REOPEN_SETTINGS_KEY = 'flittry.reopenSettings';
 
 const isAppLanguage = (code: unknown): code is AppLanguage => code === 'en' || code === 'fr' || code === 'ar';
 
@@ -49,14 +50,14 @@ export const INPUT_ALIGN = isRTL ? 'right' : 'left';
 export const needsRestart = (next: AppLanguage) => (next === 'ar') !== isArabicLaunch;
 
 /** Changes the app language and remembers it. */
-export async function setLanguage(next: AppLanguage) {
+export async function setLanguage(next: AppLanguage, options?: { reopenSettings?: boolean }) {
   if (next === language) return;
   Settings.set({ [LANGUAGE_KEY]: next });
   if (needsRestart(next)) {
     const rtl = next === 'ar';
     I18nManager.allowRTL(rtl);
     I18nManager.forceRTL(rtl);
-    Settings.set({ [SKIP_SPLASH_KEY]: 1 });
+    Settings.set({ [SKIP_SPLASH_KEY]: 1, [REOPEN_SETTINGS_KEY]: options?.reopenSettings ? 1 : 0 });
     await reloadAppAsync('App language changed');
     return;
   }
@@ -68,6 +69,13 @@ export async function setLanguage(next: AppLanguage) {
 export function consumeSplashSkip(): boolean {
   if (!Settings.get(SKIP_SPLASH_KEY)) return false;
   Settings.set({ [SKIP_SPLASH_KEY]: 0 });
+  return true;
+}
+
+/** True once after a language restart started from Settings, to go back there. */
+export function consumeReopenSettings(): boolean {
+  if (!Settings.get(REOPEN_SETTINGS_KEY)) return false;
+  Settings.set({ [REOPEN_SETTINGS_KEY]: 0 });
   return true;
 }
 

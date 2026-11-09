@@ -52,7 +52,7 @@ export const profilePatch = z
 
 /** PUT /api/onboarding. */
 export const onboardingBody = z.strictObject({
-  profile: z.strictObject(fields).omit({ spiceLevel: true }),
+  profile: z.strictObject(fields).partial({ spiceLevel: true }),
   answers: z.strictObject({
     chats: list(CHATS),
     hardest: list(HARDEST),

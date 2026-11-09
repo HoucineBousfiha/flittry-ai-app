@@ -1,17 +1,19 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Text, View } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { IncomingBubble, OutgoingBubble, receive } from '@/components/onboarding/ChatParts';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { picksToStyle, styleToPicks } from '@/components/onboarding/recap';
+import { Segmented } from '@/components/onboarding/Segmented';
 import { getAnswers, saveAnswers } from '@/components/onboarding/answers';
 import { goNext } from '@/components/onboarding/steps';
 import { createShuffleBag } from '@/components/onboarding/shuffleBag';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
-import { DIR, useT } from '@/i18n';
+import { useT } from '@/i18n';
 import type { Strings, StylePrompt } from '@/i18n/en';
 import { Fonts, tracking, useTheme } from '@/theme';
 
@@ -41,19 +43,14 @@ export default function Style() {
   const ob = useOB();
   const tr = useT();
   const reduceMotion = useReducedMotion();
-  const [picks, setPicks] = useState<Picks>(() => {
-    const saved = getAnswers().style;
-    return { laugh: saved.laugh === 'haha' ? 0 : 1, emoji: saved.emojis ? 0 : 1, length: saved.length === 'long' ? 0 : 1, vibe: saved.vibe === 'sweet' ? 0 : 1 };
-  });
+  const [picks, setPicks] = useState<Picks>(() => styleToPicks(getAnswers().style));
   const [changed, setChanged] = useState(false);
   const [promptIndex] = useState(() => nextPrompt(tr.style.prompts.length));
   const prompt = tr.style.prompts[promptIndex];
   const reply = preview(prompt, picks, tr.style);
 
   useEffect(() => {
-    saveAnswers({
-      style: { laugh: picks.laugh === 0 ? 'haha' : 'lol', emojis: picks.emoji === 0, length: picks.length === 0 ? 'long' : 'short', vibe: picks.vibe === 0 ? 'sweet' : 'chaotic' },
-    });
+    saveAnswers({ style: picksToStyle(picks) });
   }, [picks]);
 
   const set = (id: PairId, side: Side) => {
@@ -84,73 +81,9 @@ export default function Style() {
 
       <View style={{ marginTop: ob.space.lg, gap: ob.row.gap }}>
         {PAIRS.map((id) => (
-          <Switch2 key={id} options={tr.style.pairs[id]} value={picks[id]} onChange={(side) => set(id, side)} />
+          <Segmented key={id} options={tr.style.pairs[id]} value={picks[id]} onChange={(side) => set(id, side as Side)} />
         ))}
       </View>
     </OnboardingPage>
-  );
-}
-
-/** Two-option switch: a violet pill slides to the picked side. */
-function Switch2({ options, value, onChange }: { options: [string, string]; value: Side; onChange: (side: Side) => void }) {
-  const t = useTheme();
-  const ob = useOB();
-  const reduceMotion = useReducedMotion();
-  const [width, setWidth] = useState(0);
-  const x = useSharedValue(value);
-  const pad = ob.s(4);
-  const h = ob.s(50);
-  const half = (width - pad * 2) / 2;
-
-  useEffect(() => {
-    x.value = reduceMotion ? value : withTiming(value, { duration: 220, easing: Easing.out(Easing.cubic) });
-  }, [value, x, reduceMotion]);
-  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: half * x.value * DIR }] }));
-
-  return (
-    <View
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={{
-        height: h,
-        borderRadius: 999,
-        padding: pad,
-        flexDirection: 'row',
-        backgroundColor: t.row,
-        borderWidth: 1.2,
-        borderColor: t.rowBorder,
-        boxShadow: t.rowShadow,
-      }}>
-      {width > 0 && (
-        <Animated.View
-          style={[
-            {
-              position: 'absolute',
-              left: pad,
-              top: pad,
-              width: half,
-              height: h - pad * 2 - 2.4,
-              borderRadius: 999,
-              backgroundImage: t.primaryGradient,
-              boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.3), 0 4px 12px rgba(91,57,227,0.3)',
-            },
-            pill,
-          ]}
-        />
-      )}
-      {options.map((label, i) => {
-        const on = value === i;
-        return (
-          <Pressable
-            key={label}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={label}
-            onPress={() => onChange(i as Side)}
-            style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.row.label, color: on ? t.onPrimary : t.ink }}>{label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
   );
 }

@@ -643,6 +643,28 @@ export const en = {
     restoreA11y: 'Restore purchases',
   },
 
+  tabs: { home: 'Home', settings: 'Settings' },
+
+  settings: {
+    title: 'Settings',
+    appearance: 'Appearance',
+    appearanceModes: { device: 'Device', light: 'Light', dark: 'Dark' },
+    language: 'Language',
+    appLanguage: 'App language',
+    writingLanguages: 'Writing languages',
+    languageLimit: (max: number) => `That’s the limit: ${max} languages. Remove one to add another.`,
+    mood: 'Mood',
+    spice: 'Spice level',
+    spiceLevels: ['Teasing', 'Bold', '🔥'],
+    about: 'About you',
+    gender: 'Gender',
+    chats: 'Who’s in your chats',
+    hardest: 'Hardest texts',
+    tricky: 'When a tricky text arrives',
+    style: 'Texting style',
+    notSet: 'Not set',
+  },
+
   home: {
     hi: (name: string) => `Hi, ${name}!`,
     ready: (mood: string) => `Your ${mood} is ready when you are.`,

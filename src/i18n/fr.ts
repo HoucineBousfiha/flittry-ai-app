@@ -608,6 +608,28 @@ export const fr: Strings = {
     restoreA11y: 'Restaurer les achats',
   },
 
+  tabs: { home: 'Accueil', settings: 'Réglages' },
+
+  settings: {
+    title: 'Réglages',
+    appearance: 'Apparence',
+    appearanceModes: { device: 'Appareil', light: 'Clair', dark: 'Sombre' },
+    language: 'Langue',
+    appLanguage: 'Langue de l’app',
+    writingLanguages: 'Langues d’écriture',
+    languageLimit: (max) => `C’est la limite : ${max} langues. Retires-en une pour en ajouter une autre.`,
+    mood: 'Humeur',
+    spice: 'Niveau de piquant',
+    spiceLevels: ['Taquin', 'Audacieux', '🔥'],
+    about: 'À propos de toi',
+    gender: 'Genre',
+    chats: 'Tes discussions',
+    hardest: 'Messages difficiles',
+    tricky: 'Face à un message délicat',
+    style: 'Style de texto',
+    notSet: 'Non défini',
+  },
+
   home: {
     hi: (name) => `Salut, ${name} !`,
     ready: (mood) => `Ton ${mood} est prêt quand tu veux.`,

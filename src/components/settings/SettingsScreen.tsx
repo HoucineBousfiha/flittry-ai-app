@@ -1,0 +1,316 @@
+import { Image } from 'expo-image';
+import * as Haptics from 'expo-haptics';
+import { SymbolView } from 'expo-symbols';
+import { useState, type ReactNode } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useAnswers } from '@/components/onboarding/answers';
+import { LANGUAGES, MAX_LANGUAGES } from '@/components/onboarding/languages';
+import { Mascot } from '@/components/onboarding/Mascot';
+import { chosenMood, picksToStyle, styleToPicks, type StylePicks } from '@/components/onboarding/recap';
+import { Segmented } from '@/components/onboarding/Segmented';
+import { GlassCard, OptionRow } from '@/components/onboarding/Surfaces';
+import { useOB } from '@/components/onboarding/tokens';
+import { Title } from '@/components/onboarding/Typography';
+import { APP_LANGUAGES, isRTL, needsRestart, setLanguage, useLanguage, useT, type AppLanguage } from '@/i18n';
+import { CHATS, GENDERS, HARDEST, SPICE_LEVELS, TRICKY, type Chat, type Hardest } from '@/lib/answerOptions';
+import { setAppearanceMode, useAppearanceMode, type AppearanceMode } from '@/lib/appearance';
+import { saveAndSync, scheduleSync } from '@/lib/backend';
+import { backgroundUri } from '@/lib/imagekit';
+import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
+
+const APPEARANCE: AppearanceMode[] = ['device', 'light', 'dark'];
+const PAIRS: (keyof StylePicks)[] = ['emoji', 'length', 'vibe', 'laugh'];
+/** Lets the sheet finish closing before the app restarts. */
+const RESTART_DELAY_MS = 450;
+
+type SheetId = 'appLanguage' | 'writing' | 'gender' | 'chats' | 'hardest' | 'tricky';
+
+/** Everything the user set in onboarding, plus the appearance. Saved at once; the backend follows. */
+export function SettingsScreen() {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  const insets = useSafeAreaInsets();
+  const a = useAnswers();
+  const appLanguage = useLanguage();
+  const appearance = useAppearanceMode();
+  const [sheet, setSheet] = useState<SheetId | null>(null);
+  const [name, setName] = useState(a.name);
+  const [limitHit, setLimitHit] = useState(false);
+  const s = tr.settings;
+  const mood = chosenMood(a);
+  const picks = styleToPicks(a.style);
+  const notSet = s.notSet;
+  const names = (list: string[]) => list.join(tr.allSet.list) || notSet;
+
+  const changeLanguage = (code: AppLanguage) => {
+    setSheet(null);
+    if (code === appLanguage) return;
+    if (needsRestart(code)) {
+      setTimeout(() => setLanguage(code, { reopenSettings: true }), RESTART_DELAY_MS);
+    } else {
+      setLanguage(code);
+      scheduleSync();
+    }
+  };
+
+  const toggleAdult = (adult: boolean) => {
+    // Without 18+, Sassy and the higher spice levels go away.
+    saveAndSync(adult ? { adult } : { adult, spice: 'teasing', mood: a.mood === 'sassy' ? undefined : a.mood });
+  };
+
+  const toggleWriting = (code: string) => {
+    if (a.languages.includes(code)) {
+      setLimitHit(false);
+      if (a.languages.length > 1) saveAndSync({ languages: a.languages.filter((c) => c !== code) });
+    } else if (a.languages.length >= MAX_LANGUAGES) {
+      setLimitHit(true);
+    } else {
+      saveAndSync({ languages: [...a.languages, code] });
+    }
+  };
+
+  /** Adds or removes `item`, keeping at least one picked. */
+  function toggled<T>(list: T[], item: T): T[] {
+    if (!list.includes(item)) return [...list, item];
+    return list.length > 1 ? list.filter((x) => x !== item) : list;
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: t.surfacePage }}>
+      <Image source={{ uri: backgroundUri('soft', t.scheme) }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingTop: insets.top + ob.space.md, paddingHorizontal: ob.gutter, paddingBottom: ob.s(72), gap: ob.space.xs }}>
+        <Title align="left">{s.title}</Title>
+
+        <Section title={s.appearance}>
+          <Segmented
+            options={APPEARANCE.map((m) => s.appearanceModes[m])}
+            value={APPEARANCE.indexOf(appearance)}
+            onChange={(i) => setAppearanceMode(APPEARANCE[i])}
+          />
+        </Section>
+
+        <Section title={s.language}>
+          <Card>
+            <Row label={s.appLanguage} value={APP_LANGUAGES.find((l) => l.code === appLanguage)?.native} onPress={() => setSheet('appLanguage')} />
+            <Row divider label={s.writingLanguages} value={names(a.languages.map((c) => tr.languageNames[c]))} onPress={() => setSheet('writing')} />
+          </Card>
+        </Section>
+
+        <Section title={s.mood}>
+          <Card>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: ob.space.md }}>
+              {ONBOARDING_MOODS.map((m) => (
+                <MoodChoice key={m} mood={m} selected={m === mood} locked={m === 'sassy' && !a.adult} onPress={() => saveAndSync({ mood: m })} />
+              ))}
+            </View>
+            <View style={{ minHeight: ob.s(58), flexDirection: 'row', alignItems: 'center', gap: ob.space.md, borderTopWidth: 1, borderTopColor: t.divider }}>
+              <View style={{ flex: 1 }}>
+                <Text style={label(ob, t)}>{tr.gender.adult}</Text>
+                <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.gender.unlocks(tr.moods.sassy)}</Text>
+              </View>
+              <Switch value={a.adult} onValueChange={toggleAdult} trackColor={{ true: t.violetDeep }} accessibilityLabel={tr.gender.adultA11y} />
+            </View>
+          </Card>
+          <Text style={[caption(ob, t), { marginTop: ob.space.md }]}>{s.spice}</Text>
+          <Segmented
+            disabled={!a.adult}
+            options={s.spiceLevels}
+            value={SPICE_LEVELS.indexOf(a.spice)}
+            onChange={(i) => saveAndSync({ spice: SPICE_LEVELS[i] })}
+          />
+        </Section>
+
+        <Section title={s.about}>
+          <Card>
+            <View style={{ height: ob.s(52), flexDirection: 'row', alignItems: 'center', gap: ob.space.md }}>
+              <Text style={label(ob, t)}>{tr.name.label}</Text>
+              <TextInput
+                value={name}
+                onChangeText={(text) => {
+                  setName(text);
+                  saveAndSync({ name: text.trim() });
+                }}
+                maxLength={16}
+                autoCorrect={false}
+                autoCapitalize="words"
+                returnKeyType="done"
+                placeholder={notSet}
+                placeholderTextColor={t.inkSoft}
+                selectionColor={t.violetDeep}
+                accessibilityLabel={tr.name.label}
+                style={{ flex: 1, height: '100%', fontFamily: Fonts.bodySemi, fontSize: ob.s(16), color: t.ink, textAlign: isRTL ? 'left' : 'right' }}
+              />
+            </View>
+            <Row divider label={s.gender} value={a.gender ? tr.gender.options[a.gender] : notSet} onPress={() => setSheet('gender')} />
+            <Row divider label={s.chats} value={names(a.chats.map((c) => tr.chats.chips[c]))} onPress={() => setSheet('chats')} />
+            <Row divider label={s.hardest} value={names(a.hardest.map((h) => tr.hardest.tiles[h].label))} onPress={() => setSheet('hardest')} />
+            <Row divider label={s.tricky} value={a.tricky ? tr.tricky.options[a.tricky] : notSet} onPress={() => setSheet('tricky')} />
+          </Card>
+        </Section>
+
+        <Section title={s.style}>
+          <View style={{ gap: ob.row.gap }}>
+            {PAIRS.map((id) => (
+              <Segmented key={id} options={tr.style.pairs[id]} value={picks[id]} onChange={(i) => saveAndSync({ style: picksToStyle({ ...picks, [id]: i as 0 | 1 }) })} />
+            ))}
+          </View>
+        </Section>
+      </ScrollView>
+
+      <Sheet title={s.appLanguage} visible={sheet === 'appLanguage'} onClose={() => setSheet(null)}>
+        {APP_LANGUAGES.map((l) => (
+          <OptionRow key={l.code} label={l.native} selected={l.code === appLanguage} onPress={() => changeLanguage(l.code)} />
+        ))}
+      </Sheet>
+
+      <Sheet
+        title={s.writingLanguages}
+        subtitle={limitHit ? s.languageLimit(MAX_LANGUAGES) : tr.languages.pickUpTo(MAX_LANGUAGES)}
+        visible={sheet === 'writing'}
+        onClose={() => {
+          setSheet(null);
+          setLimitHit(false);
+        }}>
+        {LANGUAGES.map((l) => (
+          <OptionRow key={l.code} label={l.code === appLanguage ? l.native : `${l.native} · ${tr.languageNames[l.code]}`} selected={a.languages.includes(l.code)} onPress={() => toggleWriting(l.code)} />
+        ))}
+      </Sheet>
+
+      <Sheet title={s.gender} visible={sheet === 'gender'} onClose={() => setSheet(null)}>
+        {GENDERS.map((g) => (
+          <OptionRow key={g} label={tr.gender.options[g]} selected={a.gender === g} onPress={() => saveAndSync({ gender: g })} />
+        ))}
+      </Sheet>
+
+      <Sheet title={s.chats} visible={sheet === 'chats'} onClose={() => setSheet(null)}>
+        {CHATS.map((c) => (
+          <OptionRow key={c} label={tr.chats.chips[c]} selected={a.chats.includes(c)} onPress={() => saveAndSync({ chats: toggled<Chat>(a.chats, c) })} />
+        ))}
+      </Sheet>
+
+      <Sheet title={s.hardest} visible={sheet === 'hardest'} onClose={() => setSheet(null)}>
+        {HARDEST.map((h) => (
+          <OptionRow key={h} label={tr.hardest.tiles[h].label} selected={a.hardest.includes(h)} onPress={() => saveAndSync({ hardest: toggled<Hardest>(a.hardest, h) })} />
+        ))}
+      </Sheet>
+
+      <Sheet title={s.tricky} visible={sheet === 'tricky'} onClose={() => setSheet(null)}>
+        {TRICKY.map((x) => (
+          <OptionRow key={x} tall label={tr.tricky.options[x]} selected={a.tricky === x} onPress={() => saveAndSync({ tricky: x })} />
+        ))}
+      </Sheet>
+    </View>
+  );
+}
+
+type OB = ReturnType<typeof useOB>;
+type Theme = ReturnType<typeof useTheme>;
+
+const label = (ob: OB, t: Theme) => ({ fontFamily: Fonts.bodyBold, fontSize: ob.s(16), color: t.ink });
+const caption = (ob: OB, t: Theme) => ({ marginBottom: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.bodyBold, fontSize: ob.caption.size + 1, color: t.inkMuted });
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const t = useTheme();
+  const ob = useOB();
+  return (
+    <View style={{ marginTop: ob.space.lg }}>
+      <Text accessibilityRole="header" style={caption(ob, t)}>
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+function Card({ children }: { children: ReactNode }) {
+  const ob = useOB();
+  return (
+    <GlassCard radius={ob.s(20)} style={{ paddingHorizontal: ob.s(16) }}>
+      {children}
+    </GlassCard>
+  );
+}
+
+/** A row that opens a sheet: name on one side, the current value and a chevron on the other. */
+function Row({ label: text, value, divider, onPress }: { label: string; value?: string; divider?: boolean; onPress: () => void }) {
+  const t = useTheme();
+  const ob = useOB();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${text}: ${value ?? ''}`}
+      onPress={onPress}
+      style={({ pressed }) => ({ height: ob.s(52), flexDirection: 'row', alignItems: 'center', gap: ob.space.md, opacity: pressed ? 0.6 : 1, borderTopWidth: divider ? 1 : 0, borderTopColor: t.divider })}>
+      <Text numberOfLines={1} style={[label(ob, t), { flexShrink: 0, maxWidth: '62%' }]}>
+        {text}
+      </Text>
+      <Text numberOfLines={1} style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size + 1, color: t.inkMuted, textAlign: 'right' }}>
+        {value}
+      </Text>
+      <SymbolView name={isRTL ? 'chevron.left' : 'chevron.right'} size={ob.s(12)} weight="semibold" tintColor={t.inkSoft} />
+    </Pressable>
+  );
+}
+
+function MoodChoice({ mood, selected, locked, onPress }: { mood: MoodId; selected: boolean; locked: boolean; onPress: () => void }) {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  const size = ob.s(46);
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={tr.moods[mood]}
+      accessibilityState={{ selected, disabled: locked }}
+      disabled={locked}
+      onPress={() => {
+        Haptics.selectionAsync().catch(() => {});
+        onPress();
+      }}
+      style={{ flex: 1, alignItems: 'center', gap: ob.space.xs }}>
+      <View style={{ width: size + ob.s(10), height: size + ob.s(10), alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 2, borderColor: selected ? t.accent : 'transparent' }}>
+        <Mascot mood={mood} set="hero" size={size} glow={false} gray={locked} />
+        {locked && (
+          <View style={{ position: 'absolute', right: 0, bottom: 0, width: ob.s(20), height: ob.s(20), borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surfaceRaised }}>
+            <SymbolView name="lock.fill" size={ob.s(11)} tintColor={t.inkMuted} />
+          </View>
+        )}
+      </View>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: selected ? Fonts.bodyBold : Fonts.bodySemi, fontSize: ob.caption.size, color: selected ? t.accent : t.inkMuted }}>
+        {tr.moods[mood]}
+      </Text>
+    </Pressable>
+  );
+}
+
+function Sheet({ title, subtitle, visible, onClose, children }: { title: string; subtitle?: string; visible: boolean; onClose: () => void; children: ReactNode }) {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  return (
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: t.surfacePage, paddingTop: ob.space.lg, paddingHorizontal: ob.gutter }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.space.md }}>
+          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, fontFamily: Fonts.displayBold, fontSize: ob.s(24), color: t.ink }}>
+            {title}
+          </Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr.common.close} hitSlop={12} onPress={onClose} style={{ width: ob.s(36), height: ob.s(36), borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: t.row }}>
+            <SymbolView name="xmark" size={ob.s(15)} tintColor={t.ink} weight="bold" />
+          </Pressable>
+        </View>
+        {subtitle && <Text style={{ marginTop: ob.space.xs, fontFamily: Fonts.body, fontSize: ob.caption.size + 1, lineHeight: ob.caption.line + 1, color: t.inkMuted }}>{subtitle}</Text>}
+        <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1, marginTop: ob.space.md }} contentContainerStyle={{ gap: ob.row.gap, paddingBottom: ob.space.xxl }}>
+          {children}
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}

@@ -16,11 +16,13 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { preloadOnboardingImages } from '@/components/onboarding/preloadImages';
 import { SplashVideo } from '@/components/SplashVideo';
 import { isArabicLaunch } from '@/i18n';
+import { applySavedAppearance } from '@/lib/appearance';
 import { syncWithBackend } from '@/lib/backend';
 import { NO_SWIPE_BACK } from '@/lib/noSwipeBack';
 import { initSentry, Sentry } from '@/lib/sentry';
 
 initSentry();
+applySavedAppearance();
 
 // Keep the native launch color up until the splash video shows its first frame.
 SplashScreen.preventAutoHideAsync();
@@ -53,7 +55,7 @@ function RootLayout() {
           {/* The onboarding flow can't be swiped away either. */}
           <Stack.Screen name="onboarding" />
           {/* No animation here: the paywall has already slid away, with Home under it. */}
-          <Stack.Screen name="home" options={{ animation: 'none' }} />
+          <Stack.Screen name="(tabs)" options={{ animation: 'none' }} />
         </Stack>
       )}
       {/* Animated splash on top of the app; fades out when the video ends (cold start only). */}
