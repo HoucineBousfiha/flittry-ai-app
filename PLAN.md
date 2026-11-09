@@ -39,7 +39,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 
 - [ ] OpenAI model for replies: check current models and prices against the $0.50 ceiling (later, not started yet)
 - [x] Database migration tool: Drizzle ORM + drizzle-kit (`npm run db:generate`, `npm run db:migrate`)
-- [ ] How to add the keyboard target with Continuous Native Generation (config plugin vs. a targets library): check current Expo SDK 58 docs (later, the keyboard is not started yet)
+- [x] How to add the keyboard target: `@bacons/apple-targets` (type `keyboard`), files in `targets/keyboard/`; no hand edits in `ios/`
 - [ ] Production host for the API routes (before M11); serverless hosts need `Sentry.flush()` at the end of each request
 - [x] Designs for onboarding screens 15–24 (provided by Houcine; 15 dropped)
 - [ ] Mascot "selected" and "asleep" images per mood (Houcine will generate them later)
@@ -81,13 +81,13 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 
 ## M2 — Keyboard extension: core typing
 
-- [ ] Add keyboard extension target via config plugin (no hand edits in `ios/`)
+- [~] Keyboard extension target (`targets/keyboard`, Swift + UIKit): builds with the app after `npx expo prebuild -p ios --clean`. Needs `ios.appleTeamId` in app.json for signing. To be checked on a real iPhone
 - [ ] App Group (shared settings) + shared Keychain (guest token)
 - [ ] Expo module bridge: app ↔ keyboard (settings, token, keyboard status, Full Access status)
-- [ ] Layouts: English QWERTY, French AZERTY, Arabic (RTL); globe-key switching following writing languages
-- [ ] Apple-like key sizes, popups, long-press accents, shift / caps lock, numbers & symbols, delete repeat, adaptive return key
-- [ ] Haptics and key sounds; light and dark mode
-- [ ] Works fully without Full Access (typing only)
+- [~] Layouts: English QWERTY with 123 and #+= pages done. Still to do: French AZERTY, Arabic (RTL), switching following writing languages
+- [~] Apple-like key sizes, key popups, shift / caps lock (double tap), numbers & symbols, delete repeat, adaptive return key label, auto-capitals, double-space period, tap the nearest key in gaps, multi-finger typing. Still to do: long-press accents
+- [~] Haptics and key click; light and dark mode from Flittry's colors (click and haptics need Full Access, an iOS rule)
+- [~] Works fully without Full Access (`RequestsOpenAccess` is off until the AI needs it)
 - [ ] Bundled mascot images (signature, selected, asleep) within memory limits
 - [ ] Sentry (crash reports only) in the keyboard; measure memory
 - [ ] Tests: layout logic, shift/caps state, RTL handling
@@ -291,3 +291,4 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-09 — Notifications: iOS prompt on Allow, switch in Settings (opens iOS Settings if blocked there), push tokens kept in step with the backend, Expo push sender with retries and cleanup, local trial reminder ready for M8. Added `expo-notifications` (needs a new dev build). 10 new tests.
 - 2026-11-09 — Settings: Notifications is a row showing On/Off that opens Flittry's notification page in iOS Settings (asks first if the user was never asked); no in-app switch.
 - 2026-11-09 — Inngest is now the backbone: every backend action runs as an Inngest function (rule added to `AGENTS.md`). Routes validate and queue events; runs apply changes only if nothing newer is saved. Added `inngest` (v4). 37 tests.
+- 2026-11-09 — Flittry keyboard started (`targets/keyboard`, Swift + UIKit via `@bacons/apple-targets`): the design's layout and colors, typing with 123/#+= pages, shift and caps lock, delete repeat, popups, auto-capitals, double-space period, light/dark. AI, moods, emoji, FR/AR layouts still to come.
