@@ -287,3 +287,4 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-09 — Settings: app version shown at the bottom.
 - 2026-11-09 — Settings: the 18+ toggle moved to About you; the mood section is now "Default mood" with a note that moods can be switched anytime while typing; spice level explains how to unlock it.
 - 2026-11-09 — Notifications: iOS prompt on Allow, switch in Settings (opens iOS Settings if blocked there), push tokens kept in step with the backend, Expo push sender with retries and cleanup, local trial reminder ready for M8. Added `expo-notifications` (needs a new dev build). 10 new tests.
+- 2026-11-09 — Settings: Notifications is a row showing On/Off that opens Flittry's notification page in iOS Settings (asks first if the user was never asked); no in-app switch.

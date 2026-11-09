@@ -9,17 +9,14 @@ import { getStrings } from '@/i18n';
 import { registerPushToken, unregisterPushToken } from '@/lib/backend';
 
 /**
- * Notifications, kept in step with three things that can change on their own:
- * the iOS permission (the user can revoke it in Settings), the user's own switch in our Settings,
- * and the push token (iOS can renew it). `refreshNotifications` reconciles them and runs at launch,
+ * Notifications, kept in step with two things that can change on their own: the iOS permission
+ * (the one on/off switch, in iOS Settings) and the push token (iOS can renew it). `refreshNotifications` reconciles them and runs at launch,
  * each time the app comes back to the foreground, and after every change. Whatever fails
  * (offline, backend down) is simply redone on the next run.
  */
 
 export type Permission = 'granted' | 'denied' | 'undetermined';
 
-/** The user's own switch. On by default, so allowing notifications in onboarding is enough. */
-const ON_KEY = 'flittry.notificationsOn';
 /** The push token the backend knows about, so it's only sent again when it changes. */
 const SYNCED_TOKEN_KEY = 'flittry.pushTokenSynced';
 /** When the free trial started (set by the purchase flow, M8). */
@@ -33,8 +30,6 @@ const TRIAL_REMINDER_HOUR = 10;
 let permission: Permission = 'undetermined';
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((l) => l());
-
-const wantsOn = () => Settings.get(ON_KEY) !== 0;
 
 // Shown even while the app is open.
 Notifications.setNotificationHandler({
@@ -59,7 +54,7 @@ export function refreshNotifications() {
 async function reconcile() {
   permission = toPermission(await Notifications.getPermissionsAsync());
   changed();
-  const on = permission === 'granted' && wantsOn();
+  const on = permission === 'granted';
   await syncPushToken(on);
   await scheduleReminders(on);
 }
@@ -127,22 +122,21 @@ export async function askForNotifications() {
   } catch {
     // The prompt couldn't show; the user can still turn them on in Settings.
   }
-  Settings.set({ [ON_KEY]: 1 });
   await refreshNotifications();
 }
 
-/** The switch in Settings. */
-export async function setNotificationsOn(on: boolean) {
-  Settings.set({ [ON_KEY]: on ? 1 : 0 });
-  if (on && permission === 'undetermined') {
+/**
+ * The Notifications row in Settings. The on/off switch lives in iOS Settings, so this opens
+ * Flittry's notification page there. Before the user was ever asked, it shows the iOS prompt
+ * instead (iOS only lists the page once the app has asked).
+ */
+export async function openNotificationSettings() {
+  if (permission === 'undetermined') {
     await askForNotifications();
     return;
   }
-  if (on && permission === 'denied') {
-    // iOS only shows its prompt once; after a "Don't Allow" the switch is in iOS Settings.
-    Linking.openSettings().catch(() => {});
-  }
-  await refreshNotifications();
+  // UIApplication.openNotificationSettingsURLString; falls back to the app's page in Settings.
+  Linking.openURL('app-settings:notifications').catch(() => Linking.openSettings().catch(() => {}));
 }
 
 /** Development only: a local notification in a few seconds, to see how one looks. */
@@ -162,7 +156,7 @@ export function useNotifications() {
     },
     () => permission,
   );
-  return { permission: current, on: current === 'granted' && wantsOn(), wantsOn: wantsOn() };
+  return { permission: current, on: current === 'granted' };
 }
 
 /**
