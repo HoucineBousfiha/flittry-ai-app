@@ -136,12 +136,15 @@ export function SettingsScreen() {
               />
             </View>
             <Row divider label={s.gender} value={a.gender ? tr.gender.options[a.gender] : notSet} onPress={() => setSheet('gender')} />
-            <View style={{ minHeight: ob.s(58), flexDirection: 'row', alignItems: 'center', gap: ob.space.md, borderTopWidth: 1, borderTopColor: t.divider }}>
+            <View style={{ minHeight: ob.s(64), paddingVertical: ob.space.sm, flexDirection: 'row', alignItems: 'center', gap: ob.space.md, borderTopWidth: 1, borderTopColor: t.divider }}>
               <View style={{ flex: 1 }}>
                 <Text style={label(ob, t)}>{tr.gender.adult}</Text>
                 <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.gender.unlocks(tr.moods.sassy)}</Text>
               </View>
-              <Switch value={a.adult} onValueChange={toggleAdult} trackColor={{ true: t.violetDeep }} accessibilityLabel={tr.gender.adultA11y} />
+              {/* The native switch (Liquid Glass on iOS 26+) is drawn off its frame: this box centers it in the row. */}
+              <View style={{ height: ob.s(44), justifyContent: 'center', alignItems: 'flex-end' }}>
+                <Switch value={a.adult} onValueChange={toggleAdult} trackColor={{ true: t.violetDeep }} accessibilityLabel={tr.gender.adultA11y} />
+              </View>
             </View>
           </Card>
         </Section>
