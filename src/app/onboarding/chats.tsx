@@ -7,6 +7,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Mascot, mascotIn, mascotOut } from '@/components/onboarding/Mascot';
 import { nextExpression } from '@/components/onboarding/mascotExpressions';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { saveAnswers } from '@/components/onboarding/answers';
 import { goNext } from '@/components/onboarding/steps';
 import { Chip, GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
@@ -16,7 +17,9 @@ import type { Strings } from '@/i18n/en';
 import type { MoodId } from '@/theme';
 
 /** Each suggestion, and the mascot that reacts when it's tapped. Ordered so the rows pack tightly. */
-const CHIPS: { id: keyof Strings['chats']['chips']; icon: SymbolViewProps['name'] | 'ring'; mood: MoodId }[] = [
+type ChipId = keyof Strings['chats']['chips'];
+
+const CHIPS: { id: ChipId; icon: SymbolViewProps['name'] | 'ring'; mood: MoodId }[] = [
   { id: 'crush', icon: 'heart', mood: 'sassy' },
   { id: 'family', icon: 'house', mood: 'sweet' },
   { id: 'work', icon: 'briefcase', mood: 'confident' },
@@ -39,11 +42,11 @@ export default function Chats() {
   const ob = useOB();
   const tr = useT();
   const reduceMotion = useReducedMotion();
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<ChipId[]>([]);
   const [face, setFace] = useState(() => ({ mood: 'sweet' as MoodId, expression: nextExpression('sweet') }));
   const size = ob.s(74);
 
-  const toggle = (id: string) => {
+  const toggle = (id: ChipId) => {
     const next = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
     const mood = moodFor(next);
     // A new random expression on every tap, so the same face doesn't keep coming back.
@@ -53,7 +56,10 @@ export default function Chats() {
   };
 
   return (
-    <OnboardingPage background="hero" primary={{ label: picked.length ? tr.common.continue : tr.common.pickAtLeastOne, locked: picked.length === 0, onPress: () => goNext('/onboarding/chats') }}>
+    <OnboardingPage background="hero" primary={{ label: picked.length ? tr.common.continue : tr.common.pickAtLeastOne, locked: picked.length === 0, onPress: () => {
+      saveAnswers({ chats: picked });
+      goNext('/onboarding/chats');
+    } }}>
       <GlassCard style={{ padding: ob.card.padding, paddingTop: ob.space.xl }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <View style={{ flexShrink: 1 }}>

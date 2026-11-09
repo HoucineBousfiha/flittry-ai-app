@@ -1,3 +1,4 @@
+import type { Persona } from '@/lib/answerOptions';
 import type { MoodId } from '@/theme';
 
 /** Screen 6: one mascot opens, a different one reacts to the name. */
@@ -126,6 +127,15 @@ export const en = {
     shake: 'Give it a little shake\nto wake them up.',
     cta: 'Pick a mood. Flittry finds the words.',
     learn: 'Learn how it works',
+    wakeFirst: 'Give your phone a shake',
+    playHint: 'Tilt, shake, tap, or throw them around.',
+    greetings: {
+      sweet: 'hi! it’s so good to see you 🥰',
+      playful: 'again! do it again 😜',
+      sassy: 'careful. I have my dignity 😏',
+      chill: 'five more minutes 😌',
+      confident: 'good morning. let’s get to work 😎',
+    } as Record<MoodId, string>,
   },
 
   aha: {
@@ -469,8 +479,8 @@ export const en = {
     reading: 'Getting to\nknow you…',
     done: 'This is\nyou, texting',
     readingCta: 'Getting to know you…',
-    chats: 'Your crush & besties fill your chats',
-    hardest: 'Flirting & first texts are the hard part',
+    chatsLine: (names: string) => `In your chats: ${names}`,
+    hardestLine: (names: string) => `Hardest part: ${names}`,
     tricky: {
       overthink: 'You overthink every reply',
       fast: 'Sometimes you hit send too fast',
@@ -509,7 +519,7 @@ export const en = {
   card: {
     /** The small line above the persona name, on the card. */
     kicker: (name: string) => `${name.toUpperCase()} IS`,
-    persona: 'The Mysterious Ghost',
+    personas: { overthinking_romantic: 'The Overthinking Romantic', speedy_sender: 'The Speedy Sender', mysterious_ghost: 'The Mysterious Ghost', main_character: 'The Main Character' } as Record<Persona, string>,
     texts: 'Texts: ',
     weakSpot: 'Weak spot: ',
     bold: 'Bold',
@@ -519,7 +529,6 @@ export const en = {
     emojiHeavy: 'Emoji-heavy',
     noEmojis: 'No emojis',
     list: (a: string, b: string, c: string) => `${a}, ${b}, ${c}`,
-    hardest: 'Flirting',
     flirt: 'Flirt',
     chaos: 'Chaos',
     emoji: 'Emoji',

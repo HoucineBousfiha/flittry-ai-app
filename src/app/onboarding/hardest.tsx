@@ -8,6 +8,7 @@ import { receive } from '@/components/onboarding/ChatParts';
 import { Mascot, mascotIn, mascotOut } from '@/components/onboarding/Mascot';
 import { nextExpression } from '@/components/onboarding/mascotExpressions';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { saveAnswers } from '@/components/onboarding/answers';
 import { goNext } from '@/components/onboarding/steps';
 import { CheckBadge } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
@@ -59,7 +60,10 @@ export default function Hardest() {
   const size = ob.s(66);
 
   return (
-    <OnboardingPage primary={{ label: picked.length ? tr.common.continue : tr.common.pickAtLeastOne, locked: picked.length === 0, onPress: () => goNext('/onboarding/hardest') }}>
+    <OnboardingPage primary={{ label: picked.length ? tr.common.continue : tr.common.pickAtLeastOne, locked: picked.length === 0, onPress: () => {
+      saveAnswers({ hardest: picked });
+      goNext('/onboarding/hardest');
+    } }}>
       <Title>{tr.hardest.title}</Title>
       <Subtitle style={{ marginTop: ob.space.xs }}>{tr.hardest.subtitle}</Subtitle>
 

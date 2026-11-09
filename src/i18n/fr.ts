@@ -102,6 +102,15 @@ export const fr: Strings = {
     shake: 'Secoue un peu ton téléphone\npour les réveiller.',
     cta: 'Choisis une humeur. Flittry trouve les mots.',
     learn: 'Voir comment ça marche',
+    wakeFirst: 'Secoue ton téléphone',
+    playHint: 'Penche, secoue, touche ou lance-les.',
+    greetings: {
+      sweet: 'coucou ! ça fait plaisir de te voir 🥰',
+      playful: 'encore ! recommence 😜',
+      sassy: 'doucement. j’ai ma dignité 😏',
+      chill: 'encore cinq minutes 😌',
+      confident: 'bonjour. au travail 😎',
+    },
   },
 
   aha: {
@@ -438,8 +447,8 @@ export const fr: Strings = {
     reading: 'On apprend\nà te connaître…',
     done: 'Voilà\ncomment tu écris',
     readingCta: 'On apprend à te connaître…',
-    chats: 'Ton crush et tes potes remplissent tes discussions',
-    hardest: 'Draguer et le premier message, c’est le plus dur',
+    chatsLine: (names) => `Dans tes convos : ${names}`,
+    hardestLine: (names) => `Le plus dur : ${names}`,
     tricky: {
       overthink: 'Tu cogites à chaque réponse',
       fast: 'Parfois tu envoies trop vite',
@@ -475,8 +484,8 @@ export const fr: Strings = {
   },
 
   card: {
-    kicker: (name) => `${name.toUpperCase()}, C’EST`,
-    persona: 'Le Fantôme Mystérieux',
+    kicker: (name) => `PROFIL DE ${name.toUpperCase()}`,
+    personas: { overthinking_romantic: 'Romantique en surchauffe', speedy_sender: 'Réponse éclair', mysterious_ghost: 'Fantôme mystérieux', main_character: 'Personnage principal' },
     texts: 'Textos : ',
     weakSpot: 'Point faible : ',
     bold: 'Audacieux',
@@ -486,7 +495,6 @@ export const fr: Strings = {
     emojiHeavy: 'Plein d’emojis',
     noEmojis: 'Sans emojis',
     list: (a, b, c) => `${a}, ${b}, ${c}`,
-    hardest: 'Draguer',
     flirt: 'Drague',
     chaos: 'Chaos',
     emoji: 'Emoji',

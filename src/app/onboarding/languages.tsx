@@ -18,10 +18,12 @@ export default function Languages() {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
-  const [picked, setPicked] = useState<string[]>([useLanguage()]);
+  const language = useLanguage();
+  const [picked, setPicked] = useState<string[]>([language]);
   const [query, setQuery] = useState('');
   const next = () => {
-    saveAnswers({ languages: picked });
+    // Skipped with nothing picked: the writing language is the app language.
+    saveAnswers({ languages: picked.length ? picked : [language] });
     goNext('/onboarding/languages');
   };
 

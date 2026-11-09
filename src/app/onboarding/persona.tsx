@@ -25,7 +25,7 @@ import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { PersonaCard, type CardData } from '@/components/onboarding/PersonaCard';
 import { ShareCardSheet } from '@/components/onboarding/ShareCardSheet';
 import { saveAnswers, useAnswers } from '@/components/onboarding/answers';
-import { chosenMood, type Answers } from '@/components/onboarding/recap';
+import { chosenMood, personaFor, type Answers } from '@/components/onboarding/recap';
 import { goNext } from '@/components/onboarding/steps';
 import { useOB } from '@/components/onboarding/tokens';
 import { wordmarkUri } from '@/lib/imagekit';
@@ -49,13 +49,13 @@ function cardFor(a: Answers, m: MoodId, tr: Strings): CardData {
   return {
     name: a.name,
     mood: m,
-    persona: c.persona,
+    persona: c.personas[personaFor(a).persona],
     mascotName: tr.moods[m],
     number: `#${String(a.name.length * 137).padStart(3, '0')}`,
     texts: c.list(a.style.vibe === 'chaotic' ? c.bold : c.sweet, a.style.length === 'short' ? c.short : c.long, a.style.emojis ? c.emojiHeavy : c.noEmojis),
-    hardest: c.hardest,
+    hardest: a.hardest[0] ? tr.hardest.tiles[a.hardest[0]].label : '—',
     stats: [
-      { label: c.flirt, value: 96, icon: 'sparkle' },
+      { label: c.flirt, value: a.hardest.includes('flirt') ? 38 : 88, icon: 'sparkle' },
       { label: c.chaos, value: a.style.vibe === 'chaotic' ? 84 : 38, icon: 'bolt.fill' },
       { label: c.emoji, value: a.style.emojis ? 81 : 20, icon: 'face.smiling' },
       { label: c.replySpeed, value: a.tricky === 'ghost' ? 22 : a.tricky === 'fast' ? 98 : 60, icon: 'wifi' },

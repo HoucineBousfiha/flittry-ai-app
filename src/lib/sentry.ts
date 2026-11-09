@@ -1,7 +1,9 @@
 import * as Sentry from "@sentry/react-native";
 import { isRunningInExpoGo } from "expo";
 
-const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
+import { env } from "./env";
+
+const dsn = env.sentryDsn;
 
 /**
  * Sentry for the iPhone app (project: imhcndev/flittry-ai-app).

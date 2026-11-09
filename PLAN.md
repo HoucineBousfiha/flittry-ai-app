@@ -30,16 +30,17 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 | Onboarding flow | 21 screens. Screen 15 dropped, the Flittry card merged into the persona screen (14), Flittry Squad removed. Ends: review → notifications → you're all set → trial reminder → paywall. |
 | Flittry card | Four styles per mascot (soft, cosmic, sticker, bubbles). The persona screen is a swipeable 3D ring where the user can pick another mascot; Share opens a picker of the four styles. |
 | App language | English, French, Arabic. Starts on the saved choice, else the iPhone's language, else English. The switcher is on screen 1 (Settings later). Moving to or from Arabic restarts the app. The app language is separate from the writing languages (up to 3, any of the 22 listed). |
+| Build order | Keyboard (M2–M4), OpenAI replies (M5) and RevenueCat (M8) are on hold for now. |
 | Paywall | Free vs Plus table instead of the perks list. Yearly button says "Start free trial"; Restore is a glass button top right; Terms of use and Privacy policy under the button. The X opens Home. |
 
 ## Open questions (decide before the task that needs them)
 
-- [ ] OpenAI model for replies: check current models and prices against the $0.50 ceiling (before M5)
-- [ ] Database migration tool (proposal: Drizzle ORM + drizzle-kit) (before M1)
-- [ ] How to add the keyboard target with Continuous Native Generation (config plugin vs. a targets library): check current Expo SDK 58 docs (before M2)
+- [ ] OpenAI model for replies: check current models and prices against the $0.50 ceiling (later, not started yet)
+- [x] Database migration tool: Drizzle ORM + drizzle-kit (`npm run db:generate`, `npm run db:migrate`)
+- [ ] How to add the keyboard target with Continuous Native Generation (config plugin vs. a targets library): check current Expo SDK 58 docs (later, the keyboard is not started yet)
 - [ ] Production host for the API routes (before M11); serverless hosts need `Sentry.flush()` at the end of each request
 - [x] Designs for onboarding screens 15–24 (provided by Houcine; 15 dropped)
-- [ ] Mascot "selected" and "asleep" images per mood (before M2 keyboard mood strip)
+- [ ] Mascot "selected" and "asleep" images per mood (Houcine will generate them later)
 - [ ] "You're all set" says "Your 7-day free trial starts today", but the PDF says that screen must not claim the trial has started (it only starts on the paywall). Keep or go back to "Your 7 free days are ready"? (before M8)
 - [ ] Terms of use and Privacy policy URLs for the paywall links (before M8)
 - [ ] Paywall button: "Start free trial", while the two screens before it say "Try for $0.00". Keep both?
@@ -52,29 +53,29 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 
 - [x] Spec interview and decisions
 - [x] Git-ignore `.env`; add `.env.example` (names only)
-- [~] Clean starter template leftovers; confirm `app.json` (name, bundle id, iOS only, icons from `design/Flittry Logo Kit/ios`) — iOS icons done (light/dark/tinted)
+- [x] Clean starter template leftovers; `app.json` confirmed (name, bundle id, iOS only, icons). `web` stays in `platforms` because the API routes are built through it
 - [x] Splash screen (light/dark) from `design/splash-screens`: native pill splash + bundled splash video (`expo-video`) that takes over on the same frame
 - [x] Port design tokens (`design/Flittry Design System/tokens/theme.ts`) into the app theme (`src/theme`)
 - [~] Fonts: Fredoka (display) + Nunito (body) loaded in the root layout, Baloo Bhaijaan 2 + Tajawal instead when the app is in Arabic; rounded system font for body not decided
 - [x] ImageKit setup: `scripts/upload-images.mjs` (mascots, onboarding backgrounds, wordmark) + `ik()` helper in `src/lib/imagekit.ts` (sizes, crops)
 - [~] Base UI kit: onboarding kit done in `src/components/onboarding` (tokens, page layout, progress bar, buttons, rows, chips, glass cards, mascots); app-wide kit later
 - [~] i18n setup (`src/i18n`): EN/FR/AR typed text, device language with fallback to EN, in-app switcher on screen 1, full RTL and Arabic fonts for Arabic. Needs a new dev build and a check on a real iPhone
-- [ ] Typed env config (server vs `EXPO_PUBLIC_`) and API base URL (localhost on simulator, Mac LAN IP on iPhone)
+- [x] Typed env config (`src/lib/env.ts` for the app, `src/server/env.ts` for secrets) and API base URL (dev server address on simulator and iPhone, `EXPO_PUBLIC_API_URL` in production)
 - [x] Sentry in the app (`src/lib/sentry.ts`): errors, Expo Router tracing, feedback helper, strict privacy
 - [ ] Flittry-styled feedback screen (EN/FR/AR, light/dark) calling `sendFeedback()`
-- [ ] Lint + typecheck scripts pass; `expo-doctor` clean
+- [x] Lint + typecheck pass; `expo-doctor` clean; `npm test` for the backend
 
 ## M1 — Backend core
 
-- [ ] API routes structure (`src/app/api/...`), shared error format, request validation
-- [ ] Neon connection (serverless driver) + migration setup
-- [ ] Schema: `users`, `onboarding_answers`, `custom_moods`, `daily_usage`, `subscriptions`, `push_tokens` (no message content, ever)
-- [ ] Guest identity: create guest user, issue long-lived token, verify on every request
-- [ ] Profile endpoints: name, gender, 18+ flag, app language, writing languages, default mood, persona, texting style, spice level, time zone
+- [x] API routes structure (`src/app/api/*+api.ts`), shared error format `{ error: { code, message } }`, request validation (zod, `src/server/http.ts`)
+- [x] Neon connection (serverless driver, `src/server/db.ts`) + Drizzle migrations (`drizzle/`), first migration applied
+- [x] Schema (`src/server/schema.ts`): `users`, `onboarding_answers`, `custom_moods`, `daily_usage`, `subscriptions`, `push_tokens` (no message content, ever)
+- [x] Guest identity: `POST /api/guest` creates the guest and returns a long-lived token (only its hash is stored, the app keeps it in the Keychain), verified on every request. Shared Keychain group for the keyboard comes with M2
+- [x] Profile endpoints: `GET`/`PATCH /api/profile` (name, gender, 18+ flag, app language, writing languages, default mood, persona, texting style, spice level, time zone) and `PUT /api/onboarding`. Sassy and spice above teasing need 18+
 - [x] Sentry on the backend (`src/server/sentry.ts`, `withSentry` route wrapper); no request bodies or message text
 - [x] OpenAI client with Sentry AI monitoring, no prompt/reply text (`src/server/openai.ts`)
 - [ ] Verify AI token/cost spans in Sentry once `OPENAI_API_KEY` is set
-- [ ] Tests: guest creation, token auth, profile validation
+- [x] Tests: guest creation, token auth, profile validation, 18+ gate, onboarding save (in-memory Postgres, never the real database)
 
 ## M2 — Keyboard extension: core typing
 
@@ -139,13 +140,13 @@ Status: all 14 screens built as **static UI, EN/FR/AR, light + dark** (`src/app/
 - [ ] Check on a real iPhone, after a new dev build: switching language and restarting; in Arabic the demo keyboard, overthinking slider, mood bars, left-on-read animation and clipped titles; long French titles on narrow iPhones
 - [ ] Missing art: sleeping mascots (screen 4), heart-eyes Sweet (8, 12), sad/sweaty Chill (9); placeholders use the normal mascots + overlays
 
-- [~] Flow container: shared `OnboardingPage` (progress bar, back, Skip, one footer). Answers are kept in memory (`answers.ts`): only the name, the writing languages and the picked mascot are saved so far, the rest are still sample answers
-- [ ] Save all onboarding answers, and persist them on the device and backend
-- [ ] Remember that onboarding is finished: later launches open Home (today every launch opens onboarding)
+- [~] Flow container: shared `OnboardingPage` (progress bar, back, Skip, one footer). Every answer is saved as the user goes (`answers.ts`)
+- [~] Save all onboarding answers on the device and send them to the backend when the user leaves the paywall (retried at the next launch if it fails). Built; to be checked on a real iPhone
+- [~] Remember that onboarding is finished: leaving the paywall marks it done and later launches open Home; Home has a dev-only "Restart onboarding" link. Built; to be checked on a real iPhone
 - [~] 1 Get started: language switcher works (`LanguagePicker`); floating mascots done; "I already have an account" still to do
 - [~] 2 Writing languages: search, max 3 and skip work; starts on the app language; picks are saved in memory and shown on You're all set. Device suggestions still to do
 - [ ] 3 The Stare
-- [ ] 4 Meet the Moods (shake / tilt physics, tap fallback, Reduce Motion)
+- [~] 4 Meet the Moods: physics playground on the UI thread (`MoodsPlayground`): first shake wakes them one by one (Chill on the second), they follow the tilt, bump, bounce; tap to wake or greet, drag and flick; calmer with Reduce Motion; button appears after a few seconds. Shake strength and feel to be tuned on a real iPhone. Still to do: sleeping art, line up into the mood strip
 - [ ] 5 The Aha (in-app keyboard demo, hold space + slide)
 - [ ] 6 Your name (optional)
 - [ ] 7 Gender + "I'm 18 or older"
@@ -155,7 +156,7 @@ Status: all 14 screens built as **static UI, EN/FR/AR, light + dark** (`src/app/
 - [ ] 11 Hardest texts
 - [ ] 12 Texting style
 - [ ] 13 Here's what we heard
-- [~] 14 Texting persona + your Flittry card (`persona`): a 3D ring of cards spins and lands on the matching mascot; swipe or tap to pick another; tap a card to spin it full size; Share opens a picker of the four card styles (`ShareCardSheet`). Still to do: persona from real answers (Ghost = Sassy only if 18+, else Chill); test the shared image on a build that includes `react-native-view-shot` + `expo-sharing`
+- [~] 14 Texting persona + your Flittry card (`persona`): a 3D ring of cards spins and lands on the matching mascot; swipe or tap to pick another; tap a card to spin it full size; Share opens a picker of the four card styles (`ShareCardSheet`). The persona and matching mascot now come from the tricky-text answer (Ghost = Sassy only if 18+, else Chill). Still to do: test the shared image on a build that includes `react-native-view-shot` + `expo-sharing`
 
 ## M7b — Onboarding screens 16–24 (designs in `design/onboarding`)
 
@@ -273,3 +274,4 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-09 — Arabic text: "Oops" is now the Latin word Oups! instead of عفوًا.
 - 2026-11-09 — Arabic: text fields (name, language search, keyboard check) now start on the right, with a gap before the send button.
 - 2026-11-09 — Paywall in Arabic: prices no longer cut off at the top, and the trial badge sits higher, clear of the price.
+- 2026-11-09 — M0 finished and M1 backend core built: typed env, Neon + Drizzle (first migration applied), guest accounts, profile and onboarding endpoints, 20 backend tests. Onboarding answers are saved on the device and sent to the backend; later launches open Home; recap and persona use real answers; screen 4 is a real shake playground (Reanimated sensor). Added `expo-secure-store` (needs a new dev build).

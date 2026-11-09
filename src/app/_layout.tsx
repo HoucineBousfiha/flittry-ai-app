@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { preloadOnboardingImages } from '@/components/onboarding/preloadImages';
 import { SplashVideo } from '@/components/SplashVideo';
 import { isArabicLaunch } from '@/i18n';
+import { syncWithBackend } from '@/lib/backend';
 import { initSentry, Sentry } from '@/lib/sentry';
 
 initSentry();
@@ -35,6 +36,10 @@ function RootLayout() {
   // Download the mascots while the splash plays, so screens show them instantly.
   useEffect(() => {
     preloadOnboardingImages().finally(() => setImagesReady(true));
+  }, []);
+  // The silent guest account, and any answers that didn't reach the backend last time.
+  useEffect(() => {
+    syncWithBackend();
   }, []);
   const ready = fontsLoaded || !!fontError;
 

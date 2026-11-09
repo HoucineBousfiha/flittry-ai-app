@@ -5,6 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 
 import { IncomingBubble, OutgoingBubble, receive } from '@/components/onboarding/ChatParts';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { saveAnswers } from '@/components/onboarding/answers';
 import { goNext } from '@/components/onboarding/steps';
 import { createShuffleBag } from '@/components/onboarding/shuffleBag';
 import { GlassCard } from '@/components/onboarding/Surfaces';
@@ -46,6 +47,13 @@ export default function Style() {
   const prompt = tr.style.prompts[promptIndex];
   const reply = preview(prompt, picks, tr.style);
 
+  const next = () => {
+    saveAnswers({
+      style: { laugh: picks.laugh === 0 ? 'haha' : 'lol', emojis: picks.emoji === 0, length: picks.length === 0 ? 'long' : 'short', vibe: picks.vibe === 0 ? 'sweet' : 'chaotic' },
+    });
+    goNext('/onboarding/style');
+  };
+
   const set = (id: PairId, side: Side) => {
     if (picks[id] === side) return;
     setPicks((p) => ({ ...p, [id]: side }));
@@ -54,7 +62,7 @@ export default function Style() {
   };
 
   return (
-    <OnboardingPage primary={{ label: tr.common.continue, onPress: () => goNext('/onboarding/style') }}>
+    <OnboardingPage primary={{ label: tr.common.continue, onPress: next }}>
       <Title>{tr.style.title}</Title>
       <Subtitle style={{ marginTop: ob.space.xs }}>{tr.style.subtitle}</Subtitle>
 

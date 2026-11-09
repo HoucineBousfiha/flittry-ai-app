@@ -105,6 +105,15 @@ export const ar: Strings = {
     shake: 'هزّ هاتفك قليلًا\nلإيقاظهم.',
     cta: 'اختر مزاجًا، وFlittry يجد الكلمات.',
     learn: 'اكتشف كيف يعمل',
+    wakeFirst: 'هزّ هاتفك',
+    playHint: 'أمِل الهاتف، هزّه، المسهم أو ارمِهم.',
+    greetings: {
+      sweet: 'أهلًا! سعيد برؤيتك 🥰',
+      playful: 'مرة أخرى! أعدها 😜',
+      sassy: 'على مهلك. لدي كرامتي 😏',
+      chill: 'خمس دقائق أخرى 😌',
+      confident: 'صباح الخير. لنبدأ العمل 😎',
+    },
   },
 
   aha: {
@@ -441,8 +450,8 @@ export const ar: Strings = {
     reading: 'نتعرف\nعليك…',
     done: 'هذا أنت\nعندما تراسل',
     readingCta: 'نتعرف عليك…',
-    chats: 'الأحبة والأصدقاء يملؤون محادثاتك',
-    hardest: 'المغازلة وأول رسالة هما الأصعب',
+    chatsLine: (names) => `في محادثاتك: ${names}`,
+    hardestLine: (names) => `الأصعب: ${names}`,
     tricky: {
       overthink: 'تفكر طويلًا في كل رد',
       fast: 'أحيانًا تضغط إرسال بسرعة',
@@ -479,7 +488,7 @@ export const ar: Strings = {
 
   card: {
     kicker: (name) => `شخصية ${name}`,
-    persona: 'الشبح الغامض',
+    personas: { overthinking_romantic: 'الرومانسي كثير التفكير', speedy_sender: 'صاحب الرد السريع', mysterious_ghost: 'الشبح الغامض', main_character: 'البطل الرئيسي' },
     texts: 'الرسائل: ',
     weakSpot: 'نقطة الضعف: ',
     bold: 'جريئة',
@@ -489,7 +498,6 @@ export const ar: Strings = {
     emojiHeavy: 'مليئة بالإيموجي',
     noEmojis: 'بدون إيموجي',
     list: (a, b, c) => `${a}، ${b}، ${c}`,
-    hardest: 'المغازلة',
     flirt: 'المغازلة',
     chaos: 'الفوضى',
     emoji: 'إيموجي',

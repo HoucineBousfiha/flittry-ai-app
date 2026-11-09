@@ -4,6 +4,7 @@ import { Text, View, type GestureResponderEvent } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { saveAnswers } from '@/components/onboarding/answers';
 import { goNext } from '@/components/onboarding/steps';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
@@ -62,7 +63,10 @@ export default function Overthinking() {
 
 
   return (
-    <OnboardingPage scroll={false} contentStyle={{ justifyContent: 'center' }} primary={{ label: tr.common.continue, onPress: () => goNext('/onboarding/overthinking') }}>
+    <OnboardingPage scroll={false} contentStyle={{ justifyContent: 'center' }} primary={{ label: tr.common.continue, onPress: () => {
+      saveAnswers({ overthinking: level });
+      goNext('/onboarding/overthinking');
+    } }}>
       <Title>{tr.overthinking.title}</Title>
       <Subtitle style={{ marginTop: ob.space.xs }}>{tr.overthinking.subtitle}</Subtitle>
 
