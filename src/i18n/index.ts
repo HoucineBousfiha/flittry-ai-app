@@ -88,6 +88,9 @@ function subscribe(listener: () => void) {
 
 export const getLanguage = () => language;
 
+/** The text of the current app language, outside components (notifications). */
+export const getStrings = (): Strings => DICTIONARIES[language];
+
 /** The current app language; re-renders when it changes. */
 export function useLanguage(): AppLanguage {
   return useSyncExternalStore(subscribe, () => language);

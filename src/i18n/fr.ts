@@ -615,6 +615,11 @@ export const fr: Strings = {
     title: 'Réglages',
     appearance: 'Apparence',
     appearanceModes: { device: 'Appareil', light: 'Clair', dark: 'Sombre' },
+    notifications: 'Notifications',
+    notificationsLabel: 'Notifications',
+    notificationsHint: 'Conseils, nouveautés et rappel de fin d’essai. Touche pour les activer ou désactiver dans les Réglages iOS.',
+    on: 'Activées',
+    off: 'Désactivées',
     language: 'Langue',
     appLanguage: 'Langue de l’app',
     writingLanguages: 'Langues d’écriture',
@@ -632,6 +637,11 @@ export const fr: Strings = {
     style: 'Style de texto',
     version: (v) => `Flittry · Version ${v}`,
     notSet: 'Non défini',
+  },
+
+  push: {
+    trialReminder: { title: 'Ton essai gratuit se termine dans 2 jours ⏰', body: 'Rebelle ici. Garde toutes les humeurs, ou annule avant le renouvellement. À toi de voir 😏' },
+    test: { title: 'Test Flittry 💜', body: 'Les notifications marchent. À bientôt !' },
   },
 
   home: {

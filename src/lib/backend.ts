@@ -20,7 +20,7 @@ async function call(path: string, init: RequestInit & { token?: string } = {}) {
   });
   if (response.status === 401) throw new UnauthorizedError();
   if (!response.ok) throw new Error(`${path} failed: ${response.status}`);
-  return response.json();
+  return response.status === 204 ? null : response.json();
 }
 
 let creatingGuest: Promise<string> | null = null;
@@ -108,6 +108,25 @@ export function scheduleSync() {
 export function saveAndSync(patch: Partial<Answers>) {
   saveAnswers(patch);
   scheduleSync();
+}
+
+/** Tells the backend to send pushes to this device. True once it's saved. */
+export async function registerPushToken(pushToken: string) {
+  return pushTokenCall('PUT', pushToken);
+}
+
+/** Tells the backend to stop sending pushes to this device. True once it's done. */
+export async function unregisterPushToken(pushToken: string) {
+  return pushTokenCall('DELETE', pushToken);
+}
+
+async function pushTokenCall(method: 'PUT' | 'DELETE', pushToken: string) {
+  try {
+    await call('/api/push-token', { method, token: await ensureGuest(), body: JSON.stringify({ token: pushToken }) });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Called when the user leaves the paywall: later launches open Home. */

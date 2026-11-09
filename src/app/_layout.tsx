@@ -18,6 +18,7 @@ import { SplashVideo } from '@/components/SplashVideo';
 import { isArabicLaunch } from '@/i18n';
 import { applySavedAppearance } from '@/lib/appearance';
 import { syncWithBackend } from '@/lib/backend';
+import { useNotificationSetup } from '@/lib/notifications';
 import { NO_SWIPE_BACK } from '@/lib/noSwipeBack';
 import { initSentry, Sentry } from '@/lib/sentry';
 
@@ -40,6 +41,7 @@ function RootLayout() {
   useEffect(() => {
     preloadOnboardingImages().finally(() => setImagesReady(true));
   }, []);
+  useNotificationSetup();
   // The silent guest account, and any answers that didn't reach the backend last time.
   useEffect(() => {
     syncWithBackend();

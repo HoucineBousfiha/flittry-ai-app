@@ -18,6 +18,8 @@ import { Title } from '@/components/onboarding/Typography';
 import { APP_LANGUAGES, isRTL, needsRestart, setLanguage, useLanguage, useT, type AppLanguage } from '@/i18n';
 import { GENDERS, SPICE_LEVELS } from '@/lib/answerOptions';
 import { saveAndSync, scheduleSync } from '@/lib/backend';
+import { openNotificationSettings, sendTestNotification, useNotifications } from '@/lib/notifications';
+import { TextLink } from '@/components/onboarding/Buttons';
 import { backgroundUri } from '@/lib/imagekit';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
@@ -37,6 +39,7 @@ export function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const a = useAnswers();
   const appLanguage = useLanguage();
+  const notifications = useNotifications();
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const [name, setName] = useState(a.name);
   const [limitHit, setLimitHit] = useState(false);
@@ -86,6 +89,14 @@ export function SettingsScreen() {
 
         <Section title={s.appearance}>
           <AppearancePicker />
+        </Section>
+
+        <Section title={s.notifications}>
+          <Card>
+            <Row label={s.notificationsLabel} value={notifications.on ? s.on : s.off} onPress={openNotificationSettings} />
+          </Card>
+          <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.notificationsHint}</Text>
+          {__DEV__ && notifications.on && <TextLink label="Send a test notification (dev)" onPress={sendTestNotification} style={{ alignSelf: 'flex-start', marginTop: ob.space.xs }} />}
         </Section>
 
         <Section title={s.language}>
