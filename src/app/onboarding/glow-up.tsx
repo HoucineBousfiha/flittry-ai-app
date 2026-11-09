@@ -15,18 +15,19 @@ import Animated, {
 
 import { OutgoingBubble, receive } from '@/components/onboarding/ChatParts';
 import { Mascot, mascotIn, mascotOut } from '@/components/onboarding/Mascot';
-import { nextGlowUpText } from '@/components/onboarding/glowUpTexts';
 import { nextExpression } from '@/components/onboarding/mascotExpressions';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { createShuffleBag } from '@/components/onboarding/shuffleBag';
 import { BarMascot } from '@/components/onboarding/SlideKeyboard';
 import { Sparkle } from '@/components/onboarding/Sparkle';
 import { goNext } from '@/components/onboarding/steps';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { LIQUID_GLASS, useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
-import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
+import { DIR, isRTL, useT } from '@/i18n';
+import { Fonts, MoodColors, ONBOARDING_MOODS, tracking, useTheme } from '@/theme';
 
-const NAMES: Record<MoodId, string> = { sweet: 'Sweet', playful: 'Playful', sassy: 'Sassy', chill: 'Chill', confident: 'Confident' };
+const nextText = createShuffleBag();
 
 const TYPE_MS = 22;
 /**
@@ -40,8 +41,11 @@ const READ_MS_PER_CHAR = 35;
 export default function GlowUp() {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const reduceMotion = useReducedMotion();
-  const [item, setItem] = useState(nextGlowUpText);
+  const texts = tr.glowUp.texts;
+  const [textIndex, setTextIndex] = useState(() => nextText(texts.length));
+  const item = texts[textIndex];
   const [index, setIndex] = useState(0);
   const [face, setFace] = useState(() => nextExpression(ONBOARDING_MOODS[0]));
   const [typed, setTyped] = useState(reduceMotion ? Infinity : 0);
@@ -92,7 +96,7 @@ export default function GlowUp() {
     if (touched || reduceMotion) return;
     const timer = setTimeout(() => {
       const next = (index + 1) % ONBOARDING_MOODS.length;
-      if (next === 0) setItem(nextGlowUpText());
+      if (next === 0) setTextIndex(nextText(texts.length));
       select(next);
     }, chars.length * TYPE_MS + READ_MS + chars.length * READ_MS_PER_CHAR);
     return () => clearTimeout(timer);
@@ -106,24 +110,28 @@ export default function GlowUp() {
   const barH = ob.s(80);
   const barPad = ob.s(6);
   const slotW = (barW - barPad * 2) / ONBOARDING_MOODS.length;
-  const highlightStyle = useAnimatedStyle(() => ({ transform: [{ translateX: slotW * sel.value }] }));
-  const slotAt = (x: number) => Math.min(ONBOARDING_MOODS.length - 1, Math.max(0, Math.floor((x - barPad) / slotW)));
+  const highlightStyle = useAnimatedStyle(() => ({ transform: [{ translateX: slotW * sel.value * DIR }] }));
+  const slotAt = (x: number) => {
+    const last = ONBOARDING_MOODS.length - 1;
+    const slot = Math.min(last, Math.max(0, Math.floor((x - barPad) / slotW)));
+    return isRTL ? last - slot : slot; // the moods run right to left in RTL
+  };
   const onGrant = (e: GestureResponderEvent) => {
     touch.current = { x: e.nativeEvent.locationX, page: e.nativeEvent.pageX };
     choose(slotAt(touch.current.x));
   };
   const onMove = (e: GestureResponderEvent) => choose(slotAt(touch.current.x + e.nativeEvent.pageX - touch.current.page));
 
-  const label = { fontFamily: Fonts.bodyBold, fontSize: ob.s(12), letterSpacing: 0.8, color: t.inkMuted };
+  const label = { fontFamily: Fonts.bodyBold, fontSize: ob.s(12), letterSpacing: tracking(0.8), color: t.inkMuted };
   const line = { flex: 1, height: 1, backgroundColor: t.radio, opacity: 0.4 };
   const size = ob.s(96);
   const color = MoodColors[mood];
   const Surface = LIQUID_GLASS ? GlassView : View;
 
   return (
-    <OnboardingPage scroll={false} contentStyle={{ paddingTop: ob.space.sm, paddingBottom: ob.space.md }} primary={{ label: 'I want that', onPress: () => goNext('/onboarding/glow-up') }}>
-      <Title>{'Your words, with a\nFlittry touch.'}</Title>
-      <Subtitle style={{ marginTop: ob.space.xs }}>Pick a mood and watch your text change.</Subtitle>
+    <OnboardingPage scroll={false} contentStyle={{ paddingTop: ob.space.sm, paddingBottom: ob.space.md }} primary={{ label: tr.glowUp.cta, onPress: () => goNext('/onboarding/glow-up') }}>
+      <Title>{tr.glowUp.title}</Title>
+      <Subtitle style={{ marginTop: ob.space.xs }}>{tr.glowUp.subtitle}</Subtitle>
 
       <GlassCard style={{ flex: 1, maxHeight: ob.s(330), marginTop: ob.space.md, padding: ob.s(16), overflow: 'hidden', justifyContent: 'space-between' }}>
         {/* The card takes on the mood's color */}
@@ -136,7 +144,7 @@ export default function GlowUp() {
         />
 
         <View>
-          <Text style={label}>YOUR TEXT</Text>
+          <Text style={label}>{tr.glowUp.yourText}</Text>
           <Animated.View
             key={item.text}
             entering={reduceMotion || burst === 0 ? undefined : receive}
@@ -159,7 +167,7 @@ export default function GlowUp() {
           <Animated.View style={sparkStyle}>
             <Sparkle size={ob.s(14)} color={t.icon} />
           </Animated.View>
-          <Text style={label}>WITH {NAMES[mood].toUpperCase()}</Text>
+          <Text style={label}>{tr.glowUp.withMood(tr.moods[mood])}</Text>
           <View style={line} />
         </View>
 
@@ -189,8 +197,8 @@ export default function GlowUp() {
       <View
         accessible
         accessibilityRole="adjustable"
-        accessibilityLabel="Mood"
-        accessibilityValue={{ text: NAMES[mood] }}
+        accessibilityLabel={tr.glowUp.moodA11y}
+        accessibilityValue={{ text: tr.moods[mood] }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => choose(Math.min(ONBOARDING_MOODS.length - 1, Math.max(0, index + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
         onStartShouldSetResponder={() => true}

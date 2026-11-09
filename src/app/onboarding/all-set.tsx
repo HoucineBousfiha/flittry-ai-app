@@ -6,13 +6,14 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { Mascot } from '@/components/onboarding/Mascot';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { useAnswers } from '@/components/onboarding/answers';
-import { PERSONA, chosenMood } from '@/components/onboarding/recap';
+import { chosenMood } from '@/components/onboarding/recap';
 import { Sparkle } from '@/components/onboarding/Sparkle';
 import { goNext } from '@/components/onboarding/steps';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { TrialFooter } from '@/components/onboarding/TrialFooter';
 import { Title } from '@/components/onboarding/Typography';
+import { useT } from '@/i18n';
 import { allSetMascotUri, markUri } from '@/lib/imagekit';
 import { Fonts, MoodColors, useTheme, type MoodId } from '@/theme';
 
@@ -20,15 +21,18 @@ import { Fonts, MoodColors, useTheme, type MoodId } from '@/theme';
 export default function AllSet() {
   const t = useTheme();
   const ob = useOB();
-  const mood = chosenMood(useAnswers());
+  const tr = useT();
+  const answers = useAnswers();
+  const mood = chosenMood(answers);
+  const languages = answers.languages.map((code) => tr.languageNames[code]).join(tr.allSet.list);
   const next = () => goNext('/onboarding/all-set');
   const heroH = ob.s(178);
   const heroW = heroH * 1.09;
 
   const rows: { label: string; mark?: string; right?: React.ReactNode }[] = [
-    { label: 'Keyboard set up', mark: 'alert-gray', right: <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted }}>Finish later</Text> },
-    { label: `Your default mood: ${PERSONA[mood].name}`, right: <Mascot mood={mood} set="hero" size={ob.s(26)} glow={false} /> },
-    { label: 'Your languages', right: <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.ink }}>English, French</Text> },
+    { label: tr.allSet.keyboard, mark: 'alert-gray', right: <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.allSet.finishLater}</Text> },
+    { label: tr.allSet.defaultMood(tr.moods[mood]), right: <Mascot mood={mood} set="hero" size={ob.s(26)} glow={false} /> },
+    { label: tr.allSet.languages, right: <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.ink }}>{languages}</Text> },
   ];
 
   return (
@@ -37,8 +41,8 @@ export default function AllSet() {
       backdrop={<AliveBackdrop mood={mood} />}
       // Equal gaps around the three blocks (mascot, text, list); scrolls on small phones.
       contentStyle={{ justifyContent: 'space-evenly', paddingVertical: 0 }}
-      primary={{ label: 'Try for $0.00' }}
-      footer={<TrialFooter label="Try for $0.00" onPress={next} />}>
+      primary={{ label: tr.common.tryFree }}
+      footer={<TrialFooter label={tr.common.tryFree} onPress={next} />}>
       {/* Mascot, fixed, on a soft glow in its color with a floor shadow */}
       <View style={{ alignSelf: 'center', width: heroW, height: heroH, alignItems: 'center' }}>
         <View style={{ position: 'absolute', top: -heroH * 0.1, width: heroW * 1.25, height: heroH * 1.2, borderRadius: 999, backgroundImage: `radial-gradient(ellipse, ${MoodColors[mood]}40 0%, ${MoodColors[mood]}00 70%)` }} />
@@ -47,13 +51,13 @@ export default function AllSet() {
       </View>
 
       <View>
-        <Title hero>You’re all set!</Title>
-        <Text style={{ marginTop: ob.s(8), fontFamily: Fonts.bodySemi, fontSize: ob.s(19), lineHeight: ob.s(25), color: t.ink, textAlign: 'center' }}>Let’s make it fun together ✨</Text>
+        <Title hero>{tr.allSet.title}</Title>
+        <Text style={{ marginTop: ob.s(8), fontFamily: Fonts.bodySemi, fontSize: ob.s(19), lineHeight: ob.s(25), color: t.ink, textAlign: 'center' }}>{tr.allSet.subtitle}</Text>
       </View>
 
       <View>
         <Text style={{ marginBottom: ob.space.md, fontFamily: Fonts.bodyBold, fontSize: ob.s(20), lineHeight: ob.s(27), color: t.ink, textAlign: 'center' }}>
-          {'Your 7-day free trial starts today, with\nfull access to every mood.'}
+          {tr.allSet.trial}
         </Text>
         <GlassCard radius={ob.s(20)} style={{ paddingHorizontal: ob.card.padding, paddingVertical: ob.s(4) }}>
           {rows.map((r, i) => (

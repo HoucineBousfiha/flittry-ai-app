@@ -3,6 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { Easing, Keyframe } from 'react-native-reanimated';
 
+import { isRTL } from '@/i18n';
 import { mascotUri } from '@/lib/imagekit';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
@@ -119,7 +120,8 @@ export function Mascot({ mood, size, glow = true, overlay = 'none', blur, plain,
       <Image
         source={{ uri: mascotUri(mood, { set, expression, gray, crop }) }}
         priority="high"
-        style={{ position: 'absolute', ...box }}
+        // `left` is measured from the right in RTL, and the file's ball isn't centered in it.
+        style={{ position: 'absolute', ...box, left: isRTL ? size - box.width - box.left : box.left }}
         contentFit="contain"
         cachePolicy="memory-disk"
         blurRadius={blur}

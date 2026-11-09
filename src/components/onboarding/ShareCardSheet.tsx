@@ -7,14 +7,13 @@ import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
 
+import { useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
 
 import { PrimaryButton } from './Buttons';
 import { CARD_STYLES, PersonaCard, type CardData, type CardStyle } from './PersonaCard';
 import { useOB } from './tokens';
 import { Subtitle, Title } from './Typography';
-
-const STYLE_NAMES: Record<CardStyle, string> = { soft: 'Soft', cosmic: 'Cosmic', sticker: 'Sticker', bubbles: 'Bubbles' };
 
 /**
  * Share picker: the user's card in its four styles; they pick one and it is shared as an image.
@@ -24,6 +23,7 @@ const STYLE_NAMES: Record<CardStyle, string> = { soft: 'Soft', cosmic: 'Cosmic',
 export function ShareCardSheet({ data, visible, onClose }: { data: CardData; visible: boolean; onClose: () => void }) {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const [picked, setPicked] = useState<CardStyle>('soft');
@@ -69,12 +69,12 @@ export function ShareCardSheet({ data, visible, onClose }: { data: CardData; vis
         </View>
 
         <View style={{ flex: 1, backgroundColor: t.surfacePage, paddingTop: insets.top + ob.space.sm, paddingBottom: insets.bottom + ob.space.sm, paddingHorizontal: ob.gutter }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} onPress={onClose} style={{ alignSelf: 'flex-end', width: ob.s(36), height: ob.s(36), borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: t.row }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr.common.close} hitSlop={12} onPress={onClose} style={{ alignSelf: 'flex-end', width: ob.s(36), height: ob.s(36), borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: t.row }}>
             <SymbolView name="xmark" size={ob.s(15)} tintColor={t.ink} weight="bold" />
           </Pressable>
 
-          <Title>Pick your card</Title>
-          <Subtitle style={{ marginTop: ob.space.xs }}>Four looks, one you. Share your favorite.</Subtitle>
+          <Title>{tr.card.pick}</Title>
+          <Subtitle style={{ marginTop: ob.space.xs }}>{tr.card.pickSubtitle}</Subtitle>
 
           <View style={{ flex: 1, justifyContent: 'center' }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: gap, rowGap: gap }}>
@@ -84,7 +84,7 @@ export function ShareCardSheet({ data, visible, onClose }: { data: CardData; vis
                   <Animated.View key={s} entering={reduceMotion ? undefined : FadeInDown.delay(80 * i).duration(300)}>
                     <Pressable
                       accessibilityRole="radio"
-                      accessibilityLabel={`${STYLE_NAMES[s]} card`}
+                      accessibilityLabel={tr.card.styleA11y(tr.card.styles[s])}
                       accessibilityState={{ selected: on }}
                       onPress={() => pick(s)}
                       style={({ pressed }) => ({ alignItems: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
@@ -96,7 +96,7 @@ export function ShareCardSheet({ data, visible, onClose }: { data: CardData; vis
                           <SymbolView name="checkmark.circle.fill" size={ob.s(26)} tintColor={t.accent} />
                         </View>
                       )}
-                      <Text style={{ marginTop: ob.s(4), fontFamily: Fonts.bodyBold, fontSize: ob.caption.size, color: on ? t.accent : t.inkMuted }}>{STYLE_NAMES[s]}</Text>
+                      <Text style={{ marginTop: ob.s(4), fontFamily: Fonts.bodyBold, fontSize: ob.caption.size, color: on ? t.accent : t.inkMuted }}>{tr.card.styles[s]}</Text>
                     </Pressable>
                   </Animated.View>
                 );
@@ -104,7 +104,7 @@ export function ShareCardSheet({ data, visible, onClose }: { data: CardData; vis
             </View>
           </View>
 
-          <PrimaryButton label={sharing ? '…' : 'Share this card'} onPress={share} />
+          <PrimaryButton label={sharing ? '…' : tr.card.shareThis} onPress={share} />
         </View>
       </View>
     </Modal>

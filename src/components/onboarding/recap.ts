@@ -1,3 +1,4 @@
+import type { Strings } from '@/i18n/en';
 import type { MoodId } from '@/theme';
 
 /**
@@ -11,6 +12,8 @@ export type Answers = {
   hardest: string[];
   tricky: 'overthink' | 'fast' | 'ghost' | 'glowup';
   style: { vibe: 'sweet' | 'chaotic'; length: 'long' | 'short'; emojis: boolean };
+  /** Writing languages, by code; the first is the main one. */
+  languages: string[];
   /** The mascot picked on the persona screen (defaults to the best match). */
   mood?: MoodId;
 };
@@ -22,6 +25,7 @@ export const SAMPLE_ANSWERS: Answers = {
   hardest: ['flirt', 'start'],
   tricky: 'ghost',
   style: { vibe: 'chaotic', length: 'short', emojis: true },
+  languages: ['en', 'fr'],
 };
 
 /** The mascot that matches the answers best (Sassy only for 18+). */
@@ -43,28 +47,15 @@ export function chosenMood(a: Answers): MoodId {
   return a.mood ?? recapMood(a);
 }
 
-/** Headline per mascot; **double stars** mark the words shown in bold. */
-export const PERSONA: Record<MoodId, { name: string; headline: string }> = {
-  sweet: { name: 'Sweet', headline: 'You’re all **heart**, with a soft spot for **your people** 💜' },
-  playful: { name: 'Playful', headline: 'You’re **pure fun** with a **chaotic streak** 🤪' },
-  sassy: { name: 'Sassy', headline: 'You’re a mix of **bold moves** and **quick wit** 😏' },
-  chill: { name: 'Chill', headline: 'You’re a mix of **chill vibes** and **deep thoughts** 💜' },
-  confident: { name: 'Confident', headline: 'You know **what you want**, and you **say it** 😎' },
-};
-
 /** One insight per topic; `emoji` is the decoration image used as its icon. */
-export function recapLines(a: Answers): { emoji: MoodId; text: string }[] {
-  const tricky = {
-    overthink: 'You overthink every reply',
-    fast: 'Sometimes you hit send too fast',
-    ghost: 'Sometimes you leave people on read',
-    glowup: 'Your texts just need a little glow-up',
-  }[a.tricky];
-  const style = [a.style.length === 'short' ? 'Short' : 'Long', a.style.emojis ? 'emoji-heavy' : 'no emojis', a.style.vibe === 'chaotic' ? 'a bit chaotic' : 'sweet'];
+export function recapLines(a: Answers, heard: Strings['heard']): { emoji: MoodId; text: string }[] {
+  const length = a.style.length === 'short' ? heard.short : heard.long;
+  const emojis = a.style.emojis ? heard.emojiHeavy : heard.noEmojis;
+  const vibe = a.style.vibe === 'chaotic' ? heard.chaotic : heard.sweet;
   return [
-    { emoji: 'sweet', text: 'Your crush & besties fill your chats' },
-    { emoji: 'sassy', text: 'Flirting & first texts are the hard part' },
-    { emoji: 'chill', text: tricky },
-    { emoji: 'confident', text: `${style[0]}, ${style[1]} & ${style[2]}` },
+    { emoji: 'sweet', text: heard.chats },
+    { emoji: 'sassy', text: heard.hardest },
+    { emoji: 'chill', text: heard.tricky[a.tricky] },
+    { emoji: 'confident', text: heard.styleLine(length, emojis, vibe) },
   ];
 }

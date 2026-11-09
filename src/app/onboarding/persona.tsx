@@ -25,11 +25,13 @@ import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { PersonaCard, type CardData } from '@/components/onboarding/PersonaCard';
 import { ShareCardSheet } from '@/components/onboarding/ShareCardSheet';
 import { saveAnswers, useAnswers } from '@/components/onboarding/answers';
-import { PERSONA, chosenMood, type Answers } from '@/components/onboarding/recap';
+import { chosenMood, type Answers } from '@/components/onboarding/recap';
 import { goNext } from '@/components/onboarding/steps';
 import { useOB } from '@/components/onboarding/tokens';
 import { wordmarkUri } from '@/lib/imagekit';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
+import { useT } from '@/i18n';
+import type { Strings } from '@/i18n/en';
 import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
 const TURNS = 2;
@@ -42,20 +44,21 @@ const CARDS = 15;
 /** Perspective distance for the 3D ring, in points. */
 const PERSPECTIVE = 1000;
 
-function cardFor(a: Answers, m: MoodId): CardData {
+function cardFor(a: Answers, m: MoodId, tr: Strings): CardData {
+  const c = tr.card;
   return {
     name: a.name,
     mood: m,
-    persona: 'The Mysterious Ghost',
-    mascotName: PERSONA[m].name,
+    persona: c.persona,
+    mascotName: tr.moods[m],
     number: `#${String(a.name.length * 137).padStart(3, '0')}`,
-    texts: `${a.style.vibe === 'chaotic' ? 'Bold' : 'Sweet'}, ${a.style.length === 'short' ? 'Short' : 'Long'}, ${a.style.emojis ? 'Emoji-heavy' : 'No emojis'}`,
-    hardest: 'Flirting',
+    texts: c.list(a.style.vibe === 'chaotic' ? c.bold : c.sweet, a.style.length === 'short' ? c.short : c.long, a.style.emojis ? c.emojiHeavy : c.noEmojis),
+    hardest: c.hardest,
     stats: [
-      { label: 'Flirt', value: 96, icon: 'sparkle' },
-      { label: 'Chaos', value: a.style.vibe === 'chaotic' ? 84 : 38, icon: 'bolt.fill' },
-      { label: 'Emoji', value: a.style.emojis ? 81 : 20, icon: 'face.smiling' },
-      { label: 'Reply speed', value: a.tricky === 'ghost' ? 22 : a.tricky === 'fast' ? 98 : 60, icon: 'wifi' },
+      { label: c.flirt, value: 96, icon: 'sparkle' },
+      { label: c.chaos, value: a.style.vibe === 'chaotic' ? 84 : 38, icon: 'bolt.fill' },
+      { label: c.emoji, value: a.style.emojis ? 81 : 20, icon: 'face.smiling' },
+      { label: c.replySpeed, value: a.tricky === 'ghost' ? 22 : a.tricky === 'fast' ? 98 : 60, icon: 'wifi' },
     ],
   };
 }
@@ -85,6 +88,7 @@ function frontIndex(turn: number, step: number, count: number) {
 export default function Persona() {
   const ob = useOB();
   const t = useTheme();
+  const tr = useT();
   const reduceMotion = useReducedMotion();
   const a = useAnswers();
 
@@ -92,7 +96,7 @@ export default function Persona() {
   const moods = useMemo(() => (a.adult ? ONBOARDING_MOODS : ONBOARDING_MOODS.filter((m) => m !== 'sassy')), [a.adult]);
   const wheel = useMemo(() => Array.from({ length: CARDS }, (_, i) => moods[i % moods.length]), [moods]);
   // One card per mascot, built once per answers (keeps the ring from redrawing cards).
-  const cards = useMemo(() => Object.fromEntries(ONBOARDING_MOODS.map((m) => [m, cardFor(a, m)])) as Record<MoodId, CardData>, [a]);
+  const cards = useMemo(() => Object.fromEntries(ONBOARDING_MOODS.map((m) => [m, cardFor(a, m, tr)])) as Record<MoodId, CardData>, [a, tr]);
   const count = wheel.length;
   const step = 360 / count;
 
@@ -234,19 +238,19 @@ export default function Persona() {
       background="hero"
       scroll={false}
       contentStyle={{ justifyContent: 'center' }}
-      primary={{ label: 'Let’s go' }}
+      primary={{ label: tr.persona.letsGo(tr.moods[mood]) }}
       footer={
         <View style={{ flexDirection: 'row', gap: ob.space.md }}>
           <View pointerEvents={landed ? 'auto' : 'none'} style={{ opacity: landed ? 1 : 0.45 }}>
-            <SecondaryButton label="Share" onPress={() => setSharePicker(true)} style={{ width: ob.s(110) }} />
+            <SecondaryButton label={tr.persona.share} onPress={() => setSharePicker(true)} style={{ width: ob.s(110) }} />
           </View>
-          <PrimaryButton label={landed ? `Let’s go, ${PERSONA[mood].name}` : 'Spinning…'} locked={!landed} onPress={next} style={{ flex: 1 }} />
+          <PrimaryButton label={landed ? tr.persona.letsGo(tr.moods[mood]) : tr.persona.spinning} locked={!landed} onPress={next} style={{ flex: 1 }} />
         </View>
       }>
       <View style={{ height: ob.title.line + ob.space.xs + ob.subtitle.line }}>
         <Animated.View key={landed ? 'a' : 'b'} entering={reduceMotion ? undefined : FadeIn.duration(250)}>
-          <Title>{landed ? 'Your Flittry card' : 'Meet your texting persona'}</Title>
-          <Subtitle style={{ marginTop: ob.space.xs }}>{landed ? 'Made from your answers.' : 'Shuffling through your answers…'}</Subtitle>
+          <Title>{landed ? tr.persona.cardTitle : tr.persona.spinTitle}</Title>
+          <Subtitle style={{ marginTop: ob.space.xs }}>{landed ? tr.persona.cardSubtitle : tr.persona.spinSubtitle}</Subtitle>
         </Animated.View>
       </View>
 
@@ -270,7 +274,7 @@ export default function Persona() {
       <View style={{ marginTop: ob.space.sm, height: ob.s(22), alignItems: 'center' }}>
         {landed && (
           <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(200)}>
-            <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted }}>Swipe to change · Tap to view</Text>
+            <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.persona.hint}</Text>
           </Animated.View>
         )}
       </View>
@@ -280,9 +284,9 @@ export default function Persona() {
 
       {/* Full-size view of the front card */}
       <Modal visible={preview} transparent animationType="fade" onRequestClose={() => setPreview(false)}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setPreview(false)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(10,6,30,0.72)' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr.common.close} onPress={() => setPreview(false)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(10,6,30,0.72)' }}>
           <SpinReveal data={cards[mood]} width={ob.s(300)} reduceMotion={reduceMotion} />
-          <Text style={{ marginTop: ob.space.lg, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: 'rgba(255,255,255,0.7)' }}>Tap anywhere to close</Text>
+          <Text style={{ marginTop: ob.space.lg, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: 'rgba(255,255,255,0.7)' }}>{tr.persona.tapClose}</Text>
         </Pressable>
       </Modal>
     </OnboardingPage>

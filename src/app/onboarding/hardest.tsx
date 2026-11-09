@@ -12,52 +12,56 @@ import { goNext } from '@/components/onboarding/steps';
 import { CheckBadge } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
+import { useT } from '@/i18n';
+import type { Strings } from '@/i18n/en';
 import { Fonts, useTheme, type MoodId } from '@/theme';
 
-type Reaction = { mood: MoodId; line: string };
+type TileId = keyof Strings['hardest']['tiles'];
 
-/** Each struggle: a sample of the text you'd really type, and who reacts when it's picked. */
-const TILES: { id: string; label: string; sample: string; icon: SymbolViewProps['name']; reaction: Reaction }[] = [
-  { id: 'start', label: 'Starting a convo', sample: '“hey… um”', icon: 'ellipsis.bubble', reaction: { mood: 'playful', line: 'blank screen? not anymore 😜' } },
-  { id: 'flirt', label: 'Flirting', sample: '“you up? 👀”', icon: 'heart', reaction: { mood: 'sassy', line: 'leave this one to me 😏' } },
-  { id: 'going', label: 'Keeping it going', sample: '“haha yeah”', icon: 'arrow.triangle.2.circlepath', reaction: { mood: 'chill', line: 'no more dead chats 😌' } },
-  { id: 'confident', label: 'Sounding confident', sample: '“sorry if this is dumb”', icon: 'shield', reaction: { mood: 'confident', line: 'say less. I got you 😎' } },
-  { id: 'no', label: 'Saying no', sample: '“I can’t… maybe?”', icon: 'hand.raised', reaction: { mood: 'sweet', line: 'we’ll say it nicely 🌸' } },
-  { id: 'sorry', label: 'Apologizing', sample: '“my bad…?”', icon: 'heart.slash', reaction: { mood: 'sweet', line: 'we’ll make it right 💗' } },
+/** Each struggle and who reacts when it's picked. The text is in the translations. */
+const TILES: { id: TileId; icon: SymbolViewProps['name']; mood: MoodId }[] = [
+  { id: 'start', icon: 'ellipsis.bubble', mood: 'playful' },
+  { id: 'flirt', icon: 'heart', mood: 'sassy' },
+  { id: 'going', icon: 'arrow.triangle.2.circlepath', mood: 'chill' },
+  { id: 'confident', icon: 'shield', mood: 'confident' },
+  { id: 'no', icon: 'hand.raised', mood: 'sweet' },
+  { id: 'sorry', icon: 'heart.slash', mood: 'sweet' },
 ];
 
-const IDLE: Reaction = { mood: 'playful', line: 'be honest. we won’t tell 😜' };
-const NAMES: Record<MoodId, string> = { sweet: 'Sweet', playful: 'Playful', sassy: 'Sassy', chill: 'Chill', confident: 'Confident' };
+const IDLE_MOOD: MoodId = 'playful';
 
 /** The latest pick still selected decides who's talking. */
-const reactionFor = (picked: string[]) => TILES.find((x) => x.id === picked[picked.length - 1])?.reaction ?? IDLE;
+const tileFor = (picked: TileId[]) => TILES.find((x) => x.id === picked[picked.length - 1]);
 
 /** Screen 11 — Hardest texts: tiles show the struggle, a mascot answers each tap. */
 export default function Hardest() {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const reduceMotion = useReducedMotion();
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<TileId[]>([]);
   // Bumped on every tap, so the mascot and bubble re-animate with a new face.
   const [tap, setTap] = useState(0);
-  const [face, setFace] = useState(() => nextExpression(IDLE.mood));
+  const [face, setFace] = useState(() => nextExpression(IDLE_MOOD));
 
-  const toggle = (id: string) => {
+  const toggle = (id: TileId) => {
     const next = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
-    setFace(nextExpression(reactionFor(next).mood));
+    setFace(nextExpression(tileFor(next)?.mood ?? IDLE_MOOD));
     setPicked(next);
     setTap((n) => n + 1);
     Haptics.selectionAsync().catch(() => {});
   };
 
-  const { mood, line } = reactionFor(picked);
+  const lastTile = tileFor(picked);
+  const mood = lastTile?.mood ?? IDLE_MOOD;
+  const line = lastTile ? tr.hardest.tiles[lastTile.id].line : tr.hardest.idle;
   const animate = !reduceMotion && tap > 0;
   const size = ob.s(66);
 
   return (
-    <OnboardingPage primary={{ label: picked.length ? 'Continue' : 'Pick at least one', locked: picked.length === 0, onPress: () => goNext('/onboarding/hardest') }}>
-      <Title>Which texts are hardest?</Title>
-      <Subtitle style={{ marginTop: ob.space.xs }}>Pick as many as you like.</Subtitle>
+    <OnboardingPage primary={{ label: picked.length ? tr.common.continue : tr.common.pickAtLeastOne, locked: picked.length === 0, onPress: () => goNext('/onboarding/hardest') }}>
+      <Title>{tr.hardest.title}</Title>
+      <Subtitle style={{ marginTop: ob.space.xs }}>{tr.hardest.subtitle}</Subtitle>
 
       {/* The mascot answering the last tap */}
       <View style={{ marginTop: ob.space.lg, height: size, flexDirection: 'row', alignItems: 'center', gap: ob.s(12) }}>
@@ -84,7 +88,7 @@ export default function Hardest() {
                 boxShadow: t.rowShadow,
               }}>
               <Text numberOfLines={2} style={{ fontFamily: Fonts.body, fontSize: ob.s(15), lineHeight: ob.s(20), color: t.ink }}>
-                <Text style={{ fontFamily: Fonts.bodyBold }}>{NAMES[mood]}: </Text>
+                <Text style={{ fontFamily: Fonts.bodyBold }}>{tr.moods[mood]}: </Text>
                 {line}
               </Text>
             </View>
@@ -98,12 +102,13 @@ export default function Hardest() {
           <View key={start} style={{ flexDirection: 'row', gap: ob.row.gap }}>
             {TILES.slice(start, start + 2).map((tile) => {
           const on = picked.includes(tile.id);
+          const words = tr.hardest.tiles[tile.id];
           const ink = on ? t.onPrimary : t.ink;
           return (
             <Pressable
               key={tile.id}
               accessibilityRole="button"
-              accessibilityLabel={tile.label}
+              accessibilityLabel={words.label}
               accessibilityState={{ selected: on }}
               onPress={() => toggle(tile.id)}
               style={({ pressed }) => ({
@@ -129,10 +134,10 @@ export default function Hardest() {
               </View>
               <View>
                 <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15.5), color: ink }}>
-                  {tile.label}
+                  {words.label}
                 </Text>
                 <Text numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: 1, fontFamily: Fonts.body, fontSize: ob.s(12.5), color: on ? t.onPrimary : t.inkMuted, opacity: on ? 0.85 : 1 }}>
-                  {tile.sample}
+                  {words.sample}
                 </Text>
               </View>
             </Pressable>

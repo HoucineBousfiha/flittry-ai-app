@@ -8,20 +8,22 @@ import { goNext } from '@/components/onboarding/steps';
 import { OptionRow } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
+import { useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
 
 /** ︎ forces the text (not emoji) style of the symbol. */
 const OPTIONS = [
-  { id: 'woman', label: 'Woman', glyph: '♀︎', color: '#9B5CF0' },
-  { id: 'man', label: 'Man', glyph: '♂︎', color: '#3C7BE8' },
-  { id: 'nonbinary', label: 'Non-binary', glyph: '⚧︎', color: '#9B5CF0' },
-  { id: 'none', label: 'Prefer not to say', glyph: '?', color: '#8A80AE' },
-];
+  { id: 'woman', glyph: '♀︎', color: '#9B5CF0' },
+  { id: 'man', glyph: '♂︎', color: '#3C7BE8' },
+  { id: 'nonbinary', glyph: '⚧︎', color: '#9B5CF0' },
+  { id: 'none', glyph: '?', color: '#8A80AE' },
+] as const;
 
 /** Screen 7 — Gender + 18+. */
 export default function Gender() {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const reduceMotion = useReducedMotion();
   // Nothing is pre-picked: gender is the user's choice, and 18+ must be confirmed on purpose.
   const [picked, setPicked] = useState<string | null>(null);
@@ -34,15 +36,15 @@ export default function Gender() {
   const sassyColor = useAnimatedStyle(() => ({ opacity: unlocked.value }));
 
   return (
-    <OnboardingPage primary={{ label: picked ? 'Continue' : 'Pick one to continue', locked: !picked, onPress: () => goNext('/onboarding/gender') }}>
-      <Title>How should Flittry{'\n'}talk about you?</Title>
-      <Subtitle style={{ marginTop: ob.space.sm }}>It helps replies sound right in languages{'\n'}where words change with gender.</Subtitle>
+    <OnboardingPage primary={{ label: picked ? tr.common.continue : tr.common.pickOne, locked: !picked, onPress: () => goNext('/onboarding/gender') }}>
+      <Title>{tr.gender.title}</Title>
+      <Subtitle style={{ marginTop: ob.space.sm }}>{tr.gender.subtitle}</Subtitle>
 
       <View style={{ marginTop: ob.space.lg, gap: ob.row.gap }}>
         {OPTIONS.map((o) => (
           <OptionRow
             key={o.id}
-            label={o.label}
+            label={tr.gender.options[o.id]}
             selected={picked === o.id}
             onPress={() => setPicked(o.id)}
             left={
@@ -65,7 +67,7 @@ export default function Gender() {
         {/* Second section: reads "And I'm" → "18 or older" */}
         <View style={{ marginTop: ob.space.md, flexDirection: 'row', alignItems: 'center', gap: ob.space.md }}>
           <View style={{ flex: 1, height: 1, backgroundColor: t.radio, opacity: 0.45 }} />
-          <Text style={{ fontFamily: Fonts.display, fontSize: ob.s(18), color: t.ink }}>And I’m</Text>
+          <Text style={{ fontFamily: Fonts.display, fontSize: ob.s(18), color: t.ink }}>{tr.gender.andIm}</Text>
           <View style={{ flex: 1, height: 1, backgroundColor: t.radio, opacity: 0.45 }} />
         </View>
         <OptionRow
@@ -85,12 +87,12 @@ export default function Gender() {
           right={
             // Native switch (Liquid Glass on iOS 26+), in a box that centers it in the row.
             <View style={{ height: ob.row.height, justifyContent: 'center', alignItems: 'flex-end' }}>
-              <Switch value={adult} onValueChange={setAdult} trackColor={{ true: t.violetDeep }} accessibilityLabel="I’m 18 or older" />
+              <Switch value={adult} onValueChange={setAdult} trackColor={{ true: t.violetDeep }} accessibilityLabel={tr.gender.adultA11y} />
             </View>
           }>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.row.label, color: t.ink }}>18 or older</Text>
-            <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted }}>Unlocks Sassy</Text>
+            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.row.label, color: t.ink }}>{tr.gender.adult}</Text>
+            <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.gender.unlocks(tr.moods.sassy)}</Text>
           </View>
         </OptionRow>
       </View>

@@ -18,6 +18,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 
+import { DIR, isRTL, useT } from '@/i18n';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
 import { Mascot } from './Mascot';
@@ -27,8 +28,6 @@ import { LIQUID_GLASS, useOB } from './tokens';
 const AnimatedBlurView = Animated.createAnimatedComponent(BlurView);
 const AnimatedGlassView = Animated.createAnimatedComponent(GlassView);
 
-const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
-const LABELS: Record<MoodId, string> = { sweet: 'Sweet', playful: 'Playful', sassy: 'Sassy', chill: 'Chill', confident: 'Confident' };
 /** Sliding always starts on the center mascot (Sassy, brand rule). */
 const CENTER = 2;
 
@@ -77,7 +76,9 @@ export function SlideKeyboard({
 }) {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const reduceMotion = useReducedMotion();
+  const rows = tr.keyboard.rows;
   const [touched, setTouched] = useState(false);
   const [selected, setSelected] = useState(CENTER);
   const startX = useRef(0);
@@ -88,7 +89,7 @@ export function SlideKeyboard({
   /** Selected index, animated so colors and sizes glide between mascots. */
   const sel = useSharedValue(CENTER);
 
-  // Keyboard geometry: 10 keys across the panel (1.5 pt card border on each side).
+  // Keyboard geometry: as many keys across as the widest row (1.5 pt card border on each side).
   const bleed = ob.s(8);
   const pad = ob.s(6);
   const padV = ob.s(10);
@@ -96,7 +97,9 @@ export function SlideKeyboard({
   const rowGap = ob.s(9);
   const keyH = ob.s(40);
   const inner = ob.content + bleed * 2 - 3;
-  const keyW = (inner - pad * 2 - gap * 9) / 10;
+  // The third row also has shift and delete, about three keys wide together.
+  const across = Math.max(Array.from(rows[0]).length, Array.from(rows[1]).length, Array.from(rows[2]).length + 3);
+  const keyW = (inner - pad * 2 - gap * (across - 1)) / across;
   const widths = { num: keyW * 1.25, emoji: keyW * 1.2, ret: keyW * 1.9, mic: keyW * 0.9 };
   const spaceW = inner - pad * 2 - gap * 4 - widths.num - widths.emoji - widths.ret - widths.mic;
   const spaceLeft = pad + widths.num + gap + widths.emoji + gap;
@@ -127,7 +130,7 @@ export function SlideKeyboard({
     pick(CENTER);
   };
   const onMove = (e: GestureResponderEvent) => {
-    const i = Math.min(ONBOARDING_MOODS.length - 1, Math.max(0, CENTER + Math.round((e.nativeEvent.pageX - startX.current) / step)));
+    const i = Math.min(ONBOARDING_MOODS.length - 1, Math.max(0, CENTER + Math.round(((e.nativeEvent.pageX - startX.current) * DIR) / step)));
     if (i === current.current) return;
     pick(i);
     // A light tick on every switch between mascots (haptics are best-effort).
@@ -146,7 +149,7 @@ export function SlideKeyboard({
   }));
   // Glass doesn't render at very low opacity: switch it off while the bar is hidden.
   const glassProps = useAnimatedProps<GlassViewProps>(() => ({ glassEffectStyle: hold.value > 0.02 ? 'regular' : 'none' }));
-  const highlightStyle = useAnimatedStyle(() => ({ transform: [{ translateX: slotW * sel.value }] }));
+  const highlightStyle = useAnimatedStyle(() => ({ transform: [{ translateX: slotW * sel.value * DIR }] }));
 
   const letter = (c: string) => (
     <Key key={c} w={keyW} h={keyH}>
@@ -159,20 +162,20 @@ export function SlideKeyboard({
   return (
     <GlassCard radius={ob.s(18)} style={{ marginHorizontal: -bleed, paddingHorizontal: pad, paddingVertical: padV, backgroundColor: t.keyboard }}>
       <View style={{ gap: rowGap }}>
-        <View style={{ flexDirection: 'row', gap }}>{[...ROWS[0]].map(letter)}</View>
-        <View style={{ flexDirection: 'row', gap, justifyContent: 'center' }}>{[...ROWS[1]].map(letter)}</View>
+        <View style={{ flexDirection: 'row', gap }}>{[...rows[0]].map(letter)}</View>
+        <View style={{ flexDirection: 'row', gap, justifyContent: 'center' }}>{[...rows[1]].map(letter)}</View>
         <View style={{ flexDirection: 'row', gap, alignItems: 'center' }}>
           <Key h={keyH} w={keyW * 1.3} dark style={{ marginRight: keyW * 0.2 }}>
             {icon('shift')}
           </Key>
-          {[...ROWS[2]].map(letter)}
+          {[...rows[2]].map(letter)}
           <Key h={keyH} w={keyW * 1.3} dark style={{ marginLeft: keyW * 0.2 }}>
-            {icon('delete.left')}
+            {icon(isRTL ? 'delete.right' : 'delete.left')}
           </Key>
         </View>
         <View style={{ flexDirection: 'row', gap, alignItems: 'center' }}>
           <Key h={keyH} w={widths.num} dark>
-            {label('123')}
+            {label(tr.keyboard.numbers)}
           </Key>
           <Key h={keyH} w={widths.emoji} dark>
             {icon('face.smiling', ob.s(19))}
@@ -180,7 +183,7 @@ export function SlideKeyboard({
           {/* The real space bar is drawn above the blur, below. */}
           <View style={{ width: spaceW, height: keyH }} />
           <Key h={keyH} w={widths.ret} dark>
-            {label('return')}
+            {label(tr.keyboard.return)}
           </Key>
           <Key h={keyH} w={widths.mic} dark>
             {icon('mic')}
@@ -196,7 +199,7 @@ export function SlideKeyboard({
       {/* Space bar: the only touch target */}
       <View
         accessibilityRole="adjustable"
-        accessibilityLabel="Space bar. Hold and slide to pick a mood."
+        accessibilityLabel={tr.keyboard.spaceHint}
         onStartShouldSetResponder={() => !disabled}
         onMoveShouldSetResponder={() => !disabled}
         onResponderTerminationRequest={() => false}
@@ -220,7 +223,7 @@ export function SlideKeyboard({
 
       {/* Name of the selected mood, under the glass bar */}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, bottom: padV + keyH + ob.s(12), alignItems: 'center' }, activeStyle]}>
-        <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(20), color: t.ink }}>{LABELS[ONBOARDING_MOODS[selected]]}</Text>
+        <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(20), color: t.ink }}>{tr.moods[ONBOARDING_MOODS[selected]]}</Text>
       </Animated.View>
 
       {/* The moods in one line, inside a Liquid Glass bar */}
@@ -286,7 +289,7 @@ function Finger({ left, bottom }: { left: number; bottom: number }) {
   const fromX = ob.s(150);
   const fromY = ob.s(120);
   const nudge = ob.s(30);
-  const x = useSharedValue(reduceMotion ? 0 : fromX);
+  const x = useSharedValue(reduceMotion ? 0 : fromX * DIR);
   const y = useSharedValue(reduceMotion ? 0 : fromY);
   const opacity = useSharedValue(reduceMotion ? 1 : 0);
   const press = useSharedValue(1);

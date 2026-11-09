@@ -10,14 +10,12 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { DIR, useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
 
 import { ChatHeader, IncomingBubble, ReplyField, TypingDots, receive } from './ChatParts';
 import { GlassCard } from './Surfaces';
 import { useOB } from './tokens';
-
-/** Replies the user starts and deletes, in a loop. */
-const DRAFTS = ['idk… what do you', 'haha we’re just vibing', 'honestly I kinda like', 'ok'];
 
 const TYPE_MS = 70;
 const DELETE_MS = 28;
@@ -34,11 +32,13 @@ type Ghost = { id: number; text: string; x: number; rot: number };
 export function StareChat({ style }: { style?: ViewStyle }) {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const reduceMotion = useReducedMotion();
+  const drafts = tr.stare.drafts;
 
   const [showIncoming, setShowIncoming] = useState(reduceMotion);
   const [samTyping, setSamTyping] = useState(false);
-  const [draft, setDraft] = useState(reduceMotion ? DRAFTS[0] : '');
+  const [draft, setDraft] = useState(reduceMotion ? drafts[0] : '');
   const [ghosts, setGhosts] = useState<Ghost[]>([]);
   const ghostId = useRef(0);
 
@@ -65,12 +65,12 @@ export function StareChat({ style }: { style?: ViewStyle }) {
       await sleep(1800);
 
       for (let round = 0; alive; round++) {
-        for (const text of DRAFTS) {
+        for (const text of drafts) {
           for (let i = 1; i <= text.length && alive; i++) {
             setDraft(text.slice(0, i));
             await sleep(TYPE_MS + (text[i - 1] === ' ' ? 60 : 0));
           }
-          await sleep(text === 'ok' ? 1400 : 850);
+          await sleep(text === drafts[drafts.length - 1] ? 1400 : 850);
           if (!alive) return;
           releaseGhost(text);
           for (let i = text.length - 1; i >= 0 && alive; i--) {
@@ -91,7 +91,7 @@ export function StareChat({ style }: { style?: ViewStyle }) {
     return () => {
       alive = false;
     };
-  }, [reduceMotion]);
+  }, [reduceMotion, drafts]);
 
   return (
     <GlassCard style={{ padding: ob.s(18), overflow: 'hidden', ...style }}>
@@ -116,7 +116,7 @@ export function StareChat({ style }: { style?: ViewStyle }) {
         {showIncoming && (
           <Animated.View entering={reduceMotion ? undefined : receive} style={{ alignSelf: 'flex-start', transformOrigin: 'left bottom' }}>
             <IncomingBubble />
-            <Text style={{ marginTop: ob.s(5), marginLeft: ob.s(4), fontFamily: Fonts.bodySemi, fontSize: ob.s(11), color: t.inkMuted }}>Read 1:47 AM</Text>
+            <Text style={{ marginTop: ob.s(5), marginLeft: ob.s(4), fontFamily: Fonts.bodySemi, fontSize: ob.s(11), color: t.inkMuted }}>{tr.chat.readFirst}</Text>
           </Animated.View>
         )}
         {samTyping && (
@@ -150,7 +150,7 @@ function GhostDraft({ text, x, rot }: { text: string; x: number; rot: number }) 
   }, [p]);
   const style = useAnimatedStyle(() => ({
     opacity: p.value < 0.15 ? p.value / 0.15 : 1 - (p.value - 0.15) / 0.85,
-    transform: [{ translateY: -p.value * rise }, { translateX: drift * p.value }, { rotate: `${rot * p.value}deg` }, { scale: 1 - p.value * 0.12 }],
+    transform: [{ translateY: -p.value * rise }, { translateX: drift * p.value * DIR }, { rotate: `${rot * p.value}deg` }, { scale: 1 - p.value * 0.12 }],
   }));
   return (
     <Animated.View

@@ -1,6 +1,8 @@
 import { isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useWindowDimensions } from 'react-native';
 
+import { isArabicLaunch } from '@/i18n';
+
 /** Liquid Glass needs iOS 26+; older systems fall back to the frosted card style. */
 export const LIQUID_GLASS = isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
 
@@ -32,6 +34,15 @@ const BASE = {
   skip: { size: 16 },
 } as const;
 
+/** Arabic letters are taller and read larger at the same size, so they get more line height. */
+const ARABIC_TYPE = {
+  title: { size: 33, line: 50 },
+  titleHero: { size: 40, line: 58 },
+  subtitle: { size: 17, line: 27 },
+  body: { size: 17, line: 28 },
+  caption: { size: 13, line: 20 },
+};
+
 type Scaled<T> = { [K in keyof T]: T[K] extends number ? number : Scaled<T[K]> };
 
 function scale<T extends object>(o: T, k: number): Scaled<T> {
@@ -45,7 +56,7 @@ export function useOB() {
   const { width } = useWindowDimensions();
   const k = Math.min(Math.max(width / 402, 0.85), 1.12);
   const s = (n: number) => Math.round(n * k * 10) / 10;
-  const scaled = scale(BASE, k);
+  const scaled = scale(isArabicLaunch ? { ...BASE, ...ARABIC_TYPE } : BASE, k);
   return {
     ...scaled,
     /** Real width inside the page gutters on this phone. */

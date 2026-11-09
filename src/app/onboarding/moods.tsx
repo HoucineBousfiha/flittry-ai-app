@@ -8,6 +8,7 @@ import { goNext } from '@/components/onboarding/steps';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
+import { useT } from '@/i18n';
 import { Fonts, useTheme, type MoodId } from '@/theme';
 
 /**
@@ -36,15 +37,16 @@ const ZZZ = [
 export default function Moods() {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   // Pile drawn larger than the reference to fill the taller iPhone.
   const r = (n: number) => ob.r(n) * 1.08;
 
   return (
     <OnboardingPage
       background="hero"
-      primary={{ label: 'Pick a mood. Flittry finds the words.', onPress: () => goNext('/onboarding/moods') }}
-      secondary={{ label: 'Learn how it works' }}>
-      <Title hero>Meet the Moods</Title>
+      primary={{ label: tr.meetMoods.cta, onPress: () => goNext('/onboarding/moods') }}
+      secondary={{ label: tr.meetMoods.learn }}>
+      <Title hero>{tr.meetMoods.title}</Title>
 
       <GlassCard style={{ alignSelf: 'center', marginTop: ob.space.xl, width: ob.s(236), paddingVertical: ob.space.xl, alignItems: 'center' }}>
         <View style={{ width: ob.s(140), height: ob.s(124), alignItems: 'center', justifyContent: 'center' }}>
@@ -61,7 +63,7 @@ export default function Moods() {
         </View>
         <Text
           style={{ marginTop: ob.space.md, fontFamily: Fonts.bodyBold, fontSize: ob.subtitle.size, lineHeight: ob.subtitle.line, color: t.ink, textAlign: 'center' }}>
-          Give it a little shake{'\n'}to wake them up.
+          {tr.meetMoods.shake}
         </Text>
       </GlassCard>
 

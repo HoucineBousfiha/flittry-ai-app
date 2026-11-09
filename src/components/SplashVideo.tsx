@@ -1,9 +1,11 @@
 import { useEventListener } from 'expo';
 import * as SplashScreen from 'expo-splash-screen';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, useColorScheme } from 'react-native';
 import Animated, { FadeOut, useReducedMotion } from 'react-native-reanimated';
+
+import { consumeSplashSkip } from '@/i18n';
 
 /**
  * Animated splash (design/splash-screens/videos), bundled so it works offline.
@@ -24,6 +26,8 @@ type Props = { onDone: () => void };
 export function SplashVideo({ onDone }: Props) {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const reduceMotion = useReducedMotion();
+  // Also skipped right after a restart caused by a language change.
+  const [skip] = useState(() => consumeSplashSkip() || reduceMotion);
   const finished = useRef(false);
 
   // The source is picked once, at launch.
@@ -45,7 +49,7 @@ export function SplashVideo({ onDone }: Props) {
   });
 
   useEffect(() => {
-    if (reduceMotion) {
+    if (skip) {
       finish();
       return;
     }
@@ -55,7 +59,7 @@ export function SplashVideo({ onDone }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (reduceMotion) return null;
+  if (skip) return null;
 
   return (
     <Animated.View exiting={FadeOut.duration(350)} style={[StyleSheet.absoluteFill, { backgroundColor: scheme === 'dark' ? '#160D2F' : '#F4F0FD' }]}>

@@ -48,7 +48,13 @@
         }
       ],
       "expo-video",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": ["en", "fr", "ar"]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

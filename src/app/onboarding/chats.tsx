@@ -11,19 +11,21 @@ import { goNext } from '@/components/onboarding/steps';
 import { Chip, GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
+import { useT } from '@/i18n';
+import type { Strings } from '@/i18n/en';
 import type { MoodId } from '@/theme';
 
 /** Each suggestion, and the mascot that reacts when it's tapped. Ordered so the rows pack tightly. */
-const CHIPS: { id: string; label: string; icon: SymbolViewProps['name'] | 'ring'; mood: MoodId }[] = [
-  { id: 'crush', label: 'Crush', icon: 'heart', mood: 'sassy' },
-  { id: 'family', label: 'Family', icon: 'house', mood: 'sweet' },
-  { id: 'work', label: 'Work', icon: 'briefcase', mood: 'confident' },
-  { id: 'situationship', label: 'Situationship', icon: 'questionmark.bubble', mood: 'chill' },
-  { id: 'matches', label: 'New matches', icon: 'person', mood: 'confident' },
-  { id: 'partner', label: 'Partner', icon: 'ring', mood: 'sweet' },
-  { id: 'groups', label: 'Group chats', icon: 'ellipsis.bubble', mood: 'playful' },
-  { id: 'friends', label: 'Best friends', icon: 'person.2', mood: 'playful' },
-  { id: 'other', label: 'Other', icon: 'ellipsis.circle', mood: 'chill' },
+const CHIPS: { id: keyof Strings['chats']['chips']; icon: SymbolViewProps['name'] | 'ring'; mood: MoodId }[] = [
+  { id: 'crush', icon: 'heart', mood: 'sassy' },
+  { id: 'family', icon: 'house', mood: 'sweet' },
+  { id: 'work', icon: 'briefcase', mood: 'confident' },
+  { id: 'situationship', icon: 'questionmark.bubble', mood: 'chill' },
+  { id: 'matches', icon: 'person', mood: 'confident' },
+  { id: 'partner', icon: 'ring', mood: 'sweet' },
+  { id: 'groups', icon: 'ellipsis.bubble', mood: 'playful' },
+  { id: 'friends', icon: 'person.2', mood: 'playful' },
+  { id: 'other', icon: 'ellipsis.circle', mood: 'chill' },
 ];
 
 /** The face shown: the latest chip still selected, or Sweet when nothing is picked. */
@@ -35,6 +37,7 @@ function moodFor(picked: string[]): MoodId {
 /** Screen 8 — Who's in your chats? The mascot reacts to what you just tapped. */
 export default function Chats() {
   const ob = useOB();
+  const tr = useT();
   const reduceMotion = useReducedMotion();
   const [picked, setPicked] = useState<string[]>([]);
   const [face, setFace] = useState(() => ({ mood: 'sweet' as MoodId, expression: nextExpression('sweet') }));
@@ -50,13 +53,13 @@ export default function Chats() {
   };
 
   return (
-    <OnboardingPage background="hero" primary={{ label: picked.length ? 'Continue' : 'Pick at least one', locked: picked.length === 0, onPress: () => goNext('/onboarding/chats') }}>
+    <OnboardingPage background="hero" primary={{ label: picked.length ? tr.common.continue : tr.common.pickAtLeastOne, locked: picked.length === 0, onPress: () => goNext('/onboarding/chats') }}>
       <GlassCard style={{ padding: ob.card.padding, paddingTop: ob.space.xl }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <View>
-            <Title align="left">Who’s in{'\n'}your chats?</Title>
+          <View style={{ flexShrink: 1 }}>
+            <Title align="left">{tr.chats.title}</Title>
             <Subtitle align="left" style={{ marginTop: ob.space.sm }}>
-              Pick all that apply.
+              {tr.chats.subtitle}
             </Subtitle>
           </View>
           <View style={{ width: size, height: size, marginRight: ob.s(6) }}>
@@ -72,7 +75,7 @@ export default function Chats() {
 
         <View style={{ marginTop: ob.space.xl, flexDirection: 'row', flexWrap: 'wrap', gap: ob.space.sm }}>
           {CHIPS.map((c) => (
-            <Chip key={c.id} label={c.label} icon={c.icon} selected={picked.includes(c.id)} onPress={() => toggle(c.id)} />
+            <Chip key={c.id} label={tr.chats.chips[c.id]} icon={c.icon} selected={picked.includes(c.id)} onPress={() => toggle(c.id)} />
           ))}
         </View>
       </GlassCard>

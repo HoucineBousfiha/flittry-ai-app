@@ -5,6 +5,8 @@
  */
 import { useColorScheme } from 'react-native';
 
+import { isArabicLaunch } from '@/i18n';
+
 export const Brand = {
   violet: '#7A4DF0',
   violetDeep: '#5B39E3',
@@ -113,7 +115,7 @@ export function useTheme(): Theme {
 }
 
 /** Fonts loaded in the root layout (@expo-google-fonts). */
-export const Fonts = {
+const LATIN_FONTS = {
   display: 'Fredoka_600SemiBold',
   displayBold: 'Fredoka_700Bold',
   displayMedium: 'Fredoka_500Medium',
@@ -121,3 +123,19 @@ export const Fonts = {
   bodySemi: 'Nunito_600SemiBold',
   bodyBold: 'Nunito_700Bold',
 } as const;
+
+/** Fredoka and Nunito have no Arabic letters. Baloo Bhaijaan 2 is the rounded match for Fredoka. */
+const ARABIC_FONTS = {
+  display: 'BalooBhaijaan2_600SemiBold',
+  displayBold: 'BalooBhaijaan2_700Bold',
+  displayMedium: 'BalooBhaijaan2_500Medium',
+  body: 'Tajawal_500Medium',
+  bodySemi: 'Tajawal_700Bold',
+  bodyBold: 'Tajawal_800ExtraBold',
+} as const;
+
+/** Chosen once per launch: moving to or from Arabic restarts the app. */
+export const Fonts = isArabicLaunch ? ARABIC_FONTS : LATIN_FONTS;
+
+/** Letter spacing, except in Arabic, where it would break the joined letters apart. */
+export const tracking = (spacing: number) => (isArabicLaunch ? 0 : spacing);

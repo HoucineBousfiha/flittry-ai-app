@@ -13,6 +13,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
 
 import { useOB } from './tokens';
@@ -27,9 +28,10 @@ export const receive = new Keyframe({
 const ONLINE = '#34C759';
 
 /** Sam's avatar, name and status: the conversation shared by screens 3 and 5. */
-export function ChatHeader({ typing, status = 'waiting for your reply…' }: { typing?: boolean; status?: string }) {
+export function ChatHeader({ typing, status }: { typing?: boolean; status?: string }) {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const avatar = ob.s(30);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(10) }}>
@@ -42,7 +44,7 @@ export function ChatHeader({ typing, status = 'waiting for your reply…' }: { t
           justifyContent: 'center',
           backgroundImage: 'linear-gradient(135deg, #CBB2F9 0%, #EFC3FD 100%)',
         }}>
-        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(14), color: '#2A1B5E' }}>S</Text>
+        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(14), color: '#2A1B5E' }}>{tr.chat.initial}</Text>
         <View
           style={{
             position: 'absolute',
@@ -58,17 +60,18 @@ export function ChatHeader({ typing, status = 'waiting for your reply…' }: { t
         />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: t.ink }}>Sam</Text>
-        <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(11.5), color: typing ? t.accent : t.inkMuted }}>{typing ? 'typing…' : status}</Text>
+        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: t.ink }}>{tr.chat.name}</Text>
+        <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(11.5), color: typing ? t.accent : t.inkMuted }}>{typing ? tr.chat.typing : (status ?? tr.chat.waiting)}</Text>
       </View>
     </View>
   );
 }
 
 /** Sam's message bubble. */
-export function IncomingBubble({ text = 'so… what are we? 👀' }: { text?: string }) {
+export function IncomingBubble({ text }: { text?: string }) {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   return (
     <View
       style={{
@@ -79,7 +82,7 @@ export function IncomingBubble({ text = 'so… what are we? 👀' }: { text?: st
         backgroundColor: t.bubble,
         boxShadow: '0 4px 12px rgba(122,77,240,0.12)',
       }}>
-      <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(16), color: t.ink }}>{text}</Text>
+      <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(16), color: t.ink }}>{text ?? tr.chat.opening}</Text>
     </View>
   );
 }
@@ -121,6 +124,7 @@ export function ReplyField({
 }) {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const [lineCount, setLineCount] = useState(1);
   const hasText = text.length > 0;
   const auto = !!onWrap;
@@ -158,11 +162,11 @@ export function ReplyField({
         </Text>
         {/* Wrapped text has no single line end to sit on, so the cursor only shows on one line. */}
         {!wrapped && <Caret height={ob.s(20)} />}
-        {!hasText && <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(16), color: t.inkSoft }}>Message</Text>}
+        {!hasText && <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(16), color: t.inkSoft }}>{tr.chat.message}</Text>}
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Send"
+        accessibilityLabel={tr.common.send}
         disabled={!onSend || !hasText}
         onPress={onSend}
         hitSlop={8}

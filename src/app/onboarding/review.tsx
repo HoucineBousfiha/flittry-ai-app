@@ -13,7 +13,8 @@ import { PrimaryButton } from '@/components/onboarding/Buttons';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { goNext } from '@/components/onboarding/steps';
 import { useOB } from '@/components/onboarding/tokens';
-import { Title } from '@/components/onboarding/Typography';
+import { Title, emphasize } from '@/components/onboarding/Typography';
+import { isArabicLaunch, useT } from '@/i18n';
 import { markUri } from '@/lib/imagekit';
 import { Fonts, useTheme } from '@/theme';
 
@@ -25,6 +26,7 @@ import { Fonts, useTheme } from '@/theme';
 export default function Review() {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const reduceMotion = useReducedMotion();
   // Starts empty, then the stars fill one by one up to 4 when the screen opens.
   const [stars, setStars] = useState(reduceMotion ? 4 : 0);
@@ -56,12 +58,12 @@ export default function Review() {
       header
       scroll={false}
       contentStyle={{ justifyContent: 'center' }}
-      primary={{ label: 'Rate us' }}
+      primary={{ label: tr.review.rate }}
       footer={
         <View>
-          <PrimaryButton label="Rate us" onPress={next} style={{ height: ob.s(64) }} />
+          <PrimaryButton label={tr.review.rate} onPress={next} style={{ height: ob.s(64) }} />
           <Pressable accessibilityRole="button" onPress={next} hitSlop={10} style={{ alignSelf: 'center', marginTop: ob.space.lg, marginBottom: ob.space.sm }}>
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(16), color: t.accent, textDecorationLine: 'underline' }}>Maybe Later</Text>
+            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(16), color: t.accent, textDecorationLine: 'underline' }}>{tr.review.later}</Text>
           </Pressable>
         </View>
       }>
@@ -90,18 +92,18 @@ export default function Review() {
         <Image source={{ uri: markUri('rate-hero') }} style={{ width: heroW, height: heroW / (882 / 689) }} contentFit="contain" cachePolicy="memory-disk" />
       </View>
 
-      <Title hero style={{ marginTop: ob.space.lg, fontSize: ob.s(38), lineHeight: ob.s(42) }}>
-        Loving <Text style={{ color: t.accent }}>Flittry</Text>{'\n'}so far? 💜
+      <Title hero style={{ marginTop: ob.space.lg, fontSize: ob.s(38), lineHeight: ob.s(isArabicLaunch ? 54 : 42) }}>
+        {emphasize(tr.review.title, { color: t.accent })}
       </Title>
       <Text style={{ marginTop: ob.space.sm, fontFamily: Fonts.bodySemi, fontSize: ob.s(18), lineHeight: ob.s(26), color: t.ink, textAlign: 'center' }}>
-        {'A quick rating helps more people\nfind their words, too.'}
+        {tr.review.subtitle}
       </Text>
 
       <Animated.View
         entering={reduceMotion ? undefined : FadeInDown.delay(300).duration(400)}
         style={{ marginTop: ob.space.xl + ob.space.sm, flexDirection: 'row', justifyContent: 'center', gap: ob.s(4) }}>
         {[1, 2, 3, 4, 5].map((n) => (
-          <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} star${n > 1 ? 's' : ''}`} accessibilityState={{ selected: n <= stars }} hitSlop={4} onPress={() => rate(n)}>
+          <Pressable key={n} accessibilityRole="button" accessibilityLabel={tr.review.stars(n)} accessibilityState={{ selected: n <= stars }} hitSlop={4} onPress={() => rate(n)}>
             <Animated.View key={`${n}-${n <= stars}`} entering={reduceMotion || n > stars ? undefined : ZoomIn.duration(150).easing(Easing.out(Easing.cubic))}>
               <Image
                 source={{ uri: (n <= stars ? markUri('star-gold') : markUri('star-empty-v3', 2)) }}

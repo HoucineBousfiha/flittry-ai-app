@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { isRTL, useT } from '@/i18n';
 import { useTheme } from '@/theme';
 
 import { LIQUID_GLASS, useOB } from './tokens';
@@ -24,6 +25,7 @@ export const PROGRESS_HEIGHT = 44;
 export function ProgressHeader({ step, total }: Props) {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const reduceMotion = useReducedMotion();
   const target = Math.max(step / total, 0.04);
   const pct = useSharedValue(target);
@@ -46,17 +48,17 @@ export function ProgressHeader({ step, total }: Props) {
         ]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={tr.common.back}
           hitSlop={8}
           onPress={() => router.canGoBack() && router.back()}
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <SymbolView name="chevron.left" size={ob.s(17)} weight="semibold" tintColor={t.ink} />
+          <SymbolView name={isRTL ? 'chevron.right' : 'chevron.left'} size={ob.s(17)} weight="semibold" tintColor={t.ink} />
         </Pressable>
       </Surface>
 
       <View
         accessibilityRole="progressbar"
-        accessibilityLabel={`Step ${step} of ${total}`}
+        accessibilityLabel={tr.common.stepOf(step, total)}
         accessibilityValue={{ min: 0, max: total, now: step }}
         style={{ flex: 1, height: ob.s(6), borderRadius: 999, backgroundColor: t.scheme === 'dark' ? 'rgba(203,178,249,0.16)' : 'rgba(122,77,240,0.12)' }}>
         <Animated.View style={[{ height: '100%', borderRadius: 999, backgroundImage: t.primaryGradient }, fill]} />

@@ -2,12 +2,14 @@ import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { saveAnswers } from '@/components/onboarding/answers';
 import { LANGUAGES, MAX_LANGUAGES, type Language } from '@/components/onboarding/languages';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { goNext } from '@/components/onboarding/steps';
 import { useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
-import { Fonts, useTheme } from '@/theme';
+import { useLanguage, useT } from '@/i18n';
+import { Fonts, tracking, useTheme } from '@/theme';
 
 const byCode = (code: string) => LANGUAGES.find((l) => l.code === code)!;
 
@@ -15,23 +17,27 @@ const byCode = (code: string) => LANGUAGES.find((l) => l.code === code)!;
 export default function Languages() {
   const t = useTheme();
   const ob = useOB();
-  const [picked, setPicked] = useState<string[]>(['en']);
+  const tr = useT();
+  const [picked, setPicked] = useState<string[]>([useLanguage()]);
   const [query, setQuery] = useState('');
-  const next = () => goNext('/onboarding/languages');
+  const next = () => {
+    saveAnswers({ languages: picked });
+    goNext('/onboarding/languages');
+  };
 
   const full = picked.length >= MAX_LANGUAGES;
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? LANGUAGES.filter((l) => l.native.toLowerCase().includes(q) || l.english.toLowerCase().includes(q)) : LANGUAGES;
-  }, [query]);
+    return q ? LANGUAGES.filter((l) => [l.native, l.english, tr.languageNames[l.code]].some((name) => name.toLowerCase().includes(q))) : LANGUAGES;
+  }, [query, tr]);
 
   const toggle = (code: string) =>
     setPicked((p) => (p.includes(code) ? p.filter((c) => c !== code) : p.length < MAX_LANGUAGES ? [...p, code] : p));
 
   return (
-    <OnboardingPage scroll={false} onSkip={next} primary={{ label: picked.length ? 'Continue' : 'Pick a language', locked: picked.length === 0, onPress: next }}>
-      <Title>Which languages{'\n'}do you text in?</Title>
+    <OnboardingPage scroll={false} onSkip={next} primary={{ label: picked.length ? tr.common.continue : tr.languages.pickLanguage, locked: picked.length === 0, onPress: next }}>
+      <Title>{tr.languages.title}</Title>
 
       {/* Search */}
       <View
@@ -52,7 +58,7 @@ export default function Languages() {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Search languages"
+          placeholder={tr.languages.search}
           placeholderTextColor={t.inkMuted}
           autoCorrect={false}
           clearButtonMode="while-editing"
@@ -70,7 +76,7 @@ export default function Languages() {
         </View>
       )}
       <Text style={{ marginTop: ob.space.sm, fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>
-        Pick up to {MAX_LANGUAGES}. Flittry replies in any of them.
+        {tr.languages.pickUpTo(MAX_LANGUAGES)}
       </Text>
 
       {/* List */}
@@ -92,7 +98,7 @@ export default function Languages() {
         ))}
         {list.length === 0 && (
           <Text style={{ marginTop: ob.space.lg, fontFamily: Fonts.body, fontSize: ob.subtitle.size, color: t.inkMuted, textAlign: 'center' }}>
-            No language matches “{query.trim()}”.
+            {tr.languages.noMatch(query.trim())}
           </Text>
         )}
       </ScrollView>
@@ -103,10 +109,12 @@ export default function Languages() {
 function PickedChip({ language, main, onRemove }: { language: Language; main: boolean; onRemove: () => void }) {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
+  const name = tr.languageNames[language.code];
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Remove ${language.english}`}
+      accessibilityLabel={tr.languages.remove(name)}
       onPress={onRemove}
       style={{
         height: ob.s(34),
@@ -121,10 +129,10 @@ function PickedChip({ language, main, onRemove }: { language: Language; main: bo
       }}>
       {main && (
         <View style={{ paddingHorizontal: ob.s(7), height: ob.s(22), borderRadius: 999, backgroundColor: '#FFFFFF', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(10), letterSpacing: 0.6, color: t.violetDeep }}>MAIN</Text>
+          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(10), letterSpacing: tracking(0.6), color: t.violetDeep }}>{tr.languages.main}</Text>
         </View>
       )}
-      <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: '#FFFFFF' }}>{language.english}</Text>
+      <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: '#FFFFFF' }}>{name}</Text>
       <SymbolView name="xmark" size={ob.s(10)} weight="bold" tintColor="rgba(255,255,255,0.85)" />
     </Pressable>
   );
@@ -135,12 +143,14 @@ type RowProps = { language: Language; selected: boolean; main: boolean; disabled
 function LanguageRow({ language, selected, main, disabled, onPress }: RowProps) {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
+  const name = tr.languageNames[language.code];
   const box = ob.s(24);
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected, disabled }}
-      accessibilityLabel={`${language.native}, ${language.english}`}
+      accessibilityLabel={`${language.native}, ${name}`}
       onPress={onPress}
       disabled={disabled}
       style={{
@@ -160,8 +170,8 @@ function LanguageRow({ language, selected, main, disabled, onPress }: RowProps) 
       <View style={{ flex: 1 }}>
         <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.row.label, color: t.ink }}>{language.native}</Text>
         <Text style={{ marginTop: 1, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted }}>
-          {language.english}
-          {main ? ' · main language' : ''}
+          {name}
+          {main ? ` · ${tr.languages.mainLanguage}` : ''}
         </Text>
       </View>
       <View

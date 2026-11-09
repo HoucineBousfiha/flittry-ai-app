@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { Fonts, useTheme } from '@/theme';
+import { Fonts, tracking, useTheme } from '@/theme';
 
 import { useOB } from './tokens';
 
@@ -114,5 +114,5 @@ export function TextLink({ label, prefix, onPress, underline, size, style }: Lin
 
 const styles = StyleSheet.create({
   base: { borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  label: { fontFamily: Fonts.display, letterSpacing: 0.2 },
+  label: { fontFamily: Fonts.display, letterSpacing: tracking(0.2) },
 });

@@ -8,11 +8,12 @@ import { TypingDots, receive } from '@/components/onboarding/ChatParts';
 import { mascotIn } from '@/components/onboarding/Mascot';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { useAnswers } from '@/components/onboarding/answers';
-import { PERSONA, recapLines, recapMood } from '@/components/onboarding/recap';
+import { recapLines, recapMood } from '@/components/onboarding/recap';
 import { goNext } from '@/components/onboarding/steps';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
-import { Title } from '@/components/onboarding/Typography';
+import { Title, emphasize } from '@/components/onboarding/Typography';
+import { useT } from '@/i18n';
 import { emojiUri } from '@/lib/imagekit';
 import { Fonts, useTheme } from '@/theme';
 
@@ -22,12 +23,13 @@ const ROW_MS = 550;
 export default function Heard() {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const reduceMotion = useReducedMotion();
   // Shorter phones get a tighter layout, so the screen never needs to scroll.
   const compact = useWindowDimensions().height < 780;
   const answers = useAnswers();
   const mood = recapMood(answers);
-  const lines = recapLines(answers);
+  const lines = recapLines(answers, tr.heard);
   const [shown, setShown] = useState(reduceMotion ? lines.length : 0);
   const done = shown >= lines.length;
 
@@ -43,10 +45,10 @@ export default function Heard() {
   }, [shown, done, lines.length]);
 
   return (
-    <OnboardingPage scroll={false} contentStyle={{ justifyContent: 'center' }} primary={{ label: done ? 'Continue' : 'Getting to know you…', locked: !done, onPress: () => goNext('/onboarding/heard') }}>
+    <OnboardingPage scroll={false} contentStyle={{ justifyContent: 'center' }} primary={{ label: done ? tr.common.continue : tr.heard.readingCta, locked: !done, onPress: () => goNext('/onboarding/heard') }}>
       <View style={{ height: (compact ? ob.title.line : ob.titleHero.line) * 2 }}>
         <Animated.View key={done ? 'done' : 'reading'} entering={reduceMotion ? undefined : FadeIn.duration(300)} exiting={reduceMotion ? undefined : FadeOut.duration(150)}>
-          <Title hero={!compact}>{done ? 'This is\nyou, texting' : 'Getting to\nknow you…'}</Title>
+          <Title hero={!compact}>{done ? tr.heard.done : tr.heard.reading}</Title>
         </Animated.View>
       </View>
 
@@ -68,11 +70,7 @@ export default function Heard() {
           {done ? (
             <Animated.View entering={reduceMotion ? undefined : receive}>
               <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(16), lineHeight: ob.s(22), color: t.ink, textAlign: 'center' }}>
-                {PERSONA[mood].headline.split('**').map((part, i) => (
-                  <Text key={i} style={i % 2 ? { fontFamily: Fonts.bodyBold } : undefined}>
-                    {part}
-                  </Text>
-                ))}
+                {emphasize(tr.heard.headlines[mood], { fontFamily: Fonts.bodyBold })}
               </Text>
             </Animated.View>
           ) : (

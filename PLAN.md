@@ -42,6 +42,8 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 - [ ] "You're all set" says "Your 7-day free trial starts today", but the PDF says that screen must not claim the trial has started (it only starts on the paywall). Keep or go back to "Your 7 free days are ready"? (before M8)
 - [ ] Terms of use and Privacy policy URLs for the paywall links (before M8)
 - [ ] Paywall button: "Start free trial", while the two screens before it say "Try for $0.00". Keep both?
+- [ ] Mood names in French (Tendre, Espiègle, Rebelle, Cool, Confiant) and Arabic (لطيف, مرح, جريء, هادئ, واثق): keep them, or use the English names as brand names? (`moods` in `src/i18n/fr.ts` and `ar.ts`)
+- [ ] Native-speaker read of the French and Arabic text before TestFlight
 
 ---
 
@@ -55,7 +57,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 - [~] Fonts: Fredoka (display) + Nunito (body) loaded in the root layout; rounded system font for body not decided
 - [x] ImageKit setup: `scripts/upload-images.mjs` (mascots, onboarding backgrounds, wordmark) + `ik()` helper in `src/lib/imagekit.ts` (sizes, crops)
 - [~] Base UI kit: onboarding kit done in `src/components/onboarding` (tokens, page layout, progress bar, buttons, rows, chips, glass cards, mascots); app-wide kit later
-- [ ] i18n setup: EN/FR/AR, device language fallback to EN, in-app switcher, full RTL for Arabic
+- [~] i18n setup (`src/i18n`): EN/FR/AR typed text, device language with fallback to EN, in-app switcher on screen 1, full RTL and Arabic fonts for Arabic. Needs a new dev build and a check on a real iPhone
 - [ ] Typed env config (server vs `EXPO_PUBLIC_`) and API base URL (localhost on simulator, Mac LAN IP on iPhone)
 - [x] Sentry in the app (`src/lib/sentry.ts`): errors, Expo Router tracing, feedback helper, strict privacy
 - [ ] Flittry-styled feedback screen (EN/FR/AR, light/dark) calling `sendFeedback()`
@@ -131,14 +133,14 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 
 ## M7a — Onboarding screens 1–14 (designs in `design/onboarding`)
 
-Status: all 14 screens built as **static UI, English only, light + dark** (`src/app/onboarding/*`). Still to do per screen: EN/FR/AR strings + RTL, real interactions (physics, keyboard demo, persona roll), saving answers.
+Status: all 14 screens built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`); Arabic RTL still to be checked on a real iPhone. Still to do per screen: real interactions (physics, keyboard demo, persona roll), saving answers.
 
 - [ ] Missing art: sleeping mascots (screen 4), heart-eyes Sweet (8, 12), sad/sweaty Chill (9); placeholders use the normal mascots + overlays
 
 - [~] Flow container: shared `OnboardingPage` (progress bar, back, Skip, one footer). Answers are kept in memory (`answers.ts`): only the name and the picked mascot are saved so far, the rest are still sample answers
 - [ ] Save all onboarding answers, and persist them on the device and backend
 - [ ] Remember that onboarding is finished: later launches open Home (today every launch opens onboarding)
-- [ ] 1 Get started (language switcher, floating mascots, "I already have an account")
+- [~] 1 Get started: language switcher works (`LanguagePicker`); floating mascots done; "I already have an account" still to do
 - [ ] 2 Writing languages (device suggestions, search, max 3, skip)
 - [ ] 3 The Stare
 - [ ] 4 Meet the Moods (shake / tilt physics, tap fallback, Reduce Motion)
@@ -155,7 +157,7 @@ Status: all 14 screens built as **static UI, English only, light + dark** (`src/
 
 ## M7b — Onboarding screens 16–24 (designs in `design/onboarding`)
 
-Status: built as **static UI, English, light + dark** (`src/app/onboarding/*`), listed in flow order. Screen 15 ("Your turn, for real") was dropped by Houcine on 2026-11-08; the flow has 21 screens. Still to do: EN/FR/AR strings + RTL.
+Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`), listed in flow order. Screen 15 ("Your turn, for real") was dropped by Houcine on 2026-11-08; the flow has 21 screens. Arabic RTL still to be checked on a real iPhone.
 
 - [x] 16 Keyboard setup + "Why Full Access?" (`keyboard-setup`) — Open Settings works
 - [~] 17 Keyboard check (`keyboard-check`) — unlocks on any typing; real Flittry-keyboard detection needs the extension (M2)
@@ -264,3 +266,4 @@ Status: built as **static UI, English, light + dark** (`src/app/onboarding/*`), 
 - 2026-11-09 — Paywall: Restore moved to the top right as a glass button, matching Close.
 - 2026-11-09 — Paywall X: the paywall slides down fast (240 ms) over Home, then the route changes.
 - 2026-11-09 — Plan body brought in line with the build: decisions, open questions, flow order, screen statuses, Home and remaining tasks.
+- 2026-11-09 — Onboarding translated into EN/FR/AR (`src/i18n`, one typed file per language) and the language switcher on screen 1 is live. The choice is saved on the device; moving to or from Arabic restarts the app (RTL + Arabic fonts Baloo Bhaijaan 2 and Tajawal). Writing-languages screen starts on the app language and its picks now show on You're all set. Added `expo-localization` (needs a new dev build).

@@ -3,8 +3,9 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { memo } from 'react';
 import { Text, View, type ImageStyle } from 'react-native';
 
+import { useT } from '@/i18n';
 import { emojiUri, ik, markUri, mascotUri, peekMascotUri } from '@/lib/imagekit';
-import { Fonts, type MoodId } from '@/theme';
+import { Fonts, tracking, type MoodId } from '@/theme';
 
 /**
  * The user's Flittry card (persona screen): a collectible made from their answers, in four styles
@@ -41,17 +42,14 @@ type Look = {
   ink: string;
   /** Pill icon. */
   icon: SymbolViewProps['name'];
-  tagline: string;
-  /** What the mascot says (soft style), if anything. */
-  line?: string;
 };
 
 const LOOK: Record<MoodId, Look> = {
-  sweet: { accent: '#F0479A', accentEnd: '#FF8CC6', ink: '#4B1A5E', icon: 'heart.fill', tagline: 'Soft, kind, and radiant.' },
-  playful: { accent: '#1DB45C', accentEnd: '#5EE08F', ink: '#0F3A24', icon: 'sparkles', tagline: 'Fun, lively. Always positive.', line: 'Let’s glow! 😜' },
-  sassy: { accent: '#F0365F', accentEnd: '#FF7A93', ink: '#4A0E1E', icon: 'flame.fill', tagline: 'Bold moves. Quick wit.', line: 'only today? 😏' },
-  chill: { accent: '#2F7CF0', accentEnd: '#5FB2FF', ink: '#0E2F66', icon: 'snowflake', tagline: 'Stay cool. No stress.' },
-  confident: { accent: '#6236E8', accentEnd: '#9A72FF', ink: '#24106A', icon: 'crown.fill', tagline: 'Bold, focused, and self-assured.' },
+  sweet: { accent: '#F0479A', accentEnd: '#FF8CC6', ink: '#4B1A5E', icon: 'heart.fill' },
+  playful: { accent: '#1DB45C', accentEnd: '#5EE08F', ink: '#0F3A24', icon: 'sparkles' },
+  sassy: { accent: '#F0365F', accentEnd: '#FF7A93', ink: '#4A0E1E', icon: 'flame.fill' },
+  chill: { accent: '#2F7CF0', accentEnd: '#5FB2FF', ink: '#0E2F66', icon: 'snowflake' },
+  confident: { accent: '#6236E8', accentEnd: '#9A72FF', ink: '#24106A', icon: 'crown.fill' },
 };
 
 /** The 3D marks in the mood's color (scripts/tint-marks.py); the originals are already purple. */
@@ -198,9 +196,11 @@ export const PersonaCard = memo(function PersonaCard({
   variant?: CardStyle;
   shadow?: boolean;
 }) {
+  const tr = useT();
   const u = width / 262; // card unit
   const px = (n: number) => n * u;
   const l = LOOK[data.mood];
+  const words = tr.card.looks[data.mood];
   const k = skin(variant, l);
   const height = width * 1.52;
   const sticker = variant === 'sticker';
@@ -289,7 +289,7 @@ export const PersonaCard = memo(function PersonaCard({
         ))}
 
         {/* Speech bubble (soft style) */}
-        {variant === 'soft' && l.line && (
+        {variant === 'soft' && words.line && (
           <View
             style={{
               position: 'absolute',
@@ -303,7 +303,7 @@ export const PersonaCard = memo(function PersonaCard({
               transform: [{ rotate: '6deg' }],
               boxShadow: `0 ${px(3)}px ${px(8)}px ${l.accent}33`,
             }}>
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: px(11.5), color: l.ink }}>{l.line}</Text>
+            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: px(11.5), color: l.ink }}>{words.line}</Text>
           </View>
         )}
 
@@ -373,14 +373,14 @@ export const PersonaCard = memo(function PersonaCard({
             transform: [{ rotate: sticker ? '-1.2deg' : '0deg' }],
           }}>
           <View>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: Fonts.bodyBold, fontSize: px(11), letterSpacing: px(1.5), color: k.kicker, textAlign: 'center' }}>
-              {`${data.name.toUpperCase()} IS`}
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: Fonts.bodyBold, fontSize: px(11), letterSpacing: tracking(px(1.5)), color: k.kicker, textAlign: 'center' }}>
+              {tr.card.kicker(data.name)}
             </Text>
             <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: Fonts.displayBold, fontSize: px(22), color: k.title, textAlign: 'center' }}>
               {data.persona}
             </Text>
             <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: Fonts.bodySemi, fontSize: px(12), color: k.dark ? k.body : l.accent, textAlign: 'center' }}>
-              {l.tagline}
+              {words.tagline}
             </Text>
           </View>
 
@@ -415,11 +415,11 @@ export const PersonaCard = memo(function PersonaCard({
             <Image source={{ uri: emojiUri('sassy') }} style={{ width: px(24), height: px(24) }} contentFit="contain" cachePolicy="memory-disk" />
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} style={{ fontFamily: Fonts.body, fontSize: px(11.5), color: k.body }}>
-                <Text style={{ fontFamily: Fonts.bodyBold }}>Texts: </Text>
+                <Text style={{ fontFamily: Fonts.bodyBold }}>{tr.card.texts}</Text>
                 {data.texts}
               </Text>
               <Text numberOfLines={1} style={{ fontFamily: Fonts.body, fontSize: px(11.5), color: k.body }}>
-                <Text style={{ fontFamily: Fonts.bodyBold }}>Weak spot: </Text>
+                <Text style={{ fontFamily: Fonts.bodyBold }}>{tr.card.weakSpot}</Text>
                 {data.hardest}
               </Text>
             </View>

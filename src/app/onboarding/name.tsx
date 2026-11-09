@@ -20,18 +20,18 @@ import { saveAnswers } from '@/components/onboarding/answers';
 import { goNext } from '@/components/onboarding/steps';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
-import { Fonts, useTheme, type MoodId } from '@/theme';
-
-const MOOD_NAMES: Record<MoodId, string> = { sweet: 'Sweet', playful: 'Playful', sassy: 'Sassy', chill: 'Chill', confident: 'Confident' };
+import { useT } from '@/i18n';
+import { Fonts, useTheme } from '@/theme';
 
 /** Screen 6 — Your name: one mascot opens, another reacts to the name as it's typed (random pairing). */
 export default function Name() {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const reduceMotion = useReducedMotion();
   const [name, setName] = useState('');
   const [talk] = useState(() => {
-    const line = pickNameLine();
+    const line = pickNameLine(tr.name.lines);
     return { ...line, idleFace: nextExpression(line.idle.mood), replyFace: nextExpression(line.reply.mood) };
   });
   const [focused, setFocused] = useState(false);
@@ -89,12 +89,12 @@ export default function Name() {
       header={false}
       scroll={false}
       contentStyle={{ paddingTop: ob.space.md }}
-      primary={{ label: clean ? 'Continue' : 'Type your name', locked: !clean, onPress: next }}>
-      <Title>{'What should your\nFlittry call you?'}</Title>
-      <Subtitle style={{ marginTop: ob.space.xs }}>Just a first name or a nickname.</Subtitle>
+      primary={{ label: clean ? tr.common.continue : tr.name.cta, locked: !clean, onPress: next }}>
+      <Title>{tr.name.title}</Title>
+      <Subtitle style={{ marginTop: ob.space.xs }}>{tr.name.subtitle}</Subtitle>
 
       <Text style={{ marginTop: ob.space.lg, marginBottom: ob.space.sm, marginLeft: ob.s(4), fontFamily: Fonts.bodyBold, fontSize: ob.caption.size + 1, color: t.inkMuted }}>
-        Your name
+        {tr.name.label}
       </Text>
       <TextInput
         ref={input}
@@ -108,10 +108,10 @@ export default function Name() {
         textContentType="givenName"
         returnKeyType="done"
         maxLength={16}
-        placeholder="e.g. Sara"
+        placeholder={tr.name.placeholder}
         placeholderTextColor={t.inkSoft}
         selectionColor={t.violetDeep}
-        accessibilityLabel="Your name"
+        accessibilityLabel={tr.name.label}
         style={{
           height: ob.s(60),
           paddingHorizontal: ob.row.padding,
@@ -153,7 +153,7 @@ export default function Name() {
                   boxShadow: t.rowShadow,
                 }}>
                 <Text numberOfLines={2} style={{ fontFamily: Fonts.body, fontSize: ob.s(16), lineHeight: ob.s(21), color: t.ink }}>
-                  <Text style={{ fontFamily: Fonts.bodyBold }}>{MOOD_NAMES[mood]}: </Text>
+                  <Text style={{ fontFamily: Fonts.bodyBold }}>{tr.moods[mood]}: </Text>
                   {line}
                 </Text>
               </View>

@@ -9,18 +9,9 @@ import { goNext } from '@/components/onboarding/steps';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
+import { useT } from '@/i18n';
 import { Fonts, useTheme, type MoodId } from '@/theme';
 
-/** What the reply becomes in each mood. */
-const REPLIES: Record<MoodId, string> = {
-  sweet: 'honestly? my favorite person in the whole world 🥰🌸',
-  playful: 'a two-player game, obviously 😜',
-  sassy: 'depends… what do you want us to be? 😏',
-  chill: 'no rush. we’re good 😌',
-  confident: 'I like you. I’d like to see where this goes.',
-};
-
-const SAM_ANSWER = '😳 ok that was smooth';
 /** Opening, same as screen 3: wait, Sam types, message lands (ms). */
 const INTRO_WAIT = 400;
 const INTRO_TYPING = 700;
@@ -32,6 +23,7 @@ const TYPING_FOR = 1400;
 export default function Aha() {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const reduceMotion = useReducedMotion();
   const chat = useRef<ComponentRef<typeof ScrollView>>(null);
   const [mood, setMood] = useState<MoodId | null>(null);
@@ -90,19 +82,19 @@ export default function Aha() {
   const fieldStyle = useAnimatedStyle(() => ({ height: fieldBase + fieldGrowth * grow.value }));
 
   const send = () => {
-    if (mood) setSent(REPLIES[mood]);
+    if (mood) setSent(tr.aha.replies[mood]);
   };
 
   const unlocked = answered || screenReader;
   const label = unlocked
-    ? 'Continue'
+    ? tr.common.continue
     : sent
-      ? 'Waiting for Sam…'
+      ? tr.common.waitingSam
       : holding
-        ? 'Slide to a mood'
+        ? tr.aha.slide
         : mood
-          ? 'Click on the send button'
-          : 'Hold the space bar';
+          ? tr.aha.tapSend
+          : tr.aha.holdSpace;
 
   const enter = reduceMotion ? undefined : receive;
   const gap = ob.s(6);
@@ -116,8 +108,8 @@ export default function Aha() {
       // zIndex: the finger hint must draw above the button below it.
       contentStyle={{ paddingTop: ob.space.md, paddingBottom: ob.space.md, zIndex: 1 }}
       primary={{ label, locked: !unlocked, onPress: () => goNext('/onboarding/aha') }}>
-      <Title>Now you try</Title>
-      <Subtitle style={{ marginTop: ob.space.sm }}>Hold the space bar and slide between moods, then send.</Subtitle>
+      <Title>{tr.aha.title}</Title>
+      <Subtitle style={{ marginTop: ob.space.sm }}>{tr.aha.subtitle}</Subtitle>
 
       {/* The same conversation as screen 3; it takes all the free height */}
       <GlassCard style={{ flex: 1, marginTop: ob.space.md, padding: ob.s(14) }}>
@@ -132,7 +124,7 @@ export default function Aha() {
           {showIncoming && (
             <Animated.View entering={enter} style={{ alignSelf: 'flex-start', transformOrigin: 'left bottom' }}>
               <IncomingBubble />
-              <Text style={{ marginTop: ob.s(4), marginLeft: ob.s(4), fontFamily: Fonts.bodySemi, fontSize: ob.s(11), color: t.inkMuted }}>Read 1:47 AM</Text>
+              <Text style={{ marginTop: ob.s(4), marginLeft: ob.s(4), fontFamily: Fonts.bodySemi, fontSize: ob.s(11), color: t.inkMuted }}>{tr.chat.readFirst}</Text>
             </Animated.View>
           )}
           {sent && (
@@ -147,12 +139,12 @@ export default function Aha() {
           )}
           {answered && (
             <Animated.View entering={enter} style={{ alignSelf: 'flex-start', marginTop: samGap, transformOrigin: 'left bottom' }}>
-              <IncomingBubble text={SAM_ANSWER} />
-              <Text style={{ marginTop: ob.s(4), marginLeft: ob.s(4), fontFamily: Fonts.bodySemi, fontSize: ob.s(11), color: t.inkMuted }}>Read 1:48 AM</Text>
+              <IncomingBubble text={tr.aha.samAnswer} />
+              <Text style={{ marginTop: ob.s(4), marginLeft: ob.s(4), fontFamily: Fonts.bodySemi, fontSize: ob.s(11), color: t.inkMuted }}>{tr.chat.readSecond}</Text>
             </Animated.View>
           )}
         </ScrollView>
-        <ReplyField text={mood && !sent ? REPLIES[mood] : ''} onSend={send} onWrap={onWrap} style={fieldStyle} />
+        <ReplyField text={mood && !sent ? tr.aha.replies[mood] : ''} onSend={send} onWrap={onWrap} style={fieldStyle} />
       </GlassCard>
 
       <View style={{ marginTop: ob.space.md }}>

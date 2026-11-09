@@ -1,11 +1,10 @@
 import { Text, View, type ViewStyle } from 'react-native';
 
-import { Fonts, useTheme } from '@/theme';
+import { useT } from '@/i18n';
+import { Fonts, tracking, useTheme } from '@/theme';
 
 import { useOB } from './tokens';
 import { Wordmark } from './Wordmark';
-
-export const SLOGAN = 'Your mood. Your words. Your Flittry.';
 
 type Props = {
   /** `hero` is the big version on screen 1; `header` the top of every other step. */
@@ -20,6 +19,7 @@ type Props = {
 export function BrandHeader({ size = 'header', style }: Props) {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const hero = size === 'hero';
   const width = hero ? ob.s(262) : ob.header.wordmarkWidth;
   // Slogan scales with the wordmark (hero: 262 pt logo → 19.5 pt slogan).
@@ -35,11 +35,11 @@ export function BrandHeader({ size = 'header', style }: Props) {
           marginTop: hero ? ob.space.sm : ob.space.xs,
           fontFamily: Fonts.bodySemi,
           fontSize: sloganSize,
-          letterSpacing: 0.1,
+          letterSpacing: tracking(0.1),
           color: t.ink,
           textAlign: 'center',
         }}>
-        {SLOGAN}
+        {tr.brand.slogan}
       </Text>
     </View>
   );

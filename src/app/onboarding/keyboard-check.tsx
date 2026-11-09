@@ -11,9 +11,8 @@ import { goNext } from '@/components/onboarding/steps';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
+import { useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
-
-const SAM_ANSWER = 'ok you’re officially a natural 😳';
 
 /**
  * Screen 17 — Keyboard check: the "so… what are we?" chat again, but this time the user really
@@ -22,6 +21,7 @@ const SAM_ANSWER = 'ok you’re officially a natural 😳';
 export default function KeyboardCheck() {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const reduceMotion = useReducedMotion();
   const navigation = useNavigation();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
@@ -71,7 +71,7 @@ export default function KeyboardCheck() {
 
   const hasText = draft.trim().length > 0;
   const enter = reduceMotion ? undefined : receive;
-  const label = answered ? 'Continue' : sent ? 'Waiting for Sam…' : 'Send a reply to test';
+  const label = answered ? tr.common.continue : sent ? tr.common.waitingSam : tr.keyboardCheck.sendToTest;
 
   return (
     <OnboardingPage
@@ -81,7 +81,7 @@ export default function KeyboardCheck() {
       contentStyle={{ paddingTop: ob.space.sm, paddingBottom: ob.space.sm }}
       onSkip={next}
       primary={{ label, locked: !answered, onPress: next }}>
-      <Title>Let’s make sure it works</Title>
+      <Title>{tr.keyboardCheck.title}</Title>
 
       {/* The same chat as screen 3, now for real */}
       <GlassCard style={{ flex: 1, marginTop: ob.space.md, padding: ob.s(14) }}>
@@ -94,7 +94,7 @@ export default function KeyboardCheck() {
           onContentSizeChange={() => chat.current?.scrollToEnd({ animated: !reduceMotion })}>
           <View style={{ alignSelf: 'flex-start' }}>
             <IncomingBubble />
-            <Text style={{ marginTop: ob.s(4), marginLeft: ob.s(4), fontFamily: Fonts.bodySemi, fontSize: ob.s(11), color: t.inkMuted }}>Read 1:47 AM</Text>
+            <Text style={{ marginTop: ob.s(4), marginLeft: ob.s(4), fontFamily: Fonts.bodySemi, fontSize: ob.s(11), color: t.inkMuted }}>{tr.chat.readFirst}</Text>
           </View>
           {sent && (
             <Animated.View entering={enter} style={{ alignSelf: 'flex-end', maxWidth: '88%', marginTop: ob.s(6), transformOrigin: 'right bottom' }}>
@@ -108,7 +108,7 @@ export default function KeyboardCheck() {
           )}
           {answered && (
             <Animated.View entering={enter} style={{ alignSelf: 'flex-start', marginTop: ob.s(12), transformOrigin: 'left bottom' }}>
-              <IncomingBubble text={SAM_ANSWER} />
+              <IncomingBubble text={tr.keyboardCheck.samAnswer} />
             </Animated.View>
           )}
         </ScrollView>
@@ -133,17 +133,17 @@ export default function KeyboardCheck() {
             onChangeText={setDraft}
             onSubmitEditing={send}
             editable={!sent}
-            placeholder={sent ? 'Sent!' : 'Say hi to Flittry…'}
+            placeholder={sent ? tr.keyboardCheck.sent : tr.keyboardCheck.placeholder}
             placeholderTextColor={t.inkSoft}
             selectionColor={t.violetDeep}
             returnKeyType="send"
             submitBehavior="submit"
-            accessibilityLabel="Your reply"
+            accessibilityLabel={tr.keyboardCheck.replyA11y}
             style={{ flex: 1, paddingVertical: ob.s(10), fontFamily: Fonts.body, fontSize: ob.s(16), color: t.ink }}
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Send"
+            accessibilityLabel={tr.common.send}
             disabled={!hasText}
             onPress={send}
             hitSlop={8}

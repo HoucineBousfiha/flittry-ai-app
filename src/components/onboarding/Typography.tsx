@@ -7,6 +7,15 @@ import { useOB } from './tokens';
 
 type Props = { children: ReactNode; style?: TextStyle; align?: TextStyle['textAlign'] };
 
+/** Splits text on **double stars**, drawing the words between them with `style`. */
+export function emphasize(text: string, style: TextStyle): ReactNode {
+  return text.split('**').map((part, i) => (
+    <Text key={i} style={i % 2 ? style : undefined}>
+      {part}
+    </Text>
+  ));
+}
+
 /** Screen heading. `hero` is for the big moments (Meet the Moods, Here's what we heard). */
 export function Title({ children, style, align = 'center', hero }: Props & { hero?: boolean }) {
   const t = useTheme();

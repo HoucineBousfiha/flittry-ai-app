@@ -7,17 +7,14 @@ import { goNext } from '@/components/onboarding/steps';
 import { OptionRow } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
+import { useT } from '@/i18n';
 
-const OPTIONS = [
-  { id: 'overthink', label: 'Overthink it for ages 🌀' },
-  { id: 'fast', label: 'Reply too fast and regret it 🏃' },
-  { id: 'ghost', label: 'Leave them on read 💀' },
-  { id: 'glowup', label: 'I’m fine, my texts just need a glow-up ✨' },
-];
+const OPTIONS = ['overthink', 'fast', 'ghost', 'glowup'] as const;
 
 /** Screen 9 — Tricky texts. */
 export default function Tricky() {
   const ob = useOB();
+  const tr = useT();
   const [picked, setPicked] = useState<string | null>(null);
   // Screen 10 depends on this answer ("Leave them on read" is the default next step).
   const next = () => {
@@ -29,12 +26,12 @@ export default function Tricky() {
 
   return (
     <OnboardingPage
-      primary={{ label: picked ? 'Continue' : 'Pick one to continue', locked: !picked, onPress: next }}>
-      <Title>When a tricky text{'\n'}arrives, you…</Title>
+      primary={{ label: picked ? tr.common.continue : tr.common.pickOne, locked: !picked, onPress: next }}>
+      <Title>{tr.tricky.title}</Title>
 
       <View style={{ marginTop: ob.space.lg, gap: ob.row.gap }}>
-        {OPTIONS.map((o) => (
-          <OptionRow key={o.id} label={o.label} control="none" tall selected={picked === o.id} onPress={() => setPicked(o.id)} />
+        {OPTIONS.map((id) => (
+          <OptionRow key={id} label={tr.tricky.options[id]} control="none" tall selected={picked === id} onPress={() => setPicked(id)} />
         ))}
       </View>
     </OnboardingPage>

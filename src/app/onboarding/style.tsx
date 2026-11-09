@@ -6,32 +6,31 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { IncomingBubble, OutgoingBubble, receive } from '@/components/onboarding/ChatParts';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { goNext } from '@/components/onboarding/steps';
-import { nextStylePrompt, type StylePrompt } from '@/components/onboarding/styleTexts';
+import { createShuffleBag } from '@/components/onboarding/shuffleBag';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
-import { Fonts, useTheme } from '@/theme';
+import { DIR, useT } from '@/i18n';
+import type { Strings, StylePrompt } from '@/i18n/en';
+import { Fonts, tracking, useTheme } from '@/theme';
 
 type Side = 0 | 1;
 type PairId = 'laugh' | 'emoji' | 'length' | 'vibe';
 
-const PAIRS: { id: PairId; options: [string, string] }[] = [
-  { id: 'emoji', options: ['Emojis 😍', 'No emojis'] },
-  { id: 'length', options: ['Long', 'Short'] },
-  { id: 'vibe', options: ['Sweet', 'Chaotic'] },
-  { id: 'laugh', options: ['haha', 'lol'] },
-];
+/** Display order of the switches. */
+const PAIRS: PairId[] = ['emoji', 'length', 'vibe', 'laugh'];
+
+const nextPrompt = createShuffleBag();
 
 type Picks = Record<PairId, Side>;
 
 /** The reply to `prompt`, written the way the picks say you text. */
-function preview(prompt: StylePrompt, p: Picks): string {
-  const laugh = p.laugh === 0 ? 'haha' : 'lol';
+function preview(prompt: StylePrompt, p: Picks, words: Strings['style']): string {
   const sweet = p.vibe === 0;
   const body = prompt[p.length === 1 ? 'short' : 'long'][sweet ? 'sweet' : 'chaotic'];
   const emoji = p.emoji === 0 ? (sweet ? ' 🥰' : ' 🤪🔥') : '';
   // "lol" texters write all lowercase, no punctuation; "haha" texters laugh bigger and use "!".
-  const text = laugh === 'lol' ? `lol ${body.toLowerCase().replace(/[.,!]/g, '')}` : `hahaha ${body}${/[a-z]$/i.test(body) ? '!' : ''}`;
+  const text = p.laugh === 1 ? `${words.laughSmall} ${body.toLowerCase().replace(/[.,!،]/g, '')}` : `${words.laughBig} ${body}${/\p{L}$/u.test(body) ? '!' : ''}`;
   return `${text}${emoji}`;
 }
 
@@ -39,11 +38,13 @@ function preview(prompt: StylePrompt, p: Picks): string {
 export default function Style() {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const reduceMotion = useReducedMotion();
   const [picks, setPicks] = useState<Picks>({ laugh: 1, emoji: 0, length: 1, vibe: 1 });
   const [changed, setChanged] = useState(false);
-  const [prompt] = useState(nextStylePrompt);
-  const reply = preview(prompt, picks);
+  const [promptIndex] = useState(() => nextPrompt(tr.style.prompts.length));
+  const prompt = tr.style.prompts[promptIndex];
+  const reply = preview(prompt, picks, tr.style);
 
   const set = (id: PairId, side: Side) => {
     if (picks[id] === side) return;
@@ -53,13 +54,13 @@ export default function Style() {
   };
 
   return (
-    <OnboardingPage primary={{ label: 'Continue', onPress: () => goNext('/onboarding/style') }}>
-      <Title>Your texting style</Title>
-      <Subtitle style={{ marginTop: ob.space.xs }}>Quick this-or-that. Watch your reply change.</Subtitle>
+    <OnboardingPage primary={{ label: tr.common.continue, onPress: () => goNext('/onboarding/style') }}>
+      <Title>{tr.style.title}</Title>
+      <Subtitle style={{ marginTop: ob.space.xs }}>{tr.style.subtitle}</Subtitle>
 
       {/* Live preview */}
       <GlassCard style={{ marginTop: ob.space.lg, padding: ob.s(14), gap: ob.s(8) }}>
-        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(12), letterSpacing: 0.8, color: t.inkMuted }}>HOW YOU’D REPLY</Text>
+        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(12), letterSpacing: tracking(0.8), color: t.inkMuted }}>{tr.style.howYoudReply}</Text>
         <View style={{ alignSelf: 'flex-start' }}>
           <IncomingBubble text={prompt.incoming} />
         </View>
@@ -72,8 +73,8 @@ export default function Style() {
       </GlassCard>
 
       <View style={{ marginTop: ob.space.lg, gap: ob.row.gap }}>
-        {PAIRS.map((pair) => (
-          <Switch2 key={pair.id} options={pair.options} value={picks[pair.id]} onChange={(side) => set(pair.id, side)} />
+        {PAIRS.map((id) => (
+          <Switch2 key={id} options={tr.style.pairs[id]} value={picks[id]} onChange={(side) => set(id, side)} />
         ))}
       </View>
     </OnboardingPage>
@@ -94,7 +95,7 @@ function Switch2({ options, value, onChange }: { options: [string, string]; valu
   useEffect(() => {
     x.value = reduceMotion ? value : withTiming(value, { duration: 220, easing: Easing.out(Easing.cubic) });
   }, [value, x, reduceMotion]);
-  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: half * x.value }] }));
+  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: half * x.value * DIR }] }));
 
   return (
     <View

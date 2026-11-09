@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, View, type ViewStyle } from 'react-native';
 
+import { useT } from '@/i18n';
+
 import { PrimaryButton, TextLink } from './Buttons';
 import { PROGRESS_HEIGHT } from './ProgressHeader';
 import { Screen } from './Screen';
@@ -58,11 +60,12 @@ export function OnboardingPage({
   linkSlot = 30,
 }: Props) {
   const ob = useOB();
+  const tr = useT();
   // A page keeps the step it opened on: the route changes as soon as a transition starts,
   // and the outgoing page must not shift while it slides away.
   const currentStep = useStepNumber();
   const [step] = useState(currentStep);
-  const link = secondary ?? (onSkip ? { label: 'Skip for now', onPress: onSkip } : undefined);
+  const link = secondary ?? (onSkip ? { label: tr.common.skip, onPress: onSkip } : undefined);
 
   const content = { paddingVertical: ob.space.lg, paddingHorizontal: ob.gutter };
 

@@ -7,10 +7,11 @@ import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { goNext } from '@/components/onboarding/steps';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
+import { DIR, isRTL, useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
 
-const LEVELS = ['I reply instantly 😎', 'A few seconds, max', 'A few minutes…', 'Way too long', 'I need a week to recover 💀'];
-const LAST = LEVELS.length - 1;
+/** Index of the last of the five levels. */
+const LAST = 4;
 /** Starts in the middle: "A few minutes…". */
 const START = 2;
 
@@ -18,6 +19,7 @@ const START = 2;
 export default function Overthinking() {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const reduceMotion = useReducedMotion();
   const [level, setLevel] = useState(START);
   const value = useSharedValue(START / LAST);
@@ -35,12 +37,14 @@ export default function Overthinking() {
       Haptics.selectionAsync().catch(() => {});
     }
   };
+  /** Share of the track at this x; the track runs right to left in RTL. */
+  const position = (x: number) => (isRTL ? 1 - x / width.current : x / width.current);
   const onGrant = (e: GestureResponderEvent) => {
     touch.current = { x: e.nativeEvent.locationX, page: e.nativeEvent.pageX };
-    update(touch.current.x / width.current);
+    update(position(touch.current.x));
   };
   const onMove = (e: GestureResponderEvent) => {
-    update((touch.current.x + e.nativeEvent.pageX - touch.current.page) / width.current);
+    update(position(touch.current.x + e.nativeEvent.pageX - touch.current.page));
   };
   const stepBy = (delta: number) => {
     const next = Math.min(LAST, Math.max(0, level + delta));
@@ -54,13 +58,13 @@ export default function Overthinking() {
   const hitH = ob.s(48);
   const fill = useAnimatedStyle(() => ({ width: `${value.value * 100}%` }));
   // The knob stays inside the track at both ends.
-  const knob = useAnimatedStyle(() => ({ left: `${value.value * 100}%`, transform: [{ translateX: -thumb * value.value }] }));
+  const knob = useAnimatedStyle(() => ({ left: `${value.value * 100}%`, transform: [{ translateX: -thumb * value.value * DIR }] }));
 
 
   return (
-    <OnboardingPage scroll={false} contentStyle={{ justifyContent: 'center' }} primary={{ label: 'Continue', onPress: () => goNext('/onboarding/overthinking') }}>
-      <Title>{'How bad is your\noverthinking?'}</Title>
-      <Subtitle style={{ marginTop: ob.space.xs }}>Be honest. They can tell.</Subtitle>
+    <OnboardingPage scroll={false} contentStyle={{ justifyContent: 'center' }} primary={{ label: tr.common.continue, onPress: () => goNext('/onboarding/overthinking') }}>
+      <Title>{tr.overthinking.title}</Title>
+      <Subtitle style={{ marginTop: ob.space.xs }}>{tr.overthinking.subtitle}</Subtitle>
 
       <View style={{ marginTop: ob.space.xxl, height: ob.s(34), justifyContent: 'center' }}>
         <Animated.Text
@@ -69,7 +73,7 @@ export default function Overthinking() {
           numberOfLines={1}
           adjustsFontSizeToFit
           style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(24), color: t.ink, textAlign: 'center' }}>
-          {LEVELS[level]}
+          {tr.overthinking.levels[level]}
         </Animated.Text>
       </View>
 
@@ -77,8 +81,8 @@ export default function Overthinking() {
       <View
         accessible
         accessibilityRole="adjustable"
-        accessibilityLabel="How bad is your overthinking?"
-        accessibilityValue={{ text: LEVELS[level] }}
+        accessibilityLabel={tr.overthinking.a11y}
+        accessibilityValue={{ text: tr.overthinking.levels[level] }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => stepBy(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
         onLayout={(e) => {
@@ -112,8 +116,8 @@ export default function Overthinking() {
         />
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted }}>I reply instantly</Text>
-        <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted }}>Send help</Text>
+        <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.overthinking.low}</Text>
+        <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.overthinking.high}</Text>
       </View>
     </OnboardingPage>
   );

@@ -6,7 +6,8 @@ import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { goNext } from '@/components/onboarding/steps';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
-import { Title } from '@/components/onboarding/Typography';
+import { Title, emphasize } from '@/components/onboarding/Typography';
+import { useT } from '@/i18n';
 import { emojiUri, markUri } from '@/lib/imagekit';
 import { Fonts, MoodColors, useTheme } from '@/theme';
 
@@ -14,12 +15,12 @@ import { Fonts, MoodColors, useTheme } from '@/theme';
 const HERO_RATIO = 1279 / 780;
 
 /** What the user gets: 3D icon, its soft circle color, text. */
-const PERKS: { uri?: string; tint: string; label: string }[] = [
-  { uri: markUri('star-sky'), tint: MoodColors.chill, label: 'Discover new features' },
-  { uri: markUri('heart-pink'), tint: MoodColors.sweet, label: 'Get helpful tips' },
-  { uri: emojiUri('sassy'), tint: MoodColors.sassy, label: 'Never miss important updates' },
+const PERKS: { id: 'features' | 'tips' | 'updates' | 'trial'; uri?: string; tint: string }[] = [
+  { id: 'features', uri: markUri('star-sky'), tint: MoodColors.chill },
+  { id: 'tips', uri: markUri('heart-pink'), tint: MoodColors.sweet },
+  { id: 'updates', uri: emojiUri('sassy'), tint: MoodColors.sassy },
   // No image: drawn by CalendarIcon.
-  { tint: MoodColors.sweet, label: 'Know before your free trial ends' },
+  { id: 'trial', tint: MoodColors.sweet },
 ];
 
 /**
@@ -29,6 +30,7 @@ const PERKS: { uri?: string; tint: string; label: string }[] = [
 export default function Notifications() {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const next = () => goNext('/onboarding/notifications');
   const heroW = ob.s(268);
   const pink = MoodColors.sweet;
@@ -38,12 +40,12 @@ export default function Notifications() {
       // Equal gaps around the three blocks (hero, text, list); scrolls on small phones.
       contentStyle={{ justifyContent: 'space-evenly', paddingVertical: 0 }}
       linkSlot={0}
-      primary={{ label: 'Allow' }}
+      primary={{ label: tr.notifications.allow }}
       footer={
         <View>
-          <PrimaryButton label="Allow" onPress={next} />
+          <PrimaryButton label={tr.notifications.allow} onPress={next} />
           <Pressable accessibilityRole="button" onPress={next} hitSlop={10} style={{ alignSelf: 'center', marginTop: ob.space.lg, marginBottom: ob.space.sm }}>
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(19), color: t.accent, textDecorationLine: 'underline' }}>Not now</Text>
+            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(19), color: t.accent, textDecorationLine: 'underline' }}>{tr.notifications.notNow}</Text>
           </Pressable>
         </View>
       }>
@@ -73,23 +75,21 @@ export default function Notifications() {
       </View>
 
       <View>
-        <Title>
-          Allow Flittry to send{'\n'}you <Text style={{ color: t.accent }}>notifications</Text>
-        </Title>
+        <Title>{emphasize(tr.notifications.title, { color: t.accent })}</Title>
 
         <Text style={{ marginTop: ob.s(10), fontFamily: Fonts.bodySemi, fontSize: ob.s(19), lineHeight: ob.s(25), color: t.ink, textAlign: 'center' }}>
-          {'Get notified about helpful tips\nand updates from Flittry.'}
+          {tr.notifications.subtitle}
         </Text>
       </View>
 
       {/* What you get */}
       <GlassCard radius={ob.s(20)} style={{ alignSelf: 'center', paddingVertical: ob.s(14), paddingHorizontal: ob.s(18), gap: ob.s(10) }}>
         {PERKS.map((p) => (
-          <View key={p.label} style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(12) }}>
+          <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(12) }}>
             <View style={{ width: ob.s(32), height: ob.s(32), borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: `${p.tint}2E` }}>
               {p.uri ? <Image source={{ uri: p.uri }} style={{ width: ob.s(22), height: ob.s(22) }} contentFit="contain" cachePolicy="memory-disk" /> : <CalendarIcon size={ob.s(19)} />}
             </View>
-            <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.s(16), color: t.ink }}>{p.label}</Text>
+            <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.s(16), color: t.ink }}>{tr.notifications.perks[p.id]}</Text>
           </View>
         ))}
       </GlassCard>

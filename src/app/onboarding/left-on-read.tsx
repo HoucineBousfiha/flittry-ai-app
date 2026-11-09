@@ -23,21 +23,22 @@ import { goNext } from '@/components/onboarding/steps';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
+import { DIR, useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
 
 type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
 
-/** The time-lapse: Read line, how long it lasts, and the season on the card. */
-const STAGES: { label: string; ms: number; season: SeasonId | null }[] = [
+/** The time-lapse: how long each Read label lasts, and the season on the card. */
+const STAGES: { ms: number; season: SeasonId | null }[] = [
   // A plain chat for the first days; the seasons only start once time really drags.
-  { label: 'Sunday', ms: 1300, season: null },
-  { label: 'Monday', ms: 1100, season: null },
-  { label: 'Tuesday', ms: 1100, season: null },
-  { label: 'Last month', ms: 3000, season: 'spring' },
-  { label: '3 months ago', ms: 3000, season: 'summer' },
-  { label: '6 months ago', ms: 3000, season: 'autumn' },
-  { label: '9 months ago', ms: 3000, season: 'winter' },
-  { label: 'A year ago', ms: 3000, season: 'spring' },
+  { ms: 1300, season: null },
+  { ms: 1100, season: null },
+  { ms: 1100, season: null },
+  { ms: 3000, season: 'spring' },
+  { ms: 3000, season: 'summer' },
+  { ms: 3000, season: 'autumn' },
+  { ms: 3000, season: 'winter' },
+  { ms: 3000, season: 'spring' },
 ];
 
 /** Illustration colors (the art looks the same in both themes). */
@@ -62,6 +63,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export default function LeftOnRead() {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const reduceMotion = useReducedMotion();
   const [typing, setTyping] = useState(false);
   const [shown, setShown] = useState(reduceMotion);
@@ -95,11 +97,12 @@ export default function LeftOnRead() {
     };
   }, [reduceMotion, sway]);
 
-  const { label, season } = STAGES[stage];
+  const { season } = STAGES[stage];
+  const label = tr.leftOnRead.stages[stage];
   const cardH = ob.s(250);
 
   return (
-    <OnboardingPage primary={{ label: 'Phew, okay', onPress: () => goNext('/onboarding/left-on-read') }}>
+    <OnboardingPage primary={{ label: tr.common.phew, onPress: () => goNext('/onboarding/left-on-read') }}>
       <GlassCard style={{ height: cardH, padding: ob.s(14), overflow: 'hidden' }}>
         {/* The scene: drawn first, so the chat stays on top */}
         {season && <Scene key={season} season={season} cardH={cardH} sway={sway} still={reduceMotion} />}
@@ -113,7 +116,7 @@ export default function LeftOnRead() {
           )}
           {shown && (
             <Animated.View entering={reduceMotion ? undefined : receive} style={{ alignSelf: 'flex-start', transformOrigin: 'left bottom' }}>
-              <IncomingBubble text="so… do you like me or not? 👀" />
+              <IncomingBubble text={tr.leftOnRead.message} />
               {/* The label rolls upward as time passes */}
               <View style={{ height: ob.s(20), marginTop: ob.s(4), marginLeft: ob.s(4), overflow: 'hidden', justifyContent: 'center' }}>
                 <Animated.Text
@@ -121,7 +124,7 @@ export default function LeftOnRead() {
                   entering={reduceMotion ? undefined : FadeInDown.duration(160)}
                   exiting={reduceMotion ? undefined : FadeOutUp.duration(120)}
                   style={{ position: 'absolute', fontFamily: Fonts.bodyBold, fontSize: ob.s(12), color: t.inkMuted, width: ob.s(200) }}>
-                  Read · {label}
+                  {tr.leftOnRead.readAt(label)}
                 </Animated.Text>
               </View>
             </Animated.View>
@@ -129,9 +132,9 @@ export default function LeftOnRead() {
         </View>
       </GlassCard>
 
-      <Title style={{ marginTop: ob.space.xl }}>{'Oops. Left on read\nagain?'}</Title>
+      <Title style={{ marginTop: ob.space.xl }}>{tr.leftOnRead.title}</Title>
       <Subtitle style={{ marginTop: ob.space.sm }}>
-        You’re not alone. Sometimes it’s just hard to find the words. Flittry gives you a reply in seconds, so no one gets ghosted by accident.
+        {tr.leftOnRead.subtitle}
       </Subtitle>
     </OnboardingPage>
   );
@@ -266,7 +269,7 @@ function Flyer({ icon, color, size, delay, ms, from, to }: { icon: SymbolViewPro
   const style = useAnimatedStyle(() => ({
     opacity: p.value === 0 ? 0 : 1 - p.value * p.value,
     transform: [
-      { translateX: from[0] + (to[0] - from[0]) * p.value },
+      { translateX: (from[0] + (to[0] - from[0]) * p.value) * DIR },
       { translateY: from[1] + (to[1] - from[1]) * p.value + Math.sin(p.value * 12) * 6 },
       { rotate: `${p.value * 420}deg` },
     ],
@@ -289,7 +292,7 @@ function Gust({ index, width, cardH }: { index: number; width: number; cardH: nu
   }, [p, index]);
   const style = useAnimatedStyle(() => ({
     opacity: Math.sin(p.value * Math.PI) * 0.85,
-    transform: [{ translateX: width + w - p.value * (width + w * 2) }],
+    transform: [{ translateX: (width + w - p.value * (width + w * 2)) * DIR }],
   }));
   return (
     <Animated.View style={[{ position: 'absolute', left: 0, top: y, width: w, height: ob.s(18) }, style]}>

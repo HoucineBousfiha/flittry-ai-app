@@ -8,6 +8,7 @@ import { goNext } from '@/components/onboarding/steps';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
+import { useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
 
 /** How far the replay has got: 0 nothing, 1 Sam typing, 2 question, 3 "no lol", 4 regret, 5 read. */
@@ -23,6 +24,7 @@ const TIMELINE: [ms: number, stage: number][] = [
 export default function ReplyTooFast() {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const reduceMotion = useReducedMotion();
   const [stage, setStage] = useState(reduceMotion ? 5 : 0);
 
@@ -36,9 +38,9 @@ export default function ReplyTooFast() {
   const gap = ob.s(6);
 
   return (
-    <OnboardingPage primary={{ label: 'Phew, okay', onPress: () => goNext('/onboarding/reply-too-fast') }}>
+    <OnboardingPage primary={{ label: tr.common.phew, onPress: () => goNext('/onboarding/reply-too-fast') }}>
       <GlassCard style={{ padding: ob.s(14) }}>
-        <ChatHeader typing={stage === 1} status={stage >= 3 ? 'online' : undefined} />
+        <ChatHeader typing={stage === 1} status={stage >= 3 ? tr.chat.online : undefined} />
         <View style={{ height: ob.s(158), marginTop: ob.s(10) }}>
           {stage === 1 && (
             <Animated.View entering={enter}>
@@ -47,32 +49,32 @@ export default function ReplyTooFast() {
           )}
           {stage >= 2 && (
             <Animated.View entering={enter} style={{ alignSelf: 'flex-start', transformOrigin: 'left bottom' }}>
-              <IncomingBubble text="are you free tonight?" />
+              <IncomingBubble text={tr.tooFast.question} />
             </Animated.View>
           )}
           {stage >= 3 && (
             <Animated.View entering={enter} style={{ alignSelf: 'flex-end', marginTop: gap, transformOrigin: 'right bottom' }}>
-              <OutgoingBubble text="no lol" />
+              <OutgoingBubble text={tr.tooFast.reply} />
             </Animated.View>
           )}
           {stage >= 4 && (
             <Animated.View entering={enter} style={{ alignSelf: 'flex-end', marginTop: gap, transformOrigin: 'right bottom' }}>
-              <OutgoingBubble text="wait I meant yes" />
+              <OutgoingBubble text={tr.tooFast.regret} />
             </Animated.View>
           )}
           {stage >= 5 && (
             <Animated.Text
               entering={reduceMotion ? undefined : FadeIn.duration(200)}
               style={{ alignSelf: 'flex-end', marginTop: ob.s(4), marginRight: ob.s(4), fontFamily: Fonts.bodySemi, fontSize: ob.s(11), color: t.inkMuted }}>
-              Read
+              {tr.chat.read}
             </Animated.Text>
           )}
         </View>
       </GlassCard>
 
-      <Title style={{ marginTop: ob.space.xl }}>{'Oops. We’ve all hit\nsend too fast.'}</Title>
+      <Title style={{ marginTop: ob.space.xl }}>{tr.tooFast.title}</Title>
       <Subtitle style={{ marginTop: ob.space.sm }}>
-        Don’t worry, you’re not alone. With Flittry you get a better reply in seconds, so fast never means sorry again.
+        {tr.tooFast.subtitle}
       </Subtitle>
     </OnboardingPage>
   );
