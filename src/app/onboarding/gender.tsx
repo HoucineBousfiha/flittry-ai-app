@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTimin
 
 import { Mascot } from '@/components/onboarding/Mascot';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { getAnswers, saveAnswers } from '@/components/onboarding/answers';
 import { goNext } from '@/components/onboarding/steps';
 import { OptionRow } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
@@ -26,8 +27,9 @@ export default function Gender() {
   const tr = useT();
   const reduceMotion = useReducedMotion();
   // Nothing is pre-picked: gender is the user's choice, and 18+ must be confirmed on purpose.
-  const [picked, setPicked] = useState<string | null>(null);
-  const [adult, setAdult] = useState(false);
+  const [picked, setPicked] = useState<(typeof OPTIONS)[number]['id'] | null>(() => getAnswers().gender);
+  const [adult, setAdult] = useState(() => getAnswers().adult);
+  useEffect(() => saveAnswers({ gender: picked, adult }), [picked, adult]);
   const icon = ob.s(34);
   const unlocked = useSharedValue(adult ? 1 : 0);
   useEffect(() => {

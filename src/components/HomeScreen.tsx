@@ -1,6 +1,8 @@
+import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { useAnswers } from '@/components/onboarding/answers';
+import { resetOnboarding, useAnswers } from '@/components/onboarding/answers';
+import { TextLink } from '@/components/onboarding/Buttons';
 import { BrandHeader } from '@/components/onboarding/BrandHeader';
 import { Mascot } from '@/components/onboarding/Mascot';
 import { chosenMood } from '@/components/onboarding/recap';
@@ -29,6 +31,16 @@ export function HomeScreen() {
         <Title hero style={{ marginTop: ob.space.xl }}>{tr.home.hi(answers.name)}</Title>
         <Subtitle style={{ marginTop: ob.space.xs }}>{tr.home.ready(tr.moods[mood])}</Subtitle>
       </View>
+      {/* Development only: onboarding now runs once, and this brings it back. */}
+      {__DEV__ && (
+        <TextLink
+          label="Restart onboarding (dev)"
+          onPress={() => {
+            resetOnboarding();
+            router.replace('/onboarding/get-started');
+          }}
+        />
+      )}
     </Screen>
   );
 }

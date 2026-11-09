@@ -1,5 +1,7 @@
 import * as Sentry from "@sentry/node";
 
+import { serverEnv } from "./env";
+
 /**
  * Sentry for the backend API routes (project: imhcndev/flittry-ai-server).
  *
@@ -14,12 +16,12 @@ export function ensureSentry() {
   if (started) return;
   started = true;
 
-  const dsn = process.env.SENTRY_DSN;
+  const { SENTRY_DSN: dsn, SENTRY_ENVIRONMENT: environment } = serverEnv();
   Sentry.init({
     dsn,
     enabled: Boolean(dsn),
-    environment: process.env.SENTRY_ENVIRONMENT ?? "development",
-    tracesSampleRate: process.env.SENTRY_ENVIRONMENT === "production" ? 0.2 : 1.0,
+    environment,
+    tracesSampleRate: environment === "production" ? 0.2 : 1.0,
     // Don't send the machine's hostname/LAN address, and never infer IP or location.
     serverName: "flittry-api",
     initialScope: { user: { ip_address: null } },
@@ -77,7 +79,7 @@ export function withSentry(route: string, handler: Handler): Handler {
                 Sentry.captureException(error);
                 span.setStatus({ code: 2, message: "internal_error" });
                 span.setAttribute("http.response.status_code", 500);
-                return Response.json({ error: "internal_error" }, { status: 500 });
+                return Response.json({ error: { code: "internal_error", message: "Something went wrong." } }, { status: 500 });
               }
             },
           ),

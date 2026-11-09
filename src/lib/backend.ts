@@ -1,0 +1,90 @@
+import { getCalendars } from 'expo-localization';
+import * as SecureStore from 'expo-secure-store';
+
+import { env } from '@/lib/env';
+import { getAnswers, markOnboardingSynced, needsOnboardingSync, setOnboardingDone } from '@/components/onboarding/answers';
+import { chosenMood, personaFor } from '@/components/onboarding/recap';
+import { getLanguage } from '@/i18n';
+
+const TOKEN_KEY = 'flittry.guestToken';
+const KEYCHAIN = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK };
+
+class UnauthorizedError extends Error {}
+
+async function call(path: string, init: RequestInit & { token?: string } = {}) {
+  if (!env.apiUrl) throw new Error('No API URL');
+  const { token, ...rest } = init;
+  const response = await fetch(`${env.apiUrl}${path}`, {
+    ...rest,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
+  if (response.status === 401) throw new UnauthorizedError();
+  if (!response.ok) throw new Error(`${path} failed: ${response.status}`);
+  return response.json();
+}
+
+let creatingGuest: Promise<string> | null = null;
+
+/** The guest token, creating the silent guest account the first time. */
+function ensureGuest(): Promise<string> {
+  creatingGuest ??= (async () => {
+    const saved = await SecureStore.getItemAsync(TOKEN_KEY, KEYCHAIN);
+    if (saved) return saved;
+    const { token } = await call('/api/guest', { method: 'POST' });
+    await SecureStore.setItemAsync(TOKEN_KEY, token, KEYCHAIN);
+    return token as string;
+  })().finally(() => {
+    creatingGuest = null;
+  });
+  return creatingGuest;
+}
+
+async function sendOnboarding(token: string) {
+  const a = getAnswers();
+  await call('/api/onboarding', {
+    method: 'PUT',
+    token,
+    body: JSON.stringify({
+      profile: {
+        name: a.name || null,
+        gender: a.gender,
+        isAdult: a.adult,
+        appLanguage: getLanguage(),
+        writingLanguages: a.languages,
+        defaultMood: chosenMood(a),
+        persona: personaFor(a).persona,
+        textingStyle: a.style,
+        timeZone: getCalendars()[0]?.timeZone ?? null,
+      },
+      answers: { chats: a.chats, hardest: a.hardest, tricky: a.tricky ?? 'overthink', overthinking: a.overthinking },
+    }),
+  });
+  markOnboardingSynced();
+}
+
+/**
+ * Creates the guest if needed and sends finished onboarding answers. Never throws: everything
+ * works on the device, and what didn't reach the backend is retried on the next launch.
+ */
+export async function syncWithBackend() {
+  try {
+    const token = await ensureGuest();
+    if (!needsOnboardingSync()) return;
+    try {
+      await sendOnboarding(token);
+    } catch (error) {
+      if (!(error instanceof UnauthorizedError)) throw error;
+      // The saved token is no longer valid: start a new guest and send once more.
+      await SecureStore.deleteItemAsync(TOKEN_KEY, KEYCHAIN);
+      await sendOnboarding(await ensureGuest());
+    }
+  } catch {
+    // Offline, or the local backend isn't running.
+  }
+}
+
+/** Called when the user leaves the paywall: later launches open Home. */
+export function finishOnboarding() {
+  setOnboardingDone(true);
+  syncWithBackend();
+}

@@ -78,6 +78,8 @@ function subscribe(listener: () => void) {
   };
 }
 
+export const getLanguage = () => language;
+
 /** The current app language; re-renders when it changes. */
 export function useLanguage(): AppLanguage {
   return useSyncExternalStore(subscribe, () => language);

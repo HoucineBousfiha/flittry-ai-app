@@ -1,9 +1,10 @@
 import * as Haptics from 'expo-haptics';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, View, type GestureResponderEvent } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { getAnswers, saveAnswers } from '@/components/onboarding/answers';
 import { goNext } from '@/components/onboarding/steps';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
@@ -21,11 +22,14 @@ export default function Overthinking() {
   const ob = useOB();
   const tr = useT();
   const reduceMotion = useReducedMotion();
-  const [level, setLevel] = useState(START);
-  const value = useSharedValue(START / LAST);
+  const [initial] = useState(() => getAnswers().overthinking ?? START);
+  const [level, setLevel] = useState(initial);
+  const value = useSharedValue(initial / LAST);
   const width = useRef(0);
   const touch = useRef({ x: 0, page: 0 });
-  const lastLevel = useRef(START);
+  const lastLevel = useRef(initial);
+
+  useEffect(() => saveAnswers({ overthinking: level }), [level]);
 
   const update = (v: number) => {
     const clamped = Math.min(1, Math.max(0, v));

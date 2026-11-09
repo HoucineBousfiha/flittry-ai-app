@@ -1,12 +1,13 @@
 import * as Haptics from 'expo-haptics';
 import type { SymbolViewProps } from 'expo-symbols';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { Mascot, mascotIn, mascotOut } from '@/components/onboarding/Mascot';
 import { nextExpression } from '@/components/onboarding/mascotExpressions';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { getAnswers, saveAnswers } from '@/components/onboarding/answers';
 import { goNext } from '@/components/onboarding/steps';
 import { Chip, GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
@@ -16,7 +17,9 @@ import type { Strings } from '@/i18n/en';
 import type { MoodId } from '@/theme';
 
 /** Each suggestion, and the mascot that reacts when it's tapped. Ordered so the rows pack tightly. */
-const CHIPS: { id: keyof Strings['chats']['chips']; icon: SymbolViewProps['name'] | 'ring'; mood: MoodId }[] = [
+type ChipId = keyof Strings['chats']['chips'];
+
+const CHIPS: { id: ChipId; icon: SymbolViewProps['name'] | 'ring'; mood: MoodId }[] = [
   { id: 'crush', icon: 'heart', mood: 'sassy' },
   { id: 'family', icon: 'house', mood: 'sweet' },
   { id: 'work', icon: 'briefcase', mood: 'confident' },
@@ -39,11 +42,13 @@ export default function Chats() {
   const ob = useOB();
   const tr = useT();
   const reduceMotion = useReducedMotion();
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<ChipId[]>(() => getAnswers().chats);
   const [face, setFace] = useState(() => ({ mood: 'sweet' as MoodId, expression: nextExpression('sweet') }));
   const size = ob.s(74);
 
-  const toggle = (id: string) => {
+  useEffect(() => saveAnswers({ chats: picked }), [picked]);
+
+  const toggle = (id: ChipId) => {
     const next = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
     const mood = moodFor(next);
     // A new random expression on every tap, so the same face doesn't keep coming back.

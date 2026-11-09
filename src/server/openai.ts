@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 
+import { required } from "./env";
 import { ensureSentry, Sentry } from "./sentry";
 
 ensureSentry();
@@ -15,6 +16,6 @@ ensureSentry();
  * broken down per user.
  */
 export const openai = Sentry.instrumentOpenAiClient(
-  new OpenAI({ apiKey: process.env.OPENAI_API_KEY }),
+  new OpenAI({ apiKey: required("OPENAI_API_KEY") }),
   { recordInputs: false, recordOutputs: false },
 );

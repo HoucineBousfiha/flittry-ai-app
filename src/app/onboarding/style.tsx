@@ -5,6 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 
 import { IncomingBubble, OutgoingBubble, receive } from '@/components/onboarding/ChatParts';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { getAnswers, saveAnswers } from '@/components/onboarding/answers';
 import { goNext } from '@/components/onboarding/steps';
 import { createShuffleBag } from '@/components/onboarding/shuffleBag';
 import { GlassCard } from '@/components/onboarding/Surfaces';
@@ -40,11 +41,20 @@ export default function Style() {
   const ob = useOB();
   const tr = useT();
   const reduceMotion = useReducedMotion();
-  const [picks, setPicks] = useState<Picks>({ laugh: 1, emoji: 0, length: 1, vibe: 1 });
+  const [picks, setPicks] = useState<Picks>(() => {
+    const saved = getAnswers().style;
+    return { laugh: saved.laugh === 'haha' ? 0 : 1, emoji: saved.emojis ? 0 : 1, length: saved.length === 'long' ? 0 : 1, vibe: saved.vibe === 'sweet' ? 0 : 1 };
+  });
   const [changed, setChanged] = useState(false);
   const [promptIndex] = useState(() => nextPrompt(tr.style.prompts.length));
   const prompt = tr.style.prompts[promptIndex];
   const reply = preview(prompt, picks, tr.style);
+
+  useEffect(() => {
+    saveAnswers({
+      style: { laugh: picks.laugh === 0 ? 'haha' : 'lol', emojis: picks.emoji === 0, length: picks.length === 0 ? 'long' : 'short', vibe: picks.vibe === 0 ? 'sweet' : 'chaotic' },
+    });
+  }, [picks]);
 
   const set = (id: PairId, side: Side) => {
     if (picks[id] === side) return;

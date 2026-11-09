@@ -1,6 +1,8 @@
 import { PixelRatio } from 'react-native';
 
-const endpoint = process.env.EXPO_PUBLIC_IMAGEKIT_URL_ENDPOINT?.replace(/\/$/, '') ?? '';
+import { env } from './env';
+
+const endpoint = env.imagekitUrl;
 
 type Options = {
   /** Display width in points; converted to device pixels. */
