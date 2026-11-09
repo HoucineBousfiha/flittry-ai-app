@@ -650,6 +650,10 @@ export const en = {
     title: 'Settings',
     appearance: 'Appearance',
     appearanceModes: { device: 'Device', light: 'Light', dark: 'Dark' },
+    notifications: 'Notifications',
+    notificationsLabel: 'Allow notifications',
+    notificationsHint: 'Tips, new features and your trial reminder.',
+    notificationsBlocked: 'Turned off in iOS Settings. Switch on to open them.',
     language: 'Language',
     appLanguage: 'App language',
     writingLanguages: 'Writing languages',
@@ -667,6 +671,11 @@ export const en = {
     style: 'Texting style',
     version: (v: string) => `Flittry · Version ${v}`,
     notSet: 'Not set',
+  },
+
+  push: {
+    trialReminder: { title: 'Your free trial ends in 2 days ⏰', body: 'Sassy here. Keep every mood, or cancel before it renews. Your call 😏' },
+    test: { title: 'Flittry test 💜', body: 'Notifications work. See you soon!' },
   },
 
   home: {

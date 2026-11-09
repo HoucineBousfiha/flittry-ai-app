@@ -618,6 +618,10 @@ export const ar: Strings = {
     title: 'الإعدادات',
     appearance: 'المظهر',
     appearanceModes: { device: 'الجهاز', light: 'فاتح', dark: 'داكن' },
+    notifications: 'الإشعارات',
+    notificationsLabel: 'السماح بالإشعارات',
+    notificationsHint: 'نصائح، ميزات جديدة وتذكير نهاية التجربة.',
+    notificationsBlocked: 'متوقفة في إعدادات iOS. فعّلها لفتح الإعدادات.',
     language: 'اللغة',
     appLanguage: 'لغة التطبيق',
     writingLanguages: 'لغات الكتابة',
@@ -635,6 +639,11 @@ export const ar: Strings = {
     style: 'أسلوب الكتابة',
     version: (v) => `Flittry · الإصدار ${v}`,
     notSet: 'غير محدد',
+  },
+
+  push: {
+    trialReminder: { title: 'تنتهي تجربتك المجانية بعد يومين ⏰', body: 'معك جريء. احتفظ بكل الأمزجة، أو ألغِ قبل التجديد. القرار لك 😏' },
+    test: { title: 'تجربة Flittry 💜', body: 'الإشعارات تعمل. إلى اللقاء!' },
   },
 
   home: {

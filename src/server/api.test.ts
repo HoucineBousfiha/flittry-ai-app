@@ -8,16 +8,7 @@ import { GET as getProfile, PATCH as patchProfile } from '@/app/api/profile+api'
 import { getDb } from './db';
 import { onboardingAnswers, users } from './schema';
 
-// An in-memory Postgres with the real migrations: dev and prod share one Neon database, so tests never touch it.
-vi.mock('./db', async () => {
-  const { PGlite } = await import('@electric-sql/pglite');
-  const { drizzle } = await import('drizzle-orm/pglite');
-  const { migrate } = await import('drizzle-orm/pglite/migrator');
-  const schema = await import('./schema');
-  const db = drizzle(new PGlite(), { schema });
-  await migrate(db, { migrationsFolder: 'drizzle' });
-  return { getDb: () => db };
-});
+vi.mock('./db', () => import('./testDb'));
 
 const send = (method: string, path: string, token?: string, body?: unknown) =>
   new Request(`http://test${path}`, {

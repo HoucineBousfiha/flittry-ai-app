@@ -18,6 +18,8 @@ import { Title } from '@/components/onboarding/Typography';
 import { APP_LANGUAGES, isRTL, needsRestart, setLanguage, useLanguage, useT, type AppLanguage } from '@/i18n';
 import { GENDERS, SPICE_LEVELS } from '@/lib/answerOptions';
 import { saveAndSync, scheduleSync } from '@/lib/backend';
+import { sendTestNotification, setNotificationsOn, useNotifications } from '@/lib/notifications';
+import { TextLink } from '@/components/onboarding/Buttons';
 import { backgroundUri } from '@/lib/imagekit';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
@@ -37,6 +39,7 @@ export function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const a = useAnswers();
   const appLanguage = useLanguage();
+  const notifications = useNotifications();
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const [name, setName] = useState(a.name);
   const [limitHit, setLimitHit] = useState(false);
@@ -86,6 +89,23 @@ export function SettingsScreen() {
 
         <Section title={s.appearance}>
           <AppearancePicker />
+        </Section>
+
+        <Section title={s.notifications}>
+          <Card>
+            <View style={{ minHeight: ob.s(64), paddingVertical: ob.space.sm, flexDirection: 'row', alignItems: 'center', gap: ob.space.md }}>
+              <View style={{ flex: 1 }}>
+                <Text style={label(ob, t)}>{s.notificationsLabel}</Text>
+                <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: notifications.permission === 'denied' && notifications.wantsOn ? t.accent : t.inkMuted }}>
+                  {notifications.permission === 'denied' && notifications.wantsOn ? s.notificationsBlocked : s.notificationsHint}
+                </Text>
+              </View>
+              <View style={{ height: ob.s(44), justifyContent: 'center', alignItems: 'flex-end' }}>
+                <Switch value={notifications.on} onValueChange={setNotificationsOn} trackColor={{ true: t.violetDeep }} accessibilityLabel={s.notificationsLabel} />
+              </View>
+            </View>
+          </Card>
+          {__DEV__ && notifications.on && <TextLink label="Send a test notification (dev)" onPress={sendTestNotification} style={{ alignSelf: 'flex-start', marginTop: ob.space.xs }} />}
         </Section>
 
         <Section title={s.language}>

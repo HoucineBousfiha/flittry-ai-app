@@ -169,7 +169,7 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - [~] 18 Review moment (`review`): Rate us asks iOS for the App Store rating prompt (`expo-store-review`). It doesn't show in TestFlight, and iOS limits how often it appears
 - [x] ~~19 Your Flittry card~~ — merged into screen 14 (card wheel lands on your card)
 - [x] ~~20 Flittry Squad invite~~ — removed
-- [~] 21 Allow notifications (`notifications`) — rebuilt to the new design; comes right after the review. Allow and Not now only move on: Allow needs `expo-notifications` (M9)
+- [~] 21 Allow notifications (`notifications`): Allow shows the iOS prompt, then moves on; Not now just moves on
 - [~] 22 You're all set (`all-set`) — rebuilt with the crown and thumbs-up mascots. The keyboard row always shows the gray ! and Finish later: it needs real keyboard detection (M2)
 - [x] 23 Trial reminder timeline (`trial`) — new text and 3D number marks
 - [~] 24 Paywall (`paywall`) — new art, Free vs Plus table, plan cards; the X slides it down to Home. Purchase and Restore need RevenueCat (M8); Terms and Privacy need their URLs
@@ -187,9 +187,9 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 
 ## M9 — Notifications and background jobs
 
-- [ ] Expo push token registration
-- [ ] Inngest: day-5 trial reminder (skipped if cancelled), in mascot voice and app language
-- [ ] Local notification fallback; reminder date shown in settings if notifications declined
+- [~] Push: tokens saved per device (`PUT`/`DELETE /api/push-token`), kept in step at launch and on every return to the app; sender with batches, retries and dead-token cleanup (`src/server/push.ts`); dev-only `POST /api/push-test`. Needs `eas init` (project id) and push credentials before real pushes arrive
+- [ ] Inngest: day-5 trial reminder (skipped if cancelled), in mascot voice and app language. A local version already exists (`startTrialReminder`); the server one comes with hosting
+- [~] Local trial reminder: day 5 at 10:00 local time, rebuilt at each launch in the current language; starts once the purchase flow calls `startTrialReminder` (M8). Still to do: reminder date in Settings if notifications are declined
 
 ## M10 — Analytics and privacy
 
@@ -286,3 +286,4 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-09 — Settings: About you keeps only name and gender (chats, hardest texts and tricky text are onboarding-only); the appearance previews no longer show a mascot.
 - 2026-11-09 — Settings: app version shown at the bottom.
 - 2026-11-09 — Settings: the 18+ toggle moved to About you; the mood section is now "Default mood" with a note that moods can be switched anytime while typing; spice level explains how to unlock it.
+- 2026-11-09 — Notifications: iOS prompt on Allow, switch in Settings (opens iOS Settings if blocked there), push tokens kept in step with the backend, Expo push sender with retries and cleanup, local trial reminder ready for M8. Added `expo-notifications` (needs a new dev build). 10 new tests.

@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/onboarding/Buttons';
@@ -8,6 +9,7 @@ import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Title, emphasize } from '@/components/onboarding/Typography';
 import { useT } from '@/i18n';
+import { askForNotifications } from '@/lib/notifications';
 import { emojiUri, markUri } from '@/lib/imagekit';
 import { Fonts, MoodColors, useTheme } from '@/theme';
 
@@ -25,13 +27,21 @@ const PERKS: { id: 'features' | 'tips' | 'updates' | 'trial'; uri?: string; tint
 
 /**
  * Allow notifications: bell hero, what the user gets, Allow / Not now.
- * "Allow" will ask for permission once expo-notifications is added (M9).
+ * Allow shows the iOS prompt, then moves on whatever the answer.
  */
 export default function Notifications() {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
   const next = () => goNext('/onboarding/notifications');
+  const [asking, setAsking] = useState(false);
+  const allow = async () => {
+    if (asking) return;
+    setAsking(true);
+    await askForNotifications();
+    next();
+    setAsking(false);
+  };
   const heroW = ob.s(268);
   const pink = MoodColors.sweet;
 
@@ -43,7 +53,7 @@ export default function Notifications() {
       primary={{ label: tr.notifications.allow }}
       footer={
         <View>
-          <PrimaryButton label={tr.notifications.allow} onPress={next} />
+          <PrimaryButton label={tr.notifications.allow} onPress={allow} />
           <Pressable accessibilityRole="button" onPress={next} hitSlop={10} style={{ alignSelf: 'center', marginTop: ob.space.lg, marginBottom: ob.space.sm }}>
             <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(19), color: t.accent, textDecorationLine: 'underline' }}>{tr.notifications.notNow}</Text>
           </Pressable>

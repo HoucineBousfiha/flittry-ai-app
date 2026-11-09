@@ -6,6 +6,8 @@ const optional = z.preprocess((value) => (value === '' ? undefined : value), z.s
 const schema = z.object({
   DATABASE_URL: optional,
   OPENAI_API_KEY: optional,
+  /** Optional: only if "enhanced push security" is turned on in the Expo project. */
+  EXPO_ACCESS_TOKEN: optional,
   SENTRY_DSN: optional,
   SENTRY_ENVIRONMENT: z.preprocess((value) => value || undefined, z.string().default('development')),
 });
