@@ -12,15 +12,14 @@ import { chosenMood, picksToStyle, styleToPicks, type StylePicks } from '@/compo
 import { Segmented } from '@/components/onboarding/Segmented';
 import { GlassCard, OptionRow } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
+import { AppearancePicker } from '@/components/settings/AppearancePicker';
 import { Title } from '@/components/onboarding/Typography';
 import { APP_LANGUAGES, isRTL, needsRestart, setLanguage, useLanguage, useT, type AppLanguage } from '@/i18n';
 import { CHATS, GENDERS, HARDEST, SPICE_LEVELS, TRICKY, type Chat, type Hardest } from '@/lib/answerOptions';
-import { setAppearanceMode, useAppearanceMode, type AppearanceMode } from '@/lib/appearance';
 import { saveAndSync, scheduleSync } from '@/lib/backend';
 import { backgroundUri } from '@/lib/imagekit';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
-const APPEARANCE: AppearanceMode[] = ['device', 'light', 'dark'];
 const PAIRS: (keyof StylePicks)[] = ['emoji', 'length', 'vibe', 'laugh'];
 /** Lets the sheet finish closing before the app restarts. */
 const RESTART_DELAY_MS = 450;
@@ -35,7 +34,6 @@ export function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const a = useAnswers();
   const appLanguage = useLanguage();
-  const appearance = useAppearanceMode();
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const [name, setName] = useState(a.name);
   const [limitHit, setLimitHit] = useState(false);
@@ -90,11 +88,7 @@ export function SettingsScreen() {
         <Title align="left">{s.title}</Title>
 
         <Section title={s.appearance}>
-          <Segmented
-            options={APPEARANCE.map((m) => s.appearanceModes[m])}
-            value={APPEARANCE.indexOf(appearance)}
-            onChange={(i) => setAppearanceMode(APPEARANCE[i])}
-          />
+          <AppearancePicker mood={mood} />
         </Section>
 
         <Section title={s.language}>
