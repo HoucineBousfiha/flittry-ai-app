@@ -47,6 +47,26 @@ final class KeyboardView: UIView {
     private let background = CAGradientLayer()
     private let popup = KeyPopupView()
 
+    // Mood slider: hold the space bar (or slide on it), then slide between the moods.
+    private let blur = UIVisualEffectView(effect: nil)
+    private let moodBar = MoodBarView()
+    private let moodName = UILabel()
+    private var moodMode = false
+    private var spaceTouch: ObjectIdentifier?
+    private var spaceStartX: CGFloat = 0
+    private var moodAtStart = Mood.center
+    private var holdTimer: Timer?
+    private let tick = UISelectionFeedbackGenerator()
+    /// Finger travel (pt) to move to the next mood.
+    private static let moodStep: CGFloat = 44
+    private static let holdDelay: TimeInterval = 0.3
+    private static let moodKey = "flittry.keyboardMood"
+    /// The keyboard opens on the last mood used.
+    private var currentMood: Int {
+        get { (UserDefaults.standard.object(forKey: Self.moodKey) as? Int).map { min(max($0, 0), Mood.allCases.count - 1) } ?? Mood.center }
+        set { UserDefaults.standard.set(newValue, forKey: Self.moodKey) }
+    }
+
     /// Which key each finger is on.
     private var touchKeys: [ObjectIdentifier: Int] = [:]
     private var deleteTimer: Timer?
@@ -72,6 +92,12 @@ final class KeyboardView: UIView {
         layer.addSublayer(background)
         isMultipleTouchEnabled = true
         popup.isHidden = true
+        blur.isUserInteractionEnabled = false
+        blur.isHidden = true
+        moodBar.alpha = 0
+        moodName.alpha = 0
+        moodName.textAlignment = .center
+        moodName.font = .systemFont(ofSize: 20, weight: .bold).rounded
         rebuild()
     }
 
@@ -102,8 +128,12 @@ final class KeyboardView: UIView {
         keys = rows().flatMap { $0 }
         keyViews = keys.map { _ in KeyView() }
         keyViews.forEach { addSubview($0) }
-        bringSubviewToFront(popup)
-        if popup.superview == nil { addSubview(popup) }
+        // Above the keys: the blur, the space bar again, the mood bar and its name, then the popup.
+        [blur, moodBar, moodName, popup].forEach { addSubview($0) }
+        if let space = keys.firstIndex(of: .space) { insertSubview(keyViews[space], aboveSubview: blur) }
+        moodMode = false
+        holdTimer?.invalidate()
+        spaceTouch = nil
         touchKeys.removeAll()
         stopDeleteRepeat()
         applyTheme()
@@ -143,6 +173,8 @@ final class KeyboardView: UIView {
     private func applyTheme() {
         background.colors = [theme.backgroundTop.cgColor, theme.backgroundBottom.cgColor]
         popup.apply(theme: theme)
+        moodBar.apply(theme: theme)
+        moodName.textColor = theme.ink
         for (i, kind) in keys.enumerated() {
             let view = keyViews[i]
             let prominent = kind == .returnKey && returnIsProminent
@@ -180,6 +212,7 @@ final class KeyboardView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         background.frame = bounds
+        blur.frame = bounds
         let landscape = bounds.width > 500
         let keyH = landscape ? Self.landscapeKeyHeight : Self.keyHeight
         let rowGap = landscape ? Self.rowGap - 4 : Self.rowGap
@@ -216,6 +249,13 @@ final class KeyboardView: UIView {
                 index += 1
             }
         }
+
+        if let space = keys.firstIndex(of: .space) {
+            let spaceY = keyViews[space].frame.minY
+            let barH = min(82, spaceY - 40)
+            moodBar.frame = CGRect(x: Self.sideInset + 3, y: spaceY - 34 - barH, width: inner - 6, height: barH)
+            moodName.frame = CGRect(x: 0, y: spaceY - 31, width: bounds.width, height: 26)
+        }
     }
 
     // MARK: Touches
@@ -238,8 +278,15 @@ final class KeyboardView: UIView {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         for touch in touches {
-            guard let i = keyIndex(at: touch.location(in: self)) else { continue }
+            let point = touch.location(in: self)
+            guard let i = keyIndex(at: point) else { continue }
             touchKeys[ObjectIdentifier(touch)] = i
+            if keys[i] == .space, spaceTouch == nil {
+                spaceTouch = ObjectIdentifier(touch)
+                spaceStartX = point.x
+                holdTimer?.invalidate()
+                holdTimer = Timer.scheduledTimer(withTimeInterval: Self.holdDelay, repeats: false) { [weak self] _ in self?.startMoodMode() }
+            }
             press(i)
         }
     }
@@ -248,6 +295,12 @@ final class KeyboardView: UIView {
         // A finger sliding over the letters moves to the key under it, as on Apple's keyboard.
         for touch in touches {
             let id = ObjectIdentifier(touch)
+            if id == spaceTouch {
+                let dx = touch.location(in: self).x - spaceStartX
+                if !moodMode, abs(dx) > 12 { startMoodMode() }
+                if moodMode { slideMood(by: dx) }
+                continue
+            }
             guard let current = touchKeys[id], case .character = keys[current],
                   let next = keyIndex(at: touch.location(in: self)), next != current, case .character = keys[next] else { continue }
             release(current, commit: false)
@@ -258,13 +311,71 @@ final class KeyboardView: UIView {
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         for touch in touches {
-            if let i = touchKeys.removeValue(forKey: ObjectIdentifier(touch)) { release(i, commit: true) }
+            // A held or slid space bar picks a mood instead of typing a space.
+            let wasSliding = endSpaceTouch(touch)
+            if let i = touchKeys.removeValue(forKey: ObjectIdentifier(touch)) { release(i, commit: !wasSliding) }
         }
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         for touch in touches {
+            _ = endSpaceTouch(touch)
             if let i = touchKeys.removeValue(forKey: ObjectIdentifier(touch)) { release(i, commit: false) }
+        }
+    }
+
+    // MARK: Mood slider
+
+    /// Ends the space bar touch; true if it was choosing a mood.
+    private func endSpaceTouch(_ touch: UITouch) -> Bool {
+        guard ObjectIdentifier(touch) == spaceTouch else { return false }
+        spaceTouch = nil
+        holdTimer?.invalidate()
+        guard moodMode else { return false }
+        stopMoodMode()
+        return true
+    }
+
+    private func startMoodMode() {
+        guard !moodMode, spaceTouch != nil else { return }
+        moodMode = true
+        popup.isHidden = true
+        moodAtStart = currentMood
+        moodBar.select(moodAtStart, animated: false)
+        moodName.text = Mood.allCases[moodAtStart].name
+        tick.prepare()
+        haptics.impactOccurred(intensity: 0.7)
+        if let space = keys.firstIndex(of: .space) { keyViews[space].isActive = true }
+        blur.isHidden = false
+        moodBar.transform = CGAffineTransform(translationX: 0, y: 10).scaledBy(x: 0.94, y: 0.94)
+        UIView.animate(withDuration: 0.2, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
+            self.blur.effect = UIBlurEffect(style: .systemUltraThinMaterial)
+            self.moodBar.alpha = 1
+            self.moodBar.transform = .identity
+            self.moodName.alpha = 1
+        }
+    }
+
+    private func slideMood(by dx: CGFloat) {
+        let index = min(Mood.allCases.count - 1, max(0, moodAtStart + Int((dx / Self.moodStep).rounded())))
+        guard index != moodBar.selected else { return }
+        moodBar.select(index, animated: true)
+        moodName.text = Mood.allCases[index].name
+        tick.selectionChanged()
+        tick.prepare()
+    }
+
+    private func stopMoodMode() {
+        moodMode = false
+        currentMood = moodBar.selected
+        if let space = keys.firstIndex(of: .space) { keyViews[space].isActive = false }
+        UIView.animate(withDuration: 0.22, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
+            self.blur.effect = nil
+            self.moodBar.alpha = 0
+            self.moodBar.transform = CGAffineTransform(translationX: 0, y: 10).scaledBy(x: 0.94, y: 0.94)
+            self.moodName.alpha = 0
+        } completion: { _ in
+            if !self.moodMode { self.blur.isHidden = true }
         }
     }
 
@@ -377,6 +488,18 @@ final class KeyView: UIView {
     private var pressedColor = UIColor.lightGray
 
     var isPressed = false { didSet { backgroundColor = isPressed ? pressedColor : color } }
+    /// The space bar while choosing a mood: outlined and glowing in the accent color.
+    var isActive = false {
+        didSet {
+            layer.borderWidth = isActive ? 1.5 : 0
+            layer.shadowRadius = isActive ? 7 : 0
+            layer.shadowOffset = isActive ? .zero : CGSize(width: 0, height: 1)
+            layer.shadowColor = (isActive ? accentColor : shadowColor).cgColor
+            layer.shadowOpacity = isActive ? 0.55 : 1
+        }
+    }
+    private var accentColor = UIColor.purple
+    private var shadowColor = UIColor.gray
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -400,8 +523,11 @@ final class KeyView: UIView {
     func configure(title: String?, symbol: String?, arrow showArrow: Bool, isCharacter: Bool, color: UIColor, pressedColor: UIColor, ink: UIColor, accent: UIColor, shadow: UIColor) {
         self.color = color
         self.pressedColor = pressedColor
+        accentColor = accent
+        shadowColor = shadow
+        layer.borderColor = accent.cgColor
         backgroundColor = isPressed ? pressedColor : color
-        layer.shadowColor = shadow.cgColor
+        layer.shadowColor = (isActive ? accent : shadow).cgColor
         label.text = title
         label.textColor = ink
         label.font = isCharacter ? .systemFont(ofSize: 23, weight: .regular) : .systemFont(ofSize: 16, weight: .regular)
@@ -497,5 +623,13 @@ final class KeyPopupView: UIView {
         label.frame = CGRect(x: 0, y: 4, width: width, height: height * 0.55)
         superview?.bringSubviewToFront(self)
         isHidden = false
+    }
+}
+
+private extension UIFont {
+    /// The rounded design of the system font, like the app's titles.
+    var rounded: UIFont {
+        guard let descriptor = fontDescriptor.withDesign(.rounded) else { return self }
+        return UIFont(descriptor: descriptor, size: pointSize)
     }
 }

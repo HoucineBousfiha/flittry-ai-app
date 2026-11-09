@@ -519,10 +519,10 @@ export const fr: Strings = {
     subtitle: 'Quatre étapes rapides dans Réglages.',
     cta: 'Ouvrir Réglages  ›',
     steps: {
-      gear: { title: 'Ouvre Réglages', sub: 'Va dans les réglages de ton iPhone.' },
-      keyboard: { title: 'Touche Général, puis Claviers', sub: 'Trouve les réglages du clavier.' },
+      gear: { title: 'Ouvre Réglages', sub: 'Le bouton ouvre la page de Flittry.' },
+      keyboard: { title: 'Touche Claviers', sub: 'Il est sur la page de Flittry.' },
       toggle: { title: 'Active Flittry', sub: 'Active le clavier Flittry.' },
-      lock: { title: 'Autorise l’accès complet', sub: 'Donne à Flittry l’accès complet au clavier.' },
+      lock: { title: 'Autorise l’accès complet', sub: 'Pour que Flittry écrive tes réponses avec l’IA.' },
     },
     whyTitle: 'Pourquoi l’accès complet ?',
     whyText: 'Tu peux écrire sans. Il permet seulement au clavier de joindre l’IA de Flittry. Flittry n’enregistre jamais tes messages.',
