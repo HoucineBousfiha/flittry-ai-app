@@ -139,6 +139,12 @@ describe('onboarding', () => {
     expect(rows[0].chats).toEqual(['work']);
   });
 
+  it('saves the spice level', async () => {
+    const { token } = await newGuest();
+    const response = await put(token, { ...onboarding, profile: { ...onboarding.profile, spiceLevel: 'bold' } });
+    expect(await response.json()).toMatchObject({ spiceLevel: 'bold' });
+  });
+
   it('refuses Sassy without 18+', async () => {
     const { token } = await newGuest();
     expect((await put(token, { ...onboarding, profile: { ...onboarding.profile, isAdult: false } })).status).toBe(403);

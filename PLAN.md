@@ -128,7 +128,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 ## M6 — Main app
 
 - [~] Home (`src/app/home.tsx`, `src/components/HomeScreen.tsx`): simple greeting with the mascot built. Still to do: current default mood, keyboard status, quick test area
-- [ ] Settings: app language (reuse `LanguagePicker`), writing languages (max 3), default mood, spice level, 18+ toggle, analytics opt-out
+- [~] Settings tab (`SettingsScreen`, native Liquid Glass tab bar with Home): appearance (device / light / dark), app language, writing languages, default mood, 18+ toggle, spice level, name, gender, chats, hardest texts, tricky text, texting style. Saved on the device and sent to the backend. To be checked on a real iPhone. Analytics opt-out comes with M10
 - [ ] Free moods: quiz default + 2 picked by the user; Sassy never free
 - [ ] Custom moods (subscribers): name, mascot, traits, length, emoji use, formality, instructions (moderated), preview, edit / duplicate / delete; locked (not deleted) when subscription ends
 - [ ] Privacy screen ("Learn more" wording)
@@ -279,3 +279,4 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-09 — M0 finished and M1 backend core built: typed env, Neon + Drizzle (first migration applied), guest accounts, profile and onboarding endpoints, 20 backend tests. Onboarding answers are saved on the device and sent to the backend; later launches open Home; recap and persona use real answers; screen 4 is a real shake playground (Reanimated sensor). Added `expo-secure-store` (needs a new dev build).
 - 2026-11-09 — Swipe back turned off across the app, including the iOS 26 full-screen swipe; only the back arrow goes back.
 - 2026-11-09 — Onboarding resumes where the user closed the app: same screen, picks restored as they change, back arrow still works after a resume.
+- 2026-11-09 — Main app gets a native tab bar (Home, Settings). Settings screen built: appearance, languages, moods, 18+, spice and all the onboarding answers, saved on the device and synced to the backend.

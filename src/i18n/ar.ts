@@ -611,6 +611,28 @@ export const ar: Strings = {
     restoreA11y: 'استعادة المشتريات',
   },
 
+  tabs: { home: 'الرئيسية', settings: 'الإعدادات' },
+
+  settings: {
+    title: 'الإعدادات',
+    appearance: 'المظهر',
+    appearanceModes: { device: 'الجهاز', light: 'فاتح', dark: 'داكن' },
+    language: 'اللغة',
+    appLanguage: 'لغة التطبيق',
+    writingLanguages: 'لغات الكتابة',
+    languageLimit: (max) => `هذا هو الحد: ${max} لغات. أزل لغة لإضافة أخرى.`,
+    mood: 'المزاج',
+    spice: 'مستوى الجرأة',
+    spiceLevels: ['مداعب', 'جريء', '🔥'],
+    about: 'عنك',
+    gender: 'الجنس',
+    chats: 'من في محادثاتك',
+    hardest: 'الرسائل الأصعب',
+    tricky: 'عند وصول رسالة محيّرة',
+    style: 'أسلوب الكتابة',
+    notSet: 'غير محدد',
+  },
+
   home: {
     hi: (name) => `أهلًا ${name}!`,
     ready: (mood) => `${mood} جاهز متى شئت.`,

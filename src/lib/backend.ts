@@ -2,8 +2,8 @@ import { getCalendars } from 'expo-localization';
 import * as SecureStore from 'expo-secure-store';
 
 import { env } from '@/lib/env';
-import { getAnswers, markOnboardingSynced, needsOnboardingSync, setOnboardingDone } from '@/components/onboarding/answers';
-import { chosenMood, personaFor } from '@/components/onboarding/recap';
+import { getAnswers, markNeedsSync, markOnboardingSynced, needsOnboardingSync, saveAnswers, setOnboardingDone } from '@/components/onboarding/answers';
+import { chosenMood, personaFor, type Answers } from '@/components/onboarding/recap';
 import { getLanguage } from '@/i18n';
 
 const TOKEN_KEY = 'flittry.guestToken';
@@ -54,6 +54,7 @@ async function sendOnboarding(token: string) {
         defaultMood: chosenMood(a),
         persona: personaFor(a).persona,
         textingStyle: a.style,
+        spiceLevel: a.spice,
         timeZone: getCalendars()[0]?.timeZone ?? null,
       },
       answers: { chats: a.chats, hardest: a.hardest, tricky: a.tricky ?? 'overthink', overthinking: a.overthinking },
@@ -66,7 +67,15 @@ async function sendOnboarding(token: string) {
  * Creates the guest if needed and sends finished onboarding answers. Never throws: everything
  * works on the device, and what didn't reach the backend is retried on the next launch.
  */
-export async function syncWithBackend() {
+export function syncWithBackend() {
+  // One at a time, so a newer save can't be overtaken by an older one.
+  syncing = syncing.then(runSync);
+  return syncing;
+}
+
+let syncing: Promise<void> = Promise.resolve();
+
+async function runSync() {
   try {
     const token = await ensureGuest();
     if (!needsOnboardingSync()) return;
@@ -81,6 +90,24 @@ export async function syncWithBackend() {
   } catch {
     // Offline, or the local backend isn't running.
   }
+}
+
+let syncTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Sends the profile shortly, once changes stop coming. Remembered if the app closes first. */
+export function scheduleSync() {
+  markNeedsSync();
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    markNeedsSync();
+    syncWithBackend();
+  }, 700);
+}
+
+/** A change made in Settings: saved on the device at once, then sent to the backend. */
+export function saveAndSync(patch: Partial<Answers>) {
+  saveAnswers(patch);
+  scheduleSync();
 }
 
 /** Called when the user leaves the paywall: later launches open Home. */

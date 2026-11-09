@@ -35,6 +35,7 @@ export function HomeScreen() {
       {__DEV__ && (
         <TextLink
           label="Restart onboarding (dev)"
+          style={{ marginBottom: ob.s(84) }}
           onPress={() => {
             resetOnboarding();
             router.replace('/onboarding/get-started');

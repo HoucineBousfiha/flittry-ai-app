@@ -43,6 +43,7 @@ export function useAnswers(): Answers {
 export const isOnboardingDone = () => Boolean(Settings.get(DONE_KEY));
 export const needsOnboardingSync = () => Boolean(Settings.get(NEEDS_SYNC_KEY));
 export const markOnboardingSynced = () => Settings.set({ [NEEDS_SYNC_KEY]: 0 });
+export const markNeedsSync = () => Settings.set({ [NEEDS_SYNC_KEY]: 1 });
 
 export function setOnboardingDone(done: boolean) {
   Settings.set({ [DONE_KEY]: done ? 1 : 0, [NEEDS_SYNC_KEY]: done ? 1 : 0, [LAST_SCREEN_KEY]: '' });
