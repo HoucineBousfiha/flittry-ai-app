@@ -17,6 +17,7 @@ import { preloadOnboardingImages } from '@/components/onboarding/preloadImages';
 import { SplashVideo } from '@/components/SplashVideo';
 import { isArabicLaunch } from '@/i18n';
 import { syncWithBackend } from '@/lib/backend';
+import { NO_SWIPE_BACK } from '@/lib/noSwipeBack';
 import { initSentry, Sentry } from '@/lib/sentry';
 
 initSentry();
@@ -48,11 +49,11 @@ function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar style="auto" />
       {ready && (
-        <Stack screenOptions={{ headerShown: false }}>
+        <Stack screenOptions={{ headerShown: false, ...NO_SWIPE_BACK }}>
           {/* The onboarding flow can't be swiped away either. */}
-          <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="onboarding" />
           {/* No animation here: the paywall has already slid away, with Home under it. */}
-          <Stack.Screen name="home" options={{ gestureEnabled: false, animation: 'none' }} />
+          <Stack.Screen name="home" options={{ animation: 'none' }} />
         </Stack>
       )}
       {/* Animated splash on top of the app; fades out when the video ends (cold start only). */}

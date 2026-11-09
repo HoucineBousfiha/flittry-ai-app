@@ -1,8 +1,8 @@
 import { SymbolView } from 'expo-symbols';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { saveAnswers } from '@/components/onboarding/answers';
+import { getAnswers, saveAnswers } from '@/components/onboarding/answers';
 import { LANGUAGES, MAX_LANGUAGES, type Language } from '@/components/onboarding/languages';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { goNext } from '@/components/onboarding/steps';
@@ -19,13 +19,14 @@ export default function Languages() {
   const ob = useOB();
   const tr = useT();
   const language = useLanguage();
-  const [picked, setPicked] = useState<string[]>([language]);
+  const [picked, setPicked] = useState<string[]>(() => {
+    const saved = getAnswers().languages;
+    return saved.length ? saved : [language];
+  });
   const [query, setQuery] = useState('');
-  const next = () => {
-    // Skipped with nothing picked: the writing language is the app language.
-    saveAnswers({ languages: picked.length ? picked : [language] });
-    goNext('/onboarding/languages');
-  };
+  // Skipped with nothing picked: the writing language is the app language.
+  useEffect(() => saveAnswers({ languages: picked.length ? picked : [language] }), [picked, language]);
+  const next = () => goNext('/onboarding/languages');
 
   const full = picked.length >= MAX_LANGUAGES;
 

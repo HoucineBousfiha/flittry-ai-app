@@ -1,5 +1,9 @@
 import { router, usePathname, type Href } from 'expo-router';
 
+import type { Tricky } from '@/lib/answerOptions';
+
+import { getAnswers, getLastScreen } from './answers';
+
 /** Onboarding screens 1–14, in order (designs: design/onboarding/screens/onb-XX.png). */
 export const STEPS = [
   '/onboarding/get-started',
@@ -44,6 +48,51 @@ const VARIANTS: Record<string, Step> = {
 export function goNext(current: Step | '/onboarding/overthinking' | '/onboarding/reply-too-fast' | '/onboarding/glow-up') {
   const next = STEPS[STEPS.indexOf(VARIANTS[current] ?? (current as Step)) + 1];
   if (next) router.push(next);
+}
+
+/** The screen that follows the tricky-text answer. */
+export function screenAfterTricky(tricky: Tricky) {
+  return (
+    {
+      overthink: '/onboarding/overthinking',
+      fast: '/onboarding/reply-too-fast',
+      ghost: '/onboarding/left-on-read',
+      glowup: '/onboarding/glow-up',
+    } as const
+  )[tricky];
+}
+
+/** The screen before `path` in the flow, following the user's own branch. */
+function previousScreen(path: string) {
+  const previous = STEPS[STEPS.indexOf(VARIANTS[path] ?? (path as Step)) - 1];
+  const { tricky } = getAnswers();
+  return previous === '/onboarding/left-on-read' && tricky ? screenAfterTricky(tricky) : previous;
+}
+
+export const isOnboardingScreen = (path: unknown): path is Step =>
+  typeof path === 'string' && (STEPS.includes(path as Step) || path in VARIANTS);
+
+/** The screen at the bottom of the stack: there is nothing to go back to natively from it. */
+let bottomScreen: string | null = null;
+
+/** Where to open at launch: the screen the user left onboarding on, else the first one. */
+export function resumeScreen(): Step {
+  const last = getLastScreen();
+  const screen = isOnboardingScreen(last) ? last : STEPS[0];
+  bottomScreen = screen;
+  return screen;
+}
+
+/** The back arrow. After a resume there is no history yet, so it opens the previous screen itself. */
+export function goBack(path: string) {
+  if (path !== bottomScreen) {
+    if (router.canGoBack()) router.back();
+    return;
+  }
+  const previous = previousScreen(path);
+  if (!previous) return;
+  bottomScreen = previous;
+  router.replace(previous);
 }
 
 /** 1-based number of the current onboarding screen, or 0 outside the flow. */

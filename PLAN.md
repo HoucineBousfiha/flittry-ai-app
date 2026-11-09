@@ -31,6 +31,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 | Flittry card | Four styles per mascot (soft, cosmic, sticker, bubbles). The persona screen is a swipeable 3D ring where the user can pick another mascot; Share opens a picker of the four styles. |
 | App language | English, French, Arabic. Starts on the saved choice, else the iPhone's language, else English. The switcher is on screen 1 (Settings later). Moving to or from Arabic restarts the app. The app language is separate from the writing languages (up to 3, any of the 22 listed). |
 | Build order | Keyboard (M2–M4), OpenAI replies (M5) and RevenueCat (M8) are on hold for now. |
+| Navigation | No swipe back anywhere in the app: the back arrow is the only way back (`NO_SWIPE_BACK`, applied to every stack). |
 | Paywall | Free vs Plus table instead of the perks list. Yearly button says "Start free trial"; Restore is a glass button top right; Terms of use and Privacy policy under the button. The X opens Home. |
 
 ## Open questions (decide before the task that needs them)
@@ -142,6 +143,7 @@ Status: all 14 screens built as **static UI, EN/FR/AR, light + dark** (`src/app/
 
 - [~] Flow container: shared `OnboardingPage` (progress bar, back, Skip, one footer). Every answer is saved as the user goes (`answers.ts`)
 - [~] Save all onboarding answers on the device and send them to the backend when the user leaves the paywall (retried at the next launch if it fails). Built; to be checked on a real iPhone
+- [~] Resume onboarding: closing the app mid-flow reopens the same screen with the picks restored, and the back arrow still follows the user's path. Built; to be checked on a real iPhone
 - [~] Remember that onboarding is finished: leaving the paywall marks it done and later launches open Home; Home has a dev-only "Restart onboarding" link. Built; to be checked on a real iPhone
 - [~] 1 Get started: language switcher works (`LanguagePicker`); floating mascots done; "I already have an account" still to do
 - [~] 2 Writing languages: search, max 3 and skip work; starts on the app language; picks are saved in memory and shown on You're all set. Device suggestions still to do
@@ -275,3 +277,5 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-09 — Arabic: text fields (name, language search, keyboard check) now start on the right, with a gap before the send button.
 - 2026-11-09 — Paywall in Arabic: prices no longer cut off at the top, and the trial badge sits higher, clear of the price.
 - 2026-11-09 — M0 finished and M1 backend core built: typed env, Neon + Drizzle (first migration applied), guest accounts, profile and onboarding endpoints, 20 backend tests. Onboarding answers are saved on the device and sent to the backend; later launches open Home; recap and persona use real answers; screen 4 is a real shake playground (Reanimated sensor). Added `expo-secure-store` (needs a new dev build).
+- 2026-11-09 — Swipe back turned off across the app, including the iOS 26 full-screen swipe; only the back arrow goes back.
+- 2026-11-09 — Onboarding resumes where the user closed the app: same screen, picks restored as they change, back arrow still works after a resume.

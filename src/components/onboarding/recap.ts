@@ -9,7 +9,7 @@ export type Answers = {
   adult: boolean;
   chats: Chat[];
   hardest: Hardest[];
-  tricky: Tricky;
+  tricky: Tricky | null;
   /** The overthinking slider (0–4), for those who saw it. */
   overthinking: number | null;
   style: TextingStyle;
@@ -26,7 +26,7 @@ export const EMPTY_ANSWERS: Answers = {
   adult: false,
   chats: [],
   hardest: [],
-  tricky: 'overthink',
+  tricky: null,
   overthinking: null,
   style: { laugh: 'lol', emojis: true, length: 'short', vibe: 'chaotic' },
   languages: [],
@@ -34,7 +34,7 @@ export const EMPTY_ANSWERS: Answers = {
 
 /** The persona and its mascot follow the tricky-text answer (Sassy only for 18+). */
 export function personaFor(a: Answers): { persona: Persona; mood: MoodId } {
-  switch (a.tricky) {
+  switch (a.tricky ?? 'overthink') {
     case 'overthink':
       return { persona: 'overthinking_romantic', mood: 'sweet' };
     case 'fast':
@@ -61,7 +61,7 @@ export function recapLines(a: Answers, tr: Strings): { emoji: MoodId; text: stri
   return [
     { emoji: 'sweet', text: heard.chatsLine(firstTwo(a.chats.map((id) => tr.chats.chips[id]))) },
     { emoji: 'sassy', text: heard.hardestLine(firstTwo(a.hardest.map((id) => tr.hardest.tiles[id].label))) },
-    { emoji: 'chill', text: heard.tricky[a.tricky] },
+    { emoji: 'chill', text: heard.tricky[a.tricky ?? 'overthink'] },
     { emoji: 'confident', text: heard.styleLine(length, emojis, vibe) },
   ];
 }

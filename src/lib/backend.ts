@@ -56,7 +56,7 @@ async function sendOnboarding(token: string) {
         textingStyle: a.style,
         timeZone: getCalendars()[0]?.timeZone ?? null,
       },
-      answers: { chats: a.chats, hardest: a.hardest, tricky: a.tricky, overthinking: a.overthinking },
+      answers: { chats: a.chats, hardest: a.hardest, tricky: a.tricky ?? 'overthink', overthinking: a.overthinking },
     }),
   });
   markOnboardingSynced();

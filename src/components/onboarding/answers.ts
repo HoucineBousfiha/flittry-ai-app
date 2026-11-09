@@ -7,6 +7,7 @@ import { EMPTY_ANSWERS, type Answers } from './recap';
 const ANSWERS_KEY = 'flittry.onboardingAnswers';
 const DONE_KEY = 'flittry.onboardingDone';
 const NEEDS_SYNC_KEY = 'flittry.onboardingNeedsSync';
+const LAST_SCREEN_KEY = 'flittry.onboardingLastScreen';
 
 function load(): Answers {
   try {
@@ -44,8 +45,12 @@ export const needsOnboardingSync = () => Boolean(Settings.get(NEEDS_SYNC_KEY));
 export const markOnboardingSynced = () => Settings.set({ [NEEDS_SYNC_KEY]: 0 });
 
 export function setOnboardingDone(done: boolean) {
-  Settings.set({ [DONE_KEY]: done ? 1 : 0, [NEEDS_SYNC_KEY]: done ? 1 : 0 });
+  Settings.set({ [DONE_KEY]: done ? 1 : 0, [NEEDS_SYNC_KEY]: done ? 1 : 0, [LAST_SCREEN_KEY]: '' });
 }
+
+/** The onboarding screen the user is on, to come back to it after the app is closed. */
+export const saveLastScreen = (path: string) => Settings.set({ [LAST_SCREEN_KEY]: path });
+export const getLastScreen = (): unknown => Settings.get(LAST_SCREEN_KEY);
 
 /** Development only: go through onboarding again without reinstalling. */
 export function resetOnboarding() {

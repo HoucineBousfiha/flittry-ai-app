@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
-import { saveAnswers } from '@/components/onboarding/answers';
-import { goNext } from '@/components/onboarding/steps';
+import { getAnswers, saveAnswers } from '@/components/onboarding/answers';
+import { screenAfterTricky } from '@/components/onboarding/steps';
 import { OptionRow } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
@@ -16,14 +16,13 @@ const OPTIONS = ['overthink', 'fast', 'ghost', 'glowup'] as const;
 export default function Tricky() {
   const ob = useOB();
   const tr = useT();
-  const [picked, setPicked] = useState<(typeof OPTIONS)[number] | null>(null);
-  // Screen 10 depends on this answer ("Leave them on read" is the default next step).
-  const next = () => {
+  const [picked, setPicked] = useState<(typeof OPTIONS)[number] | null>(() => getAnswers().tricky);
+  useEffect(() => {
     if (picked) saveAnswers({ tricky: picked });
-    if (picked === 'overthink') router.push('/onboarding/overthinking');
-    else if (picked === 'fast') router.push('/onboarding/reply-too-fast');
-    else if (picked === 'glowup') router.push('/onboarding/glow-up');
-    else goNext('/onboarding/tricky');
+  }, [picked]);
+  // Screen 10 depends on this answer.
+  const next = () => {
+    if (picked) router.push(screenAfterTricky(picked));
   };
 
   return (

@@ -1,5 +1,5 @@
 import { GlassView } from 'expo-glass-effect';
-import { router } from 'expo-router';
+import { usePathname } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
@@ -8,6 +8,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { isRTL, useT } from '@/i18n';
 import { useTheme } from '@/theme';
 
+import { goBack } from './steps';
 import { LIQUID_GLASS, useOB } from './tokens';
 
 const Surface = LIQUID_GLASS ? GlassView : View;
@@ -26,6 +27,7 @@ export function ProgressHeader({ step, total }: Props) {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
+  const path = usePathname();
   const reduceMotion = useReducedMotion();
   const target = Math.max(step / total, 0.04);
   const pct = useSharedValue(target);
@@ -50,7 +52,7 @@ export function ProgressHeader({ step, total }: Props) {
           accessibilityRole="button"
           accessibilityLabel={tr.common.back}
           hitSlop={8}
-          onPress={() => router.canGoBack() && router.back()}
+          onPress={() => goBack(path)}
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <SymbolView name={isRTL ? 'chevron.right' : 'chevron.left'} size={ob.s(17)} weight="semibold" tintColor={t.ink} />
         </Pressable>

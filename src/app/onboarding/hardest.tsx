@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeOut, useReducedMotion } from 'react-native-reanimated';
 
@@ -8,7 +8,7 @@ import { receive } from '@/components/onboarding/ChatParts';
 import { Mascot, mascotIn, mascotOut } from '@/components/onboarding/Mascot';
 import { nextExpression } from '@/components/onboarding/mascotExpressions';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
-import { saveAnswers } from '@/components/onboarding/answers';
+import { getAnswers, saveAnswers } from '@/components/onboarding/answers';
 import { goNext } from '@/components/onboarding/steps';
 import { CheckBadge } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
@@ -40,10 +40,12 @@ export default function Hardest() {
   const ob = useOB();
   const tr = useT();
   const reduceMotion = useReducedMotion();
-  const [picked, setPicked] = useState<TileId[]>([]);
+  const [picked, setPicked] = useState<TileId[]>(() => getAnswers().hardest);
   // Bumped on every tap, so the mascot and bubble re-animate with a new face.
   const [tap, setTap] = useState(0);
   const [face, setFace] = useState(() => nextExpression(IDLE_MOOD));
+
+  useEffect(() => saveAnswers({ hardest: picked }), [picked]);
 
   const toggle = (id: TileId) => {
     const next = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
@@ -60,10 +62,7 @@ export default function Hardest() {
   const size = ob.s(66);
 
   return (
-    <OnboardingPage primary={{ label: picked.length ? tr.common.continue : tr.common.pickAtLeastOne, locked: picked.length === 0, onPress: () => {
-      saveAnswers({ hardest: picked });
-      goNext('/onboarding/hardest');
-    } }}>
+    <OnboardingPage primary={{ label: picked.length ? tr.common.continue : tr.common.pickAtLeastOne, locked: picked.length === 0, onPress: () => goNext('/onboarding/hardest') }}>
       <Title>{tr.hardest.title}</Title>
       <Subtitle style={{ marginTop: ob.space.xs }}>{tr.hardest.subtitle}</Subtitle>
 

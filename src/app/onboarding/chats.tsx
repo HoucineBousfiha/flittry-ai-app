@@ -1,13 +1,13 @@
 import * as Haptics from 'expo-haptics';
 import type { SymbolViewProps } from 'expo-symbols';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { Mascot, mascotIn, mascotOut } from '@/components/onboarding/Mascot';
 import { nextExpression } from '@/components/onboarding/mascotExpressions';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
-import { saveAnswers } from '@/components/onboarding/answers';
+import { getAnswers, saveAnswers } from '@/components/onboarding/answers';
 import { goNext } from '@/components/onboarding/steps';
 import { Chip, GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
@@ -42,9 +42,11 @@ export default function Chats() {
   const ob = useOB();
   const tr = useT();
   const reduceMotion = useReducedMotion();
-  const [picked, setPicked] = useState<ChipId[]>([]);
+  const [picked, setPicked] = useState<ChipId[]>(() => getAnswers().chats);
   const [face, setFace] = useState(() => ({ mood: 'sweet' as MoodId, expression: nextExpression('sweet') }));
   const size = ob.s(74);
+
+  useEffect(() => saveAnswers({ chats: picked }), [picked]);
 
   const toggle = (id: ChipId) => {
     const next = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
@@ -56,10 +58,7 @@ export default function Chats() {
   };
 
   return (
-    <OnboardingPage background="hero" primary={{ label: picked.length ? tr.common.continue : tr.common.pickAtLeastOne, locked: picked.length === 0, onPress: () => {
-      saveAnswers({ chats: picked });
-      goNext('/onboarding/chats');
-    } }}>
+    <OnboardingPage background="hero" primary={{ label: picked.length ? tr.common.continue : tr.common.pickAtLeastOne, locked: picked.length === 0, onPress: () => goNext('/onboarding/chats') }}>
       <GlassCard style={{ padding: ob.card.padding, paddingTop: ob.space.xl }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <View style={{ flexShrink: 1 }}>

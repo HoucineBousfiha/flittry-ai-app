@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTimin
 
 import { Mascot } from '@/components/onboarding/Mascot';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
-import { saveAnswers } from '@/components/onboarding/answers';
+import { getAnswers, saveAnswers } from '@/components/onboarding/answers';
 import { goNext } from '@/components/onboarding/steps';
 import { OptionRow } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
@@ -27,8 +27,9 @@ export default function Gender() {
   const tr = useT();
   const reduceMotion = useReducedMotion();
   // Nothing is pre-picked: gender is the user's choice, and 18+ must be confirmed on purpose.
-  const [picked, setPicked] = useState<(typeof OPTIONS)[number]['id'] | null>(null);
-  const [adult, setAdult] = useState(false);
+  const [picked, setPicked] = useState<(typeof OPTIONS)[number]['id'] | null>(() => getAnswers().gender);
+  const [adult, setAdult] = useState(() => getAnswers().adult);
+  useEffect(() => saveAnswers({ gender: picked, adult }), [picked, adult]);
   const icon = ob.s(34);
   const unlocked = useSharedValue(adult ? 1 : 0);
   useEffect(() => {
@@ -37,10 +38,7 @@ export default function Gender() {
   const sassyColor = useAnimatedStyle(() => ({ opacity: unlocked.value }));
 
   return (
-    <OnboardingPage primary={{ label: picked ? tr.common.continue : tr.common.pickOne, locked: !picked, onPress: () => {
-      saveAnswers({ gender: picked, adult });
-      goNext('/onboarding/gender');
-    } }}>
+    <OnboardingPage primary={{ label: picked ? tr.common.continue : tr.common.pickOne, locked: !picked, onPress: () => goNext('/onboarding/gender') }}>
       <Title>{tr.gender.title}</Title>
       <Subtitle style={{ marginTop: ob.space.sm }}>{tr.gender.subtitle}</Subtitle>
 
