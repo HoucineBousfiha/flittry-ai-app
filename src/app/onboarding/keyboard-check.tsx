@@ -1,0 +1,166 @@
+import * as Haptics from 'expo-haptics';
+import { useNavigation } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+
+import { ChatHeader, IncomingBubble, OutgoingBubble, TypingDots, receive } from '@/components/onboarding/ChatParts';
+import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { goNext } from '@/components/onboarding/steps';
+import { GlassCard } from '@/components/onboarding/Surfaces';
+import { useOB } from '@/components/onboarding/tokens';
+import { Title } from '@/components/onboarding/Typography';
+import { INPUT_ALIGN, useT } from '@/i18n';
+import { Fonts, useTheme } from '@/theme';
+
+/**
+ * Screen 17 — Keyboard check: the "so… what are we?" chat again, but this time the user really
+ * types and sends a reply. Until the Flittry keyboard ships, this opens the iOS keyboard.
+ */
+export default function KeyboardCheck() {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  const reduceMotion = useReducedMotion();
+  const navigation = useNavigation();
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const chat = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [draft, setDraft] = useState('');
+  const [sent, setSent] = useState<string | null>(null);
+  const [samTyping, setSamTyping] = useState(false);
+  const [answered, setAnswered] = useState(false);
+  const next = () => goNext('/onboarding/keyboard-check');
+
+  // Open the keyboard once the page has slid in.
+  useEffect(() => {
+    const focus = () => input.current?.focus();
+    const fallback = setTimeout(focus, 600);
+    const off = navigation.addListener('transitionEnd' as never, ((e: { data: { closing: boolean } }) => {
+      clearTimeout(fallback);
+      if (!e.data.closing) focus();
+    }) as never);
+    return () => {
+      clearTimeout(fallback);
+      off();
+    };
+  }, [navigation]);
+
+  // Sam reacts to the reply.
+  useEffect(() => {
+    if (!sent) return;
+    const typing = setTimeout(() => setSamTyping(true), 500);
+    const answer = setTimeout(() => {
+      setSamTyping(false);
+      setAnswered(true);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    }, 1900);
+    return () => {
+      clearTimeout(typing);
+      clearTimeout(answer);
+    };
+  }, [sent]);
+
+  const send = () => {
+    const text = draft.trim();
+    if (!text || sent) return;
+    setSent(text);
+    setDraft('');
+    Haptics.selectionAsync().catch(() => {});
+  };
+
+  const hasText = draft.trim().length > 0;
+  const enter = reduceMotion ? undefined : receive;
+  const label = answered ? tr.common.continue : sent ? tr.common.waitingSam : tr.keyboardCheck.sendToTest;
+
+  return (
+    <OnboardingPage
+      avoidKeyboard
+      header
+      scroll={false}
+      contentStyle={{ paddingTop: ob.space.sm, paddingBottom: ob.space.sm }}
+      onSkip={next}
+      primary={{ label, locked: !answered, onPress: next }}>
+      <Title>{tr.keyboardCheck.title}</Title>
+
+      {/* The same chat as screen 3, now for real */}
+      <GlassCard style={{ flex: 1, marginTop: ob.space.md, padding: ob.s(14) }}>
+        <ChatHeader typing={samTyping} />
+        <ScrollView
+          ref={chat}
+          style={{ flex: 1, marginVertical: ob.s(10) }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          onContentSizeChange={() => chat.current?.scrollToEnd({ animated: !reduceMotion })}>
+          <View style={{ alignSelf: 'flex-start' }}>
+            <IncomingBubble />
+            <Text style={{ marginTop: ob.s(4), marginLeft: ob.s(4), fontFamily: Fonts.bodySemi, fontSize: ob.s(11), color: t.inkMuted }}>{tr.chat.readFirst}</Text>
+          </View>
+          {sent && (
+            <Animated.View entering={enter} style={{ alignSelf: 'flex-end', maxWidth: '88%', marginTop: ob.s(6), transformOrigin: 'right bottom' }}>
+              <OutgoingBubble text={sent} />
+            </Animated.View>
+          )}
+          {samTyping && (
+            <Animated.View entering={enter} style={{ marginTop: ob.s(12) }}>
+              <TypingDots />
+            </Animated.View>
+          )}
+          {answered && (
+            <Animated.View entering={enter} style={{ alignSelf: 'flex-start', marginTop: ob.s(12), transformOrigin: 'left bottom' }}>
+              <IncomingBubble text={tr.keyboardCheck.samAnswer} />
+            </Animated.View>
+          )}
+        </ScrollView>
+
+        {/* Real reply field */}
+        <View
+          style={{
+            minHeight: ob.s(46),
+            borderRadius: ob.s(23),
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingLeft: ob.s(16),
+            paddingRight: ob.s(6),
+            backgroundColor: t.bubble,
+            borderWidth: 1.2,
+            borderColor: t.rowBorder,
+            boxShadow: '0 6px 16px rgba(122,77,240,0.12)',
+          }}>
+          <TextInput
+            ref={input}
+            value={draft}
+            onChangeText={setDraft}
+            onSubmitEditing={send}
+            editable={!sent}
+            placeholder={sent ? tr.keyboardCheck.sent : tr.keyboardCheck.placeholder}
+            placeholderTextColor={t.inkSoft}
+            selectionColor={t.violetDeep}
+            returnKeyType="send"
+            submitBehavior="submit"
+            accessibilityLabel={tr.keyboardCheck.replyA11y}
+            style={{ flex: 1, marginRight: ob.s(8), paddingVertical: ob.s(10), fontFamily: Fonts.body, fontSize: ob.s(16), color: t.ink, textAlign: INPUT_ALIGN }}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={tr.common.send}
+            disabled={!hasText}
+            onPress={send}
+            hitSlop={8}
+            style={({ pressed }) => ({
+              width: ob.s(34),
+              height: ob.s(34),
+              borderRadius: ob.s(17),
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: pressed ? 0.75 : 1,
+              backgroundColor: hasText ? t.violetDeep : undefined,
+              backgroundImage: hasText ? undefined : t.lockedGradient,
+            })}>
+            <SymbolView name="arrow.up" size={ob.s(15)} weight="bold" tintColor="#FFFFFF" />
+          </Pressable>
+        </View>
+      </GlassCard>
+    </OnboardingPage>
+  );
+}

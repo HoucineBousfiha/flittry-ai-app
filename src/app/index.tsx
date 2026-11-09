@@ -1,26 +1,5 @@
-import { useEffect } from "react";
-import { Text, View, StyleSheet } from "react-native";
+import { Redirect } from 'expo-router';
 
 export default function Index() {
-  // TEMPORARY: Sentry app verification. Remove after the error shows in Sentry.
-  useEffect(() => {
-    const id = setTimeout(() => {
-      throw new Error("Flittry Sentry app check: verification error");
-    }, 1500);
-    return () => clearTimeout(id);
-  }, []);
-
-  return (
-    <View style={styles.container}>
-      <Text>Edit src/app/index.tsx to edit this screen.</Text>
-    </View>
-  );
+  return <Redirect href="/onboarding/get-started" />;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});

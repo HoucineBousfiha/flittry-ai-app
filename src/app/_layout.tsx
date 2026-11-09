@@ -1,11 +1,59 @@
-import { Stack } from "expo-router";
+import { BalooBhaijaan2_500Medium } from '@expo-google-fonts/baloo-bhaijaan-2/500Medium';
+import { BalooBhaijaan2_600SemiBold } from '@expo-google-fonts/baloo-bhaijaan-2/600SemiBold';
+import { BalooBhaijaan2_700Bold } from '@expo-google-fonts/baloo-bhaijaan-2/700Bold';
+import { Fredoka_500Medium, Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
+import { Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold } from '@expo-google-fonts/nunito';
+import { Tajawal_500Medium } from '@expo-google-fonts/tajawal/500Medium';
+import { Tajawal_700Bold } from '@expo-google-fonts/tajawal/700Bold';
+import { Tajawal_800ExtraBold } from '@expo-google-fonts/tajawal/800ExtraBold';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { initSentry, Sentry } from "@/lib/sentry";
+import { preloadOnboardingImages } from '@/components/onboarding/preloadImages';
+import { SplashVideo } from '@/components/SplashVideo';
+import { isArabicLaunch } from '@/i18n';
+import { initSentry, Sentry } from '@/lib/sentry';
 
 initSentry();
 
+// Keep the native launch color up until the splash video shows its first frame.
+SplashScreen.preventAutoHideAsync();
+SplashScreen.setOptions({ duration: 200, fade: true });
+
+const LATIN_FONT_FILES = { Fredoka_500Medium, Fredoka_600SemiBold, Fredoka_700Bold, Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold };
+const ARABIC_FONT_FILES = { BalooBhaijaan2_500Medium, BalooBhaijaan2_600SemiBold, BalooBhaijaan2_700Bold, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold };
+
 function RootLayout() {
-  return <Stack />;
+  const [fontsLoaded, fontError] = useFonts(isArabicLaunch ? ARABIC_FONT_FILES : LATIN_FONT_FILES);
+  const [splashDone, setSplashDone] = useState(false);
+  const [imagesReady, setImagesReady] = useState(false);
+
+  // Download the mascots while the splash plays, so screens show them instantly.
+  useEffect(() => {
+    preloadOnboardingImages().finally(() => setImagesReady(true));
+  }, []);
+  const ready = fontsLoaded || !!fontError;
+
+  return (
+    // Root view for native gestures (the persona card ring).
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <StatusBar style="auto" />
+      {ready && (
+        <Stack screenOptions={{ headerShown: false }}>
+          {/* The onboarding flow can't be swiped away either. */}
+          <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+          {/* No animation here: the paywall has already slid away, with Home under it. */}
+          <Stack.Screen name="home" options={{ gestureEnabled: false, animation: 'none' }} />
+        </Stack>
+      )}
+      {/* Animated splash on top of the app; fades out when the video ends (cold start only). */}
+      {!(splashDone && ready && imagesReady) && <SplashVideo onDone={() => setSplashDone(true)} />}
+    </GestureHandlerRootView>
+  );
 }
 
 export default Sentry.wrap(RootLayout);
