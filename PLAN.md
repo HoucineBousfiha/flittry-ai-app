@@ -284,3 +284,4 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-09 — Rate us: the App Store prompt is requested at once, and the next screen waits 600 ms so it doesn't slow the prompt down.
 - 2026-11-09 — Settings appearance: Light, Dark and Device are preview tiles showing a small version of the app; Device is split half light, half dark.
 - 2026-11-09 — Settings: About you keeps only name and gender (chats, hardest texts and tricky text are onboarding-only); the appearance previews no longer show a mascot.
+- 2026-11-09 — Settings: app version shown at the bottom.

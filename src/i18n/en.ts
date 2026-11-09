@@ -663,6 +663,7 @@ export const en = {
     hardest: 'Hardest texts',
     tricky: 'When a tricky text arrives',
     style: 'Texting style',
+    version: (v: string) => `Flittry · Version ${v}`,
     notSet: 'Not set',
   },
 

@@ -631,6 +631,7 @@ export const ar: Strings = {
     hardest: 'الرسائل الأصعب',
     tricky: 'عند وصول رسالة محيّرة',
     style: 'أسلوب الكتابة',
+    version: (v) => `Flittry · الإصدار ${v}`,
     notSet: 'غير محدد',
   },
 

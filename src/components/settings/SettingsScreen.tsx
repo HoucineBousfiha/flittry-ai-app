@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
@@ -21,6 +22,8 @@ import { backgroundUri } from '@/lib/imagekit';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
 const PAIRS: (keyof StylePicks)[] = ['emoji', 'length', 'vibe', 'laugh'];
+/** From app.json, plus the iOS build number once EAS sets one. */
+const APP_VERSION = [Constants.expoConfig?.version, Constants.expoConfig?.ios?.buildNumber && `(${Constants.expoConfig.ios.buildNumber})`].filter(Boolean).join(' ');
 /** Lets the sheet finish closing before the app restarts. */
 const RESTART_DELAY_MS = 450;
 
@@ -148,6 +151,10 @@ export function SettingsScreen() {
             ))}
           </View>
         </Section>
+
+        <Text style={{ marginTop: ob.space.xxl, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkSoft, textAlign: 'center' }}>
+          {s.version(APP_VERSION)}
+        </Text>
       </ScrollView>
 
       <Sheet title={s.appLanguage} visible={sheet === 'appLanguage'} onClose={() => setSheet(null)}>

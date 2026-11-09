@@ -628,6 +628,7 @@ export const fr: Strings = {
     hardest: 'Messages difficiles',
     tricky: 'Face à un message délicat',
     style: 'Style de texto',
+    version: (v) => `Flittry · Version ${v}`,
     notSet: 'Non défini',
   },
 
