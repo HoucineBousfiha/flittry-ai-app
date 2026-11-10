@@ -28,7 +28,7 @@ final class KeyboardViewController: UIInputViewController {
             keyboardView.topAnchor.constraint(equalTo: input.topAnchor),
             keyboardView.bottomAnchor.constraint(equalTo: input.bottomAnchor),
         ])
-        let height = input.heightAnchor.constraint(equalToConstant: KeyboardView.height(landscape: false))
+        let height = input.heightAnchor.constraint(equalToConstant: KeyboardView.height(landscape: false, rows: keyboardView.keyRows))
         height.priority = UILayoutPriority(999)
         height.isActive = true
         heightConstraint = height
@@ -44,7 +44,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
-        heightConstraint?.constant = KeyboardView.height(landscape: isLandscape, searching: keyboardView.isSearching)
+        heightConstraint?.constant = KeyboardView.height(landscape: isLandscape, searching: keyboardView.isSearching, rows: keyboardView.keyRows)
         keyboardView.showsGlobe = needsInputModeSwitchKey
     }
 
@@ -166,7 +166,11 @@ extension KeyboardViewController: KeyboardViewDelegate {
         advanceToNextInputMode()
     }
 
+    func keyboardViewTextBefore(_ view: KeyboardView) -> String? {
+        textDocumentProxy.documentContextBeforeInput
+    }
+
     func keyboardViewHeightDidChange(_ view: KeyboardView) {
-        heightConstraint?.constant = KeyboardView.height(landscape: isLandscape, searching: view.isSearching)
+        heightConstraint?.constant = KeyboardView.height(landscape: isLandscape, searching: view.isSearching, rows: view.keyRows)
     }
 }
