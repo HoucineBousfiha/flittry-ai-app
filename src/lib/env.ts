@@ -16,4 +16,6 @@ export const env = {
   apiUrl: (process.env.EXPO_PUBLIC_API_URL ?? devServerUrl() ?? '').replace(/\/$/, ''),
   imagekitUrl: (process.env.EXPO_PUBLIC_IMAGEKIT_URL_ENDPOINT ?? '').replace(/\/$/, ''),
   sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
+  /** Clerk (sign-in). Empty until set in `.env`: the app then works as a guest only. */
+  clerkPublishableKey: process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '',
 };

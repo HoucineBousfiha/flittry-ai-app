@@ -182,8 +182,8 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - [ ] Paywall: replace the placeholder prices ($29.99, $1.99) with RevenueCat's localized prices; the per-month price and the saving are calculated from them
 - [ ] RevenueCat webhooks → `subscriptions` in Neon; backend checks entitlement per request
 - [ ] Free tier after paywall close or trial end
-- [ ] Clerk sign-in (Apple, Google, email): after paywall ("Save your Flittry"), first custom mood, new device
-- [ ] Guest → account merge
+- [~] Clerk sign-in (`@clerk/expo` 4, custom sheet `AuthSheet`): Apple (native), Google (browser SSO), email code (one flow for new and returning users); opened from the + after Home's moods (first custom mood). Session kept in the Keychain. Still to do: offer it after the paywall ("Save your Flittry") and on a new device; a Settings account row. Needs the Clerk keys in `.env`, a new dev build, and the dashboard setup (Native API, Apple, Google, email code)
+- [~] Guest → account merge (`linkDevice`, `link-account` Inngest function, `POST`/`DELETE /api/account/link`): a new account keeps the guest's answers; an account already used on another phone wins and this phone's token opens it (`device_tokens`); switching accounts gives the new one its own row; sign out unlinks the device and starts a fresh guest. Clerk webhook (`/api/webhooks/clerk`, signature checked, Svix id as event id) → `sync-clerk-user` / `delete-clerk-user` keep email, name and photo in Neon. Migration 0002 applied. 12 tests
 - [ ] Account deletion (incl. Sign in with Apple token revocation)
 - [ ] Tests: webhooks, entitlement checks, merge
 
@@ -349,3 +349,4 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-10 — Arabic keyboard matches Apple's: same letters in the same places (ة on row 2, ء ظ ط ذ د ز ر و ى on row 3), full-width keys, row 3 starting at the left edge, letters never shrunk (26 pt).
 - 2026-11-10 — Keyboard: the strip above the keys holds the paste field (`PasteBar`): Liquid Glass pill with sparkles, "Paste your message…" and ✕ to clear, EN/FR/AR (right to left in Arabic), light/dark. Static for now: a tap fills in a demo message; reading the clipboard and the 3 mood replies come with M5. Hidden on the emoji keyboard.
 - 2026-11-10 — Keyboard replies demo: paste a message, tap ✨, and the keys give way to the mood's mascot writing, then 3 replies in that mood (demo text in EN/FR/AR); tapping one types it and brings the keys back.
+- 2026-11-10 — Accounts with Clerk: + after Home's moods opens a sign-in sheet (Apple, Google, email code; EN/FR/AR, light/dark). Backend: Clerk webhook → Inngest → Neon (create/update/delete), guest-to-account merge on sign-in for every case (new account, webhook-made account, account on another phone, switching accounts), sign-out unlink. Migration 0002 (account columns, `device_tokens`) applied to Neon. Added `@clerk/expo`, `@clerk/backend`, `expo-apple-authentication`, `expo-auth-session`, `expo-crypto` (needs a new dev build). 56 tests.

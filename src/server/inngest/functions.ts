@@ -1,11 +1,12 @@
 import { NonRetriableError } from 'inngest';
 
-import { deleteNotifications, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, updateProfile } from '../actions';
+import { deleteClerkUser, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
+import { clerk, profileOf } from '../clerk';
 import { ApiError } from '../http';
 import { checkReceipts, notifyUser } from '../push';
 
 import { inngest } from './client';
-import { guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved } from './events';
+import { accountLinked, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved } from './events';
 
 /** One user's changes run one at a time, in the order they arrive. */
 const perUser = { key: 'event.data.userId', limit: 1 };
@@ -94,6 +95,41 @@ export const deleteNotificationsFn = inngest.createFunction(
   },
 );
 
+/** One Clerk user's changes run one at a time (webhook events and device links). */
+const perClerkUser = { key: 'event.data.clerkUserId', limit: 1 };
+
+/** Clerk's user.created / user.updated → the account's row in Neon. */
+export const syncClerkUserFn = inngest.createFunction(
+  { id: 'sync-clerk-user', name: 'Sync Clerk user', triggers: [clerkUserSynced], concurrency: perClerkUser },
+  async ({ event, step }) => {
+    const { clerkUserId, at, profile } = event.data;
+    return step.run('save-user', () => syncClerkUser(clerkUserId, at, profile));
+  },
+);
+
+/** Clerk's user.deleted → the account's row and everything on it. */
+export const deleteClerkUserFn = inngest.createFunction(
+  { id: 'delete-clerk-user', name: 'Delete Clerk user', triggers: [clerkUserDeleted], concurrency: perClerkUser },
+  async ({ event, step }) => step.run('delete-user', () => deleteClerkUser(event.data.clerkUserId)),
+);
+
+/** A device signed in: its guest joins the Clerk account (the guest-to-account merge). */
+export const linkAccountFn = inngest.createFunction(
+  { id: 'link-account', name: 'Link device to account', triggers: [accountLinked], concurrency: perClerkUser },
+  async ({ event, step }) => {
+    const { tokenHash, clerkUserId, at } = event.data;
+    // The account's email, name and photo, straight from Clerk (the webhook may not have run yet).
+    const profile = await step.run('fetch-clerk-user', async () => profileOf(await clerk().users.getUser(clerkUserId)));
+    return step.run('link-device', () => linkDevice(tokenHash, clerkUserId, at, profile));
+  },
+);
+
+/** A device signed out: its token stops opening the account. */
+export const unlinkAccountFn = inngest.createFunction(
+  { id: 'unlink-account', name: 'Unlink device from account', triggers: [accountUnlinked] },
+  async ({ event, step }) => step.run('unlink-device', () => unlinkDevice(event.data.tokenHash)),
+);
+
 /** Every function, served at /api/inngest. A new function must be added here. */
 export const functions = [
   onGuestCreated,
@@ -104,4 +140,8 @@ export const functions = [
   sendNotificationFn,
   readNotificationsFn,
   deleteNotificationsFn,
+  syncClerkUserFn,
+  deleteClerkUserFn,
+  linkAccountFn,
+  unlinkAccountFn,
 ];

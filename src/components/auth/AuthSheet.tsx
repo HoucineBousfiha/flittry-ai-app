@@ -1,0 +1,371 @@
+import { useAuth, useSignIn, useSignUp, useSSO, useUser } from '@clerk/expo';
+import { useSignInWithApple } from '@clerk/expo/apple';
+import * as Haptics from 'expo-haptics';
+import { SymbolView } from 'expo-symbols';
+import { useState, type ReactNode } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
+
+import { Mascot } from '@/components/onboarding/Mascot';
+import { useOB } from '@/components/onboarding/tokens';
+import { INPUT_ALIGN, useT } from '@/i18n';
+import { AUTH_READY, useSignOut } from '@/lib/auth';
+import { Fonts, ONBOARDING_MOODS, useTheme } from '@/theme';
+
+type Props = { visible: boolean; onClose: () => void };
+
+/**
+ * The sign-in sheet (PLAN: Clerk with Apple, Google or email), opened from the + on Home's moods.
+ * One flow for new and returning users: Apple (native sheet), Google (browser), or an email code.
+ */
+export function AuthSheet({ visible, onClose }: Props) {
+  const t = useTheme();
+  const ob = useOB();
+  const insets = useSafeAreaInsets();
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable accessibilityRole="button" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(10,6,30,0.45)' }} />
+      <KeyboardAvoidingView behavior="padding">
+        <View
+          style={{
+            paddingTop: ob.space.md,
+            paddingHorizontal: ob.gutter,
+            paddingBottom: insets.bottom + ob.space.lg,
+            borderTopLeftRadius: ob.s(32),
+            borderTopRightRadius: ob.s(32),
+            borderCurve: 'continuous',
+            backgroundColor: t.surfacePage,
+            boxShadow: '0 -8px 30px rgba(40,20,120,0.18)',
+          }}>
+          <View style={{ alignSelf: 'center', width: ob.s(40), height: 5, borderRadius: 3, backgroundColor: t.divider, marginBottom: ob.space.md }} />
+          {AUTH_READY ? <AuthContent onClose={onClose} /> : <NotReady onClose={onClose} />}
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+function NotReady({ onClose }: { onClose: () => void }) {
+  const tr = useT();
+  return (
+    <Header title={tr.auth.moodTitle} subtitle={tr.auth.notReady}>
+      <SheetButton label={tr.auth.close} onPress={onClose} kind="primary" />
+    </Header>
+  );
+}
+
+type Step = 'choose' | 'email' | 'code';
+
+/** The signed-in check, then the steps. Only rendered inside ClerkProvider. */
+function AuthContent({ onClose }: { onClose: () => void }) {
+  const { isSignedIn } = useAuth();
+  return isSignedIn ? <SignedIn onClose={onClose} /> : <SignInSteps />;
+}
+
+function SignedIn({ onClose }: { onClose: () => void }) {
+  const tr = useT();
+  const t = useTheme();
+  const ob = useOB();
+  const { user } = useUser();
+  const signOut = useSignOut();
+  const [busy, setBusy] = useState(false);
+  const email = user?.primaryEmailAddress?.emailAddress;
+  return (
+    <Header title={tr.auth.doneTitle} subtitle={tr.auth.doneSubtitle} icon="checkmark.seal.fill">
+      {email && <Text style={{ textAlign: 'center', fontFamily: Fonts.bodySemi, fontSize: ob.caption.size + 1, color: t.inkMuted }}>{tr.auth.signedInAs(email)}</Text>}
+      <SheetButton label={tr.auth.close} onPress={onClose} kind="primary" />
+      <SheetButton
+        label={tr.auth.signOut}
+        kind="text"
+        busy={busy}
+        onPress={async () => {
+          setBusy(true);
+          await signOut();
+          setBusy(false);
+        }}
+      />
+    </Header>
+  );
+}
+
+/** Clerk's errors: the first one's message, or our generic line. */
+function messageOf(error: unknown, fallback: string): string {
+  const e = error as { errors?: { longMessage?: string; message?: string }[]; longMessage?: string; message?: string } | null;
+  return e?.errors?.[0]?.longMessage ?? e?.errors?.[0]?.message ?? e?.longMessage ?? fallback;
+}
+const codeOf = (error: unknown) => (error as { errors?: { code?: string }[]; code?: string } | null)?.errors?.[0]?.code ?? (error as { code?: string } | null)?.code;
+
+function SignInSteps() {
+  const tr = useT();
+  const t = useTheme();
+  const ob = useOB();
+  const { signIn, fetchStatus: signInStatus } = useSignIn();
+  const { signUp, fetchStatus: signUpStatus } = useSignUp();
+  const { startSSOFlow } = useSSO();
+  const { startAppleAuthenticationFlow } = useSignInWithApple();
+  const [step, setStep] = useState<Step>('choose');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  /** Code for a new account (sign-up) or an existing one (sign-in). */
+  const [isNew, setIsNew] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<'apple' | 'google' | null>(null);
+  const fetching = signInStatus === 'fetching' || signUpStatus === 'fetching';
+
+  /** A new step starts without the last step's error. */
+  const goTo = (next: Step) => {
+    setError(null);
+    setStep(next);
+  };
+
+  const done = () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+
+  const apple = async () => {
+    setBusy('apple');
+    setError(null);
+    try {
+      const { createdSessionId, setActive } = await startAppleAuthenticationFlow();
+      if (createdSessionId && setActive) {
+        await setActive({ session: createdSessionId });
+        done();
+      }
+    } catch (e) {
+      // Closing Apple's sheet isn't an error.
+      if (codeOf(e) !== 'ERR_REQUEST_CANCELED') setError(messageOf(e, tr.auth.genericError));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const google = async () => {
+    setBusy('google');
+    setError(null);
+    try {
+      const { createdSessionId, setActive } = await startSSOFlow({ strategy: 'oauth_google' });
+      // No session and no error: the user closed the browser.
+      if (createdSessionId && setActive) {
+        await setActive({ session: createdSessionId });
+        done();
+      }
+    } catch (e) {
+      setError(messageOf(e, tr.auth.genericError));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /** One flow: try signing in; an unknown email becomes a sign-up. Both verify with a code. */
+  const sendCode = async () => {
+    const address = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(address)) return setError(tr.auth.invalidEmail);
+    setError(null);
+    const { error: signInError } = await signIn.emailCode.sendCode({ emailAddress: address });
+    if (!signInError) {
+      setIsNew(false);
+      goTo('code');
+      return;
+    }
+    if (codeOf(signInError) !== 'form_identifier_not_found') return setError(messageOf(signInError, tr.auth.genericError));
+    const { error: signUpError } = await signUp.create({ emailAddress: address });
+    if (signUpError) return setError(messageOf(signUpError, tr.auth.genericError));
+    const { error: sendError } = await signUp.verifications.sendEmailCode();
+    if (sendError) return setError(messageOf(sendError, tr.auth.genericError));
+    setIsNew(true);
+    goTo('code');
+  };
+
+  const verify = async () => {
+    setError(null);
+    if (isNew) {
+      const { error: verifyError } = await signUp.verifications.verifyEmailCode({ code: code.trim() });
+      if (verifyError) return setError(messageOf(verifyError, tr.auth.genericError));
+      if (signUp.status !== 'complete') return setError(tr.auth.genericError);
+      const { error: finalizeError } = await signUp.finalize();
+      if (finalizeError) return setError(messageOf(finalizeError, tr.auth.genericError));
+    } else {
+      const { error: verifyError } = await signIn.emailCode.verifyCode({ code: code.trim() });
+      if (verifyError) return setError(messageOf(verifyError, tr.auth.genericError));
+      if (signIn.status !== 'complete') return setError(tr.auth.genericError);
+      const { error: finalizeError } = await signIn.finalize();
+      if (finalizeError) return setError(messageOf(finalizeError, tr.auth.genericError));
+    }
+    done();
+  };
+
+  const resend = async () => {
+    setError(null);
+    const { error: resendError } = isNew ? await signUp.verifications.sendEmailCode() : await signIn.emailCode.sendCode();
+    if (resendError) setError(messageOf(resendError, tr.auth.genericError));
+  };
+
+  const field = {
+    height: ob.s(54),
+    paddingHorizontal: ob.row.padding,
+    borderRadius: ob.row.radius,
+    fontFamily: Fonts.bodySemi,
+    fontSize: ob.s(17),
+    color: t.ink,
+    backgroundColor: t.bubble,
+    borderWidth: 1.2,
+    borderColor: t.rowBorder,
+    textAlign: INPUT_ALIGN,
+  } as const;
+
+  return (
+    <>
+      {step === 'choose' && (
+        <Header title={tr.auth.moodTitle} subtitle={tr.auth.moodSubtitle} mascots>
+          {Platform.OS === 'ios' && <SheetButton label={tr.auth.apple} onPress={apple} kind="apple" busy={busy === 'apple'} disabled={!!busy} />}
+          <SheetButton label={tr.auth.google} onPress={google} kind="google" busy={busy === 'google'} disabled={!!busy} />
+          <SheetButton label={tr.auth.email} onPress={() => goTo('email')} kind="primary" disabled={!!busy} icon="envelope.fill" />
+          <Text style={{ marginTop: ob.space.xs, textAlign: 'center', fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{tr.auth.legal}</Text>
+        </Header>
+      )}
+      {step === 'email' && (
+        <Header title={tr.auth.email} subtitle={tr.auth.moodSubtitle}>
+          <TextInput
+            value={email}
+            onChangeText={setEmail}
+            autoFocus
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+            textContentType="emailAddress"
+            autoComplete="email"
+            returnKeyType="send"
+            onSubmitEditing={sendCode}
+            placeholder={tr.auth.emailPlaceholder}
+            placeholderTextColor={t.inkSoft}
+            selectionColor={t.violetDeep}
+            accessibilityLabel={tr.auth.email}
+            style={field}
+          />
+          <SheetButton label={tr.auth.sendCode} onPress={sendCode} kind="primary" busy={fetching} />
+          <SheetButton label={tr.auth.back} onPress={() => goTo('choose')} kind="text" />
+        </Header>
+      )}
+      {step === 'code' && (
+        <Header title={tr.auth.codeTitle} subtitle={tr.auth.codeSubtitle(email.trim())}>
+          <TextInput
+            value={code}
+            onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
+            autoFocus
+            keyboardType="number-pad"
+            textContentType="oneTimeCode"
+            autoComplete="one-time-code"
+            onSubmitEditing={verify}
+            placeholder="••••••"
+            placeholderTextColor={t.inkSoft}
+            selectionColor={t.violetDeep}
+            accessibilityLabel={tr.auth.codeTitle}
+            style={[field, { textAlign: 'center', letterSpacing: 8, fontSize: ob.s(24) }]}
+          />
+          <SheetButton label={tr.auth.verify} onPress={verify} kind="primary" busy={fetching} disabled={code.length < 6} />
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <SheetButton label={tr.auth.back} onPress={() => goTo('email')} kind="text" />
+            <SheetButton label={tr.auth.resend} onPress={resend} kind="text" />
+          </View>
+        </Header>
+      )}
+      {error && <Text style={{ marginTop: ob.space.sm, textAlign: 'center', fontFamily: Fonts.bodySemi, fontSize: ob.caption.size + 1, color: t.danger }}>{error}</Text>}
+      {/* Clerk's bot protection mounts here (required wherever a sign-up can start). */}
+      <View nativeID="clerk-captcha" />
+    </>
+  );
+}
+
+/** Title, subtitle and the step's controls; the five mascots on the first step. */
+function Header({ title, subtitle, children, mascots, icon }: { title: string; subtitle: string; children: ReactNode; mascots?: boolean; icon?: 'checkmark.seal.fill' }) {
+  const t = useTheme();
+  const ob = useOB();
+  return (
+    <View style={{ gap: ob.space.md }}>
+      {mascots && (
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: ob.s(6), marginBottom: ob.space.xs }}>
+          {ONBOARDING_MOODS.map((m) => (
+            <Mascot key={m} mood={m} set="hero" size={ob.s(m === 'sassy' ? 52 : 42)} glow={false} />
+          ))}
+        </View>
+      )}
+      {icon && <SymbolView name={icon} size={ob.s(48)} tintColor={t.accent} style={{ alignSelf: 'center' }} />}
+      <View style={{ gap: ob.space.xs }}>
+        <Text accessibilityRole="header" style={{ textAlign: 'center', fontFamily: Fonts.displayBold, fontSize: ob.s(26), lineHeight: ob.title.line - ob.s(6), color: t.ink }}>
+          {title}
+        </Text>
+        <Text style={{ textAlign: 'center', fontFamily: Fonts.body, fontSize: ob.subtitle.size - 1, lineHeight: ob.subtitle.line, color: t.inkMuted }}>{subtitle}</Text>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+type ButtonProps = { label: string; onPress: () => void; kind: 'apple' | 'google' | 'primary' | 'text'; busy?: boolean; disabled?: boolean; icon?: 'envelope.fill' };
+
+/** Sign-in buttons: Apple's (black, white in dark mode, as Apple asks), Google's (white with its logo), ours. */
+function SheetButton({ label, onPress, kind, busy, disabled, icon }: ButtonProps) {
+  const t = useTheme();
+  const ob = useOB();
+  const dark = t.scheme === 'dark';
+  if (kind === 'text') {
+    return (
+      <Pressable accessibilityRole="button" onPress={onPress} disabled={busy || disabled} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: ob.space.sm, paddingHorizontal: ob.space.md }}>
+        {busy ? <ActivityIndicator color={t.accent} /> : <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(16), color: t.accent }}>{label}</Text>}
+      </Pressable>
+    );
+  }
+  const look = {
+    apple: { bg: dark ? '#FFFFFF' : '#000000', fg: dark ? '#000000' : '#FFFFFF', border: 'transparent' },
+    google: { bg: '#FFFFFF', fg: '#1F1F1F', border: dark ? 'transparent' : '#DADCE0' },
+    primary: { bg: t.violetDeep, fg: t.onPrimary, border: 'transparent' },
+  }[kind];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled, busy: !!busy }}
+      onPress={() => {
+        Haptics.selectionAsync().catch(() => {});
+        onPress();
+      }}
+      disabled={busy || disabled}
+      style={({ pressed }) => ({
+        height: ob.s(56),
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: look.border,
+        backgroundColor: look.bg,
+        backgroundImage: kind === 'primary' ? t.primaryGradient : undefined,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: ob.s(10),
+        opacity: disabled && !busy ? 0.5 : pressed ? 0.85 : 1,
+        transform: [{ scale: pressed ? 0.98 : 1 }],
+      })}>
+      {busy ? (
+        <ActivityIndicator color={look.fg} />
+      ) : (
+        <>
+          {kind === 'apple' && <SymbolView name="apple.logo" size={ob.s(19)} tintColor={look.fg} />}
+          {kind === 'google' && <GoogleLogo size={ob.s(19)} />}
+          {icon && <SymbolView name={icon} size={ob.s(17)} tintColor={look.fg} />}
+          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(17), color: look.fg }}>{label}</Text>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+/** Google's "G" in its four colors (drawn, so it needs no image file). */
+function GoogleLogo({ size }: { size: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 48 48">
+      <Path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <Path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <Path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <Path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </Svg>
+  );
+}

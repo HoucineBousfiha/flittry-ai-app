@@ -14,6 +14,7 @@ import { useOB } from '@/components/onboarding/tokens';
 import { BrandHeader } from '@/components/onboarding/BrandHeader';
 import { INPUT_ALIGN, isArabicLaunch, isRTL, useT } from '@/i18n';
 import { TabSlide } from '@/components/TabTransition';
+import { AuthSheet } from '@/components/auth/AuthSheet';
 import { saveAndSync } from '@/lib/backend';
 import { homeBgUri } from '@/lib/imagekit';
 import { useUnreadCount } from '@/lib/inbox';
@@ -216,7 +217,9 @@ function MoodsCard({ mood, adult }: { mood: MoodId; adult: boolean }) {
   const tr = useT();
   const gap = ob.s(8);
   const padding = ob.s(16);
-  const bubble = Math.floor((ob.content - padding * 2 - gap * 4) / 5);
+  // Five moods and the + to make your own.
+  const bubble = Math.floor((ob.content - padding * 2 - gap * 5) / 6);
+  const [authOpen, setAuthOpen] = useState(false);
 
   return (
     <Glass style={{ borderRadius: ob.s(28), padding, paddingTop: ob.s(14) }}>
@@ -225,8 +228,49 @@ function MoodsCard({ mood, adult }: { mood: MoodId; adult: boolean }) {
         {ONBOARDING_MOODS.map((m) => (
           <MoodBubble key={m} mood={m} size={bubble} selected={m === mood} locked={m === 'sassy' && !adult} />
         ))}
+        <PlusBubble size={bubble} onPress={() => setAuthOpen(true)} />
       </View>
+      {/* Creating a mood needs an account (PLAN: sign-in offered at the first custom mood). */}
+      <AuthSheet visible={authOpen} onClose={() => setAuthOpen(false)} />
     </Glass>
+  );
+}
+
+/**
+ * The + after the moods: a glossy ball the size and shape of a mascot, in Flittry's violet, so it
+ * reads as "another mood". Opens the sign-in sheet (creating a mood needs an account).
+ */
+function PlusBubble({ size, onPress }: { size: number; onPress: () => void }) {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  const ball = size - ob.s(10);
+  const dark = t.scheme === 'dark';
+  return (
+    <Pressable
+      onPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={tr.auth.plusA11y}
+      style={({ pressed }) => ({ width: size, height: size, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+      <View
+        style={{
+          width: ball,
+          height: ball,
+          borderRadius: ball / 2,
+          alignItems: 'center',
+          justifyContent: 'center',
+          // Lit from the top left like the mascots: a bright spot, the color, a deeper edge.
+          backgroundImage: dark
+            ? 'radial-gradient(circle at 32% 28%, #E9DEFF 0%, #B49BFF 30%, #7A4DF0 70%, #4A2BCB 100%)'
+            : 'radial-gradient(circle at 32% 28%, #FFFFFF 0%, #DCCBFF 28%, #A98BFA 66%, #7A4DF0 100%)',
+          boxShadow: `inset 0 -${ob.s(3)}px ${ob.s(6)}px rgba(60,30,180,0.35), 0 ${ob.s(4)}px ${ob.s(10)}px rgba(91,57,227,0.3)`,
+        }}>
+        <SymbolView name="plus" size={ob.s(20)} weight="heavy" tintColor="#FFFFFF" />
+      </View>
+    </Pressable>
   );
 }
 

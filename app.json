@@ -23,7 +23,8 @@
           "group.com.houcine-expo.flittry-ai-app"
         ]
       },
-      "appleTeamId": "PTSLRDC539"
+      "appleTeamId": "PTSLRDC539",
+      "usesAppleSignIn": true
     },
     "web": {
       "output": "server",
@@ -67,7 +68,10 @@
           "enableBackgroundRemoteNotifications": false
         }
       ],
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      "@clerk/expo",
+      "expo-web-browser",
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true,

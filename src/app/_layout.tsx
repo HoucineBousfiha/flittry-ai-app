@@ -21,6 +21,7 @@ import { syncWithBackend } from '@/lib/backend';
 import { startKeyboardSync } from '@/lib/keyboard';
 import { useNotificationSetup } from '@/lib/notifications';
 import { NO_SWIPE_BACK } from '@/lib/noSwipeBack';
+import { AuthProvider } from '@/lib/auth';
 import { initSentry, Sentry } from '@/lib/sentry';
 
 initSentry();
@@ -54,6 +55,7 @@ function RootLayout() {
   return (
     // Root view for native gestures (the persona card ring).
     <GestureHandlerRootView style={{ flex: 1 }}>
+      <AuthProvider>
       <StatusBar style="auto" />
       {ready && (
         <Stack screenOptions={{ headerShown: false, ...NO_SWIPE_BACK }}>
@@ -65,6 +67,7 @@ function RootLayout() {
       )}
       {/* Animated splash on top of the app; fades out when the video ends (cold start only). */}
       {!(splashDone && ready && imagesReady) && <SplashVideo onDone={() => setSplashDone(true)} />}
+      </AuthProvider>
     </GestureHandlerRootView>
   );
 }

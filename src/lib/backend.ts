@@ -48,14 +48,14 @@ const deleteToken = () => SecureStore.deleteItemAsync(TOKEN_KEY, KEYCHAIN);
 
 class UnauthorizedError extends Error {}
 
-async function call(path: string, init: RequestInit & { token?: string } = {}) {
+async function call(path: string, init: RequestInit & { token?: string; clerk?: string } = {}) {
   if (!env.apiUrl) throw new Error('No API URL');
-  const { token, ...rest } = init;
+  const { token, clerk, ...rest } = init;
   const response = await fetch(`${env.apiUrl}${path}`, {
     ...rest,
     // Always the live answer: iOS may otherwise reuse a cached GET (an old inbox, for example).
     cache: 'no-store',
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(clerk ? { 'X-Clerk-Session': clerk } : {}) },
   });
   if (response.status === 401) throw new UnauthorizedError();
   if (!response.ok) throw new Error(`${path} failed: ${response.status}`);
@@ -207,4 +207,32 @@ async function inboxCall(method: 'PATCH' | 'DELETE', id?: string) {
   } catch {
     return false;
   }
+}
+
+/**
+ * After a Clerk sign-in: this device's guest joins the account (the backend merges them, see
+ * `linkDevice`). True once the backend has it; retried at the next launch otherwise.
+ */
+export async function linkAccount(clerkSessionToken: string) {
+  try {
+    await call('/api/account/link', { method: 'POST', token: await ensureGuest(), clerk: clerkSessionToken });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Sign out: this device's token stops opening the account, and the device starts over as a new
+ * guest (its answers are sent to it). The account keeps its data for the next sign-in.
+ */
+export async function unlinkAccount() {
+  try {
+    await call('/api/account/link', { method: 'DELETE', token: await ensureGuest() });
+  } catch {
+    // Offline: the token is forgotten anyway, so it can't open the account from this device.
+  }
+  await deleteToken();
+  markNeedsSync();
+  syncWithBackend();
 }

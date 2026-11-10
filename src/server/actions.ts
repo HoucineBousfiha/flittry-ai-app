@@ -1,9 +1,10 @@
-import { and, desc, eq, isNull, lte } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull, lte, ne, or } from 'drizzle-orm';
 import type { z } from 'zod';
 
+import { userForTokenHash } from './auth';
 import { getDb } from './db';
 import { assertAdultRules, type onboardingBody, type profilePatch } from './profile';
-import { notifications, onboardingAnswers, pushTokens, users } from './schema';
+import { deviceTokens, notifications, onboardingAnswers, pushTokens, users } from './schema';
 
 /**
  * The work behind each action, run inside Inngest functions (`inngest/functions.ts`).
@@ -116,4 +117,107 @@ export async function deleteNotifications(userId: string, at: number, id?: strin
     .where(and(eq(notifications.userId, userId), id ? eq(notifications.id, id) : lte(notifications.createdAt, new Date(at))))
     .returning({ id: notifications.id });
   return { applied: removed.length };
+}
+
+// ── Accounts (Clerk) ────────────────────────────────────────────────────────────────────────────
+
+/** What Clerk knows about a user: kept on the user's row, refreshed by Clerk's webhook. */
+export type ClerkProfile = { email: string | null; firstName: string | null; lastName: string | null; imageUrl: string | null };
+
+/**
+ * Clerk's `user.created` / `user.updated`: saves the fields on the account's row, creating a
+ * device-less row if no device has linked to it yet. Ignores an event older than what's saved.
+ */
+export async function syncClerkUser(clerkUserId: string, at: number, profile: ClerkProfile) {
+  const db = getDb();
+  const when = new Date(at);
+  const fresh = or(isNull(users.clerkSyncedAt), lte(users.clerkSyncedAt, when));
+  const updated = await db
+    .update(users)
+    .set({ ...profile, clerkSyncedAt: when })
+    .where(and(eq(users.clerkUserId, clerkUserId), fresh))
+    .returning({ id: users.id });
+  if (updated.length) return { applied: true, created: false };
+  const inserted = await db
+    .insert(users)
+    .values({ clerkUserId, ...profile, clerkSyncedAt: when })
+    .onConflictDoNothing({ target: users.clerkUserId })
+    .returning({ id: users.id });
+  // Not inserted: the row exists and already holds a newer version.
+  return { applied: inserted.length > 0, created: inserted.length > 0 };
+}
+
+/** Clerk's `user.deleted`: the account and everything on it goes (devices get a new guest). */
+export async function deleteClerkUser(clerkUserId: string) {
+  const removed = await getDb().delete(users).where(eq(users.clerkUserId, clerkUserId)).returning({ id: users.id });
+  return { applied: removed.length > 0 };
+}
+
+/** Points a device token at `userId`, taking it away from whichever row held it. */
+async function moveDeviceToken(tokenHash: string, userId: string) {
+  const db = getDb();
+  await db.update(users).set({ tokenHash: null }).where(and(eq(users.tokenHash, tokenHash), ne(users.id, userId)));
+  const [owner] = await db.select({ id: users.id }).from(users).where(eq(users.tokenHash, tokenHash)).limit(1);
+  if (owner?.id === userId) {
+    await db.delete(deviceTokens).where(eq(deviceTokens.tokenHash, tokenHash));
+    return;
+  }
+  await db.insert(deviceTokens).values({ tokenHash, userId }).onConflictDoUpdate({ target: deviceTokens.tokenHash, set: { userId } });
+}
+
+/** True if the row still has no device: only Clerk's webhook created it. */
+async function isDeviceless(userId: string, tokenHash: string | null) {
+  if (tokenHash) return false;
+  const [device] = await getDb().select({ t: deviceTokens.tokenHash }).from(deviceTokens).where(eq(deviceTokens.userId, userId)).limit(1);
+  return !device;
+}
+
+/**
+ * A device signed in with Clerk. Runs again safely: every branch ends with the device's token
+ * opening the account.
+ *  - New account, device is a guest: the guest becomes the account and keeps its answers.
+ *  - Account only known from the webhook: same, then that empty row is removed.
+ *  - Account already used on another device: the account wins; this device's token now opens it
+ *    and its guest row (its answers) is dropped.
+ *  - Device was signed in to another account: a new row is made for this account (no answers yet).
+ */
+export async function linkDevice(tokenHash: string, clerkUserId: string, at: number, profile: ClerkProfile) {
+  const db = getDb();
+  const when = new Date(at);
+  const device = await userForTokenHash(tokenHash);
+  if (!device) return { applied: false, reason: 'no_device' };
+  if (device.clerkUserId === clerkUserId) return { applied: false, reason: 'already_linked' };
+  const [account] = await db.select().from(users).where(eq(users.clerkUserId, clerkUserId)).limit(1);
+
+  if (!device.clerkUserId && (!account || (await isDeviceless(account.id, account.tokenHash)))) {
+    if (account) await db.delete(users).where(eq(users.id, account.id));
+    await db
+      .update(users)
+      .set({ clerkUserId, ...profile, clerkSyncedAt: account?.clerkSyncedAt ?? when })
+      .where(eq(users.id, device.id));
+    return { applied: true, result: 'guest_became_account' };
+  }
+
+  const target =
+    account ??
+    (await db.insert(users).values({ clerkUserId, ...profile, clerkSyncedAt: when }).returning())[0];
+  await moveDeviceToken(tokenHash, target.id);
+  // A plain guest that just handed its device to an existing account has nothing left on it.
+  if (!device.clerkUserId) await db.delete(users).where(and(eq(users.id, device.id), isNull(users.clerkUserId)));
+  return { applied: true, result: account ? 'joined_existing_account' : 'new_account' };
+}
+
+/**
+ * Sign out on a device: its token stops opening the account. The app then starts a new guest.
+ * The account keeps its data for the next sign-in.
+ */
+export async function unlinkDevice(tokenHash: string) {
+  const db = getDb();
+  const linked = await db.delete(deviceTokens).where(eq(deviceTokens.tokenHash, tokenHash)).returning({ t: deviceTokens.tokenHash });
+  const freed = await db
+    .update(users)
+    .set({ tokenHash: null })
+    .where(and(eq(users.tokenHash, tokenHash), isNotNull(users.clerkUserId)))
+    .returning({ id: users.id });
+  return { applied: linked.length + freed.length > 0 };
 }
