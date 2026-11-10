@@ -117,7 +117,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 - [ ] Quotas: free 3/day (success only, user's local midnight), subscriber fair-use 150/day, enforced on backend
 - [ ] Generate endpoint (a few options per call), regenerate
 - [ ] Rewrite / shorten / expand / translate (paid only)
-- [~] Panel UI: paste field in the strip above the keys (`PasteBar`, static with a demo message). Still to do: real paste, type or describe the situation, the 3 reply options, insert / edit / regenerate
+- [~] Panel UI (demo data): paste field in the strip above the keys (`PasteBar`); once a message is in, the violet ✨ button opens the replies in place of the keys (`RepliesPanel`): the mood's mascot "writing" over shimmering cards, then 3 replies in the space-bar mood, one after another; tap one to type it and go back to the keys; keyboard button to go back without picking. EN/FR/AR, light/dark. Still to do: real paste, the AI replies, edit / regenerate
 - [ ] Optional clipboard auto-detect (offered once, explained once)
 - [ ] Mood switching: hold space + slide (remote kill switch → slide across mood strip), Moods button, haptic, mascot reaction
 - [ ] Subscribers: instant regenerate on switch; free: "Write in this mood" with remaining count
@@ -348,3 +348,4 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-10 — Keyboard's primary language set to `mul` (multiple languages) instead of `en-US`, so iOS Settings no longer labels Flittry as English only. To check on the iPhone what iOS shows for it.
 - 2026-11-10 — Arabic keyboard matches Apple's: same letters in the same places (ة on row 2, ء ظ ط ذ د ز ر و ى on row 3), full-width keys, row 3 starting at the left edge, letters never shrunk (26 pt).
 - 2026-11-10 — Keyboard: the strip above the keys holds the paste field (`PasteBar`): Liquid Glass pill with sparkles, "Paste your message…" and ✕ to clear, EN/FR/AR (right to left in Arabic), light/dark. Static for now: a tap fills in a demo message; reading the clipboard and the 3 mood replies come with M5. Hidden on the emoji keyboard.
+- 2026-11-10 — Keyboard replies demo: paste a message, tap ✨, and the keys give way to the mood's mascot writing, then 3 replies in that mood (demo text in EN/FR/AR); tapping one types it and brings the keys back.

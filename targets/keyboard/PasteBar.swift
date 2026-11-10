@@ -10,11 +10,14 @@ final class PasteBar: UIView {
     /// Tapped while empty: paste.
     var onPaste: (() -> Void)?
     var onClear: (() -> Void)?
+    /// The violet button, once a message is in: Flittry writes the replies.
+    var onGenerate: (() -> Void)?
 
     /// The pasted message, or nil for the hint.
     var message: String? { didSet { update() } }
     var placeholder = "" { didSet { update() } }
     var clearLabel = "" { didSet { clear.accessibilityLabel = clearLabel } }
+    var generateLabel = "" { didSet { generate.accessibilityLabel = generateLabel } }
     var isRTL = false { didSet { semanticContentAttribute = isRTL ? .forceRightToLeft : .forceLeftToRight; label.textAlignment = isRTL ? .right : .left; setNeedsLayout() } }
 
     private let glass: UIVisualEffectView
@@ -22,6 +25,7 @@ final class PasteBar: UIView {
     private let sparkles = UIImageView()
     private let label = UILabel()
     private let clear = UIButton(type: .system)
+    private let generate = UIButton(type: .system)
     private var theme = KeyboardTheme.light
 
     override init(frame: CGRect) {
@@ -49,7 +53,10 @@ final class PasteBar: UIView {
         clear.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .bold)), for: .normal)
         clear.layer.borderWidth = 1.5
         clear.addAction(UIAction { [weak self] _ in self?.onClear?() }, for: .touchUpInside)
-        [sparkles, label, clear].forEach { addSubview($0) }
+        generate.setImage(UIImage(systemName: "wand.and.stars", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .bold)), for: .normal)
+        generate.tintColor = .white
+        generate.addAction(UIAction { [weak self] _ in self?.onGenerate?() }, for: .touchUpInside)
+        [sparkles, label, generate, clear].forEach { addSubview($0) }
 
         isAccessibilityElement = false
         label.isAccessibilityElement = true
@@ -83,6 +90,10 @@ final class PasteBar: UIView {
         // ✕ only does something once there's a message.
         clear.alpha = message == nil ? 0.45 : 1
         clear.isEnabled = message != nil
+        generate.backgroundColor = theme.accent
+        generate.tintColor = theme.onAccent
+        generate.isHidden = message == nil
+        setNeedsLayout()
     }
 
     override func layoutSubviews() {
@@ -94,19 +105,25 @@ final class PasteBar: UIView {
         tint.layer.cornerRadius = h / 2
         let button: CGFloat = min(26, h - 10)
         clear.layer.cornerRadius = button / 2
+        let wand: CGFloat = min(30, h - 8)
+        generate.layer.cornerRadius = wand / 2
         let leading: CGFloat = 14
         let iconW: CGFloat = 22
         // Laid out left to right, then mirrored for Arabic.
         var icon = CGRect(x: leading, y: 0, width: iconW, height: h)
         var x = CGRect(x: bounds.width - 8 - button, y: (h - button) / 2, width: button, height: button)
-        var text = CGRect(x: icon.maxX + 10, y: 0, width: x.minX - 10 - (icon.maxX + 10), height: h)
+        var wandFrame = CGRect(x: x.minX - 8 - wand, y: (h - wand) / 2, width: wand, height: wand)
+        let textEnd = generate.isHidden ? x.minX : wandFrame.minX
+        var text = CGRect(x: icon.maxX + 10, y: 0, width: textEnd - 10 - (icon.maxX + 10), height: h)
         if isRTL {
             icon.origin.x = bounds.width - icon.maxX
             x.origin.x = bounds.width - x.maxX
+            wandFrame.origin.x = bounds.width - wandFrame.maxX
             text.origin.x = bounds.width - text.maxX
         }
         sparkles.frame = icon
         clear.frame = x
+        generate.frame = wandFrame
         label.frame = text
     }
 }

@@ -15,6 +15,12 @@ struct KeyboardStrings {
     let pastePlaceholder: String
     /// Pasted by the field until the real paste comes (M5).
     let demoMessage: String
+    /// The violet button in the paste field.
+    let generate: String
+    /// While the replies are being written: "Sassy is writing…".
+    let writing: (String) -> String
+    /// Back from the replies to the keys.
+    let backToKeys: String
     /// Emoji category titles, by id (see Emoji.json).
     let categories: [String: String]
 
@@ -45,6 +51,9 @@ struct KeyboardStrings {
         lettersKey: "ABC",
         pastePlaceholder: "Paste your message…",
         demoMessage: "so… what are we? 👀",
+        generate: "Write replies",
+        writing: { "\($0) is writing…" },
+        backToKeys: "Back to the keyboard",
         categories: [
             "recents": "Frequently Used",
             "people": "Smileys & People",
@@ -68,6 +77,9 @@ struct KeyboardStrings {
         lettersKey: "ABC",
         pastePlaceholder: "Colle ton message…",
         demoMessage: "bon… on est quoi, nous ? 👀",
+        generate: "Écrire des réponses",
+        writing: { "\($0) écrit…" },
+        backToKeys: "Retour au clavier",
         categories: [
             "recents": "Fréquemment utilisés",
             "people": "Émoticônes et personnes",
@@ -91,6 +103,9 @@ struct KeyboardStrings {
         lettersKey: "ABC",
         pastePlaceholder: "الصق رسالتك…",
         demoMessage: "إذن… ما وضعنا بالضبط؟ 👀",
+        generate: "اكتب ردودًا",
+        writing: { "\($0) يكتب…" },
+        backToKeys: "العودة إلى لوحة المفاتيح",
         categories: [
             "recents": "الأكثر استخدامًا",
             "people": "الوجوه والأشخاص",
