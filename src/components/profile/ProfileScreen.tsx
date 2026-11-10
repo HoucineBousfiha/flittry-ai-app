@@ -115,7 +115,7 @@ function IdentityCard({ account, onSignIn }: { account: Account; onSignIn: () =>
   );
 }
 
-/** Email, sign-in method, password (email accounts), sign out. Only rendered once signed in. */
+/** Email, sign-in method, password (change it, or create one), sign out. Only rendered once signed in. */
 function AccountSection({ account }: { account: Account }) {
   const tr = useT();
   const signOut = useSignOut();
@@ -128,9 +128,8 @@ function AccountSection({ account }: { account: Account }) {
       <Card>
         {account.email && <InfoRow label={s.email} value={account.email} />}
         <InfoRow label={s.signInMethod} value={s.methodShort[method]} divider={!!account.email} />
-        {method === 'email' && (
-          <ActionRow icon="key.fill" label={account.hasPassword ? s.changePassword : s.createPassword} chevron divider onPress={() => router.push('/change-password')} />
-        )}
+        {/* Every account: email ones change theirs; Apple and Google ones can add one, to sign in with their email too. */}
+        <ActionRow icon="key.fill" label={account.hasPassword ? s.changePassword : s.createPassword} chevron divider onPress={() => router.push('/change-password')} />
         <ActionRow
           icon="rectangle.portrait.and.arrow.right"
           label={s.signOut}
