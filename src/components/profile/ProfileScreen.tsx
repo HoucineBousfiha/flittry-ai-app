@@ -13,7 +13,7 @@ import { chosenMood } from '@/components/onboarding/recap';
 import { Screen } from '@/components/onboarding/Screen';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
-import { Card, Section } from '@/components/settings/SettingsScreen';
+import { APP_VERSION, Card, Section } from '@/components/settings/SettingsScreen';
 import { isRTL, useLanguage, useT } from '@/i18n';
 import { accountPhotoUri, useAccount, useDeleteAccount, useSignOut, type Account, type SignInMethod } from '@/lib/auth';
 import { Fonts, useTheme } from '@/theme';
@@ -49,7 +49,11 @@ export function ProfileScreen() {
         <ScrollView style={{ flex: 1, marginHorizontal: -ob.gutter }} contentContainerStyle={{ paddingHorizontal: ob.gutter, paddingTop: ob.space.lg, paddingBottom: ob.space.xxl }} showsVerticalScrollIndicator={false}>
           <IdentityCard account={account} onSignIn={() => setSignInOpen(true)} />
           {account.signedIn && <AccountSection account={account} />}
+          {account.signedIn && <SignOutCard />}
           <DeleteSection signedIn={account.signedIn} />
+          <Text style={{ marginTop: ob.space.xxl, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkSoft, textAlign: 'center' }}>
+            {tr.settings.version(APP_VERSION)}
+          </Text>
         </ScrollView>
       )}
 
@@ -115,11 +119,9 @@ function IdentityCard({ account, onSignIn }: { account: Account; onSignIn: () =>
   );
 }
 
-/** Email, sign-in method, password (change it, or create one), sign out. Only rendered once signed in. */
+/** Email, sign-in method, password (change it, or create one). Only rendered once signed in. */
 function AccountSection({ account }: { account: Account }) {
   const tr = useT();
-  const signOut = useSignOut();
-  const [signingOut, setSigningOut] = useState(false);
   const s = tr.profile;
   const method = account.method ?? 'email';
 
@@ -130,10 +132,23 @@ function AccountSection({ account }: { account: Account }) {
         <InfoRow label={s.signInMethod} value={s.methodShort[method]} divider={!!account.email} />
         {/* Every account: email ones change theirs; Apple and Google ones can add one, to sign in with their email too. */}
         <ActionRow icon="key.fill" label={account.hasPassword ? s.changePassword : s.createPassword} chevron divider onPress={() => router.push('/change-password')} />
+      </Card>
+    </Section>
+  );
+}
+
+/** Sign out, on its own card under Account. */
+function SignOutCard() {
+  const ob = useOB();
+  const tr = useT();
+  const signOut = useSignOut();
+  const [signingOut, setSigningOut] = useState(false);
+  return (
+    <View style={{ marginTop: ob.space.lg }}>
+      <Card>
         <ActionRow
           icon="rectangle.portrait.and.arrow.right"
-          label={s.signOut}
-          divider
+          label={tr.profile.signOut}
           busy={signingOut}
           onPress={async () => {
             setSigningOut(true);
@@ -142,7 +157,7 @@ function AccountSection({ account }: { account: Account }) {
           }}
         />
       </Card>
-    </Section>
+    </View>
   );
 }
 

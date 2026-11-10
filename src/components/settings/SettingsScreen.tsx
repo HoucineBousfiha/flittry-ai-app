@@ -27,7 +27,7 @@ import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
 const PAIRS: (keyof StylePicks)[] = ['emoji', 'length', 'vibe', 'laugh'];
 /** From app.json, plus the iOS build number once EAS sets one. */
-const APP_VERSION = [Constants.expoConfig?.version, Constants.expoConfig?.ios?.buildNumber && `(${Constants.expoConfig.ios.buildNumber})`].filter(Boolean).join(' ');
+export const APP_VERSION = [Constants.expoConfig?.version, Constants.expoConfig?.ios?.buildNumber && `(${Constants.expoConfig.ios.buildNumber})`].filter(Boolean).join(' ');
 /** Lets the sheet finish closing before the app restarts. */
 const RESTART_DELAY_MS = 450;
 
