@@ -21,6 +21,8 @@ export function useFieldStyle() {
     borderWidth: 1.2,
     borderColor: t.rowBorder,
     textAlign: INPUT_ALIGN,
+    // Always set: iOS reuses text fields, and one reused from a code box would keep its wide spacing.
+    letterSpacing: 0,
   } as const;
 }
 

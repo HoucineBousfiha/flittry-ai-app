@@ -97,7 +97,7 @@ export default function Languages() {
           autoCorrect={false}
           clearButtonMode="while-editing"
           returnKeyType="search"
-          style={{ flex: 1, height: '100%', fontFamily: Fonts.body, fontSize: ob.row.label - 1, color: t.ink, textAlign: INPUT_ALIGN }}
+          style={{ flex: 1, height: '100%', fontFamily: Fonts.body, fontSize: ob.row.label - 1, color: t.ink, textAlign: INPUT_ALIGN, letterSpacing: 0 }}
         />
       </View>
 

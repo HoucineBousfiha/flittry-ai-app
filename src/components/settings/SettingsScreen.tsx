@@ -154,7 +154,7 @@ export function SettingsScreen() {
                   placeholderTextColor={t.inkSoft}
                   selectionColor={t.violetDeep}
                   accessibilityLabel={tr.name.label}
-                  style={{ flex: 1, height: '100%', fontFamily: Fonts.bodySemi, fontSize: ob.s(16), color: t.ink, textAlign: isRTL ? 'left' : 'right' }}
+                  style={{ flex: 1, height: '100%', fontFamily: Fonts.bodySemi, fontSize: ob.s(16), color: t.ink, textAlign: isRTL ? 'left' : 'right', letterSpacing: 0 }}
                 />
               </View>
               <Row divider label={s.gender} value={a.gender ? tr.gender.options[a.gender] : notSet} onPress={() => setSheet('gender')} />

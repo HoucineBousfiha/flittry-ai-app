@@ -217,7 +217,7 @@ function ThoughtsInput() {
         returnKeyType="send"
         onSubmitEditing={Keyboard.dismiss}
         accessibilityLabel={tr.home.inputPlaceholder}
-        style={{ flex: 1, marginHorizontal: ob.s(10), fontFamily: Fonts.bodySemi, fontSize: ob.s(17), color: t.ink, textAlign: INPUT_ALIGN }}
+        style={{ flex: 1, marginHorizontal: ob.s(10), fontFamily: Fonts.bodySemi, fontSize: ob.s(17), color: t.ink, textAlign: INPUT_ALIGN, letterSpacing: 0 }}
       />
       <Pressable accessibilityRole="button" accessibilityLabel={tr.home.send} disabled={!hasText} onPress={Keyboard.dismiss} hitSlop={6}>
         <Glass

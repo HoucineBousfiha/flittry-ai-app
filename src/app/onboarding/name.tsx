@@ -119,6 +119,7 @@ export default function Name() {
           fontSize: ob.s(22),
           color: t.ink,
           textAlign: INPUT_ALIGN,
+          letterSpacing: 0,
           backgroundColor: t.bubble,
           borderWidth: focused ? 1.8 : 1.2,
           borderColor: focused ? t.rowSelectedBorder : t.rowBorder,
