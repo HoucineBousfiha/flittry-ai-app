@@ -223,6 +223,52 @@ export async function linkAccount(clerkSessionToken: string) {
 }
 
 /**
+ * "I already have an account": copies the account's saved settings and onboarding answers to this
+ * phone. `restored`: onboarding is marked done (Home opens); `fresh`: the account has no finished
+ * onboarding yet, so the user goes through it; `failed`: offline or the backend can't be reached.
+ */
+export async function restoreAccount(clerkSessionToken: string): Promise<'restored' | 'fresh' | 'failed'> {
+  type Saved = {
+    profile: {
+      name: string | null;
+      gender: Answers['gender'];
+      isAdult: boolean;
+      writingLanguages: string[];
+      defaultMood: Answers['mood'] | null;
+      textingStyle: Answers['style'] | null;
+      spiceLevel: Answers['spice'];
+    } | null;
+    answers: { chats: Answers['chats']; hardest: Answers['hardest']; tricky: Answers['tricky']; overthinking: number | null } | null;
+  };
+  let saved: Saved;
+  try {
+    saved = (await call('/api/account', { clerk: clerkSessionToken })) as Saved;
+  } catch {
+    return 'failed';
+  }
+  const { profile, answers } = saved;
+  if (!profile || !answers) return 'fresh';
+  saveAnswers({
+    name: profile.name ?? '',
+    gender: profile.gender,
+    adult: profile.isAdult,
+    languages: profile.writingLanguages,
+    mood: profile.defaultMood ?? undefined,
+    style: profile.textingStyle ?? getAnswers().style,
+    spice: profile.spiceLevel,
+    chats: answers.chats,
+    hardest: answers.hardest,
+    tricky: answers.tricky,
+    overthinking: answers.overthinking,
+  });
+  setOnboardingDone(true);
+  // Already on the account: nothing to send back.
+  markOnboardingSynced();
+  shareSettingsWithKeyboard();
+  return 'restored';
+}
+
+/**
  * Change password (Profile), after the email code: the backend sets it with Clerk, no current
  * password needed. Null when saved, else the reason (Clerk's code, e.g. `form_password_pwned`;
  * `reverification_required` when the code is too old; `network` when offline).

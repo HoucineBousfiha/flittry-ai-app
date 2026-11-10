@@ -1,5 +1,8 @@
-import { View } from 'react-native';
+import { router } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Modal, Text, View } from 'react-native';
 
+import { AuthSheet } from '@/components/auth/AuthSheet';
 import { BrandHeader } from '@/components/onboarding/BrandHeader';
 import { LanguagePicker } from '@/components/onboarding/LanguagePicker';
 import { LivingBackdrop } from '@/components/onboarding/LivingBackdrop';
@@ -8,11 +11,34 @@ import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { goNext } from '@/components/onboarding/steps';
 import { useOB } from '@/components/onboarding/tokens';
 import { useT } from '@/i18n';
+import { AUTH_READY, useRestoreAccount } from '@/lib/auth';
+import { Fonts, useTheme } from '@/theme';
 
-/** Screen 1 — Get started. */
+/**
+ * Screen 1 — Get started. "Already have an account? Log in" signs in, then brings the account's
+ * settings to this phone and opens Home (or carries on with onboarding if the account never
+ * finished it).
+ */
 export default function GetStarted() {
   const ob = useOB();
   const tr = useT();
+  const restoreAccount = useRestoreAccount();
+  const [signInOpen, setSignInOpen] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  const running = useRef(false);
+
+  const restore = useCallback(async () => {
+    if (running.current) return;
+    running.current = true;
+    setSignInOpen(false);
+    setRestoring(true);
+    const result = await restoreAccount();
+    setRestoring(false);
+    running.current = false;
+    if (result === 'restored') router.replace('/home');
+    else if (result === 'fresh') goNext('/onboarding/get-started');
+    else Alert.alert(tr.auth.loginTitle, tr.auth.restoreFailed);
+  }, [restoreAccount, tr]);
 
   return (
     <OnboardingPage
@@ -23,7 +49,7 @@ export default function GetStarted() {
       scroll={false}
       contentStyle={{ paddingTop: ob.space.md }}
       primary={{ label: tr.getStarted.start, onPress: () => goNext('/onboarding/get-started') }}
-      secondary={{ prefix: tr.getStarted.haveAccount, label: tr.getStarted.logIn }}>
+      secondary={AUTH_READY ? { prefix: tr.getStarted.haveAccount, label: tr.getStarted.logIn, onPress: () => setSignInOpen(true) } : undefined}>
       <LanguagePicker />
 
       {/* Mascots fill the space between the language pill and the wordmark, scaled to fit. */}
@@ -32,6 +58,26 @@ export default function GetStarted() {
       </View>
 
       <BrandHeader size="hero" style={{ marginBottom: ob.space.xxl }} />
+
+      {signInOpen && <AuthSheet visible onClose={() => setSignInOpen(false)} reason="login" onSignedIn={restore} />}
+      <Restoring visible={restoring} />
     </OnboardingPage>
+  );
+}
+
+/** While the account's settings come down. */
+function Restoring({ visible }: { visible: boolean }) {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  return (
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: ob.space.md, backgroundColor: t.scrim }}>
+        <View style={{ alignItems: 'center', gap: ob.space.md, paddingVertical: ob.space.xl, paddingHorizontal: ob.space.xxl, borderRadius: ob.s(24), backgroundColor: t.surfacePage }}>
+          <ActivityIndicator color={t.accent} />
+          <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.s(16), color: t.ink, textAlign: 'center' }}>{tr.auth.restoring}</Text>
+        </View>
+      </View>
+    </Modal>
   );
 }

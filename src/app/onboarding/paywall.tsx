@@ -16,6 +16,7 @@ import { GlassCard, Radio } from '@/components/onboarding/Surfaces';
 import { LIQUID_GLASS, useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
 import { isArabicLaunch, useT } from '@/i18n';
+import { queueSaveOffer } from '@/lib/auth';
 import { finishOnboarding } from '@/lib/backend';
 import { markUri, paywallBgUri } from '@/lib/imagekit';
 import { Fonts, useTheme } from '@/theme';
@@ -67,6 +68,8 @@ export default function Paywall() {
   const slideStyle = useAnimatedStyle(() => ({ transform: [{ translateY: slide.value }] }));
   const goHome = () => {
     finishOnboarding();
+    // Home then offers, once, to sign in and save the account.
+    queueSaveOffer();
     router.replace('/home');
   };
   const close = () => {

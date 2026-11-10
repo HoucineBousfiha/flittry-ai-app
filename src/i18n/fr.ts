@@ -706,6 +706,13 @@ export const fr: Strings = {
     genericError: 'Un problème est survenu. Réessaie.',
     invalidEmail: 'Saisis une adresse e-mail valide.',
     plusA11y: 'Créer ta propre humeur',
+    loginTitle: 'Content de te revoir',
+    loginSubtitle: 'Connecte-toi pour retrouver ton Flittry : tes humeurs, ton style et tes réglages.',
+    saveTitle: 'Garde ton Flittry',
+    saveSubtitle: 'Connecte-toi pour garder tes humeurs, ton style et tes réglages, même sur un nouveau téléphone.',
+    notNow: 'Plus tard',
+    restoring: 'On récupère ton Flittry…',
+    restoreFailed: 'Impossible de récupérer ton Flittry. Vérifie ta connexion et réessaie.',
   },
 
   profile: {
