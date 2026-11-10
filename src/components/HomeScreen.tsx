@@ -47,7 +47,7 @@ export function HomeScreen() {
       <TabSlide>
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           {/* The native tab bar is already part of the bottom safe area: only a gap above it. */}
-          <View style={{ flex: 1, paddingTop: insets.top + ob.s(2), paddingBottom: insets.bottom + ob.s(68), paddingHorizontal: ob.gutter }}>
+          <View style={{ flex: 1, paddingTop: insets.top + ob.s(2), paddingBottom: insets.bottom + ob.s(44), paddingHorizontal: ob.gutter }}>
             <Header />
             {/* The Flittry logo and slogan, where the old title used to be. */}
             <BrandHeader size="hero" width={ob.s(190)} style={{ marginTop: ob.space.lg }} />
