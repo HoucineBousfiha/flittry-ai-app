@@ -37,3 +37,40 @@ const notificationId = z.uuid().optional();
 export const notificationsRead = eventType('flittry/notifications.read', { schema: z.object({ userId, at, id: notificationId }) });
 
 export const notificationsDeleted = eventType('flittry/notifications.deleted', { schema: z.object({ userId, at, id: notificationId }) });
+
+/** What Clerk knows about a user (email, name, photo), as its webhook or API sends it. */
+const clerkProfile = z.object({
+  email: z.string().nullable(),
+  firstName: z.string().nullable(),
+  lastName: z.string().nullable(),
+  imageUrl: z.string().nullable(),
+});
+const clerkUserId = z.string().min(1);
+
+/** Clerk's `user.created` or `user.updated` (its webhook). `at`: Clerk's `updated_at`. */
+export const clerkUserSynced = eventType('flittry/clerk-user.synced', { schema: z.object({ clerkUserId, at, profile: clerkProfile }) });
+
+/** Clerk's `user.deleted`. */
+export const clerkUserDeleted = eventType('flittry/clerk-user.deleted', { schema: z.object({ clerkUserId, at }) });
+
+/** A device signed in with Clerk (Apple, Google or email). `tokenHash`: the device's guest token, hashed. */
+export const accountLinked = eventType('flittry/account.linked', { schema: z.object({ tokenHash: z.string().length(64), clerkUserId, at }) });
+
+/** A device signed out. */
+export const accountUnlinked = eventType('flittry/account.unlinked', { schema: z.object({ tokenHash: z.string().length(64), at }) });
+
+/**
+ * The user set a new password (Profile → Change password). Set by the route itself (Clerk answers
+ * at once whether it accepts it); this run signs out the account's other sessions. Never the password.
+ */
+export const passwordChanged = eventType('flittry/password.changed', {
+  schema: z.object({ clerkUserId: z.string().min(1), keepSessionId: z.string().nullable(), at }),
+});
+
+/**
+ * The user deleted their account (or, for a guest, their data) from the Profile screen. `clerkUserId`:
+ * the Clerk account to delete too, null for a guest.
+ */
+export const accountDeletionRequested = eventType('flittry/account.deletion-requested', {
+  schema: z.object({ userId, clerkUserId: z.string().min(1).nullable(), at }),
+});

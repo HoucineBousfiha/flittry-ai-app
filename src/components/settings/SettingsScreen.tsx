@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useAnswers } from '@/components/onboarding/answers';
+import { NAME_MAX_LENGTH, useAnswers } from '@/components/onboarding/answers';
 import { LANGUAGES, MAX_LANGUAGES } from '@/components/onboarding/languages';
 import { Mascot } from '@/components/onboarding/Mascot';
 import { chosenMood, picksToStyle, styleToPicks, type StylePicks } from '@/components/onboarding/recap';
@@ -27,7 +27,7 @@ import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
 const PAIRS: (keyof StylePicks)[] = ['emoji', 'length', 'vibe', 'laugh'];
 /** From app.json, plus the iOS build number once EAS sets one. */
-const APP_VERSION = [Constants.expoConfig?.version, Constants.expoConfig?.ios?.buildNumber && `(${Constants.expoConfig.ios.buildNumber})`].filter(Boolean).join(' ');
+export const APP_VERSION = [Constants.expoConfig?.version, Constants.expoConfig?.ios?.buildNumber && `(${Constants.expoConfig.ios.buildNumber})`].filter(Boolean).join(' ');
 /** Lets the sheet finish closing before the app restarts. */
 const RESTART_DELAY_MS = 450;
 
@@ -44,6 +44,12 @@ export function SettingsScreen() {
   const notifications = useNotifications();
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const [name, setName] = useState(a.name);
+  // A name changed elsewhere (filled in from the account at sign-in) shows here too.
+  const [savedName, setSavedName] = useState(a.name);
+  if (a.name !== savedName) {
+    setSavedName(a.name);
+    if (a.name !== name.trim()) setName(a.name);
+  }
   const [limitHit, setLimitHit] = useState(false);
   const s = tr.settings;
   const mood = chosenMood(a);
@@ -140,7 +146,7 @@ export function SettingsScreen() {
                     setName(text);
                     saveAndSync({ name: text.trim() });
                   }}
-                  maxLength={16}
+                  maxLength={NAME_MAX_LENGTH}
                   autoCorrect={false}
                   autoCapitalize="words"
                   returnKeyType="done"
@@ -148,7 +154,7 @@ export function SettingsScreen() {
                   placeholderTextColor={t.inkSoft}
                   selectionColor={t.violetDeep}
                   accessibilityLabel={tr.name.label}
-                  style={{ flex: 1, height: '100%', fontFamily: Fonts.bodySemi, fontSize: ob.s(16), color: t.ink, textAlign: isRTL ? 'left' : 'right' }}
+                  style={{ flex: 1, height: '100%', fontFamily: Fonts.bodySemi, fontSize: ob.s(16), color: t.ink, textAlign: isRTL ? 'left' : 'right', letterSpacing: 0 }}
                 />
               </View>
               <Row divider label={s.gender} value={a.gender ? tr.gender.options[a.gender] : notSet} onPress={() => setSheet('gender')} />
@@ -213,7 +219,7 @@ type Theme = ReturnType<typeof useTheme>;
 const label = (ob: OB, t: Theme) => ({ fontFamily: Fonts.bodyBold, fontSize: ob.s(16), color: t.ink });
 const caption = (ob: OB, t: Theme) => ({ marginBottom: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.bodyBold, fontSize: ob.caption.size + 1, color: t.inkMuted });
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   const t = useTheme();
   const ob = useOB();
   return (
@@ -226,7 +232,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Card({ children }: { children: ReactNode }) {
+export function Card({ children }: { children: ReactNode }) {
   const ob = useOB();
   return (
     <GlassCard radius={ob.s(20)} style={{ paddingHorizontal: ob.s(16) }}>
@@ -236,7 +242,7 @@ function Card({ children }: { children: ReactNode }) {
 }
 
 /** A row that opens a sheet: name on one side, the current value and a chevron on the other. */
-function Row({ label: text, value, divider, onPress }: { label: string; value?: string; divider?: boolean; onPress: () => void }) {
+export function Row({ label: text, value, divider, onPress }: { label: string; value?: string; divider?: boolean; onPress: () => void }) {
   const t = useTheme();
   const ob = useOB();
   return (

@@ -35,6 +35,8 @@ export const ONBOARDING_MOODS: MoodId[] = ['sweet', 'playful', 'sassy', 'chill',
 const light = {
   scheme: 'light' as 'light' | 'dark',
   surfacePage: '#F6F2FF',
+  /** The dim layer behind sheets and dialogs. */
+  scrim: 'rgba(20,10,60,0.4)',
   surfaceRaised: '#FFFFFF',
   ink: '#2A1B5E',
   inkMuted: '#5D5288',
@@ -80,6 +82,7 @@ export type Theme = typeof light;
 const dark: Theme = {
   scheme: 'dark',
   surfacePage: '#170D30',
+  scrim: 'rgba(5,2,18,0.6)',
   surfaceRaised: '#2A1F4F',
   ink: '#F3EFFF',
   inkMuted: '#B9B0D9',

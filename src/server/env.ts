@@ -6,6 +6,8 @@ const optional = z.preprocess((value) => (value === '' ? undefined : value), z.s
 const schema = z.object({
   DATABASE_URL: optional,
   OPENAI_API_KEY: optional,
+  CLERK_SECRET_KEY: optional,
+  CLERK_WEBHOOK_SIGNING_SECRET: optional,
   /** Optional: only if "enhanced push security" is turned on in the Expo project. */
   EXPO_ACCESS_TOKEN: optional,
   SENTRY_DSN: optional,
@@ -21,7 +23,7 @@ export function serverEnv() {
 }
 
 /** The value of a setting a feature can't work without. */
-export function required(name: 'DATABASE_URL' | 'OPENAI_API_KEY'): string {
+export function required(name: 'DATABASE_URL' | 'OPENAI_API_KEY' | 'CLERK_SECRET_KEY' | 'CLERK_WEBHOOK_SIGNING_SECRET'): string {
   const value = serverEnv()[name];
   if (!value) throw new Error(`${name} is not set`);
   return value;

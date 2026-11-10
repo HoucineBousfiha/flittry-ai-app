@@ -67,7 +67,9 @@
           "enableBackgroundRemoteNotifications": false
         }
       ],
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      "@clerk/expo",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -8,10 +8,23 @@ const timestamps = {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 };
 
-/** Guests and, later, signed-in users. Message content is never stored, in any table. */
+/**
+ * Guests and signed-in users: one row per person. A guest becomes an account when it signs in with
+ * Clerk (`clerkUserId` set); an account can also start as a row from Clerk's webhook alone (no
+ * device yet, `tokenHash` null). Message content is never stored, in any table.
+ */
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
-  tokenHash: text('token_hash').notNull().unique(),
+  /** The device token this row was created with (its first device). Other devices: `deviceTokens`. */
+  tokenHash: text('token_hash').unique(),
+  /** Clerk's user id, once the guest signed in (Apple, Google or email). */
+  clerkUserId: text('clerk_user_id').unique(),
+  email: text('email'),
+  firstName: text('first_name'),
+  lastName: text('last_name'),
+  imageUrl: text('image_url'),
+  /** When Clerk last changed the fields above (from its webhook), to ignore late or repeated events. */
+  clerkSyncedAt: timestamp('clerk_synced_at', { withTimezone: true }),
   name: text('name'),
   gender: text('gender'),
   isAdult: boolean('is_adult').notNull().default(false),
@@ -102,3 +115,15 @@ export const notifications = pgTable(
   },
   (table) => [index('notifications_user_created_idx').on(table.userId, table.createdAt)],
 );
+
+/**
+ * More devices of an account: a phone signing in to an account that already exists keeps its own
+ * guest token, and that token now opens the account (the keyboard keeps working with it).
+ */
+export const deviceTokens = pgTable('device_tokens', {
+  tokenHash: text('token_hash').primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});

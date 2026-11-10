@@ -1,11 +1,12 @@
 import { NonRetriableError } from 'inngest';
 
-import { deleteNotifications, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, updateProfile } from '../actions';
+import { deleteAccount, deleteClerkUser, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
+import { clerk, profileOf } from '../clerk';
 import { ApiError } from '../http';
 import { checkReceipts, notifyUser } from '../push';
 
 import { inngest } from './client';
-import { guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved } from './events';
+import { accountDeletionRequested, accountLinked, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved } from './events';
 
 /** One user's changes run one at a time, in the order they arrive. */
 const perUser = { key: 'event.data.userId', limit: 1 };
@@ -94,6 +95,82 @@ export const deleteNotificationsFn = inngest.createFunction(
   },
 );
 
+/** One Clerk user's changes run one at a time (webhook events and device links). */
+const perClerkUser = { key: 'event.data.clerkUserId', limit: 1 };
+
+/** Clerk's user.created / user.updated → the account's row in Neon. */
+export const syncClerkUserFn = inngest.createFunction(
+  { id: 'sync-clerk-user', name: 'Sync Clerk user', triggers: [clerkUserSynced], concurrency: perClerkUser },
+  async ({ event, step }) => {
+    const { clerkUserId, at, profile } = event.data;
+    return step.run('save-user', () => syncClerkUser(clerkUserId, at, profile));
+  },
+);
+
+/** Clerk's user.deleted → the account's row and everything on it. */
+export const deleteClerkUserFn = inngest.createFunction(
+  { id: 'delete-clerk-user', name: 'Delete Clerk user', triggers: [clerkUserDeleted], concurrency: perClerkUser },
+  async ({ event, step }) => step.run('delete-user', () => deleteClerkUser(event.data.clerkUserId)),
+);
+
+/** A device signed in: its guest joins the Clerk account (the guest-to-account merge). */
+export const linkAccountFn = inngest.createFunction(
+  { id: 'link-account', name: 'Link device to account', triggers: [accountLinked], concurrency: perClerkUser },
+  async ({ event, step }) => {
+    const { tokenHash, clerkUserId, at } = event.data;
+    // The account's email, name and photo, straight from Clerk (the webhook may not have run yet).
+    const profile = await step.run('fetch-clerk-user', async () => profileOf(await clerk().users.getUser(clerkUserId)));
+    return step.run('link-device', () => linkDevice(tokenHash, clerkUserId, at, profile));
+  },
+);
+
+/** A device signed out: its token stops opening the account. */
+export const unlinkAccountFn = inngest.createFunction(
+  { id: 'unlink-account', name: 'Unlink device from account', triggers: [accountUnlinked] },
+  async ({ event, step }) => step.run('unlink-device', () => unlinkDevice(event.data.tokenHash)),
+);
+
+/**
+ * Account deletion (Profile → Delete account): the Clerk account first (Clerk then revokes the
+ * Sign in with Apple token), then everything in our database. A retry after a partial run is safe:
+ * an account Clerk no longer has is skipped.
+ */
+export const deleteAccountFn = inngest.createFunction(
+  { id: 'delete-account', name: 'Delete account', triggers: [accountDeletionRequested], concurrency: perUser },
+  async ({ event, step }) => {
+    const { userId, clerkUserId } = event.data;
+    if (clerkUserId) {
+      await step.run('delete-clerk-account', async () => {
+        try {
+          await clerk().users.deleteUser(clerkUserId);
+          return { deleted: true };
+        } catch (error) {
+          if ((error as { status?: number }).status === 404) return { deleted: false };
+          throw error;
+        }
+      });
+    }
+    return step.run('delete-data', () => deleteAccount(userId, clerkUserId));
+  },
+);
+
+/**
+ * After a password change: every other session of the account is signed out (the phone that changed
+ * it stays signed in). The password itself was set by the route.
+ */
+export const passwordChangedFn = inngest.createFunction(
+  { id: 'password-changed', name: 'Password changed', triggers: [passwordChanged], concurrency: perClerkUser },
+  async ({ event, step }) => {
+    const { clerkUserId, keepSessionId } = event.data;
+    return step.run('sign-out-other-sessions', async () => {
+      const { data } = await clerk().sessions.getSessionList({ userId: clerkUserId, status: 'active', limit: 100 });
+      const others = data.filter((session) => session.id !== keepSessionId);
+      for (const session of others) await clerk().sessions.revokeSession(session.id);
+      return { signedOut: others.length };
+    });
+  },
+);
+
 /** Every function, served at /api/inngest. A new function must be added here. */
 export const functions = [
   onGuestCreated,
@@ -104,4 +181,10 @@ export const functions = [
   sendNotificationFn,
   readNotificationsFn,
   deleteNotificationsFn,
+  syncClerkUserFn,
+  deleteClerkUserFn,
+  linkAccountFn,
+  unlinkAccountFn,
+  deleteAccountFn,
+  passwordChangedFn,
 ];

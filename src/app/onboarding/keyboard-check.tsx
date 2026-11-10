@@ -161,7 +161,7 @@ export default function KeyboardCheck() {
             returnKeyType="send"
             submitBehavior="submit"
             accessibilityLabel={tr.keyboardCheck.replyA11y}
-            style={{ flex: 1, marginRight: ob.s(8), paddingVertical: ob.s(10), fontFamily: Fonts.body, fontSize: ob.s(16), color: t.ink, textAlign: INPUT_ALIGN }}
+            style={{ flex: 1, marginRight: ob.s(8), paddingVertical: ob.s(10), fontFamily: Fonts.body, fontSize: ob.s(16), color: t.ink, textAlign: INPUT_ALIGN, letterSpacing: 0 }}
           />
           <Pressable
             accessibilityRole="button"

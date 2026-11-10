@@ -3,6 +3,9 @@ import { Settings } from 'react-native';
 
 import { EMPTY_ANSWERS, type Answers } from './recap';
 
+/** The longest name the user can give (onboarding and Settings → Your name). */
+export const NAME_MAX_LENGTH = 16;
+
 /** Saved with iOS `Settings`, read synchronously so the first frame already has them. */
 const ANSWERS_KEY = 'flittry.onboardingAnswers';
 const DONE_KEY = 'flittry.onboardingDone';
@@ -55,7 +58,7 @@ export function setOnboardingDone(done: boolean) {
 export const saveLastScreen = (path: string) => Settings.set({ [LAST_SCREEN_KEY]: path });
 export const getLastScreen = (): unknown => Settings.get(LAST_SCREEN_KEY);
 
-/** Development only: go through onboarding again without reinstalling. */
+/** Forgets the answers and starts onboarding over (after deleting the account; in development, from Home). */
 export function resetOnboarding() {
   setOnboardingDone(false);
   answers = EMPTY_ANSWERS;

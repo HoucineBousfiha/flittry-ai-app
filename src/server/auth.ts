@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 
 import { getDb } from './db';
 import { ApiError } from './http';
-import { users } from './schema';
+import { deviceTokens, users } from './schema';
 
 /** A long random token. Only its hash is stored, so a database leak exposes no usable token. */
 export function createToken() {
@@ -18,7 +18,21 @@ export function hashToken(token: string) {
 /** The user behind the request's `Authorization: Bearer` token, or a 401. */
 export async function requireUser(request: Request) {
   const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
-  const [user] = token ? await getDb().select().from(users).where(eq(users.tokenHash, hashToken(token))).limit(1) : [];
+  const user = token ? await userForTokenHash(hashToken(token)) : undefined;
   if (!user) throw new ApiError(401, 'unauthorized', 'Missing or invalid token.');
   return user;
+}
+
+/** The user a device token opens: the row it created, or the account it was linked to. */
+export async function userForTokenHash(tokenHash: string) {
+  const db = getDb();
+  const [own] = await db.select().from(users).where(eq(users.tokenHash, tokenHash)).limit(1);
+  if (own) return own;
+  const [linked] = await db
+    .select({ user: users })
+    .from(deviceTokens)
+    .innerJoin(users, eq(users.id, deviceTokens.userId))
+    .where(eq(deviceTokens.tokenHash, tokenHash))
+    .limit(1);
+  return linked?.user;
 }
