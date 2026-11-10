@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useAnswers } from '@/components/onboarding/answers';
+import { NAME_MAX_LENGTH, useAnswers } from '@/components/onboarding/answers';
 import { LANGUAGES, MAX_LANGUAGES } from '@/components/onboarding/languages';
 import { Mascot } from '@/components/onboarding/Mascot';
 import { chosenMood, picksToStyle, styleToPicks, type StylePicks } from '@/components/onboarding/recap';
@@ -44,6 +44,12 @@ export function SettingsScreen() {
   const notifications = useNotifications();
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const [name, setName] = useState(a.name);
+  // A name changed elsewhere (filled in from the account at sign-in) shows here too.
+  const [savedName, setSavedName] = useState(a.name);
+  if (a.name !== savedName) {
+    setSavedName(a.name);
+    if (a.name !== name.trim()) setName(a.name);
+  }
   const [limitHit, setLimitHit] = useState(false);
   const s = tr.settings;
   const mood = chosenMood(a);
@@ -140,7 +146,7 @@ export function SettingsScreen() {
                     setName(text);
                     saveAndSync({ name: text.trim() });
                   }}
-                  maxLength={16}
+                  maxLength={NAME_MAX_LENGTH}
                   autoCorrect={false}
                   autoCapitalize="words"
                   returnKeyType="done"

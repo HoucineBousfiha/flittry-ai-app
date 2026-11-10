@@ -3,6 +3,9 @@ import { Settings } from 'react-native';
 
 import { EMPTY_ANSWERS, type Answers } from './recap';
 
+/** The longest name the user can give (onboarding and Settings → Your name). */
+export const NAME_MAX_LENGTH = 16;
+
 /** Saved with iOS `Settings`, read synchronously so the first frame already has them. */
 const ANSWERS_KEY = 'flittry.onboardingAnswers';
 const DONE_KEY = 'flittry.onboardingDone';

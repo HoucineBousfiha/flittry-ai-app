@@ -67,7 +67,8 @@ function IdentityCard({ account, onSignIn }: { account: Account; onSignIn: () =>
   const answers = useAnswers();
   const s = tr.profile;
   const avatar = ob.s(96);
-  const name = account.signedIn ? account.name || answers.name || s.noName : answers.name || s.guestName;
+  // One name: the one the user gave Flittry (Settings → Your name); the account's only when there's none.
+  const name = answers.name || account.name || (account.signedIn ? s.noName : s.guestName);
   const since = account.createdAt ? new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' }).format(account.createdAt) : null;
 
   return (

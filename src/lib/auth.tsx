@@ -3,7 +3,8 @@ import { tokenCache } from '@clerk/expo/token-cache';
 import { useEffect, type ReactNode } from 'react';
 import { PixelRatio, Settings } from 'react-native';
 
-import { deleteAccount, linkAccount, unlinkAccount } from '@/lib/backend';
+import { getAnswers, NAME_MAX_LENGTH } from '@/components/onboarding/answers';
+import { deleteAccount, linkAccount, saveAndSync, unlinkAccount } from '@/lib/backend';
 import { env } from '@/lib/env';
 
 /**
@@ -33,18 +34,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
  */
 function AccountLinker() {
   const { isLoaded, isSignedIn, userId, getToken } = useAuth();
+  const { user } = useUser();
+  const firstName = user?.firstName ?? null;
   useEffect(() => {
     if (!isLoaded || !isSignedIn || !userId || Settings.get(LINKED_KEY) === userId) return;
     let alive = true;
     (async () => {
       const session = await getToken();
-      if (alive && session && (await linkAccount(session))) Settings.set({ [LINKED_KEY]: userId });
+      if (!alive || !session || !(await linkAccount(session))) return;
+      Settings.set({ [LINKED_KEY]: userId });
+      fillNameFromAccount(firstName);
     })();
     return () => {
       alive = false;
     };
-  }, [isLoaded, isSignedIn, userId, getToken]);
+  }, [isLoaded, isSignedIn, userId, getToken, firstName]);
   return null;
+}
+
+/**
+ * One name in Flittry: the one the user chose (onboarding or Settings → Your name), which the
+ * replies use. The account's name (from Apple or Google) only fills it in when they never gave one,
+ * and never replaces it.
+ */
+function fillNameFromAccount(firstName: string | null) {
+  const name = firstName?.trim().slice(0, NAME_MAX_LENGTH);
+  if (name && !getAnswers().name) saveAndSync({ name });
 }
 
 /** How the user signs in: Apple, Google, or an email code. */

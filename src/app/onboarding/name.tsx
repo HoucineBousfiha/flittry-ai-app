@@ -16,7 +16,7 @@ import { Mascot, mascotIn, mascotOut } from '@/components/onboarding/Mascot';
 import { nextExpression } from '@/components/onboarding/mascotExpressions';
 import { pickNameLine } from '@/components/onboarding/nameLines';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
-import { getAnswers, saveAnswers } from '@/components/onboarding/answers';
+import { getAnswers, NAME_MAX_LENGTH, saveAnswers } from '@/components/onboarding/answers';
 import { goNext } from '@/components/onboarding/steps';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
@@ -106,7 +106,7 @@ export default function Name() {
         autoCorrect={false}
         textContentType="givenName"
         returnKeyType="done"
-        maxLength={16}
+        maxLength={NAME_MAX_LENGTH}
         placeholder={tr.name.placeholder}
         placeholderTextColor={t.inkSoft}
         selectionColor={t.violetDeep}
