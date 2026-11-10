@@ -337,3 +337,6 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-10 — Notifications inbox: `notifications` table (migration 0001 applied to Neon), saved by `send-notification`, read/delete through two new Inngest functions, `/api/notifications` route, Notifications screen (swipe to delete, Read all / Delete all at the bottom), red unread dot on Home's bell, tapped pushes marked read. API reads are never cached (`no-store`). 44 tests.
 - 2026-11-10 — Home logo and slogan moved 12 pt lower.
 - 2026-11-10 — Notifications: the back arrow goes to Home when there's no previous screen (opened by a link or a push), instead of a GO_BACK error.
+- 2026-11-10 — Home wording follows the core feature (got a text → paste it → pick a mood → Flittry writes the reply), not a chat with an AI; input icon is a message bubble instead of sparkles. EN/FR/AR.
+- 2026-11-10 — Arabic: Home title and subtitle get taller lines (letters were cut); “Flittry” is no longer glued to an Arabic letter (و، لـ، بـ), which flipped it to the wrong side.
+- 2026-11-10 — Home background stays in the same place in every language (it was off-center in Arabic).
