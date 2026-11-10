@@ -103,7 +103,7 @@ export const ar: Strings = {
   meetMoods: {
     title: 'تعرّف على الأمزجة',
     shake: 'هزّ هاتفك قليلًا\nلإيقاظهم.',
-    cta: 'اختر مزاجًا، وFlittry يجد الكلمات.',
+    cta: 'اختر مزاجًا، وسيجد Flittry الكلمات.',
     learn: 'اكتشف كيف يعمل',
     wakeFirst: 'هزّ هاتفك',
     playHint: 'أمِل الهاتف، هزّه، المسهم أو ارمِهم.',
@@ -537,9 +537,9 @@ export const ar: Strings = {
     samAnswer: 'حسنًا، أنت موهوب رسميًا 😳',
     sendToTest: 'أرسل ردًا للتجربة',
     sent: 'تم الإرسال!',
-    placeholder: 'قل مرحبًا لـFlittry…',
+    placeholder: 'سلّم على Flittry…',
     replyA11y: 'ردك',
-    typingWithFlittry: 'أنت تكتب بـFlittry ✨',
+    typingWithFlittry: 'أنت تكتب مع Flittry ✨',
     notAdded: 'لوحة مفاتيح Flittry غير مضافة بعد',
     switchHint: 'اضغط مطولًا على 🌐 واختر Flittry',
     setUp: 'أضفها',
@@ -554,7 +554,7 @@ export const ar: Strings = {
   },
 
   notifications: {
-    title: 'اسمح لـFlittry بإرسال\n**الإشعارات** إليك',
+    title: 'اسمح لتطبيق Flittry بإرسال\n**الإشعارات** إليك',
     subtitle: 'احصل على نصائح مفيدة\nوآخر أخبار Flittry.',
     allow: 'السماح',
     notNow: 'ليس الآن',
@@ -672,7 +672,7 @@ export const ar: Strings = {
   },
   home: {
     title: 'وصلتك رسالة؟',
-    subtitle: 'الصقها واختر مزاجًا، وFlittry يجد الكلمات.',
+    subtitle: 'الصقها واختر مزاجًا، وسيجد Flittry الكلمات.',
     inputPlaceholder: 'الصق الرسالة التي وصلتك…',
     send: 'اكتب ردي',
     moods: 'الرد بمزاج',

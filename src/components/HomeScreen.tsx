@@ -12,7 +12,7 @@ import { chosenMood } from '@/components/onboarding/recap';
 import { Glass } from '@/components/Glass';
 import { useOB } from '@/components/onboarding/tokens';
 import { BrandHeader } from '@/components/onboarding/BrandHeader';
-import { INPUT_ALIGN, isRTL, useT } from '@/i18n';
+import { INPUT_ALIGN, isArabicLaunch, isRTL, useT } from '@/i18n';
 import { TabSlide } from '@/components/TabTransition';
 import { saveAndSync } from '@/lib/backend';
 import { homeBgUri } from '@/lib/imagekit';
@@ -53,8 +53,8 @@ export function HomeScreen() {
             <BrandHeader size="hero" width={ob.s(190)} style={{ marginTop: ob.space.lg }} />
             {/* Flittry's chat bubble, drawn in the background image. */}
             <Pressable style={{ flex: 1 }} onPress={Keyboard.dismiss} accessible={false} />
-            <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(34), lineHeight: ob.s(40), textAlign: 'center', ...heading }}>{tr.home.title}</Text>
-            <Text style={{ marginTop: ob.s(2), marginBottom: ob.space.md, fontFamily: Fonts.bodySemi, fontSize: ob.s(18), lineHeight: ob.s(24), opacity: 0.85, textAlign: 'center', ...heading }}>
+            <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(34), lineHeight: ob.s(isArabicLaunch ? 54 : 40), textAlign: 'center', ...heading }}>{tr.home.title}</Text>
+            <Text style={{ marginTop: ob.s(2), marginBottom: ob.space.md, fontFamily: Fonts.bodySemi, fontSize: ob.s(18), lineHeight: ob.s(isArabicLaunch ? 30 : 24), opacity: 0.85, textAlign: 'center', ...heading }}>
               {tr.home.subtitle}
             </Text>
             <ThoughtsInput />
