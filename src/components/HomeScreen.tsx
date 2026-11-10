@@ -1,35 +1,30 @@
-import { GlassView } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import { SymbolView, type SFSymbol } from 'expo-symbols';
+import { useEffect, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { resetOnboarding, useAnswers } from '@/components/onboarding/answers';
 import { Mascot } from '@/components/onboarding/Mascot';
 import { chosenMood } from '@/components/onboarding/recap';
-import { LIQUID_GLASS, useOB } from '@/components/onboarding/tokens';
-import { Wordmark } from '@/components/onboarding/Wordmark';
+import { Glass } from '@/components/Glass';
+import { useOB } from '@/components/onboarding/tokens';
+import { BrandHeader } from '@/components/onboarding/BrandHeader';
 import { INPUT_ALIGN, isRTL, useT } from '@/i18n';
+import { TabSlide } from '@/components/TabTransition';
 import { saveAndSync } from '@/lib/backend';
 import { homeBgUri } from '@/lib/imagekit';
+import { useUnreadCount } from '@/lib/inbox';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
-/** Scenes whose mascot and cloud sit lower in the image: raised a little more (points). */
-const SCENE_EXTRA_SHIFT: Partial<Record<MoodId, number>> = { chill: 30 };
-
 /**
- * Home (design/home-page-bg-imgs/UI-desing.png): quick access to Flittry. The background is the
- * default mascot's night-sky scene and changes with it; "Your moods" switches the default mood.
- * The keyboard's status lives in Settings.
+ * Home (design/home-page-bg-imgs/UI-desing.png): quick access to Flittry. The background follows
+ * the appearance (bg-light-mood / bg-dark-mood: a sky with Flittry's chat bubble); "Your moods"
+ * switches the default mood. The keyboard's status lives in Settings.
  * The text field is UI only for now (the AI chat comes with M5). Also drawn under the paywall, so
  * it is already there when the paywall slides away.
- *
- * The scene is a night illustration in both themes, so text on it is always light; the glass
- * surfaces (input, moods, profile) follow the app theme.
  */
 export function HomeScreen() {
   const t = useTheme();
@@ -39,108 +34,97 @@ export function HomeScreen() {
   const answers = useAnswers();
   const mood = chosenMood(answers);
 
-  // All five scenes cached up front, so switching moods swaps the background at once.
+  // Both skies cached up front, so a change of appearance swaps them at once.
   useEffect(() => {
-    Image.prefetch(ONBOARDING_MOODS.map(homeBgUri), 'memory-disk').catch(() => {});
+    Image.prefetch([homeBgUri('light'), homeBgUri('dark')], 'memory-disk').catch(() => {});
   }, []);
+  // Flittry's ink on the day sky, white on the night sky.
+  const heading = { color: t.scheme === 'dark' ? t.onPrimary : t.ink } as const;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.surfacePage }}>
-      <SceneBackground mood={mood} />
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-        {/* The native tab bar is already part of the bottom safe area: only a small gap above it. */}
-        <View style={{ flex: 1, paddingTop: insets.top + ob.s(6), paddingBottom: insets.bottom + ob.s(12), paddingHorizontal: ob.gutter }}>
-          <Header />
-          <Text style={{ marginTop: ob.space.lg, fontFamily: Fonts.displayBold, fontSize: ob.s(38), lineHeight: ob.s(45), color: t.onPrimary, textAlign: 'center' }}>
-            {tr.home.title}
-          </Text>
-          <Text style={{ marginTop: ob.space.xs, fontFamily: Fonts.bodySemi, fontSize: ob.s(19), lineHeight: ob.s(26), color: t.onPrimary, opacity: 0.82, textAlign: 'center' }}>
-            {tr.home.subtitle}
-          </Text>
-          {/* The mascot's scene, drawn in the background image. */}
-          <Pressable style={{ flex: 1 }} onPress={Keyboard.dismiss} accessible={false} />
-          <ThoughtsInput />
-          <MoodsCard mood={mood} adult={answers.adult} />
-        </View>
-      </KeyboardAvoidingView>
+      <Sky />
+      <TabSlide>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+          {/* The native tab bar is already part of the bottom safe area: only a gap above it. */}
+          <View style={{ flex: 1, paddingTop: insets.top + ob.s(2), paddingBottom: insets.bottom + ob.s(68), paddingHorizontal: ob.gutter }}>
+            <Header />
+            {/* The Flittry logo and slogan, where "Let's chat!" used to be. */}
+            <BrandHeader size="hero" width={ob.s(190)} style={{ marginTop: ob.space.lg }} />
+            {/* Flittry's chat bubble, drawn in the background image. */}
+            <Pressable style={{ flex: 1 }} onPress={Keyboard.dismiss} accessible={false} />
+            <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(34), lineHeight: ob.s(40), textAlign: 'center', ...heading }}>{tr.home.title}</Text>
+            <Text style={{ marginTop: ob.s(2), marginBottom: ob.space.md, fontFamily: Fonts.bodySemi, fontSize: ob.s(18), lineHeight: ob.s(24), opacity: 0.85, textAlign: 'center', ...heading }}>
+              {tr.home.subtitle}
+            </Text>
+            <ThoughtsInput />
+            <MoodsCard mood={mood} adult={answers.adult} />
+          </View>
+        </KeyboardAvoidingView>
+      </TabSlide>
     </View>
   );
 }
 
+/** Both sky pictures are 941 × 1672 px. */
+const SKY_ASPECT = 1672 / 941;
 /**
- * The mascot's scene. Each scene keeps its own position (some are raised more than others), so a
- * mood change fades the new scene in over the old one without anything jumping; the old one is
- * removed once the fade is over.
+ * Where the scene (bubble, ring and the four icon tiles) sits across each picture, as a share of
+ * its width (bg-<light|dark>-moodv3.png): it isn't quite centered in the files.
  */
-function SceneBackground({ mood }: { mood: MoodId }) {
-  const [current, setCurrent] = useState(mood);
-  const [previous, setPrevious] = useState<MoodId | null>(null);
-  // A new mood: the scene on screen becomes the one fading out (React's "adjust state on prop change").
-  if (mood !== current) {
-    setPrevious(current);
-    setCurrent(mood);
-  }
-  useEffect(() => {
-    if (!previous) return;
-    const timer = setTimeout(() => setPrevious(null), SCENE_FADE_MS + 100);
-    return () => clearTimeout(timer);
-  }, [previous]);
+const SKY_SCENE: Record<'light' | 'dark', { left: number; right: number }> = {
+  light: { left: 0.266, right: 0.802 },
+  dark: { left: 0.245, right: 0.787 },
+};
 
-  return (
-    <>
-      {previous && previous !== current && <SceneLayer key={previous} mood={previous} />}
-      <SceneLayer key={current} mood={current} fadeIn={previous !== null} />
-    </>
-  );
-}
-
-const SCENE_FADE_MS = 350;
-
-function SceneLayer({ mood, fadeIn }: { mood: MoodId; fadeIn?: boolean }) {
+/**
+ * The sky picture over the whole screen, shifted sideways so its scene is in the middle (the rest is
+ * cropped evenly at the edges) and a little down. The v3 pictures keep the scene small, so they're
+ * never scaled down. The strip left at the very top (behind the status bar) is the sky's own top
+ * color, blended in with a fade to the same color at zero alpha (never `transparent`, which fades
+ * through black).
+ */
+function Sky() {
+  const t = useTheme();
   const ob = useOB();
-  // A little higher than the image's own center, so the mascot and its cloud end above the text
-  // field and the moods card.
-  const shift = ob.s(85 + (SCENE_EXTRA_SHIFT[mood] ?? 0));
+  const { width, height } = useWindowDimensions();
+  const scene = SKY_SCENE[t.scheme];
+  const imageW = Math.max(width, height / SKY_ASPECT);
+  const centered = width / 2 - imageW * ((scene.left + scene.right) / 2);
+  // Keep the screen covered: never a gap on either side.
+  const left = Math.min(0, Math.max(width - imageW, centered));
+  const top = ob.s(SKY_DOWN);
+  const fade = ob.s(40);
   return (
-    <Animated.View entering={fadeIn ? FadeIn.duration(SCENE_FADE_MS) : undefined} style={StyleSheet.absoluteFill} pointerEvents="none">
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.homeSkyTop }}>
       <Image
-        source={{ uri: homeBgUri(mood) }}
-        style={{ position: 'absolute', left: 0, right: 0, top: -shift, bottom: 0 }}
+        source={{ uri: homeBgUri(t.scheme) }}
+        style={{ position: 'absolute', top, left, width: imageW, height: Math.max(height, imageW * SKY_ASPECT) }}
         contentFit="cover"
-        contentPosition="top"
+        transition={300}
         cachePolicy="memory-disk"
         priority="high"
       />
-    </Animated.View>
+      <View style={{ position: 'absolute', left: 0, right: 0, top, height: fade, backgroundImage: `linear-gradient(to bottom, ${t.homeSkyTop}, ${t.homeSkyTop}00)` }} />
+    </View>
   );
 }
 
-/** Liquid Glass on iOS 26+, the frosted style before. */
-function Glass({ style, tint, interactive, children }: { style?: ViewStyle; tint?: string; interactive?: boolean; children?: ReactNode }) {
-  const t = useTheme();
-  if (LIQUID_GLASS) {
-    return (
-      <GlassView glassEffectStyle="regular" colorScheme={t.scheme} tintColor={tint} isInteractive={interactive} style={style}>
-        {children}
-      </GlassView>
-    );
-  }
-  return <View style={[{ backgroundColor: tint ?? t.glass, borderWidth: 1.5, borderColor: t.glassBorder, boxShadow: t.glassShadow }, style]}>{children}</View>;
-}
+/** How far the sky picture is drawn below the top of the screen (points). */
+const SKY_DOWN = 30;
 
-/** Wordmark on the left, profile circle on the right (the account photo once sign-in exists). */
+/**
+ * Profile on the left (the account photo once sign-in exists), notifications on the right, with a
+ * red dot while something is unread.
+ */
 function Header() {
-  const t = useTheme();
-  const ob = useOB();
   const tr = useT();
-  const size = ob.s(42);
+  const unread = useUnreadCount();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      {/* The light version: the scene is dark in both themes. */}
-      <Wordmark width={ob.s(118)} scheme="dark" align="start" />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={tr.home.profile}
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <CircleButton
+        icon="person.fill"
+        label={tr.home.profile}
         onPress={() => router.navigate('/settings')}
         // Development only: hold the profile to go through onboarding again.
         onLongPress={
@@ -151,12 +135,33 @@ function Header() {
               }
             : undefined
         }
-        hitSlop={8}>
-        <Glass interactive style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
-          <SymbolView name="person.fill" size={ob.s(19)} tintColor={t.ink} />
-        </Glass>
-      </Pressable>
+      />
+      <CircleButton
+        icon="bell.fill"
+        label={unread ? `${tr.home.notifications}, ${tr.inbox.unreadCount(unread)}` : tr.home.notifications}
+        dot={unread > 0}
+        onPress={() => router.push('/notifications')}
+      />
     </View>
+  );
+}
+
+/** A round Liquid Glass button with an SF Symbol, and an optional red dot. */
+function CircleButton({ icon, label, dot, onPress, onLongPress }: { icon: SFSymbol; label: string; dot?: boolean; onPress: () => void; onLongPress?: () => void }) {
+  const t = useTheme();
+  const ob = useOB();
+  const size = ob.s(42);
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} onLongPress={onLongPress} hitSlop={8}>
+      <Glass interactive style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
+        <SymbolView name={icon} size={ob.s(19)} tintColor={t.ink} />
+      </Glass>
+      {dot && (
+        <View
+          style={{ position: 'absolute', top: ob.s(1), end: ob.s(1), width: ob.s(12), height: ob.s(12), borderRadius: 999, backgroundColor: t.danger, borderWidth: 2, borderColor: t.onPrimary }}
+        />
+      )}
+    </Pressable>
   );
 }
 
@@ -169,17 +174,21 @@ function ThoughtsInput() {
   const height = ob.s(60);
   const button = height - ob.s(12);
   const hasText = text.trim().length > 0;
+  // On the bright glass over the night sky, white reads best; in light mode, Flittry's colors.
+  const dark = t.scheme === 'dark';
+  const iconColor = dark ? t.onPrimary : t.accent;
 
   return (
     <Glass
       interactive
       style={{ height, borderRadius: height / 2, flexDirection: 'row', alignItems: 'center', paddingLeft: ob.s(18), paddingRight: ob.s(6), marginBottom: ob.space.md }}>
-      <SymbolView name="sparkles" size={ob.s(20)} tintColor={t.accent} />
+      <SymbolView name="sparkles" size={ob.s(20)} tintColor={iconColor} />
       <TextInput
         value={text}
         onChangeText={setText}
         placeholder={tr.home.inputPlaceholder}
-        placeholderTextColor={t.inkMuted}
+        // White in dark mode; a little stronger than inkMuted in light mode (bright sky behind).
+        placeholderTextColor={dark ? t.onPrimary : `${t.ink}A6`}
         selectionColor={t.accent}
         returnKeyType="send"
         onSubmitEditing={Keyboard.dismiss}
@@ -191,7 +200,7 @@ function ThoughtsInput() {
           interactive
           tint={hasText ? t.violetDeep : undefined}
           style={{ width: button, height: button, borderRadius: button / 2, alignItems: 'center', justifyContent: 'center', opacity: hasText ? 1 : 0.85 }}>
-          <SymbolView name={isRTL ? 'arrow.left' : 'arrow.right'} size={ob.s(20)} weight="bold" tintColor={hasText ? t.onPrimary : t.accent} />
+          <SymbolView name={isRTL ? 'arrow.left' : 'arrow.right'} size={ob.s(20)} weight="bold" tintColor={hasText ? t.onPrimary : iconColor} />
         </Glass>
       </Pressable>
     </Glass>

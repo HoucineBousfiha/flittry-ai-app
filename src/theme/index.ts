@@ -57,6 +57,10 @@ const light = {
   glass: 'rgba(255,255,255,0.62)',
   glassBorder: 'rgba(255,255,255,0.95)',
   glassShadow: '0 14px 34px rgba(122,77,240,0.16), inset 0 1px 0 rgba(255,255,255,1)',
+  /** Top edge of the Home sky (bg-light-moodv3.png), shown above the picture. */
+  homeSkyTop: '#0277FC',
+  /** Alerts and destructive actions: the unread dot, Delete. */
+  danger: '#F2354B',
   row: 'rgba(255,255,255,0.58)',
   rowBorder: 'rgba(255,255,255,0.95)',
   rowShadow: '0 6px 16px rgba(122,77,240,0.10), inset 0 1px 0 rgba(255,255,255,1)',
@@ -96,6 +100,10 @@ const dark: Theme = {
   glass: 'rgba(42,31,79,0.62)',
   glassBorder: 'rgba(203,178,249,0.18)',
   glassShadow: '0 14px 34px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08)',
+  /** Top edge of the Home sky (bg-dark-moodv3.png), shown above the picture. */
+  homeSkyTop: '#00014B',
+  /** Alerts and destructive actions: the unread dot, Delete. */
+  danger: '#FF4D61',
   row: 'rgba(42,31,79,0.66)',
   rowBorder: 'rgba(203,178,249,0.14)',
   rowShadow: '0 6px 16px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.06)',

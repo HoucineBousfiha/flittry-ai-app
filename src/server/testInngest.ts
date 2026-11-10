@@ -17,6 +17,8 @@ const run: Record<string, (d: any) => Promise<unknown>> = {
   'flittry/profile.updated': (d) => actions.updateProfile(d.userId, d.at, d.patch),
   'flittry/push-token.registered': (d) => actions.registerPushToken(d.userId, d.at, d.token),
   'flittry/push-token.removed': (d) => actions.removePushToken(d.userId, d.at, d.token),
+  'flittry/notifications.read': (d) => actions.markNotificationsRead(d.userId, d.at, d.id),
+  'flittry/notifications.deleted': (d) => actions.deleteNotifications(d.userId, d.at, d.id),
 };
 
 export const inngest = {

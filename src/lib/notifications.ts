@@ -7,6 +7,7 @@ import { AppState, Linking, Settings } from 'react-native';
 import { isOnboardingDone } from '@/components/onboarding/answers';
 import { getStrings } from '@/i18n';
 import { registerPushToken, unregisterPushToken } from '@/lib/backend';
+import { loadInbox, markRead } from '@/lib/inbox';
 
 /**
  * Notifications, kept in step with two things that can change on their own: the iOS permission
@@ -168,18 +169,27 @@ export function useNotificationSetup() {
 
   useEffect(() => {
     refreshNotifications();
+    loadInbox();
     const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'active') refreshNotifications();
+      if (state !== 'active') return;
+      refreshNotifications();
+      loadInbox();
     });
     // iOS renewed the token.
     const tokens = Notifications.addPushTokenListener(() => refreshNotifications());
+    // A push arrived while the app is open: it's already in the inbox (the red dot shows).
+    const received = Notifications.addNotificationReceivedListener(() => loadInbox());
     return () => {
       appState.remove();
       tokens.remove();
+      received.remove();
     };
   }, []);
 
   useEffect(() => {
+    // A tapped push is read.
+    const notificationId = response?.notification.request.content.data?.notificationId;
+    if (typeof notificationId === 'string') loadInbox().then(() => markRead(notificationId));
     const url = response?.notification.request.content.data?.url;
     if (typeof url !== 'string' || !url.startsWith('/') || !isOnboardingDone()) return;
     router.push(url as Href);
