@@ -38,6 +38,10 @@ final class MoodBarView: UIView {
         glass.layer.cornerRadius = 26
         glass.layer.cornerCurve = .continuous
         glass.clipsToBounds = true
+        // Bigger mascots may run past the bar's edges: they are cut there, never drawn over the keys.
+        clipsToBounds = true
+        layer.cornerRadius = 26
+        layer.cornerCurve = .continuous
         addSubview(glass)
         highlight.layer.cornerRadius = 20
         highlight.layer.cornerCurve = .continuous
@@ -113,8 +117,9 @@ private final class MoodSlot: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        // The images' ball fills 70% of the square (scripts/make-keyboard-mascots.py): a 46 pt ball.
-        let side: CGFloat = 46 / 0.7
+        // The images' ball fills 70% of the square (scripts/make-keyboard-mascots.py): a 56 pt ball,
+        // big enough to recognize each mood even in gray. Edges past the bar are cut off on purpose.
+        let side: CGFloat = 56 / 0.7
         let frame = CGRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
         gray.frame = frame
         color.frame = frame
@@ -122,6 +127,6 @@ private final class MoodSlot: UIView {
 
     func setSelected(_ on: Bool) {
         color.alpha = on ? 1 : 0
-        transform = on ? CGAffineTransform(scaleX: 1.2, y: 1.2) : .identity
+        transform = on ? CGAffineTransform(scaleX: 1.12, y: 1.12) : .identity
     }
 }
