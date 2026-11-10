@@ -339,3 +339,4 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-10 — Notifications: the back arrow goes to Home when there's no previous screen (opened by a link or a push), instead of a GO_BACK error.
 - 2026-11-10 — Home wording follows the core feature (got a text → paste it → pick a mood → Flittry writes the reply), not a chat with an AI; input icon is a message bubble instead of sparkles. EN/FR/AR.
 - 2026-11-10 — Arabic: Home title and subtitle get taller lines (letters were cut); “Flittry” is no longer glued to an Arabic letter (و، لـ، بـ), which flipped it to the wrong side.
+- 2026-11-10 — Home background stays in the same place in every language (it was off-center in Arabic).

@@ -96,7 +96,9 @@ function Sky() {
   const top = ob.s(SKY_DOWN);
   const fade = ob.s(40);
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.homeSkyTop }}>
+    // direction 'ltr': the art is placed by pixel offsets measured from its left edge, so it must not
+    // flip in Arabic (right-to-left would measure from the right and push the scene off-center).
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, direction: 'ltr', backgroundColor: t.homeSkyTop }}>
       <Image
         source={{ uri: homeBgUri(t.scheme) }}
         style={{ position: 'absolute', top, left, width: imageW, height: Math.max(height, imageW * SKY_ASPECT) }}
