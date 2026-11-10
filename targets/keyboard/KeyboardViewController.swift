@@ -36,14 +36,25 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        // The app's settings and the status the app shows (both need Full Access, an iOS rule).
+        keyboardView.sharedSettings = SharedStore.settings()
+        SharedStore.reportOpened(hasFullAccess: hasFullAccess)
         refresh()
     }
 
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
-        let landscape = view.bounds.width > (view.window?.windowScene?.screen.bounds.height ?? UIScreen.main.bounds.height)
-        heightConstraint?.constant = KeyboardView.height(landscape: landscape)
+        heightConstraint?.constant = KeyboardView.height(landscape: isLandscape, searching: keyboardView.isSearching)
         keyboardView.showsGlobe = needsInputModeSwitchKey
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        keyboardView.endEmojiSearch()
+    }
+
+    private var isLandscape: Bool {
+        view.bounds.width > (view.window?.windowScene?.screen.bounds.height ?? UIScreen.main.bounds.height)
     }
 
     override func textDidChange(_ textInput: UITextInput?) {
@@ -153,5 +164,9 @@ extension KeyboardViewController: KeyboardViewDelegate {
 
     func keyboardViewNextKeyboard(_ view: KeyboardView) {
         advanceToNextInputMode()
+    }
+
+    func keyboardViewHeightDidChange(_ view: KeyboardView) {
+        heightConstraint?.constant = KeyboardView.height(landscape: isLandscape, searching: view.isSearching)
     }
 }

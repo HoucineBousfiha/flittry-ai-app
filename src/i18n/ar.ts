@@ -539,6 +539,10 @@ export const ar: Strings = {
     sent: 'تم الإرسال!',
     placeholder: 'قل مرحبًا لـFlittry…',
     replyA11y: 'ردك',
+    typingWithFlittry: 'أنت تكتب بـFlittry ✨',
+    notAdded: 'لوحة مفاتيح Flittry غير مضافة بعد',
+    switchHint: 'اضغط مطولًا على 🌐 واختر Flittry',
+    setUp: 'أضفها',
   },
 
   review: {
@@ -648,8 +652,21 @@ export const ar: Strings = {
   },
 
   home: {
-    hiNoName: 'أهلًا!',
-    hi: (name) => `أهلًا ${name}!`,
-    ready: (mood) => `${mood} جاهز متى شئت.`,
+    title: 'لنتحدث!',
+    subtitle: 'أخبر Flittry بما يدور في ذهنك…',
+    inputPlaceholder: 'شارك أفكارك…',
+    send: 'إرسال',
+    moods: 'أمزجتك',
+    profile: 'الملف الشخصي',
+    moodLocked: 'فعّل «عمري 18 سنة أو أكثر» في الإعدادات لفتحه.',
+    keyboard: {
+      addTitle: 'أضف لوحة مفاتيح Flittry',
+      addBody: 'الإعدادات ← Flittry ← لوحات المفاتيح',
+      accessTitle: 'اسمح بالوصول الكامل',
+      accessBody: 'ضروري لردود الذكاء الاصطناعي. Flittry لا يحتفظ أبدًا بما تكتبه.',
+      readyTitle: 'لوحة مفاتيحك جاهزة',
+      readyBody: 'في أي محادثة، اضغط مطولًا على 🌐 واختر Flittry.',
+      openSettings: 'افتح الإعدادات',
+    },
   },
 };

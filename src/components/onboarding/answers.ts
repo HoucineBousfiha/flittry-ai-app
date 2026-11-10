@@ -30,14 +30,16 @@ export function saveAnswers(patch: Partial<Answers>) {
 
 export const getAnswers = () => answers;
 
+/** Calls `listener` whenever an answer changes. */
+export function subscribeAnswers(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 export function useAnswers(): Answers {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => answers,
-  );
+  return useSyncExternalStore(subscribeAnswers, () => answers);
 }
 
 export const isOnboardingDone = () => Boolean(Settings.get(DONE_KEY));

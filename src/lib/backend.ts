@@ -5,9 +5,46 @@ import { env } from '@/lib/env';
 import { getAnswers, markNeedsSync, markOnboardingSynced, needsOnboardingSync, saveAnswers, setOnboardingDone } from '@/components/onboarding/answers';
 import { chosenMood, personaFor, type Answers } from '@/components/onboarding/recap';
 import { getLanguage } from '@/i18n';
+import { SHARED_GROUP, shareSettingsWithKeyboard } from '@/lib/keyboard';
 
 const TOKEN_KEY = 'flittry.guestToken';
+/** Readable after the first unlock, so the keyboard can use it while the phone is locked again. */
 const KEYCHAIN = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK };
+/** In the App Group's Keychain access group, so the keyboard can read it (`SharedStore.swift`). */
+const SHARED_KEYCHAIN = SHARED_GROUP ? { ...KEYCHAIN, accessGroup: SHARED_GROUP } : null;
+
+/** The saved token: the shared one, else one saved by an older build (moved to the shared group). */
+async function loadToken(): Promise<string | null> {
+  if (SHARED_KEYCHAIN) {
+    try {
+      const shared = await SecureStore.getItemAsync(TOKEN_KEY, SHARED_KEYCHAIN);
+      if (shared) return shared;
+    } catch {
+      // This build has no App Group entitlement: use the app's own Keychain.
+    }
+  }
+  const legacy = await SecureStore.getItemAsync(TOKEN_KEY, KEYCHAIN);
+  // The old copy stays: a delete without an access group would also remove the shared copy, and
+  // the shared one is always read first.
+  if (legacy) await saveToken(legacy);
+  return legacy;
+}
+
+/** Saves to the shared group when this build can, else to the app's own Keychain. */
+async function saveToken(token: string) {
+  if (SHARED_KEYCHAIN) {
+    try {
+      await SecureStore.setItemAsync(TOKEN_KEY, token, SHARED_KEYCHAIN);
+      return;
+    } catch {
+      // No App Group entitlement in this build.
+    }
+  }
+  await SecureStore.setItemAsync(TOKEN_KEY, token, KEYCHAIN);
+}
+
+/** Without an access group, iOS deletes the token from every group the app can use. */
+const deleteToken = () => SecureStore.deleteItemAsync(TOKEN_KEY, KEYCHAIN);
 
 class UnauthorizedError extends Error {}
 
@@ -28,10 +65,10 @@ let creatingGuest: Promise<string> | null = null;
 /** The guest token, creating the silent guest account the first time. */
 function ensureGuest(): Promise<string> {
   creatingGuest ??= (async () => {
-    const saved = await SecureStore.getItemAsync(TOKEN_KEY, KEYCHAIN);
+    const saved = await loadToken();
     if (saved) return saved;
     const { token } = await call('/api/guest', { method: 'POST' });
-    await SecureStore.setItemAsync(TOKEN_KEY, token, KEYCHAIN);
+    await saveToken(token);
     return token as string;
   })().finally(() => {
     creatingGuest = null;
@@ -84,7 +121,7 @@ async function runSync() {
     } catch (error) {
       if (!(error instanceof UnauthorizedError)) throw error;
       // The saved token is no longer valid: start a new guest and send once more.
-      await SecureStore.deleteItemAsync(TOKEN_KEY, KEYCHAIN);
+      await deleteToken();
       await sendOnboarding(await ensureGuest());
     }
   } catch {
@@ -132,5 +169,6 @@ async function pushTokenCall(method: 'PUT' | 'DELETE', pushToken: string) {
 /** Called when the user leaves the paywall: later launches open Home. */
 export function finishOnboarding() {
   setOnboardingDone(true);
+  shareSettingsWithKeyboard();
   syncWithBackend();
 }

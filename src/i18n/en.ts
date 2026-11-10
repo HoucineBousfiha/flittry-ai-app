@@ -571,6 +571,10 @@ export const en = {
     sent: 'Sent!',
     placeholder: 'Say hi to Flittry…',
     replyA11y: 'Your reply',
+    typingWithFlittry: 'You’re typing with Flittry ✨',
+    notAdded: 'The Flittry keyboard isn’t added yet',
+    switchHint: 'Hold 🌐 and pick Flittry',
+    setUp: 'Set it up',
   },
 
   review: {
@@ -680,9 +684,22 @@ export const en = {
   },
 
   home: {
-    hiNoName: 'Hi there!',
-    hi: (name: string) => `Hi, ${name}!`,
-    ready: (mood: string) => `Your ${mood} is ready when you are.`,
+    title: 'Let’s chat!',
+    subtitle: 'Tell Flittry what’s on your mind…',
+    inputPlaceholder: 'Share your thoughts…',
+    send: 'Send',
+    moods: 'Your moods',
+    profile: 'Profile',
+    moodLocked: 'Turn on “18 or older” in Settings to unlock it.',
+    keyboard: {
+      addTitle: 'Add the Flittry keyboard',
+      addBody: 'Settings → Flittry → Keyboards',
+      accessTitle: 'Allow Full Access',
+      accessBody: 'Needed for AI replies. Flittry never keeps what you type.',
+      readyTitle: 'Your keyboard is ready',
+      readyBody: 'In any chat, hold 🌐 and pick Flittry.',
+      openSettings: 'Open Settings',
+    },
   },
 };
 

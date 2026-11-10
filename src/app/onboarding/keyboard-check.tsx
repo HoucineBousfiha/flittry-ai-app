@@ -2,9 +2,10 @@ import * as Haptics from 'expo-haptics';
 import { useNavigation } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
+import { TextLink } from '@/components/onboarding/Buttons';
 import { ChatHeader, IncomingBubble, OutgoingBubble, TypingDots, receive } from '@/components/onboarding/ChatParts';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { goNext } from '@/components/onboarding/steps';
@@ -12,11 +13,13 @@ import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
 import { INPUT_ALIGN, useT } from '@/i18n';
+import { useKeyboardStatus } from '@/lib/keyboard';
 import { Fonts, useTheme } from '@/theme';
 
 /**
  * Screen 17 — Keyboard check: the "so… what are we?" chat again, but this time the user really
- * types and sends a reply. Until the Flittry keyboard ships, this opens the iOS keyboard.
+ * types and sends a reply. A line under the title says whether they're typing with the Flittry
+ * keyboard (seen when it opens with Full Access), or how to get it. Any reply unlocks Continue.
  */
 export default function KeyboardCheck() {
   const t = useTheme();
@@ -31,6 +34,9 @@ export default function KeyboardCheck() {
   const [samTyping, setSamTyping] = useState(false);
   const [answered, setAnswered] = useState(false);
   const next = () => goNext('/onboarding/keyboard-check');
+  const keyboard = useKeyboardStatus({ poll: !answered });
+  const [openedAt] = useState(Date.now);
+  const typingWithFlittry = keyboard.lastOpenedAt != null && keyboard.lastOpenedAt >= openedAt;
 
   // Open the keyboard once the page has slid in.
   useEffect(() => {
@@ -82,6 +88,22 @@ export default function KeyboardCheck() {
       onSkip={next}
       primary={{ label, locked: !answered, onPress: next }}>
       <Title>{tr.keyboardCheck.title}</Title>
+
+      {/* Nothing when this build can't tell (no keyboard bridge). */}
+      {keyboard.known &&
+        (!keyboard.added && !typingWithFlittry ? (
+          <TextLink
+            prefix={tr.keyboardCheck.notAdded}
+            label={tr.keyboardCheck.setUp}
+            size={ob.caption.size}
+            style={{ marginTop: ob.s(4) }}
+            onPress={() => Linking.openSettings().catch(() => {})}
+          />
+        ) : (
+          <Text style={{ marginTop: ob.s(10), fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: typingWithFlittry ? t.accent : t.inkMuted, textAlign: 'center' }}>
+            {typingWithFlittry ? tr.keyboardCheck.typingWithFlittry : tr.keyboardCheck.switchHint}
+          </Text>
+        ))}
 
       {/* The same chat as screen 3, now for real */}
       <GlassCard style={{ flex: 1, marginTop: ob.space.md, padding: ob.s(14) }}>

@@ -6,15 +6,15 @@ enum Mood: String, CaseIterable {
 
     static let center = 2
 
-    /// The mood's name in the iPhone's language (English, French or Arabic), until the keyboard
-    /// reads the app language from the shared settings.
-    var name: String {
+    /// The mood's name in the app's language (from the shared settings), else the iPhone's
+    /// language, else English.
+    func name(in appLanguage: String?) -> String {
         let names: [String: [Mood: String]] = [
             "en": [.sweet: "Sweet", .playful: "Playful", .sassy: "Sassy", .chill: "Chill", .confident: "Confident"],
             "fr": [.sweet: "Tendre", .playful: "Espiègle", .sassy: "Rebelle", .chill: "Cool", .confident: "Confiant"],
             "ar": [.sweet: "لطيف", .playful: "مرح", .sassy: "جريء", .chill: "هادئ", .confident: "واثق"],
         ]
-        let language = Locale.preferredLanguages.lazy.map { String($0.prefix(2)) }.first { names[$0] != nil } ?? "en"
+        let language = KeyboardStrings.language(appLanguage: appLanguage)
         return names[language]?[self] ?? rawValue.capitalized
     }
 }

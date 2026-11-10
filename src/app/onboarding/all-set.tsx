@@ -15,6 +15,7 @@ import { TrialFooter } from '@/components/onboarding/TrialFooter';
 import { Title } from '@/components/onboarding/Typography';
 import { useT } from '@/i18n';
 import { allSetMascotUri, markUri } from '@/lib/imagekit';
+import { useKeyboardStatus } from '@/lib/keyboard';
 import { Fonts, MoodColors, useTheme, type MoodId } from '@/theme';
 
 /** You're all set: the user's mascot with a crown and a thumbs up, and what's ready. */
@@ -28,9 +29,13 @@ export default function AllSet() {
   const next = () => goNext('/onboarding/all-set');
   const heroH = ob.s(178);
   const heroW = heroH * 1.09;
+  // Checked once the Flittry keyboard is added in iOS Settings; otherwise "Finish later".
+  const keyboardAdded = useKeyboardStatus().added;
 
   const rows: { label: string; mark?: string; right?: React.ReactNode }[] = [
-    { label: tr.allSet.keyboard, mark: 'alert-gray', right: <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.allSet.finishLater}</Text> },
+    keyboardAdded
+      ? { label: tr.allSet.keyboard }
+      : { label: tr.allSet.keyboard, mark: 'alert-gray', right: <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.allSet.finishLater}</Text> },
     { label: tr.allSet.defaultMood(tr.moods[mood]), right: <Mascot mood={mood} set="hero" size={ob.s(26)} glow={false} /> },
     { label: tr.allSet.languages, right: <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.ink }}>{languages}</Text> },
   ];

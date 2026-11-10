@@ -8,6 +8,8 @@ protocol KeyboardViewDelegate: AnyObject {
     func keyboardViewReturn(_ view: KeyboardView)
     /// The globe key (only on iPhones where iOS doesn't show one under the keyboard).
     func keyboardViewNextKeyboard(_ view: KeyboardView)
+    /// Emoji search opened or closed: the keyboard is taller while searching.
+    func keyboardViewHeightDidChange(_ view: KeyboardView)
 }
 
 enum KeyKind: Equatable {
@@ -17,12 +19,17 @@ enum KeyKind: Equatable {
     case page(KeyboardPage)
     /// Shown instead of the emoji key on iPhones that need it.
     case globe
-    /// Placeholder: the emoji keyboard comes with M4.
+    /// Opens the emoji keyboard (or, while searching emojis, goes back to it).
     case emoji
 }
 
 enum KeyboardPage: Equatable {
     case letters, numbers, symbols
+}
+
+/// What the keyboard shows: the keys, the emoji keyboard, or the keys typing an emoji search.
+enum KeyboardMode {
+    case typing, emoji, emojiSearch
 }
 
 private enum ShiftState {
@@ -69,6 +76,14 @@ final class KeyboardView: UIView {
     private var shift = ShiftState.off
     private var lastShiftTap = Date.distantPast
 
+    private(set) var mode = KeyboardMode.typing
+    private let emojiPanel = EmojiPanelView()
+    private let searchBar = EmojiSearchBarView()
+    private let searchResults = EmojiResultsView()
+    private var searchQuery = ""
+    var isSearching: Bool { mode == .emojiSearch }
+    private var strings: KeyboardStrings { KeyboardStrings.current(appLanguage: sharedSettings?.appLanguage) }
+
     private var keys: [KeyKind] = []
     private var keyViews: [KeyView] = []
     private let background = CAGradientLayer()
@@ -97,9 +112,22 @@ final class KeyboardView: UIView {
     private static let moodStep: CGFloat = 44
     private static let holdDelay: TimeInterval = 0.3
     private static let moodKey = "flittry.keyboardMood"
-    /// The keyboard opens on the last mood used.
+    /// The app's settings (nil without Full Access, or before the app has shared them).
+    var sharedSettings: SharedSettings? {
+        didSet {
+            updateSpaceMascot(animated: false)
+            emojiPanel.strings = strings
+        }
+    }
+    /// The keyboard opens on the last mood used, else the default mood picked in the app.
     private var currentMood: Int {
-        get { (UserDefaults.standard.object(forKey: Self.moodKey) as? Int).map { min(max($0, 0), Mood.allCases.count - 1) } ?? Mood.center }
+        get {
+            if let saved = UserDefaults.standard.object(forKey: Self.moodKey) as? Int {
+                return min(max(saved, 0), Mood.allCases.count - 1)
+            }
+            let picked = sharedSettings?.defaultMood.flatMap(Mood.init(rawValue:))
+            return picked.flatMap { Mood.allCases.firstIndex(of: $0) } ?? Mood.center
+        }
         set { UserDefaults.standard.set(newValue, forKey: Self.moodKey) }
     }
 
@@ -107,7 +135,7 @@ final class KeyboardView: UIView {
     private struct Metrics {
         /// The strip above the keys, like Apple's suggestion bar. Empty for now (it will hold the
         /// AI and mood tools); it also gives the top row's letter bubbles room to show above the key.
-        let bar: CGFloat
+        var bar: CGFloat
         let keyHeight: CGFloat
         let rowGap: CGFloat
         let keyGap: CGFloat = 6
@@ -121,10 +149,31 @@ final class KeyboardView: UIView {
         var height: CGFloat { keysTop + keyHeight * 4 + rowGap * 3 + bottom }
     }
 
-    private var metrics: Metrics { bounds.width > 500 ? .landscape : .portrait }
+    /// Emoji search, like Apple's: the search field at the top, a row of big results under it,
+    /// then the letter keys. The keyboard grows by the difference with the normal top strip.
+    private struct SearchMetrics {
+        let fieldTop: CGFloat
+        let fieldHeight: CGFloat
+        let gap: CGFloat
+        let resultsHeight: CGFloat
+        var total: CGFloat { fieldTop + fieldHeight + gap + resultsHeight }
+        static let portrait = SearchMetrics(fieldTop: 8, fieldHeight: 40, gap: 2, resultsHeight: 48)
+        static let landscape = SearchMetrics(fieldTop: 5, fieldHeight: 30, gap: 1, resultsHeight: 36)
+    }
 
-    static func height(landscape: Bool) -> CGFloat {
-        (landscape ? Metrics.landscape : Metrics.portrait).height
+    private static func searchRow(landscape: Bool) -> CGFloat {
+        (landscape ? SearchMetrics.landscape : SearchMetrics.portrait).total - (landscape ? Metrics.landscape : Metrics.portrait).bar
+    }
+
+    private var metrics: Metrics {
+        let landscape = bounds.width > 500
+        var m = landscape ? Metrics.landscape : Metrics.portrait
+        if mode == .emojiSearch { m.bar += Self.searchRow(landscape: landscape) }
+        return m
+    }
+
+    static func height(landscape: Bool, searching: Bool = false) -> CGFloat {
+        (landscape ? Metrics.landscape : Metrics.portrait).height + (searching ? searchRow(landscape: landscape) : 0)
     }
 
     override init(frame: CGRect) {
@@ -144,6 +193,18 @@ final class KeyboardView: UIView {
         animator.pausesOnCompletion = true
         animator.fractionComplete = 0.22
         blurAnimator = animator
+        emojiPanel.delegate = self
+        emojiPanel.isHidden = true
+        searchBar.isHidden = true
+        searchResults.isHidden = true
+        // ✕ clears the search, as on Apple's keyboard (✓ or the emoji key goes back to the emojis).
+        searchBar.onClear = { [weak self] in self?.updateSearch("") }
+        searchResults.onPick = { [weak self] emoji in
+            guard let self else { return }
+            UIDevice.current.playInputClick()
+            EmojiData.shared.addRecent(emoji)
+            self.delegate?.keyboardView(self, insert: emoji)
+        }
         rebuild()
     }
 
@@ -169,7 +230,8 @@ final class KeyboardView: UIView {
             row(chars[0]),
             row(chars[1]),
             [thirdLeft] + row(chars[2]) + [.delete],
-            [bottomLeft, showsGlobe ? .globe : .emoji, .space, .returnKey],
+            // iPhones with a Home button also need the globe key: then both are shown.
+            showsGlobe ? [bottomLeft, .globe, .emoji, .space, .returnKey] : [bottomLeft, .emoji, .space, .returnKey],
         ]
     }
 
@@ -177,9 +239,10 @@ final class KeyboardView: UIView {
         keyViews.forEach { $0.removeFromSuperview() }
         keys = rows().flatMap { $0 }
         keyViews = keys.map { _ in KeyView() }
-        keyViews.forEach { addSubview($0) }
-        // Above the keys: the blur, the space bar again, the mood bar and its name, then the popups.
-        [blur, moodBar, moodName, popup, accentsView].forEach { addSubview($0) }
+        keyViews.forEach { addSubview($0); $0.isHidden = mode == .emoji }
+        // Above the keys: the emoji search, the blur, the space bar again, the mood bar and its
+        // name, the emoji keyboard (covers everything), then the popups.
+        [searchResults, searchBar, blur, moodBar, moodName, emojiPanel, popup, accentsView].forEach { addSubview($0) }
         if let space = keys.firstIndex(of: .space) { insertSubview(keyViews[space], aboveSubview: blur) }
         touchKeys.removeAll()
         stopDeleteRepeat()
@@ -194,7 +257,7 @@ final class KeyboardView: UIView {
     private func title(for kind: KeyKind) -> String? {
         switch kind {
         case .character(let c): return shift == .off ? c : c.uppercased()
-        case .returnKey: return returnTitle
+        case .returnKey: return mode == .emojiSearch ? nil : returnTitle
         case .page(.letters): return "ABC"
         case .page(.numbers): return "123"
         case .page(.symbols): return "#+="
@@ -208,6 +271,7 @@ final class KeyboardView: UIView {
         case .delete: return "delete.left"
         case .globe: return "globe"
         case .emoji: return "face.smiling"
+        case .returnKey: return mode == .emojiSearch ? "checkmark" : nil
         default: return nil
         }
     }
@@ -226,13 +290,17 @@ final class KeyboardView: UIView {
         accentsView.apply(theme: theme)
         moodBar.apply(theme: theme)
         moodName.textColor = theme.ink
+        emojiPanel.theme = theme
+        searchBar.apply(theme: theme)
+        searchResults.apply(theme: theme)
         for (i, kind) in keys.enumerated() {
-            let prominent = kind == .returnKey && returnIsProminent
+            // While searching emojis the return key is Apple's blue ✓.
+            let prominent = kind == .returnKey && (returnIsProminent || mode == .emojiSearch)
             let isCharacter: Bool = { if case .character = kind { return true } else { return false } }()
             keyViews[i].configure(
                 title: title(for: kind),
                 symbol: symbol(for: kind),
-                arrow: kind == .space,
+                arrow: kind == .space && mode == .typing,
                 isCharacter: isCharacter,
                 color: prominent ? theme.accent : isFunctionKey(kind) ? theme.functionKey : theme.key,
                 pressedColor: prominent ? theme.accent.withAlphaComponent(0.8) : isFunctionKey(kind) ? theme.functionKeyPressed : theme.keyPressed,
@@ -242,6 +310,19 @@ final class KeyboardView: UIView {
             )
             keyViews[i].accessibilityLabel = accessibilityName(for: kind)
         }
+        updateSpaceMascot(animated: false)
+    }
+
+    /// Shows the mood in use as a faint mascot behind the space bar (the one being picked while
+    /// sliding), so the user always knows which mood Flittry writes in.
+    private func updateSpaceMascot(animated: Bool) {
+        guard let space = keys.firstIndex(of: .space) else { return }
+        let index = moodMode ? moodBar.selected : currentMood
+        let mood = Mood.allCases[index]
+        // A plain space bar while searching emojis, like Apple's.
+        let image = mode == .typing ? UIImage(named: "mascot-\(mood.rawValue)") : nil
+        keyViews[space].setMascot(image, alpha: theme.spaceMascotAlpha, animated: animated)
+        keyViews[space].accessibilityValue = mood.name(in: sharedSettings?.appLanguage)
     }
 
     private func accessibilityName(for kind: KeyKind) -> String {
@@ -250,7 +331,7 @@ final class KeyboardView: UIView {
         case .shift: return "shift"
         case .delete: return "delete"
         case .space: return "space"
-        case .returnKey: return returnTitle
+        case .returnKey: return mode == .emojiSearch ? strings.done : returnTitle
         case .page(let p): return p == .letters ? "letters" : p == .numbers ? "numbers" : "symbols"
         case .globe: return "next keyboard"
         case .emoji: return "emoji"
@@ -263,7 +344,14 @@ final class KeyboardView: UIView {
         super.layoutSubviews()
         background.frame = bounds
         blur.frame = bounds
+        emojiPanel.frame = bounds
         let m = metrics
+        if mode == .emojiSearch {
+            let sm = bounds.width > 500 ? SearchMetrics.landscape : SearchMetrics.portrait
+            let inset = m.side + 5
+            searchBar.frame = CGRect(x: inset, y: sm.fieldTop, width: bounds.width - inset * 2, height: sm.fieldHeight)
+            searchResults.frame = CGRect(x: 0, y: sm.fieldTop + sm.fieldHeight + sm.gap, width: bounds.width, height: sm.resultsHeight)
+        }
         let width = bounds.width
         let inner = width - m.side * 2
         let keyW = (inner - m.keyGap * 9) / 10
@@ -298,11 +386,12 @@ final class KeyboardView: UIView {
                 place(centered(middle, width: w, y: y))
                 place([CGRect(x: width - m.side - wide, y: y, width: wide, height: m.keyHeight)])
             default:
-                // 123, emoji (or globe), space, return.
+                // 123, (globe,) emoji, space, return.
                 let returnW = keyW * 2.78
-                let spaceW = inner - wide * 2 - returnW - m.keyGap * 3
+                let small = row.count - 2
+                let spaceW = inner - wide * CGFloat(small) - returnW - m.keyGap * CGFloat(row.count - 1)
                 var x = m.side
-                for w in [wide, wide, spaceW, returnW] {
+                for w in Array(repeating: wide, count: small) + [spaceW, returnW] {
                     place([CGRect(x: x, y: y, width: w, height: m.keyHeight)])
                     x += w + m.keyGap
                 }
@@ -337,12 +426,15 @@ final class KeyboardView: UIView {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        // The emoji keyboard handles its own touches; the keys under it are hidden.
+        guard mode != .emoji else { return }
         for touch in touches {
             let point = touch.location(in: self)
             guard let i = keyIndex(at: point) else { continue }
             let id = ObjectIdentifier(touch)
             touchKeys[id] = i
-            if keys[i] == .space, spaceTouch == nil {
+            // Mood slider on the space bar (not while typing an emoji search).
+            if keys[i] == .space, spaceTouch == nil, mode == .typing {
                 spaceTouch = id
                 spaceStartX = point.x
                 holdTimer?.invalidate()
@@ -419,7 +511,7 @@ final class KeyboardView: UIView {
         case .character:
             popup.show(text: title(for: kind) ?? "", above: keyViews[i].frame, in: bounds)
         case .delete:
-            delegate?.keyboardViewDelete(self)
+            deleteBackward(word: false)
             startDeleteRepeat()
         case .shift:
             tapShift()
@@ -440,21 +532,35 @@ final class KeyboardView: UIView {
         case .character:
             type(title(for: kind) ?? "")
         case .space:
-            delegate?.keyboardViewSpace(self)
+            if mode == .emojiSearch {
+                updateSearch(searchQuery + " ")
+            } else {
+                delegate?.keyboardViewSpace(self)
+            }
             if page != .letters { setPage(.letters) }
         case .returnKey:
-            delegate?.keyboardViewReturn(self)
+            if mode == .emojiSearch {
+                setMode(.emoji)
+            } else {
+                delegate?.keyboardViewReturn(self)
+            }
+        case .emoji:
+            setMode(.emoji)
         case .page(let p):
             setPage(p)
         case .globe:
             delegate?.keyboardViewNextKeyboard(self)
-        case .shift, .delete, .emoji:
+        case .shift, .delete:
             break
         }
     }
 
     private func type(_ text: String) {
-        delegate?.keyboardView(self, insert: text)
+        if mode == .emojiSearch {
+            updateSearch(searchQuery + text)
+        } else {
+            delegate?.keyboardView(self, insert: text)
+        }
         if shift == .once { setShift(.off) }
         // After an apostrophe on the 123 page, back to letters (like Apple's keyboard).
         if page != .letters, text == "'" || text == "’" { setPage(.letters) }
@@ -496,7 +602,7 @@ final class KeyboardView: UIView {
         popup.isHidden = true
         moodAtStart = currentMood
         moodBar.select(moodAtStart, animated: false)
-        moodName.text = Mood.allCases[moodAtStart].name
+        moodName.text = Mood.allCases[moodAtStart].name(in: sharedSettings?.appLanguage)
         tick.prepare()
         haptics.impactOccurred(intensity: 0.7)
         if let space = keys.firstIndex(of: .space) { keyViews[space].isActive = true }
@@ -513,7 +619,8 @@ final class KeyboardView: UIView {
         let index = min(Mood.allCases.count - 1, max(0, moodAtStart + Int((dx / Self.moodStep).rounded())))
         guard index != moodBar.selected else { return }
         moodBar.select(index, animated: true)
-        moodName.text = Mood.allCases[index].name
+        moodName.text = Mood.allCases[index].name(in: sharedSettings?.appLanguage)
+        updateSpaceMascot(animated: true)
         // The tick on every switch (iOS only plays it with Full Access on).
         tick.selectionChanged()
         tick.prepare()
@@ -523,11 +630,88 @@ final class KeyboardView: UIView {
         moodMode = false
         currentMood = moodBar.selected
         if let space = keys.firstIndex(of: .space) { keyViews[space].isActive = false }
+        updateSpaceMascot(animated: true)
         UIView.animate(withDuration: 0.22, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
             self.blur.alpha = 0
             self.moodBar.alpha = 0
             self.moodBar.transform = CGAffineTransform(translationX: 0, y: 10).scaledBy(x: 0.94, y: 0.94)
             self.moodName.alpha = 0
+        }
+    }
+
+    // MARK: Emoji keyboard and search
+
+    func setMode(_ next: KeyboardMode) {
+        guard next != mode else { return }
+        let wasSearching = mode == .emojiSearch
+        if moodMode { stopMoodMode() }
+        mode = next
+        popup.isHidden = true
+        cancelAccents()
+        stopDeleteRepeat()
+        emojiPanel.isHidden = next != .emoji
+        searchBar.isHidden = next != .emojiSearch
+        searchResults.isHidden = next != .emojiSearch
+        switch next {
+        case .emoji:
+            emojiPanel.strings = strings
+            emojiPanel.prepare()
+        case .emojiSearch:
+            page = .letters
+            shift = .off
+            updateSearch("")
+            searchBar.startBlinking()
+            rebuild()
+        case .typing:
+            break
+        }
+        if wasSearching, next != .emojiSearch { rebuild() }
+        keyViews.forEach { $0.isHidden = next == .emoji }
+        if wasSearching != (next == .emojiSearch) { delegate?.keyboardViewHeightDidChange(self) }
+        applyTheme()
+        setNeedsLayout()
+    }
+
+    /// When the keyboard is hidden: an emoji search doesn't stay open for the next text field.
+    func endEmojiSearch() {
+        if mode == .emojiSearch { setMode(.emoji) }
+    }
+
+    private func updateSearch(_ query: String) {
+        searchQuery = query
+        let strings = self.strings
+        searchBar.set(query: query, strings: strings)
+        let data = EmojiData.shared
+        let showResults = { [weak self] in
+            guard let self, self.searchQuery == query else { return }
+            let language = strings.code
+            if query.trimmingCharacters(in: .whitespaces).isEmpty {
+                let recents = data.recents
+                self.searchResults.show(recents, names: recents.map { data.item(for: $0).map { EmojiCell.name(of: $0, language: language) } ?? $0 }, emptyText: nil, rtl: strings.isRTL)
+            } else {
+                let found = data.search(query)
+                self.searchResults.show(found.map { data.preferred($0) }, names: found.map { EmojiCell.name(of: $0, language: language) }, emptyText: found.isEmpty ? strings.noEmojiFound : nil, rtl: strings.isRTL)
+            }
+        }
+        if data.isLoaded { showResults() } else { data.load(showResults) }
+    }
+
+    /// Delete: from the emoji search while searching, else from the text.
+    private func deleteBackward(word: Bool) {
+        if mode == .emojiSearch {
+            guard !searchQuery.isEmpty else { return }
+            var query = searchQuery
+            if word {
+                while query.last == " " { query.removeLast() }
+                while let last = query.last, last != " " { query.removeLast() }
+            } else {
+                query.removeLast()
+            }
+            updateSearch(query)
+        } else if word {
+            delegate?.keyboardViewDeleteWord(self)
+        } else {
+            delegate?.keyboardViewDelete(self)
         }
     }
 
@@ -549,9 +733,9 @@ final class KeyboardView: UIView {
         applyTheme()
     }
 
-    /// Capitals at the start of a sentence; never undoes caps lock.
+    /// Capitals at the start of a sentence; never undoes caps lock. Not in emoji search.
     func setAutoShift(_ on: Bool) {
-        guard shift != .locked, page == .letters else { return }
+        guard shift != .locked, page == .letters, mode == .typing else { return }
         setShift(on ? .once : .off)
     }
 
@@ -572,7 +756,7 @@ final class KeyboardView: UIView {
     private func repeatDelete() {
         deleteCount += 1
         let words = deleteCount > 12
-        if words { delegate?.keyboardViewDeleteWord(self) } else { delegate?.keyboardViewDelete(self) }
+        deleteBackward(word: words)
         deleteTimer = Timer.scheduledTimer(withTimeInterval: words ? 0.22 : 0.09, repeats: false) { [weak self] _ in self?.repeatDelete() }
     }
 
@@ -589,6 +773,10 @@ final class KeyView: UIView {
     private let label = UILabel()
     private let icon = UIImageView()
     private let arrow = SpaceArrowView()
+    /// Space bar only: the chosen mood's mascot, faint, clipped to the key's rounded shape (a
+    /// separate view, so the key's own shadow isn't clipped).
+    private let mascotClip = UIView()
+    private let mascot = UIImageView()
     private var color = UIColor.white
     private var pressedColor = UIColor.lightGray
     private var accentColor = UIColor.purple
@@ -620,7 +808,27 @@ final class KeyView: UIView {
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.6
         icon.contentMode = .center
-        [label, icon, arrow].forEach { addSubview($0) }
+        mascotClip.clipsToBounds = true
+        mascotClip.layer.cornerRadius = layer.cornerRadius
+        mascotClip.layer.cornerCurve = .continuous
+        mascotClip.isHidden = true
+        mascot.contentMode = .scaleAspectFit
+        mascotClip.addSubview(mascot)
+        [mascotClip, label, icon, arrow].forEach { addSubview($0) }
+    }
+
+    /// Sets the faint mascot behind the key (nil hides it). Animated: a quick cross-fade.
+    func setMascot(_ image: UIImage?, alpha: CGFloat, animated: Bool) {
+        mascotClip.isHidden = image == nil
+        mascot.alpha = alpha
+        guard mascot.image !== image else { return }
+        if animated, mascot.image != nil {
+            UIView.transition(with: mascot, duration: 0.18, options: [.transitionCrossDissolve, .beginFromCurrentState]) {
+                self.mascot.image = image
+            }
+        } else {
+            mascot.image = image
+        }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -652,6 +860,11 @@ final class KeyView: UIView {
         // Lowercase letters sit a little higher, as on Apple's keys.
         label.frame = bounds.insetBy(dx: 4, dy: 0).offsetBy(dx: 0, dy: label.font.pointSize > 24 ? -1.5 : 0)
         icon.frame = bounds
+        // Taller than the key and on its right side, slightly cut by the edge, so the mascot reads
+        // as a soft background and leaves the middle of the bar clear.
+        mascotClip.frame = bounds
+        let side = bounds.height * 1.5
+        mascot.frame = CGRect(x: bounds.maxX - side * 0.88, y: bounds.midY - side / 2 + bounds.height * 0.14, width: side, height: side)
         arrow.frame = CGRect(x: bounds.width * 0.11, y: bounds.midY - 6, width: bounds.width * 0.78, height: 12)
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius).cgPath
     }
@@ -822,5 +1035,23 @@ private extension UIFont {
     var rounded: UIFont {
         guard let descriptor = fontDescriptor.withDesign(.rounded) else { return self }
         return UIFont(descriptor: descriptor, size: pointSize)
+    }
+}
+
+extension KeyboardView: EmojiPanelDelegate {
+    func emojiPanel(_ panel: EmojiPanelView, insert emoji: String) {
+        delegate?.keyboardView(self, insert: emoji)
+    }
+
+    func emojiPanelDelete(_ panel: EmojiPanelView) {
+        delegate?.keyboardViewDelete(self)
+    }
+
+    func emojiPanelShowLetters(_ panel: EmojiPanelView) {
+        setMode(.typing)
+    }
+
+    func emojiPanelStartSearch(_ panel: EmojiPanelView) {
+        setMode(.emojiSearch)
     }
 }

@@ -79,7 +79,8 @@ export function consumeReopenSettings(): boolean {
   return true;
 }
 
-function subscribe(listener: () => void) {
+/** Calls `listener` when the app language changes (without a restart). */
+export function subscribeLanguage(listener: () => void) {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -93,7 +94,7 @@ export const getStrings = (): Strings => DICTIONARIES[language];
 
 /** The current app language; re-renders when it changes. */
 export function useLanguage(): AppLanguage {
-  return useSyncExternalStore(subscribe, () => language);
+  return useSyncExternalStore(subscribeLanguage, () => language);
 }
 
 /** The text of the current app language; re-renders when it changes. */

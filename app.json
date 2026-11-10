@@ -17,7 +17,13 @@
         "dark": "./assets/images/brand/ios/icon-dark.png",
         "tinted": "./assets/images/brand/ios/icon-tinted.png"
       },
-      "bundleIdentifier": "com.houcine-expo.flittry-ai-app"
+      "bundleIdentifier": "com.houcine-expo.flittry-ai-app",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.houcine-expo.flittry-ai-app"
+        ]
+      },
+      "appleTeamId": "PTSLRDC539"
     },
     "web": {
       "output": "server",

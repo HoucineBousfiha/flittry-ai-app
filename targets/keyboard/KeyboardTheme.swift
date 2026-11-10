@@ -15,6 +15,8 @@ struct KeyboardTheme {
     /// The letter bubble above a pressed key: lighter than the keys, like iOS.
     let popup: UIColor
     let popupShadow: UIColor
+    /// The chosen mood's mascot behind the space bar: just visible, never in the way of typing.
+    let spaceMascotAlpha: CGFloat
 
     static let light = KeyboardTheme(
         backgroundTop: UIColor(hex: 0xF3EDFF),
@@ -28,7 +30,8 @@ struct KeyboardTheme {
         onAccent: .white,
         keyShadow: UIColor(red: 120 / 255, green: 110 / 255, blue: 160 / 255, alpha: 0.35),
         popup: UIColor(hex: 0xFFFFFF),
-        popupShadow: UIColor(red: 60 / 255, green: 40 / 255, blue: 120 / 255, alpha: 0.35)
+        popupShadow: UIColor(red: 60 / 255, green: 40 / 255, blue: 120 / 255, alpha: 0.35),
+        spaceMascotAlpha: 0.2
     )
 
     static let dark = KeyboardTheme(
@@ -43,7 +46,8 @@ struct KeyboardTheme {
         onAccent: UIColor(hex: 0x170D30),
         keyShadow: UIColor(white: 0, alpha: 0.4),
         popup: UIColor(hex: 0x5E5190),
-        popupShadow: UIColor(white: 0, alpha: 0.55)
+        popupShadow: UIColor(white: 0, alpha: 0.55),
+        spaceMascotAlpha: 0.26
     )
 }
 

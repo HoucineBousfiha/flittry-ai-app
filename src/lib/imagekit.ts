@@ -63,6 +63,8 @@ export const paywallBgUri = () => ik('/flittry/onboarding/paywall-bg-3.png', { p
 /** Mascot with crown and thumbs up ("You're all set"). */
 export const allSetMascotUri = (mood: string) => ik(`/flittry/mascots/all-set/${mood}.png`, { px: 800 });
 export const emojiUri = (mood: string) => ik(`/flittry/emoji/${mood}.png`, { px: 160 });
+/** Home background, one per default mascot (design/home-page-bg-imgs, 852 px wide at the source). */
+export const homeBgUri = (mood: string) => ik(`/flittry/home/${mood}.png`, { px: 852 });
 
 /** Decorations cut from design/mascots/marks (sparkles, bursts, lock, toggle…). */
 /** `v` busts the cache when a mark file is replaced on ImageKit. */

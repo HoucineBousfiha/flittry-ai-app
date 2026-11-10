@@ -18,6 +18,7 @@ import { SplashVideo } from '@/components/SplashVideo';
 import { isArabicLaunch } from '@/i18n';
 import { applySavedAppearance } from '@/lib/appearance';
 import { syncWithBackend } from '@/lib/backend';
+import { startKeyboardSync } from '@/lib/keyboard';
 import { useNotificationSetup } from '@/lib/notifications';
 import { NO_SWIPE_BACK } from '@/lib/noSwipeBack';
 import { initSentry, Sentry } from '@/lib/sentry';
@@ -46,6 +47,8 @@ function RootLayout() {
   useEffect(() => {
     syncWithBackend();
   }, []);
+  // The settings the Flittry keyboard reads (languages, default mood, 18+…), kept up to date.
+  useEffect(() => startKeyboardSync(), []);
   const ready = fontsLoaded || !!fontError;
 
   return (

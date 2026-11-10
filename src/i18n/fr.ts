@@ -536,6 +536,10 @@ export const fr: Strings = {
     sent: 'Envoyé !',
     placeholder: 'Dis bonjour à Flittry…',
     replyA11y: 'Ta réponse',
+    typingWithFlittry: 'Tu écris avec Flittry ✨',
+    notAdded: 'Le clavier Flittry n’est pas encore ajouté',
+    switchHint: 'Maintiens 🌐 et choisis Flittry',
+    setUp: 'L’ajouter',
   },
 
   review: {
@@ -645,8 +649,21 @@ export const fr: Strings = {
   },
 
   home: {
-    hiNoName: 'Salut !',
-    hi: (name) => `Salut, ${name} !`,
-    ready: (mood) => `Ton ${mood} est prêt quand tu veux.`,
+    title: 'On discute ?',
+    subtitle: 'Dis à Flittry ce que tu as en tête…',
+    inputPlaceholder: 'Partage tes pensées…',
+    send: 'Envoyer',
+    moods: 'Tes humeurs',
+    profile: 'Profil',
+    moodLocked: 'Active « 18 ans ou plus » dans les Réglages pour la débloquer.',
+    keyboard: {
+      addTitle: 'Ajoute le clavier Flittry',
+      addBody: 'Réglages → Flittry → Claviers',
+      accessTitle: 'Autorise l’accès complet',
+      accessBody: 'Nécessaire pour les réponses IA. Flittry ne garde jamais ce que tu tapes.',
+      readyTitle: 'Ton clavier est prêt',
+      readyBody: 'Dans n’importe quelle discussion, maintiens 🌐 et choisis Flittry.',
+      openSettings: 'Ouvrir Réglages',
+    },
   },
 };

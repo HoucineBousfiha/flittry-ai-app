@@ -19,21 +19,26 @@ const OPTICAL_SHIFT = (1886 / 2 - (10 + 1752) / 2) / 1886;
 type Props = {
   /** Visible logo width in points (sparkle included). */
   width: number;
+  /** Force a version (e.g. `dark` on a dark illustration whatever the theme). */
+  scheme?: 'light' | 'dark';
+  /** `start`: aligned to the left edge, without the centering shift. */
+  align?: 'center' | 'start';
   style?: ViewStyle;
 };
 
 /**
  * The Flittry text logo, never tinted (tinting would flatten the 3D shading).
  */
-export function Wordmark({ width, style }: Props) {
+export function Wordmark({ width, scheme, align = 'center', style }: Props) {
   const t = useTheme();
   const height = width / ASPECT;
+  const shift = align === 'center' ? width * OPTICAL_SHIFT : 0;
   return (
     <View
-      style={[{ width, height, transform: [{ translateX: width * OPTICAL_SHIFT }] }, style]}
+      style={[{ width, height, transform: [{ translateX: shift }] }, style]}
       accessibilityRole="image"
       accessibilityLabel="Flittry">
-      <Image source={{ uri: wordmarkUri(t.scheme) }} style={{ width, height }} contentFit="contain" cachePolicy="memory-disk" />
+      <Image source={{ uri: wordmarkUri(scheme ?? t.scheme) }} style={{ width, height }} contentFit="contain" cachePolicy="memory-disk" />
     </View>
   );
 }

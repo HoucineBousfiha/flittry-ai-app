@@ -1,0 +1,145 @@
+import { requireOptionalNativeModule } from 'expo';
+import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
+
+import { getAnswers, isOnboardingDone, subscribeAnswers } from '@/components/onboarding/answers';
+import { chosenMood } from '@/components/onboarding/recap';
+import { getLanguage, subscribeLanguage } from '@/i18n';
+
+/**
+ * The bridge between the app and the Flittry keyboard extension (`modules/flittry-bridge`).
+ *
+ * Both share an App Group (`group.<bundle id>`, in app.json and the keyboard target):
+ * - the app writes the settings the keyboard needs (this file);
+ * - the guest token sits in the Keychain under the same group (`src/lib/backend.ts`);
+ * - the keyboard reports when it opens and whether it has Full Access.
+ * The keyboard reads them in `targets/keyboard/SharedStore.swift`.
+ */
+type NativeBridge = {
+  appGroup: string;
+  setSettings(json: string): boolean;
+  getSettings(): string | null;
+  getStatus(): { added: boolean; fullAccess?: boolean; lastOpenedAt?: number };
+};
+
+/** Missing on web (API routes) and in development builds made before the module existed. */
+const bridge = requireOptionalNativeModule<NativeBridge>('FlittryBridge');
+
+/** The App Group, also used as the Keychain access group. Null when this build can't share. */
+export const SHARED_GROUP: string | null = bridge?.appGroup ?? null;
+
+/** What the keyboard reads. Bump `v` when a field changes meaning. */
+export type KeyboardSettings = {
+  v: 1;
+  appLanguage: string;
+  /** Codes, the first is the main one. */
+  writingLanguages: string[];
+  defaultMood: string;
+  adult: boolean;
+  spice: string;
+  name: string | null;
+  gender: string | null;
+  onboardingDone: boolean;
+  /** When this was written, in ms. */
+  at: number;
+};
+
+export function keyboardSettings(): KeyboardSettings {
+  const a = getAnswers();
+  return {
+    v: 1,
+    appLanguage: getLanguage(),
+    writingLanguages: a.languages.length ? a.languages : [getLanguage()],
+    defaultMood: chosenMood(a),
+    adult: a.adult,
+    spice: a.spice,
+    name: a.name || null,
+    gender: a.gender,
+    onboardingDone: isOnboardingDone(),
+    at: Date.now(),
+  };
+}
+
+/** Writes the current settings for the keyboard. False when this build can't share. */
+export function shareSettingsWithKeyboard(): boolean {
+  if (!bridge) return false;
+  try {
+    return bridge.setSettings(JSON.stringify(keyboardSettings()));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Keeps the keyboard's copy of the settings up to date: now, whenever an answer or the app language
+ * changes, and on each return to the app. Returns a function that stops it.
+ */
+export function startKeyboardSync(): () => void {
+  if (!bridge) return () => {};
+  shareSettingsWithKeyboard();
+  const stopAnswers = subscribeAnswers(shareSettingsWithKeyboard);
+  const stopLanguage = subscribeLanguage(shareSettingsWithKeyboard);
+  const appState = AppState.addEventListener('change', (state) => {
+    if (state === 'active') shareSettingsWithKeyboard();
+  });
+  return () => {
+    stopAnswers();
+    stopLanguage();
+    appState.remove();
+  };
+}
+
+export type KeyboardStatus = {
+  /** False when this build has no bridge: the status is unknown, not "off". */
+  known: boolean;
+  /** The Flittry keyboard is added in iOS Settings → Keyboards. */
+  added: boolean;
+  /**
+   * What the keyboard last reported: true once it opened with Full Access. Null when unknown
+   * (never opened with Full Access). It can stay true for a while after the user turns Full Access
+   * off, because the keyboard can't write to the App Group without it.
+   */
+  fullAccess: boolean | null;
+  /** When the keyboard last opened with Full Access, in ms. */
+  lastOpenedAt: number | null;
+};
+
+const UNKNOWN: KeyboardStatus = { known: false, added: false, fullAccess: null, lastOpenedAt: null };
+
+export function getKeyboardStatus(): KeyboardStatus {
+  if (!bridge) return UNKNOWN;
+  try {
+    const s = bridge.getStatus();
+    return { known: true, added: s.added, fullAccess: s.fullAccess ?? null, lastOpenedAt: s.lastOpenedAt ?? null };
+  } catch {
+    return UNKNOWN;
+  }
+}
+
+const sameStatus = (a: KeyboardStatus, b: KeyboardStatus) =>
+  a.known === b.known && a.added === b.added && a.fullAccess === b.fullAccess && a.lastOpenedAt === b.lastOpenedAt;
+
+/**
+ * The keyboard's status, read again each time the user comes back to the app (for example from
+ * iOS Settings after adding the keyboard). With `poll`, also every second while on screen, to see
+ * the keyboard open inside the app (a cheap synchronous read).
+ */
+export function useKeyboardStatus({ poll = false }: { poll?: boolean } = {}): KeyboardStatus {
+  const [status, setStatus] = useState(getKeyboardStatus);
+  useEffect(() => {
+    const update = () => {
+      const next = getKeyboardStatus();
+      setStatus((prev) => (sameStatus(prev, next) ? prev : next));
+    };
+    update();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') update();
+    });
+    const timer = poll && bridge ? setInterval(update, 1000) : undefined;
+    return () => {
+      sub.remove();
+      clearInterval(timer);
+    };
+  }, [poll]);
+  return status;
+}

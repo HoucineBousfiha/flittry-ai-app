@@ -81,9 +81,9 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 
 ## M2 — Keyboard extension: core typing
 
-- [~] Keyboard extension target (`targets/keyboard`, Swift + UIKit): builds with the app after `npx expo prebuild -p ios --clean`. Needs `ios.appleTeamId` in app.json for signing. To be checked on a real iPhone
-- [ ] App Group (shared settings) + shared Keychain (guest token)
-- [ ] Expo module bridge: app ↔ keyboard (settings, token, keyboard status, Full Access status)
+- [~] Keyboard extension target (`targets/keyboard`, Swift + UIKit): builds with the app after `npx expo prebuild -p ios --clean`. `ios.appleTeamId` set (PTSLRDC539). To be checked on a real iPhone
+- [~] App Group (shared settings) + shared Keychain (guest token): App Group `group.com.houcine-expo.flittry-ai-app` on the app and the keyboard; the guest token is saved in that group's Keychain (an older build's token is copied over); the keyboard reads both in `SharedStore.swift`. Needs `npx expo prebuild -p ios --clean`, a new dev build and a check on a real iPhone (iOS only lets the keyboard use them with Full Access)
+- [~] Expo module bridge (`modules/flittry-bridge`, `src/lib/keyboard.ts`): the app writes the keyboard settings (app language, writing languages, default mood, 18+, spice, name, gender) at launch and on every change; `useKeyboardStatus()` tells if the keyboard is added (iOS's keyboard list) and if it opened with Full Access. The keyboard already uses the default mood and the app language for mood names. Used on screens 17 and 22 and Home. Full Access can show as on for a while after it's turned off (the keyboard can't write without it). To be checked on a real iPhone
 - [~] Layouts: English QWERTY with 123 and #+= pages done. Still to do: French AZERTY, Arabic (RTL), switching following writing languages
 - [~] Apple-like key sizes, key popups, long-press accents, word delete, shift / caps lock (double tap), numbers & symbols, delete repeat, adaptive return key label, auto-capitals, double-space period, tap the nearest key in gaps, multi-finger typing
 - [~] Haptics and key click; light and dark mode from Flittry's colors (click and haptics need Full Access, an iOS rule)
@@ -103,8 +103,9 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 
 ## M4 — Keyboard: emoji
 
-- [ ] Custom emoji keyboard: categories, recents, search
+- [~] Custom emoji keyboard (`EmojiPanel.swift`, `EmojiData.swift`): all emojis drawn by iOS's own Apple emoji font (no images), Apple's categories and order, Frequently Used, category bar, ABC and delete, long-press skin tones (remembered per emoji), search in English, French and Arabic (names + keywords, accents ignored) typed with Flittry's keys, with results above the search field. Emojis newer than the iPhone's iOS are hidden. Data from Unicode (`node scripts/make-emoji-data.mjs` → `targets/keyboard/Emoji.json`, Emoji 18.0). To be checked on a real iPhone, light/dark and Arabic
 - [ ] Memory and scroll performance check
+- [ ] Two-tone skin picker for couples and handshakes (mixed tones skipped for now)
 
 ## M5 — AI replies (panel + backend)
 
@@ -128,7 +129,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 
 ## M6 — Main app
 
-- [~] Home (`src/app/home.tsx`, `src/components/HomeScreen.tsx`): simple greeting with the mascot built. Still to do: current default mood, keyboard status, quick test area
+- [~] Home (`src/components/HomeScreen.tsx`, design `design/home-page-bg-imgs/UI-desing.png`): wordmark left, profile circle right (opens Settings; account photo once sign-in exists), "Let's chat!", the default mascot's night-sky scene as background (one per mood, from ImageKit `/flittry/home`, cross-fades on change), Liquid Glass "Share your thoughts…" field (UI only until M5), "Your moods" glass card (tap to change the default mood, Sassy locked under 18), and a small keyboard reminder until the keyboard is ready. Native tab bar kept. To be checked on a real iPhone in both themes and in Arabic
 - [~] Settings tab (`SettingsScreen`, native Liquid Glass tab bar with Home): appearance (device / light / dark), app language, writing languages, default mood, 18+ toggle, spice level, name, gender, chats, hardest texts, tricky text, texting style. Saved on the device and sent to the backend. To be checked on a real iPhone. Analytics opt-out comes with M10
 - [ ] Free moods: quiz default + 2 picked by the user; Sassy never free
 - [ ] Custom moods (subscribers): name, mascot, traits, length, emoji use, formality, instructions (moderated), preview, edit / duplicate / delete; locked (not deleted) when subscription ends
@@ -166,12 +167,12 @@ Status: all 14 screens built as **static UI, EN/FR/AR, light + dark** (`src/app/
 Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`), listed in flow order. Screen 15 ("Your turn, for real") was dropped by Houcine on 2026-11-08; the flow has 21 screens. Arabic RTL still to be checked on a real iPhone.
 
 - [x] 16 Keyboard setup + "Why Full Access?" (`keyboard-setup`) — Open Settings works
-- [~] 17 Keyboard check (`keyboard-check`) — unlocks on any typing; real Flittry-keyboard detection needs the extension (M2)
+- [~] 17 Keyboard check (`keyboard-check`) — unlocks on any typing; a line under the title says "You're typing with Flittry" (seen when the keyboard opens with Full Access), "Hold 🌐 and pick Flittry", or "not added yet" with a link to Settings. To be checked on a real iPhone
 - [~] 18 Review moment (`review`): Rate us asks iOS for the App Store rating prompt (`expo-store-review`). It doesn't show in TestFlight, and iOS limits how often it appears
 - [x] ~~19 Your Flittry card~~ — merged into screen 14 (card wheel lands on your card)
 - [x] ~~20 Flittry Squad invite~~ — removed
 - [~] 21 Allow notifications (`notifications`): Allow shows the iOS prompt, then moves on; Not now just moves on
-- [~] 22 You're all set (`all-set`) — rebuilt with the crown and thumbs-up mascots. The keyboard row always shows the gray ! and Finish later: it needs real keyboard detection (M2)
+- [~] 22 You're all set (`all-set`) — rebuilt with the crown and thumbs-up mascots. The keyboard row is checked once the Flittry keyboard is added, else gray ! and Finish later. To be checked on a real iPhone
 - [x] 23 Trial reminder timeline (`trial`) — new text and 3D number marks
 - [~] 24 Paywall (`paywall`) — new art, Free vs Plus table, plan cards; the X slides it down to Home. Purchase and Restore need RevenueCat (M8); Terms and Privacy need their URLs
 
@@ -297,3 +298,11 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-09 — Keyboard key popup reworked like iOS: a bigger, lighter bubble floating above the key (not covering it), and the pressed key turns lighter.
 - 2026-11-09 — Keyboard: empty strip above the keys (48 pt, like Apple's suggestion bar), reserved for the AI and mood tools; the top row's letter bubbles now show fully above the key. Space-bar mood slider unchanged.
 - 2026-11-09 — Keyboard: touches in the strip above the keys no longer type a letter.
+- 2026-11-10 — App ↔ keyboard bridge: shared App Group and Keychain group, local Expo module `flittry-bridge` (settings for the keyboard, keyboard added / Full Access status), guest token moved to the shared Keychain, keyboard reads the default mood and app language and reports when it opens. Needs `npx expo prebuild -p ios --clean` and a new dev build.
+- 2026-11-10 — Real keyboard status in the app: screen 17 says whether you're typing with Flittry, You're all set checks the keyboard row once it's added, Home shows the next keyboard step (add → Full Access → ready). EN/FR/AR.
+- 2026-11-10 — Bridge module renamed `flittry-bridge` / `FlittryBridge`: its pod had the same name as the keyboard target (`FlittryKeyboard`), which broke the iOS build.
+- 2026-11-10 — Keyboard: the mood in use shows as a faint mascot behind the space bar (20% light, 26% dark), changing live while sliding through the moods; VoiceOver reads the mood on the space bar. Tested on a real iPhone: app ↔ keyboard bridge works.
+- 2026-11-10 — Emoji keyboard in the Flittry keyboard: 1,923 emojis (Unicode Emoji 18.0, filtered by iOS version), Apple-style categories, Frequently Used, skin tones, and emoji search in EN/FR/AR. iPhones with a Home button get both the globe and emoji keys.
+- 2026-11-10 — Space-bar mascot: bigger (1.5× the key height) and moved to the right end of the space bar.
+- 2026-11-10 — Emoji search now matches Apple's: pill search field at the top, a row of big results under it, then the keys; ✕ clears the text (shown once something is typed); the return key is a blue ✓ that goes back to the emojis; plain space bar while searching.
+- 2026-11-10 — Home rebuilt to the new design: per-mascot background scenes (uploaded to ImageKit), wordmark + profile circle, Liquid Glass input (UI only), Your moods card that changes the default mood, compact keyboard reminder. In development, hold the profile circle to restart onboarding.
