@@ -10,8 +10,10 @@
 			<false/>
 			<key>PrefersRightToLeft</key>
 			<false/>
+			<!-- "mul" (multiple languages): the keyboard types in the user's writing languages,
+			     so iOS Settings shouldn't label it with a single one. -->
 			<key>PrimaryLanguage</key>
-			<string>en-US</string>
+			<string>mul</string>
 			<!-- Shows "Allow Full Access" in Settings. iOS only gives a keyboard haptics, key clicks
 			     and the network with it; typing itself never needs it. -->
 			<key>RequestsOpenAccess</key>
