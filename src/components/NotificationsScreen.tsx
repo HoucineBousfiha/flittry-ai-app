@@ -98,7 +98,7 @@ export function NotificationsScreen() {
  * Back to the previous screen, or to Home when Notifications is the first screen (opened by a link
  * or by tapping a push that launched the app).
  */
-function goBack() {
+export function goBack() {
   if (router.canGoBack()) router.back();
   else router.replace('/home');
 }
@@ -203,7 +203,7 @@ function Empty() {
   );
 }
 
-function RoundButton({ icon, label, onPress }: { icon: SFSymbol; label: string; onPress: () => void }) {
+export function RoundButton({ icon, label, onPress }: { icon: SFSymbol; label: string; onPress: () => void }) {
   const t = useTheme();
   const ob = useOB();
   const size = ob.s(42);

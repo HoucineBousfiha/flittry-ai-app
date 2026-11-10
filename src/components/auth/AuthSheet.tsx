@@ -1,7 +1,7 @@
 import { useAuth, useSignIn, useSignUp, useSSO, useUser } from '@clerk/expo';
 import { useSignInWithApple } from '@clerk/expo/apple';
 import * as Haptics from 'expo-haptics';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView, type SFSymbol } from 'expo-symbols';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -166,11 +166,11 @@ function SignedIn({ onClose }: { onClose: () => void }) {
 }
 
 /** Clerk's errors: the first one's message, or our generic line. */
-function messageOf(error: unknown, fallback: string): string {
+export function messageOf(error: unknown, fallback: string): string {
   const e = error as { errors?: { longMessage?: string; message?: string }[]; longMessage?: string; message?: string } | null;
   return e?.errors?.[0]?.longMessage ?? e?.errors?.[0]?.message ?? e?.longMessage ?? fallback;
 }
-const codeOf = (error: unknown) => (error as { errors?: { code?: string }[]; code?: string } | null)?.errors?.[0]?.code ?? (error as { code?: string } | null)?.code;
+export const codeOf =(error: unknown) => (error as { errors?: { code?: string }[]; code?: string } | null)?.errors?.[0]?.code ?? (error as { code?: string } | null)?.code;
 
 function SignInSteps() {
   const tr = useT();
@@ -275,18 +275,7 @@ function SignInSteps() {
     if (resendError) setError(messageOf(resendError, tr.auth.genericError));
   };
 
-  const field = {
-    height: ob.s(54),
-    paddingHorizontal: ob.row.padding,
-    borderRadius: ob.row.radius,
-    fontFamily: Fonts.bodySemi,
-    fontSize: ob.s(17),
-    color: t.ink,
-    backgroundColor: t.bubble,
-    borderWidth: 1.2,
-    borderColor: t.rowBorder,
-    textAlign: INPUT_ALIGN,
-  } as const;
+  const field = useFieldStyle();
 
   return (
     <>
@@ -351,8 +340,26 @@ function SignInSteps() {
   );
 }
 
+/** The text field look shared by the sign-in sheet and the password screen. */
+export function useFieldStyle() {
+  const t = useTheme();
+  const ob = useOB();
+  return {
+    height: ob.s(54),
+    paddingHorizontal: ob.row.padding,
+    borderRadius: ob.row.radius,
+    fontFamily: Fonts.bodySemi,
+    fontSize: ob.s(17),
+    color: t.ink,
+    backgroundColor: t.bubble,
+    borderWidth: 1.2,
+    borderColor: t.rowBorder,
+    textAlign: INPUT_ALIGN,
+  } as const;
+}
+
 /** Title, subtitle and the step's controls; the five mascots on the first step. */
-function Header({ title, subtitle, children, mascots, icon }: { title: string; subtitle: string; children: ReactNode; mascots?: boolean; icon?: 'checkmark.seal.fill' }) {
+export function Header({ title, subtitle, children, mascots, icon }: { title: string; subtitle: string; children: ReactNode; mascots?: boolean; icon?: SFSymbol }) {
   const t = useTheme();
   const ob = useOB();
   return (
@@ -402,10 +409,10 @@ function Legal() {
   );
 }
 
-type ButtonProps ={ label: string; onPress: () => void; kind: 'apple' | 'google' | 'primary' | 'text'; busy?: boolean; disabled?: boolean; icon?: 'envelope.fill' };
+type ButtonProps ={ label: string; onPress: () => void; kind: 'apple' | 'google' | 'primary' | 'text'; busy?: boolean; disabled?: boolean; icon?: SFSymbol };
 
 /** Sign-in buttons: Apple's (black, white in dark mode, as Apple asks), Google's (white with its logo), ours. */
-function SheetButton({ label, onPress, kind, busy, disabled, icon }: ButtonProps) {
+export function SheetButton({ label, onPress, kind, busy, disabled, icon }: ButtonProps) {
   const t = useTheme();
   const ob = useOB();
   const dark = t.scheme === 'dark';

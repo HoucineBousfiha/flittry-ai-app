@@ -213,7 +213,7 @@ type Theme = ReturnType<typeof useTheme>;
 const label = (ob: OB, t: Theme) => ({ fontFamily: Fonts.bodyBold, fontSize: ob.s(16), color: t.ink });
 const caption = (ob: OB, t: Theme) => ({ marginBottom: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.bodyBold, fontSize: ob.caption.size + 1, color: t.inkMuted });
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   const t = useTheme();
   const ob = useOB();
   return (
@@ -226,7 +226,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Card({ children }: { children: ReactNode }) {
+export function Card({ children }: { children: ReactNode }) {
   const ob = useOB();
   return (
     <GlassCard radius={ob.s(20)} style={{ paddingHorizontal: ob.s(16) }}>
@@ -236,7 +236,7 @@ function Card({ children }: { children: ReactNode }) {
 }
 
 /** A row that opens a sheet: name on one side, the current value and a chevron on the other. */
-function Row({ label: text, value, divider, onPress }: { label: string; value?: string; divider?: boolean; onPress: () => void }) {
+export function Row({ label: text, value, divider, onPress }: { label: string; value?: string; divider?: boolean; onPress: () => void }) {
   const t = useTheme();
   const ob = useOB();
   return (

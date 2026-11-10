@@ -55,7 +55,7 @@ export function setOnboardingDone(done: boolean) {
 export const saveLastScreen = (path: string) => Settings.set({ [LAST_SCREEN_KEY]: path });
 export const getLastScreen = (): unknown => Settings.get(LAST_SCREEN_KEY);
 
-/** Development only: go through onboarding again without reinstalling. */
+/** Forgets the answers and starts onboarding over (after deleting the account; in development, from Home). */
 export function resetOnboarding() {
   setOnboardingDone(false);
   answers = EMPTY_ANSWERS;

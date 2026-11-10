@@ -1,12 +1,12 @@
 import { NonRetriableError } from 'inngest';
 
-import { deleteClerkUser, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
+import { deleteAccount, deleteClerkUser, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
 import { clerk, profileOf } from '../clerk';
 import { ApiError } from '../http';
 import { checkReceipts, notifyUser } from '../push';
 
 import { inngest } from './client';
-import { accountLinked, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved } from './events';
+import { accountDeletionRequested, accountLinked, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved } from './events';
 
 /** One user's changes run one at a time, in the order they arrive. */
 const perUser = { key: 'event.data.userId', limit: 1 };
@@ -130,6 +130,30 @@ export const unlinkAccountFn = inngest.createFunction(
   async ({ event, step }) => step.run('unlink-device', () => unlinkDevice(event.data.tokenHash)),
 );
 
+/**
+ * Account deletion (Profile → Delete account): the Clerk account first (Clerk then revokes the
+ * Sign in with Apple token), then everything in our database. A retry after a partial run is safe:
+ * an account Clerk no longer has is skipped.
+ */
+export const deleteAccountFn = inngest.createFunction(
+  { id: 'delete-account', name: 'Delete account', triggers: [accountDeletionRequested], concurrency: perUser },
+  async ({ event, step }) => {
+    const { userId, clerkUserId } = event.data;
+    if (clerkUserId) {
+      await step.run('delete-clerk-account', async () => {
+        try {
+          await clerk().users.deleteUser(clerkUserId);
+          return { deleted: true };
+        } catch (error) {
+          if ((error as { status?: number }).status === 404) return { deleted: false };
+          throw error;
+        }
+      });
+    }
+    return step.run('delete-data', () => deleteAccount(userId, clerkUserId));
+  },
+);
+
 /** Every function, served at /api/inngest. A new function must be added here. */
 export const functions = [
   onGuestCreated,
@@ -144,4 +168,5 @@ export const functions = [
   deleteClerkUserFn,
   linkAccountFn,
   unlinkAccountFn,
+  deleteAccountFn,
 ];

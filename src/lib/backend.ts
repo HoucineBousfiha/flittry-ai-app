@@ -2,7 +2,7 @@ import { getCalendars } from 'expo-localization';
 import * as SecureStore from 'expo-secure-store';
 
 import { env } from '@/lib/env';
-import { getAnswers, markNeedsSync, markOnboardingSynced, needsOnboardingSync, saveAnswers, setOnboardingDone } from '@/components/onboarding/answers';
+import { getAnswers, markNeedsSync, markOnboardingSynced, needsOnboardingSync, resetOnboarding, saveAnswers, setOnboardingDone } from '@/components/onboarding/answers';
 import { chosenMood, personaFor, type Answers } from '@/components/onboarding/recap';
 import { getLanguage } from '@/i18n';
 import { SHARED_GROUP, shareSettingsWithKeyboard } from '@/lib/keyboard';
@@ -220,6 +220,24 @@ export async function linkAccount(clerkSessionToken: string) {
   } catch {
     return false;
   }
+}
+
+/**
+ * Delete account (Profile): the backend deletes the user's data and, once signed in, their Clerk
+ * account (`clerkSessionToken` proves it's theirs). Then this phone forgets everything: the token,
+ * the onboarding answers, and the keyboard's copy of them. False when the backend can't be reached
+ * (nothing is deleted then, so the user can try again).
+ */
+export async function deleteAccount(clerkSessionToken?: string) {
+  try {
+    await call('/api/account', { method: 'DELETE', token: await ensureGuest(), clerk: clerkSessionToken });
+  } catch {
+    return false;
+  }
+  await deleteToken();
+  resetOnboarding();
+  shareSettingsWithKeyboard();
+  return true;
 }
 
 /**

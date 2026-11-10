@@ -2,11 +2,12 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 
 import { POST as createGuest } from '@/app/api/guest+api';
+import { DELETE as deleteAccountRoute } from '@/app/api/account+api';
 import { DELETE as unlink, POST as link } from '@/app/api/account/link+api';
 import { GET as getProfile } from '@/app/api/profile+api';
 import { POST as webhook } from '@/app/api/webhooks/clerk+api';
 
-import { linkDevice, syncClerkUser } from './actions';
+import { deleteAccount, linkDevice, syncClerkUser } from './actions';
 import { hashToken } from './auth';
 import { getDb } from './db';
 import { deviceTokens, onboardingAnswers, users } from './schema';
@@ -154,5 +155,47 @@ describe('signing in on a device (link-account)', () => {
     await link(linkReq(first.token, `clerk:${id}`));
     await hook('user.deleted', { id, deleted: true });
     expect((await profileOf(first.token)).error?.code).toBe('unauthorized');
+  });
+});
+
+describe('deleting an account from the Profile screen (delete-account)', () => {
+  const deleteReq = (token: string, session?: string) =>
+    new Request('http://test/api/account', { method: 'DELETE', headers: { Authorization: `Bearer ${token}`, ...(session ? { 'X-Clerk-Session': session } : {}) } });
+
+  it("deletes a guest's data with the device token alone", async () => {
+    const { token, userId } = await newGuest();
+    const response = await deleteAccountRoute(deleteReq(token));
+    expect(response.status).toBe(202);
+    expect(sent.at(-1)).toMatchObject({ name: 'flittry/account.deletion-requested', data: { userId, clerkUserId: null } });
+    expect(await row(userId)).toBeUndefined();
+    expect((await profileOf(token)).error?.code).toBe('unauthorized');
+  });
+
+  it("needs the account's own Clerk session once signed in", async () => {
+    const id = clerkId();
+    const { token, userId } = await newGuest();
+    await link(linkReq(token, `clerk:${id}`));
+    expect((await deleteAccountRoute(deleteReq(token))).status).toBe(401);
+    expect((await deleteAccountRoute(deleteReq(token, `clerk:${clerkId()}`))).status).toBe(403);
+    expect(await row(userId)).toBeDefined();
+  });
+
+  it('deletes the account and its data from every phone', async () => {
+    const id = clerkId();
+    const first = await newGuest();
+    await link(linkReq(first.token, `clerk:${id}`));
+    const second = await newGuest();
+    await link(linkReq(second.token, `clerk:${id}`));
+    expect((await deleteAccountRoute(deleteReq(first.token, `clerk:${id}`))).status).toBe(202);
+    expect(sent.at(-1)).toMatchObject({ data: { clerkUserId: id } });
+    expect(await byClerk(id)).toBeUndefined();
+    expect(await getDb().select().from(onboardingAnswers).where(eq(onboardingAnswers.userId, first.userId))).toHaveLength(0);
+    expect((await profileOf(second.token)).error?.code).toBe('unauthorized');
+  });
+
+  it('is safe to run twice', async () => {
+    const { userId } = await newGuest();
+    expect(await deleteAccount(userId, null)).toMatchObject({ applied: true });
+    expect(await deleteAccount(userId, null)).toMatchObject({ applied: false });
   });
 });

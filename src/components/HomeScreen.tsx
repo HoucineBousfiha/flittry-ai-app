@@ -15,6 +15,7 @@ import { BrandHeader } from '@/components/onboarding/BrandHeader';
 import { INPUT_ALIGN, isArabicLaunch, isRTL, useT } from '@/i18n';
 import { TabSlide } from '@/components/TabTransition';
 import { AuthSheet } from '@/components/auth/AuthSheet';
+import { accountPhotoUri, useAccount } from '@/lib/auth';
 import { saveAndSync } from '@/lib/backend';
 import { homeBgUri } from '@/lib/imagekit';
 import { useUnreadCount } from '@/lib/inbox';
@@ -123,12 +124,14 @@ const SKY_DOWN = 30;
 function Header() {
   const tr = useT();
   const unread = useUnreadCount();
+  const account = useAccount();
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
       <CircleButton
         icon="person.fill"
+        photo={account.imageUrl}
         label={tr.home.profile}
-        onPress={() => router.navigate('/settings')}
+        onPress={() => router.push('/profile')}
         // Development only: hold the profile to go through onboarding again.
         onLongPress={
           __DEV__
@@ -149,15 +152,33 @@ function Header() {
   );
 }
 
-/** A round Liquid Glass button with an SF Symbol, and an optional red dot. */
-function CircleButton({ icon, label, dot, onPress, onLongPress }: { icon: SFSymbol; label: string; dot?: boolean; onPress: () => void; onLongPress?: () => void }) {
+/** A round Liquid Glass button with an SF Symbol (or the account photo), and an optional red dot. */
+function CircleButton({
+  icon,
+  photo,
+  label,
+  dot,
+  onPress,
+  onLongPress,
+}: {
+  icon: SFSymbol;
+  photo?: string | null;
+  label: string;
+  dot?: boolean;
+  onPress: () => void;
+  onLongPress?: () => void;
+}) {
   const t = useTheme();
   const ob = useOB();
   const size = ob.s(42);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} onLongPress={onLongPress} hitSlop={8}>
-      <Glass interactive style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
-        <SymbolView name={icon} size={ob.s(19)} tintColor={t.ink} />
+      <Glass interactive style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        {photo ? (
+          <Image source={{ uri: accountPhotoUri(photo, size) }} style={{ width: size - 4, height: size - 4, borderRadius: size / 2 }} contentFit="cover" transition={200} cachePolicy="memory-disk" />
+        ) : (
+          <SymbolView name={icon} size={ob.s(19)} tintColor={t.ink} />
+        )}
       </Glass>
       {dot && (
         <View

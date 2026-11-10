@@ -153,6 +153,18 @@ export async function deleteClerkUser(clerkUserId: string) {
   return { applied: removed.length > 0 };
 }
 
+/**
+ * Deletes everything Flittry keeps about a user: their row (answers, moods, usage, push tokens,
+ * notifications and other devices go with it), and any row of the same Clerk account. Safe to repeat.
+ */
+export async function deleteAccount(userId: string, clerkUserId: string | null) {
+  const removed = await getDb()
+    .delete(users)
+    .where(clerkUserId ? or(eq(users.id, userId), eq(users.clerkUserId, clerkUserId)) : eq(users.id, userId))
+    .returning({ id: users.id });
+  return { applied: removed.length > 0 };
+}
+
 /** Points a device token at `userId`, taking it away from whichever row held it. */
 async function moveDeviceToken(tokenHash: string, userId: string) {
   const db = getDb();

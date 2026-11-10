@@ -58,3 +58,11 @@ export const accountLinked = eventType('flittry/account.linked', { schema: z.obj
 
 /** A device signed out. */
 export const accountUnlinked = eventType('flittry/account.unlinked', { schema: z.object({ tokenHash: z.string().length(64), at }) });
+
+/**
+ * The user deleted their account (or, for a guest, their data) from the Profile screen. `clerkUserId`:
+ * the Clerk account to delete too, null for a guest.
+ */
+export const accountDeletionRequested = eventType('flittry/account.deletion-requested', {
+  schema: z.object({ userId, clerkUserId: z.string().min(1).nullable(), at }),
+});
