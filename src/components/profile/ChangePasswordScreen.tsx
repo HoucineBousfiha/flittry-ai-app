@@ -1,20 +1,17 @@
 import { useSession, useUser } from '@clerk/expo';
 import * as Haptics from 'expo-haptics';
 import { Redirect } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { codeOf, Header, messageOf, SheetButton, useFieldStyle } from '@/components/auth/AuthSheet';
+import { codeOf, Header, messageOf, SheetButton } from '@/components/auth/AuthSheet';
+import { MIN_PASSWORD_LENGTH, NewPasswordFields, passwordProblem, useFieldStyle } from '@/components/auth/PasswordFields';
 import { goBack, RoundButton } from '@/components/NotificationsScreen';
 import { Screen } from '@/components/onboarding/Screen';
 import { useOB } from '@/components/onboarding/tokens';
 import { isRTL, useT } from '@/i18n';
 import { AUTH_READY } from '@/lib/auth';
 import { Fonts, useTheme } from '@/theme';
-
-/** Clerk's minimum too (Dashboard → User & authentication → Password). */
-export const MIN_PASSWORD_LENGTH = 8;
 
 type Step = 'sending' | 'code' | 'password' | 'done';
 
@@ -43,10 +40,8 @@ function ChangePassword() {
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
-  const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const repeatRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const longEnough = password.length >= MIN_PASSWORD_LENGTH;
   const matches = repeat.length > 0 && password === repeat;
@@ -94,8 +89,8 @@ function ChangePassword() {
 
   const save = async () => {
     if (!user) return;
-    if (!longEnough) return setError(s.tooShort);
-    if (password !== repeat) return setError(s.mismatch);
+    const problem = passwordProblem(password, repeat, s);
+    if (problem) return setError(problem);
     setBusy(true);
     setError(null);
     try {
@@ -125,42 +120,6 @@ function ChangePassword() {
     await sendCode();
     setBusy(false);
   };
-
-  const passwordField = (value: string, onChange: (v: string) => void, placeholder: string, last: boolean) => (
-    <View style={{ justifyContent: 'center' }}>
-      <TextInput
-        ref={last ? repeatRef : undefined}
-        value={value}
-        onChangeText={(v) => {
-          setError(null);
-          onChange(v);
-        }}
-        secureTextEntry={!visible}
-        autoCapitalize="none"
-        autoCorrect={false}
-        textContentType="newPassword"
-        autoComplete="new-password"
-        passwordRules={`minlength: ${MIN_PASSWORD_LENGTH};`}
-        returnKeyType={last ? 'done' : 'next'}
-        onSubmitEditing={last ? save : () => repeatRef.current?.focus()}
-        submitBehavior={last ? 'blurAndSubmit' : 'submit'}
-        autoFocus={!last}
-        placeholder={placeholder}
-        placeholderTextColor={t.inkSoft}
-        selectionColor={t.violetDeep}
-        accessibilityLabel={placeholder}
-        style={[field, { paddingEnd: ob.s(52) }]}
-      />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={visible ? s.hide : s.show}
-        onPress={() => setVisible((v) => !v)}
-        hitSlop={8}
-        style={{ position: 'absolute', end: ob.s(14), padding: ob.s(4) }}>
-        <SymbolView name={visible ? 'eye.slash.fill' : 'eye.fill'} size={ob.s(18)} tintColor={t.inkMuted} />
-      </Pressable>
-    </View>
-  );
 
   return (
     <Screen gutterPt={ob.gutter}>
@@ -211,12 +170,19 @@ function ChangePassword() {
 
           {step === 'password' && (
             <Header title={creating ? s.createTitle : s.changeTitle} subtitle={s.newSubtitle} icon="key.fill">
-              {passwordField(password, setPassword, s.newPassword, false)}
-              {passwordField(repeat, setRepeat, s.repeatPassword, true)}
-              <View style={{ gap: ob.space.xs, paddingHorizontal: ob.s(4) }}>
-                <Rule ok={longEnough} label={s.ruleLength} />
-                <Rule ok={matches} label={s.ruleMatch} />
-              </View>
+              <NewPasswordFields
+                password={password}
+                repeat={repeat}
+                onPassword={(v) => {
+                  setError(null);
+                  setPassword(v);
+                }}
+                onRepeat={(v) => {
+                  setError(null);
+                  setRepeat(v);
+                }}
+                onSubmit={save}
+              />
               <SheetButton label={s.save} kind="primary" onPress={save} busy={busy} disabled={!longEnough || !matches} />
             </Header>
           )}
@@ -231,18 +197,5 @@ function ChangePassword() {
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
-  );
-}
-
-/** One password rule, ticked once it's met. */
-function Rule({ ok, label }: { ok: boolean; label: string }) {
-  const t = useTheme();
-  const ob = useOB();
-  const color = ok ? t.accent : t.inkSoft;
-  return (
-    <View accessible accessibilityLabel={label} accessibilityState={{ checked: ok }} style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(8) }}>
-      <SymbolView name={ok ? 'checkmark.circle.fill' : 'circle'} size={ob.s(16)} tintColor={color} />
-      <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.s(14.5), color: ok ? t.ink : t.inkMuted }}>{label}</Text>
-    </View>
   );
 }

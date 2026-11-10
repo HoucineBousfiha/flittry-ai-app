@@ -11,9 +11,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { NewPasswordFields, PasswordInput, passwordProblem, useFieldStyle } from '@/components/auth/PasswordFields';
 import { Mascot } from '@/components/onboarding/Mascot';
 import { useOB } from '@/components/onboarding/tokens';
-import { INPUT_ALIGN, useT } from '@/i18n';
+import { useT } from '@/i18n';
 import { AUTH_READY, useSignOut } from '@/lib/auth';
 import { env } from '@/lib/env';
 import { Fonts, ONBOARDING_MOODS, useTheme } from '@/theme';
@@ -131,7 +132,7 @@ function NotReady({ onClose }: { onClose: () => void }) {
   );
 }
 
-type Step = 'choose' | 'email' | 'code';
+type Step = 'choose' | 'email' | 'password' | 'create' | 'verify' | 'trust' | 'resetCode' | 'resetPassword';
 
 /** The signed-in check, then the steps. Only rendered inside ClerkProvider. */
 function AuthContent({ onClose }: { onClose: () => void }) {
@@ -170,8 +171,14 @@ export function messageOf(error: unknown, fallback: string): string {
   const e = error as { errors?: { longMessage?: string; message?: string }[]; longMessage?: string; message?: string } | null;
   return e?.errors?.[0]?.longMessage ?? e?.errors?.[0]?.message ?? e?.longMessage ?? fallback;
 }
-export const codeOf =(error: unknown) => (error as { errors?: { code?: string }[]; code?: string } | null)?.errors?.[0]?.code ?? (error as { code?: string } | null)?.code;
+export const codeOf = (error: unknown) => (error as { errors?: { code?: string }[]; code?: string } | null)?.errors?.[0]?.code ?? (error as { code?: string } | null)?.code;
 
+/**
+ * Email accounts use a password. One flow for new and returning users:
+ * email → (known) password, with Forgot password → code → new password twice
+ *       → (new) password twice → code to confirm the email.
+ * Apple and Google skip all of it.
+ */
 function SignInSteps() {
   const tr = useT();
   const t = useTheme();
@@ -183,15 +190,20 @@ function SignInSteps() {
   const [step, setStep] = useState<Step>('choose');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
-  /** Code for a new account (sign-up) or an existing one (sign-in). */
-  const [isNew, setIsNew] = useState(false);
+  const [password, setPassword] = useState('');
+  const [repeat, setRepeat] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'apple' | 'google' | null>(null);
   const fetching = signInStatus === 'fetching' || signUpStatus === 'fetching';
+  const field = useFieldStyle();
+  const address = email.trim();
+  const fail = (e: unknown) => setError(messageOf(e, tr.auth.genericError));
 
-  /** A new step starts without the last step's error. */
+  /** A new step starts without the last step's error or code. */
   const goTo = (next: Step) => {
     setError(null);
+    setCode('');
     setStep(next);
   };
 
@@ -208,7 +220,7 @@ function SignInSteps() {
       }
     } catch (e) {
       // Closing Apple's sheet isn't an error.
-      if (codeOf(e) !== 'ERR_REQUEST_CANCELED') setError(messageOf(e, tr.auth.genericError));
+      if (codeOf(e) !== 'ERR_REQUEST_CANCELED') fail(e);
     } finally {
       setBusy(null);
     }
@@ -225,57 +237,163 @@ function SignInSteps() {
         done();
       }
     } catch (e) {
-      setError(messageOf(e, tr.auth.genericError));
+      fail(e);
     } finally {
       setBusy(null);
     }
   };
 
-  /** One flow: try signing in; an unknown email becomes a sign-up. Both verify with a code. */
-  const sendCode = async () => {
-    const address = email.trim();
+  /** Known email: its password. Unknown: create the account. */
+  const continueWithEmail = async () => {
     if (!/^\S+@\S+\.\S+$/.test(address)) return setError(tr.auth.invalidEmail);
     setError(null);
-    const { error: signInError } = await signIn.emailCode.sendCode({ emailAddress: address });
-    if (!signInError) {
-      setIsNew(false);
-      goTo('code');
-      return;
-    }
-    if (codeOf(signInError) !== 'form_identifier_not_found') return setError(messageOf(signInError, tr.auth.genericError));
-    const { error: signUpError } = await signUp.create({ emailAddress: address });
-    if (signUpError) return setError(messageOf(signUpError, tr.auth.genericError));
-    const { error: sendError } = await signUp.verifications.sendEmailCode();
-    if (sendError) return setError(messageOf(sendError, tr.auth.genericError));
-    setIsNew(true);
-    goTo('code');
+    setPassword('');
+    setRepeat('');
+    const { error: e } = await signIn.create({ identifier: address });
+    if (!e) return goTo('password');
+    if (codeOf(e) === 'form_identifier_not_found') return goTo('create');
+    fail(e);
   };
 
-  const verify = async () => {
-    setError(null);
-    if (isNew) {
-      const { error: verifyError } = await signUp.verifications.verifyEmailCode({ code: code.trim() });
-      if (verifyError) return setError(messageOf(verifyError, tr.auth.genericError));
-      if (signUp.status !== 'complete') return setError(tr.auth.genericError);
-      const { error: finalizeError } = await signUp.finalize();
-      if (finalizeError) return setError(messageOf(finalizeError, tr.auth.genericError));
-    } else {
-      const { error: verifyError } = await signIn.emailCode.verifyCode({ code: code.trim() });
-      if (verifyError) return setError(messageOf(verifyError, tr.auth.genericError));
-      if (signIn.status !== 'complete') return setError(tr.auth.genericError);
-      const { error: finalizeError } = await signIn.finalize();
-      if (finalizeError) return setError(messageOf(finalizeError, tr.auth.genericError));
+  /** Ends a sign-in: done, or one more email code when Clerk asks for it (a new device). */
+  const finishSignIn = async () => {
+    if (signIn.status === 'complete') {
+      const { error: e } = await signIn.finalize();
+      if (e) return fail(e);
+      return done();
     }
+    if (signIn.status === 'needs_client_trust' || signIn.status === 'needs_second_factor') {
+      const { error: e } = await signIn.mfa.sendEmailCode();
+      if (e) return fail(e);
+      return goTo('trust');
+    }
+    setError(tr.auth.genericError);
+  };
+
+  const signInWithPassword = async () => {
+    if (!password) return;
+    setError(null);
+    const { error: e } = await signIn.password({ identifier: address, password });
+    if (e) return codeOf(e) === 'form_password_incorrect' ? setError(tr.auth.wrongPassword) : fail(e);
+    await finishSignIn();
+  };
+
+  const verifyTrust = async () => {
+    setError(null);
+    const { error: e } = await signIn.mfa.verifyEmailCode({ code });
+    if (e) return fail(e);
+    await finishSignIn();
+  };
+
+  const forgotPassword = async () => {
+    setError(null);
+    const { error: e } = await signIn.resetPasswordEmailCode.sendCode();
+    if (e) return fail(e);
+    setPassword('');
+    setRepeat('');
+    goTo('resetCode');
+  };
+
+  const verifyReset = async () => {
+    setError(null);
+    const { error: e } = await signIn.resetPasswordEmailCode.verifyCode({ code });
+    if (e) return fail(e);
+    if (signIn.status !== 'needs_new_password') return setError(tr.auth.genericError);
+    goTo('resetPassword');
+  };
+
+  const submitReset = async () => {
+    const problem = passwordProblem(password, repeat, tr.password);
+    if (problem) return setError(problem);
+    setError(null);
+    const { error: e } = await signIn.resetPasswordEmailCode.submitPassword({ password, signOutOfOtherSessions: true });
+    if (e) return passwordError(e);
+    await finishSignIn();
+  };
+
+  const createAccount = async () => {
+    const problem = passwordProblem(password, repeat, tr.password);
+    if (problem) return setError(problem);
+    setError(null);
+    const { error: e } = await signUp.create({ emailAddress: address, password });
+    if (e) {
+      // Made meanwhile (on another phone): sign in instead.
+      if (codeOf(e) === 'form_identifier_exists') return goTo('password');
+      return passwordError(e);
+    }
+    const { error: sendError } = await signUp.verifications.sendEmailCode();
+    if (sendError) return fail(sendError);
+    goTo('verify');
+  };
+
+  const verifySignUp = async () => {
+    setError(null);
+    const { error: e } = await signUp.verifications.verifyEmailCode({ code });
+    if (e) return fail(e);
+    if (signUp.status !== 'complete') return setError(tr.auth.genericError);
+    const { error: finalizeError } = await signUp.finalize();
+    if (finalizeError) return fail(finalizeError);
     done();
+  };
+
+  /** Clerk's password errors, in the app's words where we have them. */
+  const passwordError = (e: unknown) => {
+    const c = codeOf(e);
+    if (c === 'form_password_pwned') return setError(tr.password.pwned);
+    if (c === 'form_password_length_too_short') return setError(tr.password.tooShort);
+    fail(e);
   };
 
   const resend = async () => {
     setError(null);
-    const { error: resendError } = isNew ? await signUp.verifications.sendEmailCode() : await signIn.emailCode.sendCode();
-    if (resendError) setError(messageOf(resendError, tr.auth.genericError));
+    const { error: e } =
+      step === 'verify' ? await signUp.verifications.sendEmailCode() : step === 'trust' ? await signIn.mfa.sendEmailCode() : await signIn.resetPasswordEmailCode.sendCode();
+    if (e) fail(e);
   };
 
-  const field = useFieldStyle();
+  const newPassword = (onSubmit: () => void) => (
+    <NewPasswordFields
+      password={password}
+      repeat={repeat}
+      onPassword={(v) => {
+        setError(null);
+        setPassword(v);
+      }}
+      onRepeat={(v) => {
+        setError(null);
+        setRepeat(v);
+      }}
+      onSubmit={onSubmit}
+    />
+  );
+
+  /** The 6-digit code step (confirm a new email, a new device, or a password reset). */
+  const codeStep = (title: string, onVerify: () => void, back: Step) => (
+    <Header title={title} subtitle={tr.auth.codeSubtitle(address)}>
+      <TextInput
+        value={code}
+        onChangeText={(v) => {
+          setError(null);
+          setCode(v.replace(/\D/g, '').slice(0, 6));
+        }}
+        autoFocus
+        keyboardType="number-pad"
+        textContentType="oneTimeCode"
+        autoComplete="one-time-code"
+        onSubmitEditing={onVerify}
+        placeholder="••••••"
+        placeholderTextColor={t.inkSoft}
+        selectionColor={t.violetDeep}
+        accessibilityLabel={title}
+        style={[field, { textAlign: 'center', letterSpacing: 8, fontSize: ob.s(24) }]}
+      />
+      <SheetButton label={tr.auth.verify} onPress={onVerify} kind="primary" busy={fetching} disabled={code.length < 6} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <SheetButton label={tr.auth.back} onPress={() => goTo(back)} kind="text" />
+        <SheetButton label={tr.auth.resend} onPress={resend} kind="text" />
+      </View>
+    </Header>
+  );
 
   return (
     <>
@@ -288,49 +406,68 @@ function SignInSteps() {
         </Header>
       )}
       {step === 'email' && (
-        <Header title={tr.auth.email} subtitle={tr.auth.moodSubtitle}>
+        <Header title={tr.auth.email} subtitle={tr.auth.emailSubtitle}>
           <TextInput
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(v) => {
+              setError(null);
+              setEmail(v);
+            }}
             autoFocus
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="email-address"
-            textContentType="emailAddress"
+            textContentType="username"
             autoComplete="email"
-            returnKeyType="send"
-            onSubmitEditing={sendCode}
+            returnKeyType="next"
+            onSubmitEditing={continueWithEmail}
             placeholder={tr.auth.emailPlaceholder}
             placeholderTextColor={t.inkSoft}
             selectionColor={t.violetDeep}
             accessibilityLabel={tr.auth.email}
             style={field}
           />
-          <SheetButton label={tr.auth.sendCode} onPress={sendCode} kind="primary" busy={fetching} />
+          <SheetButton label={tr.auth.continue} onPress={continueWithEmail} kind="primary" busy={fetching} />
           <SheetButton label={tr.auth.back} onPress={() => goTo('choose')} kind="text" />
         </Header>
       )}
-      {step === 'code' && (
-        <Header title={tr.auth.codeTitle} subtitle={tr.auth.codeSubtitle(email.trim())}>
-          <TextInput
-            value={code}
-            onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
+      {step === 'password' && (
+        <Header title={tr.auth.passwordTitle} subtitle={tr.auth.passwordSubtitle(address)}>
+          <PasswordInput
+            value={password}
+            onChange={(v) => {
+              setError(null);
+              setPassword(v);
+            }}
+            placeholder={tr.auth.passwordPlaceholder}
+            kind="current"
+            visible={showPassword}
+            onToggleVisible={() => setShowPassword((v) => !v)}
+            returnKey="done"
+            onSubmit={signInWithPassword}
             autoFocus
-            keyboardType="number-pad"
-            textContentType="oneTimeCode"
-            autoComplete="one-time-code"
-            onSubmitEditing={verify}
-            placeholder="••••••"
-            placeholderTextColor={t.inkSoft}
-            selectionColor={t.violetDeep}
-            accessibilityLabel={tr.auth.codeTitle}
-            style={[field, { textAlign: 'center', letterSpacing: 8, fontSize: ob.s(24) }]}
           />
-          <SheetButton label={tr.auth.verify} onPress={verify} kind="primary" busy={fetching} disabled={code.length < 6} />
+          <SheetButton label={tr.auth.signIn} onPress={signInWithPassword} kind="primary" busy={fetching} disabled={!password} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <SheetButton label={tr.auth.back} onPress={() => goTo('email')} kind="text" />
-            <SheetButton label={tr.auth.resend} onPress={resend} kind="text" />
+            <SheetButton label={tr.auth.forgot} onPress={forgotPassword} kind="text" />
           </View>
+        </Header>
+      )}
+      {step === 'create' && (
+        <Header title={tr.auth.createTitle} subtitle={tr.auth.createSubtitle(address)}>
+          {newPassword(createAccount)}
+          <SheetButton label={tr.auth.createAccount} onPress={createAccount} kind="primary" busy={fetching} disabled={!!passwordProblem(password, repeat, tr.password)} />
+          <SheetButton label={tr.auth.back} onPress={() => goTo('email')} kind="text" />
+        </Header>
+      )}
+      {step === 'verify' && codeStep(tr.auth.codeTitle, verifySignUp, 'create')}
+      {step === 'trust' && codeStep(tr.auth.codeTitle, verifyTrust, 'password')}
+      {step === 'resetCode' && codeStep(tr.auth.resetTitle, verifyReset, 'password')}
+      {step === 'resetPassword' && (
+        <Header title={tr.auth.newPasswordTitle} subtitle={tr.auth.newPasswordSubtitle}>
+          {newPassword(submitReset)}
+          <SheetButton label={tr.password.save} onPress={submitReset} kind="primary" busy={fetching} disabled={!!passwordProblem(password, repeat, tr.password)} />
         </Header>
       )}
       {error && <Text style={{ marginTop: ob.space.sm, textAlign: 'center', fontFamily: Fonts.bodySemi, fontSize: ob.caption.size + 1, color: t.danger }}>{error}</Text>}
@@ -338,24 +475,6 @@ function SignInSteps() {
       <View nativeID="clerk-captcha" />
     </>
   );
-}
-
-/** The text field look shared by the sign-in sheet and the password screen. */
-export function useFieldStyle() {
-  const t = useTheme();
-  const ob = useOB();
-  return {
-    height: ob.s(54),
-    paddingHorizontal: ob.row.padding,
-    borderRadius: ob.row.radius,
-    fontFamily: Fonts.bodySemi,
-    fontSize: ob.s(17),
-    color: t.ink,
-    backgroundColor: t.bubble,
-    borderWidth: 1.2,
-    borderColor: t.rowBorder,
-    textAlign: INPUT_ALIGN,
-  } as const;
 }
 
 /** Title, subtitle and the step's controls; the five mascots on the first step. */
