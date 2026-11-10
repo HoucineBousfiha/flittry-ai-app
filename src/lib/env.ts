@@ -18,4 +18,6 @@ export const env = {
   sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
   /** Clerk (sign-in). Empty until set in `.env`: the app then works as a guest only. */
   clerkPublishableKey: process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '',
+  /** Sign in with Apple: on only when the build has the capability (see app.config.js). */
+  appleSignIn: process.env.EXPO_PUBLIC_APPLE_SIGN_IN === 'true',
 };

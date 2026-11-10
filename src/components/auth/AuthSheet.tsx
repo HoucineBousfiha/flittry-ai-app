@@ -11,6 +11,7 @@ import { Mascot } from '@/components/onboarding/Mascot';
 import { useOB } from '@/components/onboarding/tokens';
 import { INPUT_ALIGN, useT } from '@/i18n';
 import { AUTH_READY, useSignOut } from '@/lib/auth';
+import { env } from '@/lib/env';
 import { Fonts, ONBOARDING_MOODS, useTheme } from '@/theme';
 
 type Props = { visible: boolean; onClose: () => void };
@@ -217,7 +218,7 @@ function SignInSteps() {
     <>
       {step === 'choose' && (
         <Header title={tr.auth.moodTitle} subtitle={tr.auth.moodSubtitle} mascots>
-          {Platform.OS === 'ios' && <SheetButton label={tr.auth.apple} onPress={apple} kind="apple" busy={busy === 'apple'} disabled={!!busy} />}
+          {Platform.OS === 'ios' && env.appleSignIn && <SheetButton label={tr.auth.apple} onPress={apple} kind="apple" busy={busy === 'apple'} disabled={!!busy} />}
           <SheetButton label={tr.auth.google} onPress={google} kind="google" busy={busy === 'google'} disabled={!!busy} />
           <SheetButton label={tr.auth.email} onPress={() => goTo('email')} kind="primary" disabled={!!busy} icon="envelope.fill" />
           <Text style={{ marginTop: ob.space.xs, textAlign: 'center', fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{tr.auth.legal}</Text>
