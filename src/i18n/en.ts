@@ -718,7 +718,8 @@ export const en = {
     verify: 'Verify',
     resend: 'Send a new code',
     back: 'Back',
-    legal: 'By continuing, you agree to Flittry’s Terms of use and Privacy policy.',
+    /** One sentence, cut around the two links: before, terms, between, privacy, after. */
+    legal: { before: 'By continuing, you agree to Flittry’s ', terms: 'Terms of use', between: ' and ', privacy: 'Privacy policy', after: '.' },
     doneTitle: 'You’re signed in',
     doneSubtitle: 'Your moods and answers are now saved to your account. Creating your own mood is coming soon.',
     signedInAs: (email: string) => `Signed in as ${email}`,

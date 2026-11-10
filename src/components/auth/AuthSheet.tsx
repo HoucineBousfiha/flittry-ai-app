@@ -2,10 +2,14 @@ import { useAuth, useSignIn, useSignUp, useSSO, useUser } from '@clerk/expo';
 import { useSignInWithApple } from '@clerk/expo/apple';
 import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
-import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { Mascot } from '@/components/onboarding/Mascot';
 import { useOB } from '@/components/onboarding/tokens';
@@ -23,27 +27,97 @@ type Props = { visible: boolean; onClose: () => void };
 export function AuthSheet({ visible, onClose }: Props) {
   const t = useTheme();
   const ob = useOB();
+  const tr = useT();
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
+
+  // The dim layer fades while the sheet slides (the Modal's own "slide" moved both together, and
+  // left the screen undimmed behind the sheet's rounded corners). 0 = hidden, 1 = open.
+  const shown = useSharedValue(0);
+  /** How far the sheet is dragged down, and its height (to slide it fully off screen). */
+  const drag = useSharedValue(0);
+  const height = useSharedValue(900);
+
+  useEffect(() => {
+    if (!visible) return;
+    drag.set(0);
+    shown.set(0);
+    shown.set(reduceMotion ? withTiming(1, { duration: 160 }) : withSpring(1, { damping: 24, stiffness: 240, mass: 0.9 }));
+  }, [visible, reduceMotion, shown, drag]);
+
+  /** Slides the sheet away, then tells the parent (backdrop tap, swipe down, Close, Android back). */
+  const dismiss = useCallback(() => {
+    shown.set(
+      withTiming(0, { duration: 220 }, (done) => {
+        'worklet';
+        if (done) scheduleOnRN(onClose);
+      }),
+    );
+  }, [shown, onClose]);
+
+  // Swipe down to close: only downward moves start it, so taps on the buttons still work.
+  const pan = usePanGesture({
+    activeOffsetY: 8,
+    failOffsetX: [-20, 20],
+    onUpdate: (e) => {
+      'worklet';
+      drag.set(Math.max(0, e.translationY));
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      if (drag.get() > Math.min(140, height.get() / 3) || e.velocityY > 900) {
+        // Hand the drag over to the slide-out, from where the finger left it.
+        shown.set(1 - drag.get() / height.get());
+        drag.set(0);
+        shown.set(
+          withTiming(0, { duration: 180 }, (done) => {
+            'worklet';
+            if (done) scheduleOnRN(onClose);
+          }),
+        );
+      } else {
+        drag.set(withSpring(0, { damping: 22, stiffness: 260 }));
+      }
+    },
+  });
+
+  const backdropStyle = useAnimatedStyle(() => ({ opacity: shown.get() * (1 - Math.min(1, drag.get() / height.get())) }));
+  const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - shown.get()) * height.get() + drag.get() }] }));
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityRole="button" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(10,6,30,0.45)' }} />
-      <KeyboardAvoidingView behavior="padding">
-        <View
-          style={{
-            paddingTop: ob.space.md,
-            paddingHorizontal: ob.gutter,
-            paddingBottom: insets.bottom + ob.space.lg,
-            borderTopLeftRadius: ob.s(32),
-            borderTopRightRadius: ob.s(32),
-            borderCurve: 'continuous',
-            backgroundColor: t.surfacePage,
-            boxShadow: '0 -8px 30px rgba(40,20,120,0.18)',
-          }}>
-          <View style={{ alignSelf: 'center', width: ob.s(40), height: 5, borderRadius: 3, backgroundColor: t.divider, marginBottom: ob.space.md }} />
-          {AUTH_READY ? <AuthContent onClose={onClose} /> : <NotReady onClose={onClose} />}
-        </View>
-      </KeyboardAvoidingView>
+    <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={dismiss}>
+      {/* Gestures inside a Modal need their own root on iOS. */}
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.scrim }, backdropStyle]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr.auth.close} onPress={dismiss} style={{ flex: 1 }} />
+        </Animated.View>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }} pointerEvents="box-none">
+          <GestureDetector gesture={pan}>
+            <Animated.View
+              onLayout={(e) => height.set(e.nativeEvent.layout.height)}
+              style={[
+                {
+                  paddingTop: ob.space.sm,
+                  paddingHorizontal: ob.gutter,
+                  // Just clear of the home indicator: the sheet ends where its content ends.
+                  paddingBottom: Math.max(insets.bottom, ob.space.md) + ob.space.xs,
+                  borderTopLeftRadius: ob.s(32),
+                  borderTopRightRadius: ob.s(32),
+                  borderCurve: 'continuous',
+                  backgroundColor: t.surfacePage,
+                  boxShadow: '0 -8px 30px rgba(40,20,120,0.18)',
+                },
+                sheetStyle,
+              ]}>
+              {/* The grab handle, with room around it so it's easy to catch. */}
+              <View style={{ alignSelf: 'center', paddingVertical: ob.space.sm, marginBottom: ob.space.xs }}>
+                <View style={{ width: ob.s(40), height: 5, borderRadius: 3, backgroundColor: t.divider }} />
+              </View>
+              {AUTH_READY ? <AuthContent onClose={dismiss} /> : <NotReady onClose={dismiss} />}
+            </Animated.View>
+          </GestureDetector>
+        </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
@@ -221,7 +295,7 @@ function SignInSteps() {
           {Platform.OS === 'ios' && env.appleSignIn && <SheetButton label={tr.auth.apple} onPress={apple} kind="apple" busy={busy === 'apple'} disabled={!!busy} />}
           <SheetButton label={tr.auth.google} onPress={google} kind="google" busy={busy === 'google'} disabled={!!busy} />
           <SheetButton label={tr.auth.email} onPress={() => goTo('email')} kind="primary" disabled={!!busy} icon="envelope.fill" />
-          <Text style={{ marginTop: ob.space.xs, textAlign: 'center', fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{tr.auth.legal}</Text>
+          <Legal />
         </Header>
       )}
       {step === 'email' && (
@@ -284,7 +358,8 @@ function Header({ title, subtitle, children, mascots, icon }: { title: string; s
   return (
     <View style={{ gap: ob.space.md }}>
       {mascots && (
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: ob.s(6), marginBottom: ob.space.xs }}>
+        // Centered on one line, so the bigger Sassy sits in the middle of the row, not hanging below it.
+        <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: ob.s(6), marginBottom: ob.space.xs }}>
           {ONBOARDING_MOODS.map((m) => (
             <Mascot key={m} mood={m} set="hero" size={ob.s(m === 'sassy' ? 52 : 42)} glow={false} />
           ))}
@@ -302,7 +377,32 @@ function Header({ title, subtitle, children, mascots, icon }: { title: string; s
   );
 }
 
-type ButtonProps = { label: string; onPress: () => void; kind: 'apple' | 'google' | 'primary' | 'text'; busy?: boolean; disabled?: boolean; icon?: 'envelope.fill' };
+/** "By continuing, you agree to…" with Terms and Privacy as links (plain text until their URLs are set). */
+function Legal() {
+  const tr = useT();
+  const t = useTheme();
+  const ob = useOB();
+  const { before, terms, between, privacy, after } = tr.auth.legal;
+  const link = (label: string, url: string) =>
+    url ? (
+      <Text accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(url).catch(() => {})} style={{ fontFamily: Fonts.bodySemi, color: t.ink, textDecorationLine: 'underline' }}>
+        {label}
+      </Text>
+    ) : (
+      label
+    );
+  return (
+    <Text style={{ marginTop: ob.space.xs, textAlign: 'center', fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>
+      {before}
+      {link(terms, env.termsUrl)}
+      {between}
+      {link(privacy, env.privacyUrl)}
+      {after}
+    </Text>
+  );
+}
+
+type ButtonProps ={ label: string; onPress: () => void; kind: 'apple' | 'google' | 'primary' | 'text'; busy?: boolean; disabled?: boolean; icon?: 'envelope.fill' };
 
 /** Sign-in buttons: Apple's (black, white in dark mode, as Apple asks), Google's (white with its logo), ours. */
 function SheetButton({ label, onPress, kind, busy, disabled, icon }: ButtonProps) {

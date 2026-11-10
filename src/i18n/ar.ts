@@ -686,7 +686,7 @@ export const ar: Strings = {
     verify: 'تحقق',
     resend: 'إرسال رمز جديد',
     back: 'رجوع',
-    legal: 'بالمتابعة، أنت توافق على شروط الاستخدام وسياسة الخصوصية لتطبيق Flittry.',
+    legal: { before: 'بالمتابعة، أنت توافق على ', terms: 'شروط الاستخدام', between: ' و', privacy: 'سياسة الخصوصية', after: ' لتطبيق Flittry.' },
     doneTitle: 'تم تسجيل الدخول',
     doneSubtitle: 'أمزجتك وإجاباتك محفوظة الآن في حسابك. إنشاء مزاجك الخاص قريبًا.',
     signedInAs: (email) => `مسجّل الدخول بـ ${email}`,

@@ -20,4 +20,7 @@ export const env = {
   clerkPublishableKey: process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '',
   /** Sign in with Apple: on only when the build has the capability (see app.config.js). */
   appleSignIn: process.env.EXPO_PUBLIC_APPLE_SIGN_IN === 'true',
+  /** Legal pages, linked from the sign-in sheet (and the paywall later). Empty: shown as plain text. */
+  termsUrl: process.env.EXPO_PUBLIC_TERMS_URL ?? '',
+  privacyUrl: process.env.EXPO_PUBLIC_PRIVACY_URL ?? '',
 };

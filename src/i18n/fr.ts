@@ -683,7 +683,7 @@ export const fr: Strings = {
     verify: 'Vérifier',
     resend: 'Envoyer un nouveau code',
     back: 'Retour',
-    legal: 'En continuant, tu acceptes les Conditions d’utilisation et la Politique de confidentialité de Flittry.',
+    legal: { before: 'En continuant, tu acceptes les ', terms: 'Conditions d’utilisation', between: ' et la ', privacy: 'Politique de confidentialité', after: ' de Flittry.' },
     doneTitle: 'Tu es connecté·e',
     doneSubtitle: 'Tes humeurs et tes réponses sont enregistrées sur ton compte. La création d’humeur arrive bientôt.',
     signedInAs: (email) => `Connecté·e avec ${email}`,
