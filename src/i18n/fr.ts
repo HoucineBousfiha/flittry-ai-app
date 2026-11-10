@@ -564,6 +564,9 @@ export const fr: Strings = {
   },
 
   allSet: {
+    keyboardMissing: 'Clavier pas encore ajouté',
+    keyboardNoAccess: 'Accès complet désactivé',
+    titleName: (name) => `Tout est prêt, ${name} !`,
     title: 'Tout est prêt !',
     subtitle: 'Amusons-nous ensemble ✨',
     trial: 'Ton essai gratuit de 7 jours commence\naujourd’hui, avec toutes les humeurs.',

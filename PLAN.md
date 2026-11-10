@@ -344,3 +344,4 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-10 — Home: title, subtitle, message field and moods card moved 12 pt lower.
 - 2026-11-10 — Home: main block moved another 12 pt lower.
 - 2026-11-10 — Keyboard types in the user's writing languages (up to 3, from the app) with a language key to switch; 20 layouts, Korean syllable composition (tested), shift layers for Hindi/Thai/Korean, no shift for Arabic/Urdu, narrower keys for 11–12-column layouts, 5 rows for Thai. Chinese and Japanese not yet (need a conversion engine).
+- 2026-11-10 — You're all set follows what the user really did: the keyboard row is checked only when the keyboard is added AND has Full Access (else "Keyboard not added yet" / "Full Access is off", tap to open Settings, updates on return); skipped languages show the app language; the title uses the name when given.

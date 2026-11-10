@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { Mascot } from '@/components/onboarding/Mascot';
@@ -13,7 +13,7 @@ import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { TrialFooter } from '@/components/onboarding/TrialFooter';
 import { Title } from '@/components/onboarding/Typography';
-import { useT } from '@/i18n';
+import { useLanguage, useT } from '@/i18n';
 import { allSetMascotUri, markUri } from '@/lib/imagekit';
 import { useKeyboardStatus } from '@/lib/keyboard';
 import { Fonts, MoodColors, useTheme, type MoodId } from '@/theme';
@@ -25,17 +25,23 @@ export default function AllSet() {
   const tr = useT();
   const answers = useAnswers();
   const mood = chosenMood(answers);
-  const languages = answers.languages.map((code) => tr.languageNames[code]).join(tr.allSet.list);
+  const appLanguage = useLanguage();
+  // Skipped languages: Flittry writes in the app language (as the keyboard and the backend do).
+  const languages = (answers.languages.length ? answers.languages : [appLanguage]).map((code) => tr.languageNames[code]).join(tr.allSet.list);
   const next = () => goNext('/onboarding/all-set');
   const heroH = ob.s(178);
   const heroW = heroH * 1.09;
-  // Checked once the Flittry keyboard is added in iOS Settings; otherwise "Finish later".
-  const keyboardAdded = useKeyboardStatus().added;
+  // Checked only when the keyboard is added AND has Full Access (both asked on the setup screen).
+  // Read again each time the user comes back from iOS Settings, so the row updates by itself.
+  const keyboard = useKeyboardStatus();
+  const keyboardReady = keyboard.added && keyboard.fullAccess === true;
+  const finishLater = <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.accent }}>{tr.allSet.finishLater}</Text>;
+  const openSettings = () => Linking.openSettings().catch(() => {});
 
-  const rows: { label: string; mark?: string; right?: React.ReactNode }[] = [
-    keyboardAdded
+  const rows: { label: string; mark?: string; right?: React.ReactNode; onPress?: () => void }[] = [
+    keyboardReady
       ? { label: tr.allSet.keyboard }
-      : { label: tr.allSet.keyboard, mark: 'alert-gray', right: <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.allSet.finishLater}</Text> },
+      : { label: keyboard.added ? tr.allSet.keyboardNoAccess : tr.allSet.keyboardMissing, mark: 'alert-gray', right: finishLater, onPress: openSettings },
     { label: tr.allSet.defaultMood(tr.moods[mood]), right: <Mascot mood={mood} set="hero" size={ob.s(26)} glow={false} /> },
     { label: tr.allSet.languages, right: <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.ink }}>{languages}</Text> },
   ];
@@ -56,7 +62,7 @@ export default function AllSet() {
       </View>
 
       <View>
-        <Title hero>{tr.allSet.title}</Title>
+        <Title hero>{answers.name ? tr.allSet.titleName(answers.name) : tr.allSet.title}</Title>
         <Text style={{ marginTop: ob.s(8), fontFamily: Fonts.bodySemi, fontSize: ob.s(19), lineHeight: ob.s(25), color: t.ink, textAlign: 'center' }}>{tr.allSet.subtitle}</Text>
       </View>
 
@@ -66,11 +72,17 @@ export default function AllSet() {
         </Text>
         <GlassCard radius={ob.s(20)} style={{ paddingHorizontal: ob.card.padding, paddingVertical: ob.s(4) }}>
           {rows.map((r, i) => (
-            <View key={r.label} style={{ height: ob.s(50), flexDirection: 'row', alignItems: 'center', gap: ob.s(12), borderTopWidth: i ? 1 : 0, borderTopColor: t.divider }}>
+            // A row still to finish opens iOS Settings (Flittry → Keyboards).
+            <Pressable
+              key={r.label}
+              disabled={!r.onPress}
+              onPress={r.onPress}
+              accessibilityRole={r.onPress ? 'button' : undefined}
+              style={({ pressed }) => ({ height: ob.s(50), flexDirection: 'row', alignItems: 'center', gap: ob.s(12), borderTopWidth: i ? 1 : 0, borderTopColor: t.divider, opacity: pressed ? 0.6 : 1 })}>
               <Image source={{ uri: markUri(r.mark ?? 'check-badge') }} style={{ width: ob.s(30), height: ob.s(30) }} contentFit="contain" cachePolicy="memory-disk" />
-              <Text style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: ob.s(16), color: t.ink }}>{r.label}</Text>
+              <Text numberOfLines={1} style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: ob.s(16), color: t.ink }}>{r.label}</Text>
               {r.right}
-            </View>
+            </Pressable>
           ))}
         </GlassCard>
       </View>
