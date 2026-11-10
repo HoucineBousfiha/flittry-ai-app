@@ -1,0 +1,256 @@
+import UIKit
+
+/// Demo replies to the demo message ("so… what are we? 👀"), three per mood, in each app language.
+/// Replaced by the AI's replies in M5.
+enum DemoReplies {
+    static func replies(mood: Mood, language: String) -> [String] {
+        let table: [String: [Mood: [String]]] = [
+            "en": [
+                .sweet: ["honestly? my favorite person 🥰", "something really special, if you ask me 🌸", "whatever we are, I like it a lot 💗"],
+                .playful: ["a two-player game, obviously 😜", "partners in crime, duh 🤪", "depends, are you bringing snacks? 😜"],
+                .sassy: ["depends… what do you want us to be? 😏", "figure it out, you’re smart 😏", "more than friends, less than boring 💅"],
+                .chill: ["no labels needed, we’re good 😌", "let’s just see where it goes 😌", "us. that’s enough for me 😌"],
+                .confident: ["I like you. Let’s make it official 😎", "We’re something good, and I’m in 😎", "I know what I want: you 😎"],
+            ],
+            "fr": [
+                .sweet: ["franchement ? ma personne préférée 🥰", "quelque chose de vraiment spécial 🌸", "peu importe, j’adore ce qu’on est 💗"],
+                .playful: ["un jeu à deux joueurs, évidemment 😜", "complices, voyons 🤪", "ça dépend, tu ramènes le goûter ? 😜"],
+                .sassy: ["ça dépend… tu voudrais qu’on soit quoi ? 😏", "devine, je te laisse chercher 😏", "plus que des amis, moins qu’ennuyeux 💅"],
+                .chill: ["pas besoin d’étiquette, on est bien 😌", "on verra où ça nous mène 😌", "nous deux. ça me suffit 😌"],
+                .confident: ["Tu me plais. On officialise ? 😎", "On est bien ensemble, et j’y crois 😎", "Je sais ce que je veux : toi 😎"],
+            ],
+            "ar": [
+                .sweet: ["بصراحة؟ أحب شخص إلى قلبي 🥰", "شيء مميز جدًا، لو سألتني 🌸", "مهما كنا، أحب ما بيننا 💗"],
+                .playful: ["لعبة لشخصين، طبعًا 😜", "شريكان في المغامرة 🤪", "حسب، هل ستحضر الوجبات الخفيفة؟ 😜"],
+                .sassy: ["حسب… ماذا تريدنا أن نكون؟ 😏", "خمّن بنفسك 😏", "أكثر من أصدقاء، وأقل من الملل 💅"],
+                .chill: ["لا داعي للتسميات، نحن بخير 😌", "لنرَ إلى أين تأخذنا الأمور 😌", "نحن الاثنان. هذا يكفيني 😌"],
+                .confident: ["تعجبني. لنجعلها رسمية 😎", "بيننا شيء جميل، وأنا معك 😎", "أعرف ما أريد: أنت 😎"],
+            ],
+        ]
+        return table[language]?[mood] ?? table["en"]![mood]!
+    }
+}
+
+/// Takes the place of the keys while Flittry writes: first the mood's mascot "writing" over three
+/// shimmering cards, then the three replies, one after another. Tapping a reply types it; the
+/// keyboard button goes back to the keys.
+final class RepliesPanel: UIView {
+    var onPick: ((String) -> Void)?
+    var onClose: (() -> Void)?
+
+    private let mascot = UIImageView()
+    private let title = UILabel()
+    private let close = UIButton(type: .system)
+    private var cards: [ReplyCard] = []
+    private var dotsTimer: Timer?
+    private var revealTimer: Timer?
+    private var theme = KeyboardTheme.light
+    private var isRTL = false
+
+    private static let thinkingTime: TimeInterval = 1.4
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        mascot.contentMode = .scaleAspectFit
+        title.font = UIFont.systemFont(ofSize: 15, weight: .bold)
+        close.setImage(UIImage(systemName: "keyboard.chevron.compact.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)), for: .normal)
+        close.layer.cornerRadius = 15
+        close.addAction(UIAction { [weak self] _ in self?.onClose?() }, for: .touchUpInside)
+        [mascot, title, close].forEach { addSubview($0) }
+        cards = (0..<3).map { _ in ReplyCard() }
+        for card in cards {
+            card.onTap = { [weak self, weak card] in
+                guard let self, let text = card?.text, !text.isEmpty else { return }
+                self.onPick?(text)
+            }
+            addSubview(card)
+        }
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func apply(theme: KeyboardTheme) {
+        self.theme = theme
+        title.textColor = theme.ink
+        close.tintColor = theme.ink
+        close.backgroundColor = theme.functionKey
+        cards.forEach { $0.apply(theme: theme) }
+    }
+
+    /// Starts over: the mascot writes for a moment, then the replies come in.
+    func show(mood: Mood, moodName: String, writing: @escaping (String) -> String, replies: [String], rtl: Bool, closeLabel: String) {
+        isRTL = rtl
+        semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
+        title.textAlignment = rtl ? .right : .left
+        close.accessibilityLabel = closeLabel
+        mascot.image = UIImage(named: "mascot-\(mood.rawValue)")
+        revealTimer?.invalidate()
+        dotsTimer?.invalidate()
+        for card in cards { card.setLoading(rtl: rtl) }
+        setNeedsLayout()
+        layoutIfNeeded()
+
+        // The mascot bobs while "writing"; the dots count up.
+        mascot.layer.removeAllAnimations()
+        let bob = CABasicAnimation(keyPath: "transform.translation.y")
+        bob.fromValue = 2
+        bob.toValue = -3
+        bob.duration = 0.35
+        bob.autoreverses = true
+        bob.repeatCount = .infinity
+        bob.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        if !UIAccessibility.isReduceMotionEnabled { mascot.layer.add(bob, forKey: "bob") }
+        var dots = 0
+        title.text = writing(moodName)
+        dotsTimer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { [weak self] _ in
+            dots = (dots + 1) % 4
+            self?.title.text = writing(moodName).trimmingCharacters(in: CharacterSet(charactersIn: "…")) + String(repeating: ".", count: dots)
+        }
+
+        revealTimer = Timer.scheduledTimer(withTimeInterval: Self.thinkingTime, repeats: false) { [weak self] _ in
+            guard let self else { return }
+            self.dotsTimer?.invalidate()
+            self.mascot.layer.removeAnimation(forKey: "bob")
+            self.title.text = moodName
+            for (i, card) in self.cards.enumerated() {
+                card.reveal(text: i < replies.count ? replies[i] : "", delay: 0.12 * Double(i))
+            }
+            UIAccessibility.post(notification: .layoutChanged, argument: self.cards.first)
+        }
+    }
+
+    /// Stops the animations (going back to the keys).
+    func stop() {
+        revealTimer?.invalidate()
+        dotsTimer?.invalidate()
+        mascot.layer.removeAllAnimations()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let side: CGFloat = 8
+        let header: CGFloat = 34
+        let width = bounds.width - side * 2
+        var mascotFrame = CGRect(x: side, y: 2, width: 30, height: 30)
+        var closeFrame = CGRect(x: bounds.width - side - 30, y: 2, width: 30, height: 30)
+        var titleFrame = CGRect(x: mascotFrame.maxX + 8, y: 2, width: closeFrame.minX - mascotFrame.maxX - 16, height: 30)
+        if isRTL {
+            mascotFrame.origin.x = bounds.width - mascotFrame.maxX
+            closeFrame.origin.x = bounds.width - closeFrame.maxX
+            titleFrame.origin.x = bounds.width - titleFrame.maxX
+        }
+        mascot.frame = mascotFrame
+        close.frame = closeFrame
+        title.frame = titleFrame
+        let gap: CGFloat = 7
+        let cardH = (bounds.height - header - 6 - gap * 2) / 3
+        for (i, card) in cards.enumerated() {
+            card.frame = CGRect(x: side, y: header + 4 + CGFloat(i) * (cardH + gap), width: width, height: cardH)
+        }
+    }
+}
+
+/// One reply: a soft card, shimmering while Flittry writes, then the text.
+private final class ReplyCard: UIControl {
+    var onTap: (() -> Void)?
+    private(set) var text = ""
+    private let label = UILabel()
+    private let shimmer = UIView()
+    private let insertIcon = UIImageView()
+    private var theme = KeyboardTheme.light
+    private var rtl = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        layer.cornerRadius = 14
+        layer.cornerCurve = .continuous
+        layer.shadowOffset = CGSize(width: 0, height: 1)
+        layer.shadowRadius = 0
+        layer.shadowOpacity = 1
+        label.font = .systemFont(ofSize: 16, weight: .medium)
+        label.numberOfLines = 2
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.85
+        shimmer.layer.cornerRadius = 5
+        insertIcon.image = UIImage(systemName: "arrow.up.circle.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold))
+        insertIcon.contentMode = .center
+        [shimmer, label, insertIcon].forEach {
+            $0.isUserInteractionEnabled = false
+            addSubview($0)
+        }
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        addAction(UIAction { [weak self] _ in self?.onTap?() }, for: .touchUpInside)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var isHighlighted: Bool {
+        didSet { backgroundColor = isHighlighted ? theme.keyPressed : theme.key }
+    }
+
+    func apply(theme: KeyboardTheme) {
+        self.theme = theme
+        backgroundColor = theme.key
+        layer.shadowColor = theme.keyShadow.cgColor
+        label.textColor = theme.ink
+        shimmer.backgroundColor = theme.ink.withAlphaComponent(0.12)
+        insertIcon.tintColor = theme.accent
+    }
+
+    func setLoading(rtl: Bool) {
+        self.rtl = rtl
+        text = ""
+        label.text = nil
+        label.alpha = 0
+        insertIcon.alpha = 0
+        isEnabled = false
+        label.textAlignment = rtl ? .right : .left
+        shimmer.alpha = 1
+        shimmer.layer.removeAllAnimations()
+        let pulse = CABasicAnimation(keyPath: "opacity")
+        pulse.fromValue = 1
+        pulse.toValue = 0.35
+        pulse.duration = 0.6
+        pulse.autoreverses = true
+        pulse.repeatCount = .infinity
+        if !UIAccessibility.isReduceMotionEnabled { shimmer.layer.add(pulse, forKey: "pulse") }
+        transform = .identity
+        alpha = 1
+    }
+
+    func reveal(text: String, delay: TimeInterval) {
+        self.text = text
+        label.text = text
+        accessibilityLabel = text
+        isEnabled = !text.isEmpty
+        let reduce = UIAccessibility.isReduceMotionEnabled
+        label.transform = reduce ? .identity : CGAffineTransform(translationX: 0, y: 6)
+        UIView.animate(withDuration: reduce ? 0 : 0.28, delay: reduce ? 0 : delay, options: [.curveEaseOut]) {
+            self.shimmer.alpha = 0
+            self.label.alpha = 1
+            self.label.transform = .identity
+            self.insertIcon.alpha = 1
+        } completion: { _ in
+            self.shimmer.layer.removeAllAnimations()
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius).cgPath
+        let pad: CGFloat = 14
+        let icon: CGFloat = 26
+        var iconFrame = CGRect(x: bounds.width - pad - icon + 4, y: (bounds.height - icon) / 2, width: icon, height: icon)
+        var textFrame = CGRect(x: pad, y: 2, width: iconFrame.minX - pad - 8, height: bounds.height - 4)
+        var shimmerFrame = CGRect(x: pad, y: bounds.midY - 5, width: bounds.width * 0.55, height: 10)
+        if rtl {
+            iconFrame.origin.x = bounds.width - iconFrame.maxX
+            textFrame.origin.x = bounds.width - textFrame.maxX
+            shimmerFrame.origin.x = bounds.width - shimmerFrame.maxX
+        }
+        insertIcon.frame = iconFrame
+        label.frame = textFrame
+        shimmer.frame = shimmerFrame
+    }
+}

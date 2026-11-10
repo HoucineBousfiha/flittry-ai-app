@@ -104,6 +104,11 @@ final class KeyboardView: UIView {
     private let background = CAGradientLayer()
     private let popup = KeyPopupView()
     private let accentsView = AccentsView()
+    /// Above the keys: where the user pastes the message they got (M5 writes the replies).
+    private let pasteBar = PasteBar()
+    /// Takes the place of the keys while the replies show.
+    private let repliesPanel = RepliesPanel()
+    private(set) var showingReplies = false
 
     /// Which key each finger is on.
     private var touchKeys: [ObjectIdentifier: Int] = [:]
@@ -132,6 +137,7 @@ final class KeyboardView: UIView {
         didSet {
             updateSpaceMascot(animated: false)
             emojiPanel.strings = strings
+            applyPasteBarText()
             updateLanguages()
         }
     }
@@ -226,8 +232,76 @@ final class KeyboardView: UIView {
             EmojiData.shared.addRecent(emoji)
             self.delegate?.keyboardView(self, insert: emoji)
         }
+        pasteBar.onPaste = { [weak self] in
+            guard let self else { return }
+            UIDevice.current.playInputClick()
+            self.haptics.impactOccurred(intensity: 0.5)
+            self.pasteBar.message = self.strings.demoMessage
+        }
+        pasteBar.onClear = { [weak self] in
+            self?.pasteBar.message = nil
+            self?.showReplies(false)
+        }
+        pasteBar.onGenerate = { [weak self] in self?.showReplies(true) }
+        repliesPanel.onClose = { [weak self] in self?.showReplies(false) }
+        repliesPanel.onPick = { [weak self] reply in
+            guard let self else { return }
+            UIDevice.current.playInputClick()
+            self.haptics.impactOccurred(intensity: 0.6)
+            self.delegate?.keyboardView(self, insert: reply)
+            // The reply is in the chat: back to the keys, ready for the next message.
+            self.pasteBar.message = nil
+            self.showReplies(false)
+        }
+        applyPasteBarText()
         updateLanguages()
         rebuild()
+    }
+
+    /// Shows the replies in place of the keys (Flittry "writes" in the mood picked on the space
+    /// bar), or goes back to the keys.
+    private func showReplies(_ on: Bool) {
+        if on {
+            guard mode == .typing else { return }
+            if moodMode { stopMoodMode() }
+            cancelAccents()
+            popup.isHidden = true
+            haptics.impactOccurred(intensity: 0.6)
+            let mood = Mood.allCases[currentMood]
+            let s = strings
+            repliesPanel.show(
+                mood: mood,
+                moodName: mood.name(in: sharedSettings?.appLanguage),
+                writing: s.writing,
+                replies: DemoReplies.replies(mood: mood, language: s.code),
+                rtl: s.isRTL,
+                closeLabel: s.backToKeys
+            )
+        } else {
+            repliesPanel.stop()
+        }
+        guard on != showingReplies else { return }
+        showingReplies = on
+        touchKeys.removeAll()
+        stopDeleteRepeat()
+        let reduce = UIAccessibility.isReduceMotionEnabled
+        repliesPanel.isHidden = false
+        repliesPanel.alpha = on ? 0 : 1
+        UIView.animate(withDuration: reduce ? 0 : 0.2) {
+            self.repliesPanel.alpha = on ? 1 : 0
+            self.keyViews.forEach { $0.alpha = on ? 0 : 1 }
+        } completion: { _ in
+            self.repliesPanel.isHidden = !self.showingReplies
+            self.keyViews.forEach { $0.isHidden = self.mode == .emoji || self.showingReplies; $0.alpha = 1 }
+        }
+    }
+
+    /// The field's hint and direction follow the app language (Arabic: right to left).
+    private func applyPasteBarText() {
+        pasteBar.placeholder = strings.pastePlaceholder
+        pasteBar.clearLabel = strings.clear
+        pasteBar.generateLabel = strings.generate
+        pasteBar.isRTL = strings.isRTL
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -261,7 +335,10 @@ final class KeyboardView: UIView {
         keyViews.forEach { addSubview($0); $0.isHidden = mode == .emoji }
         // Above the keys: the emoji search, the blur, the space bar again, the mood bar and its
         // name, the emoji keyboard (covers everything), then the popups.
-        [searchResults, searchBar, blur, moodBar, moodName, emojiPanel, popup, accentsView].forEach { addSubview($0) }
+        [pasteBar, searchResults, searchBar, blur, moodBar, moodName, emojiPanel, repliesPanel, popup, accentsView].forEach { addSubview($0) }
+        pasteBar.isHidden = mode != .typing
+        repliesPanel.isHidden = !showingReplies
+        keyViews.forEach { $0.isHidden = $0.isHidden || showingReplies }
         if let space = keys.firstIndex(of: .space) { insertSubview(keyViews[space], aboveSubview: blur) }
         touchKeys.removeAll()
         stopDeleteRepeat()
@@ -312,6 +389,8 @@ final class KeyboardView: UIView {
     private func applyTheme() {
         background.colors = [theme.backgroundTop.cgColor, theme.backgroundBottom.cgColor]
         popup.apply(theme: theme)
+        pasteBar.apply(theme: theme)
+        repliesPanel.apply(theme: theme)
         accentsView.apply(theme: theme)
         moodBar.apply(theme: theme)
         moodName.textColor = theme.ink
@@ -371,6 +450,9 @@ final class KeyboardView: UIView {
         background.frame = bounds
         blur.frame = bounds
         emojiPanel.frame = bounds
+        let strip = metrics
+        pasteBar.frame = CGRect(x: strip.side + 5, y: 4, width: bounds.width - (strip.side + 5) * 2, height: strip.bar - 8)
+        repliesPanel.frame = CGRect(x: 0, y: strip.bar, width: bounds.width, height: bounds.height - strip.bar - strip.bottom)
         let m = metrics
         if mode == .emojiSearch {
             let sm = bounds.width > 500 ? SearchMetrics.landscape : SearchMetrics.portrait
@@ -465,8 +547,8 @@ final class KeyboardView: UIView {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        // The emoji keyboard handles its own touches; the keys under it are hidden.
-        guard mode != .emoji else { return }
+        // The emoji keyboard and the replies handle their own touches; the keys under them are hidden.
+        guard mode != .emoji, !showingReplies else { return }
         for touch in touches {
             let point = touch.location(in: self)
             guard let i = keyIndex(at: point) else { continue }
@@ -707,6 +789,7 @@ final class KeyboardView: UIView {
         cancelAccents()
         stopDeleteRepeat()
         emojiPanel.isHidden = next != .emoji
+        pasteBar.isHidden = next != .typing
         searchBar.isHidden = next != .emojiSearch
         searchResults.isHidden = next != .emojiSearch
         switch next {
