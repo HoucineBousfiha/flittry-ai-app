@@ -223,6 +223,28 @@ export async function linkAccount(clerkSessionToken: string) {
 }
 
 /**
+ * Change password (Profile), after the email code: the backend sets it with Clerk, no current
+ * password needed. Null when saved, else the reason (Clerk's code, e.g. `form_password_pwned`;
+ * `reverification_required` when the code is too old; `network` when offline).
+ */
+export async function changePassword(clerkSessionToken: string, password: string): Promise<string | null> {
+  if (!env.apiUrl) return 'network';
+  try {
+    const response = await fetch(`${env.apiUrl}/api/account/password`, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'X-Clerk-Session': clerkSessionToken },
+      body: JSON.stringify({ password }),
+    });
+    if (response.ok) return null;
+    const body = (await response.json().catch(() => null)) as { error?: { code?: string } } | null;
+    return body?.error?.code ?? 'unknown';
+  } catch {
+    return 'network';
+  }
+}
+
+/**
  * Delete account (Profile): the backend deletes the user's data and, once signed in, their Clerk
  * account (`clerkSessionToken` proves it's theirs). Then this phone forgets everything: the token,
  * the onboarding answers, and the keyboard's copy of them. False when the backend can't be reached

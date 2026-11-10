@@ -60,6 +60,14 @@ export const accountLinked = eventType('flittry/account.linked', { schema: z.obj
 export const accountUnlinked = eventType('flittry/account.unlinked', { schema: z.object({ tokenHash: z.string().length(64), at }) });
 
 /**
+ * The user set a new password (Profile → Change password). Set by the route itself (Clerk answers
+ * at once whether it accepts it); this run signs out the account's other sessions. Never the password.
+ */
+export const passwordChanged = eventType('flittry/password.changed', {
+  schema: z.object({ clerkUserId: z.string().min(1), keepSessionId: z.string().nullable(), at }),
+});
+
+/**
  * The user deleted their account (or, for a guest, their data) from the Profile screen. `clerkUserId`:
  * the Clerk account to delete too, null for a guest.
  */

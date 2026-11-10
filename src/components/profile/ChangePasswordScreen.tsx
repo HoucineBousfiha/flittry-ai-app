@@ -1,4 +1,4 @@
-import { useSession, useUser } from '@clerk/expo';
+import { useAuth, useSession, useUser } from '@clerk/expo';
 import * as Haptics from 'expo-haptics';
 import { Redirect } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -11,6 +11,7 @@ import { Screen } from '@/components/onboarding/Screen';
 import { useOB } from '@/components/onboarding/tokens';
 import { isRTL, useT } from '@/i18n';
 import { AUTH_READY } from '@/lib/auth';
+import { changePassword } from '@/lib/backend';
 import { Fonts, useTheme } from '@/theme';
 
 type Step = 'sending' | 'code' | 'password' | 'done';
@@ -31,6 +32,7 @@ function ChangePassword() {
   const tr = useT();
   const { session } = useSession();
   const { user } = useUser();
+  const { getToken } = useAuth();
   const field = useFieldStyle();
   const s = tr.password;
   const email = user?.primaryEmailAddress?.emailAddress ?? '';
@@ -88,29 +90,29 @@ function ChangePassword() {
   };
 
   const save = async () => {
-    if (!user) return;
     const problem = passwordProblem(password, repeat, s);
     if (problem) return setError(problem);
     setBusy(true);
     setError(null);
-    try {
-      await user.updatePassword({ newPassword: password, signOutOfOtherSessions: true });
+    // A fresh session token: it carries the email code just confirmed (the backend checks its age).
+    const token = await getToken({ skipCache: true }).catch(() => null);
+    const failure = token ? await changePassword(token, password) : 'network';
+    setBusy(false);
+    if (!failure) {
+      // Refreshes "Create a password" → "Change password" on Profile.
+      user?.reload().catch(() => {});
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      setStep('done');
-    } catch (e) {
-      const c = codeOf(e);
-      if (c === 'session_reverification_required') {
-        // The check expired meanwhile: a new code, then the same password again.
-        setCode('');
-        setStep('sending');
-        sendCode();
-      } else if (c === 'form_password_pwned') setError(s.pwned);
-      else if (c === 'form_password_length_too_short') setError(s.tooShort);
-      else if (c === 'feature_not_enabled' || c === 'form_param_unknown') setError(s.notEnabled);
-      else setError(messageOf(e, tr.auth.genericError));
-    } finally {
-      setBusy(false);
+      return setStep('done');
     }
+    if (failure === 'reverification_required') {
+      // The code is too old by now: a new one, then the same password again.
+      setCode('');
+      setStep('sending');
+      return sendCode();
+    }
+    if (failure === 'form_password_pwned') return setError(s.pwned);
+    if (failure === 'form_password_length_too_short' || failure === 'invalid_request') return setError(s.tooShort);
+    setError(failure === 'network' ? s.network : tr.auth.genericError);
   };
 
   const resend = async () => {

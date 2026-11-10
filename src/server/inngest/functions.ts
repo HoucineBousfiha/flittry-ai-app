@@ -6,7 +6,7 @@ import { ApiError } from '../http';
 import { checkReceipts, notifyUser } from '../push';
 
 import { inngest } from './client';
-import { accountDeletionRequested, accountLinked, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved } from './events';
+import { accountDeletionRequested, accountLinked, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved } from './events';
 
 /** One user's changes run one at a time, in the order they arrive. */
 const perUser = { key: 'event.data.userId', limit: 1 };
@@ -154,6 +154,23 @@ export const deleteAccountFn = inngest.createFunction(
   },
 );
 
+/**
+ * After a password change: every other session of the account is signed out (the phone that changed
+ * it stays signed in). The password itself was set by the route.
+ */
+export const passwordChangedFn = inngest.createFunction(
+  { id: 'password-changed', name: 'Password changed', triggers: [passwordChanged], concurrency: perClerkUser },
+  async ({ event, step }) => {
+    const { clerkUserId, keepSessionId } = event.data;
+    return step.run('sign-out-other-sessions', async () => {
+      const { data } = await clerk().sessions.getSessionList({ userId: clerkUserId, status: 'active', limit: 100 });
+      const others = data.filter((session) => session.id !== keepSessionId);
+      for (const session of others) await clerk().sessions.revokeSession(session.id);
+      return { signedOut: others.length };
+    });
+  },
+);
+
 /** Every function, served at /api/inngest. A new function must be added here. */
 export const functions = [
   onGuestCreated,
@@ -169,4 +186,5 @@ export const functions = [
   linkAccountFn,
   unlinkAccountFn,
   deleteAccountFn,
+  passwordChangedFn,
 ];

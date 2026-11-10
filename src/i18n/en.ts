@@ -795,6 +795,7 @@ export const en = {
     mismatch: 'The passwords don’t match.',
     pwned: 'This password showed up in a data leak. Choose another one.',
     notEnabled: 'Passwords aren’t turned on for Flittry yet.',
+    network: 'Couldn’t save it. Check your connection and try again.',
     codeWrong: 'That code isn’t right. Check it and try again.',
   },
 

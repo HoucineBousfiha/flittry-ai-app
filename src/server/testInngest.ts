@@ -23,6 +23,8 @@ const run: Record<string, (d: any) => Promise<unknown>> = {
   'flittry/clerk-user.deleted': (d) => actions.deleteClerkUser(d.clerkUserId),
   'flittry/account.unlinked': (d) => actions.unlinkDevice(d.tokenHash),
   // The real function deletes the Clerk account first; tests only cover our database.
+  // Signs out Clerk sessions: nothing in our database to check.
+  'flittry/password.changed': async () => ({ applied: true }),
   'flittry/account.deletion-requested': (d) => actions.deleteAccount(d.userId, d.clerkUserId),
   // The real function fetches the profile from Clerk first; tests use an empty one.
   'flittry/account.linked': (d) => actions.linkDevice(d.tokenHash, d.clerkUserId, d.at, { email: null, firstName: null, lastName: null, imageUrl: null }),

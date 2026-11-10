@@ -759,6 +759,7 @@ export const fr: Strings = {
     mismatch: 'Les mots de passe ne correspondent pas.',
     pwned: 'Ce mot de passe est apparu dans une fuite de données. Choisis-en un autre.',
     notEnabled: 'Les mots de passe ne sont pas encore activés pour Flittry.',
+    network: 'Impossible d’enregistrer. Vérifie ta connexion et réessaie.',
     codeWrong: 'Ce code n’est pas bon. Vérifie-le et réessaie.',
   },
 
