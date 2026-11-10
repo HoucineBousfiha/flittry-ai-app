@@ -383,7 +383,9 @@ final class KeyboardView: UIView {
         let allRows = rows()
         let lastLetters = allRows[allRows.count - 2].filter { if case .character = $0 { return true } else { return false } }.count
         // As many columns as the widest row needs (11 or 12 for some languages): narrower keys.
-        let columns = CGFloat(max(10, allRows.dropLast(2).map(\.count).max() ?? 10, lastLetters + 3))
+        // The last row needs room for shift and delete (about 3 keys), or delete only (about 2).
+        let lastRowExtra = layout.hasShift || page != .letters ? 3 : 2
+        let columns = CGFloat(max(10, allRows.dropLast(2).map(\.count).max() ?? 10, lastLetters + lastRowExtra))
         let keyW = (inner - m.keyGap * (columns - 1)) / columns
         let wide = min(keyW * 1.33, 46) // shift, delete, 123, emoji, #+=
         // Pages with fewer rows than the keyboard's height (123 under Thai) sit at the bottom.
@@ -418,8 +420,9 @@ final class KeyboardView: UIView {
                 let w = page == .letters ? min(keyW, fit) : min(keyW * 1.45, fit)
                 if hasLeft { place([CGRect(x: m.side, y: y, width: wide, height: m.keyHeight)]) }
                 let letters = centered(middle, width: w, y: y)
-                // Without shift, center the letters in the room left of delete.
-                place(hasLeft ? letters : letters.map { $0.offsetBy(dx: -(wide + m.keyGap) / 2, dy: 0) })
+                // Without shift (Arabic, Urdu), the letters start at the left edge, in line with the
+                // rows above, and delete sits at the right, as on Apple's Arabic keyboard.
+                place(hasLeft ? letters : (0..<middle).map { CGRect(x: m.side + CGFloat($0) * (w + m.keyGap), y: y, width: w, height: m.keyHeight) })
                 place([CGRect(x: width - m.side - wide, y: y, width: wide, height: m.keyHeight)])
             } else {
                 // 123, (globe,) (language,) emoji, space, return.
@@ -945,9 +948,13 @@ final class KeyView: UIView {
         layer.shadowColor = (isActive ? accent : shadow).cgColor
         label.text = title
         label.textColor = ink
-        // Apple's sizes: letters 22.5 pt (25 pt lowercase), labels like "123" and "return" 16 pt.
+        // Apple's sizes: letters 22.5 pt (25 pt lowercase; 26 pt for scripts without capitals, like
+        // Arabic), labels like "123" and "return" 16 pt. A letter is never shrunk to fit its key, so
+        // wide letters (ض ش) stay as big as the others.
         let lowercase = title.map { $0 == $0.lowercased() && $0 != $0.uppercased() } ?? false
-        label.font = isCharacter ? .systemFont(ofSize: lowercase ? 25 : 22.5, weight: .regular) : .systemFont(ofSize: 16, weight: .regular)
+        let caseless = title.map { $0.lowercased() == $0.uppercased() && $0.unicodeScalars.contains { CharacterSet.letters.contains($0) } } ?? false
+        label.font = isCharacter ? .systemFont(ofSize: caseless ? 26 : lowercase ? 25 : 22.5, weight: .regular) : .systemFont(ofSize: 16, weight: .regular)
+        label.adjustsFontSizeToFitWidth = !isCharacter
         label.isHidden = title == nil
         let config = UIImage.SymbolConfiguration(pointSize: 19, weight: .regular)
         icon.image = symbol.flatMap { UIImage(systemName: $0, withConfiguration: config) }
