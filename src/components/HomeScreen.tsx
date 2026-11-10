@@ -49,7 +49,7 @@ export function HomeScreen() {
           {/* The native tab bar is already part of the bottom safe area: only a gap above it. */}
           <View style={{ flex: 1, paddingTop: insets.top + ob.s(2), paddingBottom: insets.bottom + ob.s(68), paddingHorizontal: ob.gutter }}>
             <Header />
-            {/* The Flittry logo and slogan, where "Let's chat!" used to be. */}
+            {/* The Flittry logo and slogan, where the old title used to be. */}
             <BrandHeader size="hero" width={ob.s(190)} style={{ marginTop: ob.space.lg }} />
             {/* Flittry's chat bubble, drawn in the background image. */}
             <Pressable style={{ flex: 1 }} onPress={Keyboard.dismiss} accessible={false} />
@@ -165,7 +165,7 @@ function CircleButton({ icon, label, dot, onPress, onLongPress }: { icon: SFSymb
   );
 }
 
-/** "Share your thoughts…": a Liquid Glass field with a send button. UI only until M5. */
+/** The message the user got, pasted or typed, to reply to in the picked mood. UI only until M5. */
 function ThoughtsInput() {
   const t = useTheme();
   const ob = useOB();
@@ -182,7 +182,7 @@ function ThoughtsInput() {
     <Glass
       interactive
       style={{ height, borderRadius: height / 2, flexDirection: 'row', alignItems: 'center', paddingLeft: ob.s(18), paddingRight: ob.s(6), marginBottom: ob.space.md }}>
-      <SymbolView name="sparkles" size={ob.s(20)} tintColor={iconColor} />
+      <SymbolView name="text.bubble" size={ob.s(20)} tintColor={iconColor} />
       <TextInput
         value={text}
         onChangeText={setText}
