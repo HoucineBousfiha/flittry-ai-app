@@ -77,9 +77,10 @@ extension KeyboardLayout {
                 accents: ["г": ["ґ"], "і": ["ї"], "ь": ["'"]], usesLatinAccents: false
             ),
             KeyboardLayout(
-                code: "ar", label: "ع", name: "العربية", rows: ["ضصثقفغعهخحج", "شسيبلاتنمكط", "ئءؤرىةوزظد"],
+                // Apple's Arabic layout, key for key.
+                code: "ar", label: "ع", name: "العربية", rows: ["ضصثقفغعهخحج", "شسيبلاتنمكة", "ءظطذدزروى"],
                 hasShift: false, hasCase: false,
-                accents: ["ا": ["أ", "إ", "آ", "ء"], "ي": ["ى", "ئ"], "و": ["ؤ"], "ه": ["ة"], "د": ["ذ"], "ت": ["ث"], "؟": ["?"]],
+                accents: ["ا": ["أ", "إ", "آ"], "ء": ["أ", "إ", "ؤ", "ئ"], "ي": ["ئ"], "ى": ["ئ"], "و": ["ؤ"], "ه": ["ة"]],
                 usesLatinAccents: false
             ),
             KeyboardLayout(
