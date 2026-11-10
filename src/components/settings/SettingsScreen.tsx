@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAnswers } from '@/components/onboarding/answers';
@@ -21,6 +21,7 @@ import { saveAndSync, scheduleSync } from '@/lib/backend';
 import { openNotificationSettings, sendTestNotification, useNotifications } from '@/lib/notifications';
 import { TextLink } from '@/components/onboarding/Buttons';
 import { backgroundUri } from '@/lib/imagekit';
+import { useKeyboardStatus } from '@/lib/keyboard';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
 const PAIRS: (keyof StylePicks)[] = ['emoji', 'length', 'vibe', 'laugh'];
@@ -86,6 +87,8 @@ export function SettingsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingTop: insets.top + ob.space.md, paddingHorizontal: ob.gutter, paddingBottom: ob.s(72), gap: ob.space.xs }}>
         <Title align="left">{s.title}</Title>
+
+        <KeyboardSection />
 
         <Section title={s.appearance}>
           <AppearancePicker />
@@ -247,6 +250,30 @@ function Row({ label: text, value, divider, onPress }: { label: string; value?: 
       </Text>
       <SymbolView name={isRTL ? 'chevron.left' : 'chevron.right'} size={ob.s(12)} weight="semibold" tintColor={t.inkSoft} />
     </Pressable>
+  );
+}
+
+/**
+ * The Flittry keyboard's status and the next step (add it, then allow Full Access). The row opens
+ * Flittry's page in iOS Settings; read again on each return. Hidden when this build can't tell.
+ */
+function KeyboardSection() {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  const status = useKeyboardStatus();
+  if (!status.known) return null;
+  const s = tr.settings;
+  const k = tr.home.keyboard;
+  const step = !status.added ? 'notAdded' : status.fullAccess ? 'ready' : 'noFullAccess';
+  const hint = step === 'notAdded' ? k.addBody : step === 'noFullAccess' ? k.accessBody : k.readyBody;
+  return (
+    <Section title={s.keyboard}>
+      <Card>
+        <Row label={s.keyboardLabel} value={s.keyboardStates[step]} onPress={() => Linking.openSettings().catch(() => {})} />
+      </Card>
+      <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{hint}</Text>
+    </Section>
   );
 }
 

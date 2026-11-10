@@ -4,7 +4,8 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Keyboard, KeyboardAvoidingView, Linking, Pressable, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { resetOnboarding, useAnswers } from '@/components/onboarding/answers';
@@ -15,12 +16,15 @@ import { Wordmark } from '@/components/onboarding/Wordmark';
 import { INPUT_ALIGN, isRTL, useT } from '@/i18n';
 import { saveAndSync } from '@/lib/backend';
 import { homeBgUri } from '@/lib/imagekit';
-import { useKeyboardStatus } from '@/lib/keyboard';
-import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
+import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
+
+/** Scenes whose mascot and cloud sit lower in the image: raised a little more (points). */
+const SCENE_EXTRA_SHIFT: Partial<Record<MoodId, number>> = { chill: 30 };
 
 /**
  * Home (design/home-page-bg-imgs/UI-desing.png): quick access to Flittry. The background is the
  * default mascot's night-sky scene and changes with it; "Your moods" switches the default mood.
+ * The keyboard's status lives in Settings.
  * The text field is UI only for now (the AI chat comes with M5). Also drawn under the paywall, so
  * it is already there when the paywall slides away.
  *
@@ -42,24 +46,72 @@ export function HomeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.surfacePage }}>
-      <Image source={{ uri: homeBgUri(mood) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={350} cachePolicy="memory-disk" priority="high" />
+      <SceneBackground mood={mood} />
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-        <View style={{ flex: 1, paddingTop: insets.top + ob.s(6), paddingBottom: insets.bottom + ob.s(58), paddingHorizontal: ob.gutter }}>
+        {/* The native tab bar is already part of the bottom safe area: only a small gap above it. */}
+        <View style={{ flex: 1, paddingTop: insets.top + ob.s(6), paddingBottom: insets.bottom + ob.s(12), paddingHorizontal: ob.gutter }}>
           <Header />
-          <Text style={{ marginTop: ob.space.lg, fontFamily: Fonts.displayBold, fontSize: ob.s(34), lineHeight: ob.s(40), color: t.onPrimary, textAlign: 'center' }}>
+          <Text style={{ marginTop: ob.space.lg, fontFamily: Fonts.displayBold, fontSize: ob.s(38), lineHeight: ob.s(45), color: t.onPrimary, textAlign: 'center' }}>
             {tr.home.title}
           </Text>
-          <Text style={{ marginTop: ob.space.xs, fontFamily: Fonts.bodySemi, fontSize: ob.subtitle.size, lineHeight: ob.subtitle.line, color: t.onPrimary, opacity: 0.82, textAlign: 'center' }}>
+          <Text style={{ marginTop: ob.space.xs, fontFamily: Fonts.bodySemi, fontSize: ob.s(19), lineHeight: ob.s(26), color: t.onPrimary, opacity: 0.82, textAlign: 'center' }}>
             {tr.home.subtitle}
           </Text>
           {/* The mascot's scene, drawn in the background image. */}
           <Pressable style={{ flex: 1 }} onPress={Keyboard.dismiss} accessible={false} />
-          <KeyboardReminder />
           <ThoughtsInput />
           <MoodsCard mood={mood} adult={answers.adult} />
         </View>
       </KeyboardAvoidingView>
     </View>
+  );
+}
+
+/**
+ * The mascot's scene. Each scene keeps its own position (some are raised more than others), so a
+ * mood change fades the new scene in over the old one without anything jumping; the old one is
+ * removed once the fade is over.
+ */
+function SceneBackground({ mood }: { mood: MoodId }) {
+  const [current, setCurrent] = useState(mood);
+  const [previous, setPrevious] = useState<MoodId | null>(null);
+  // A new mood: the scene on screen becomes the one fading out (React's "adjust state on prop change").
+  if (mood !== current) {
+    setPrevious(current);
+    setCurrent(mood);
+  }
+  useEffect(() => {
+    if (!previous) return;
+    const timer = setTimeout(() => setPrevious(null), SCENE_FADE_MS + 100);
+    return () => clearTimeout(timer);
+  }, [previous]);
+
+  return (
+    <>
+      {previous && previous !== current && <SceneLayer key={previous} mood={previous} />}
+      <SceneLayer key={current} mood={current} fadeIn={previous !== null} />
+    </>
+  );
+}
+
+const SCENE_FADE_MS = 350;
+
+function SceneLayer({ mood, fadeIn }: { mood: MoodId; fadeIn?: boolean }) {
+  const ob = useOB();
+  // A little higher than the image's own center, so the mascot and its cloud end above the text
+  // field and the moods card.
+  const shift = ob.s(85 + (SCENE_EXTRA_SHIFT[mood] ?? 0));
+  return (
+    <Animated.View entering={fadeIn ? FadeIn.duration(SCENE_FADE_MS) : undefined} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Image
+        source={{ uri: homeBgUri(mood) }}
+        style={{ position: 'absolute', left: 0, right: 0, top: -shift, bottom: 0 }}
+        contentFit="cover"
+        contentPosition="top"
+        cachePolicy="memory-disk"
+        priority="high"
+      />
+    </Animated.View>
   );
 }
 
@@ -167,10 +219,13 @@ function MoodsCard({ mood, adult }: { mood: MoodId; adult: boolean }) {
   );
 }
 
+/** Same look as the Default mood picker in Settings: the mascot alone, a ring only when selected. */
 function MoodBubble({ mood, size, selected, locked }: { mood: MoodId; size: number; selected: boolean; locked: boolean }) {
   const t = useTheme();
+  const ob = useOB();
   const tr = useT();
-  const color = MoodColors[mood];
+  const ring = ob.s(10);
+  const mascot = size - ring;
   const pick = () => {
     if (locked || selected) return;
     Haptics.selectionAsync().catch(() => {});
@@ -179,55 +234,19 @@ function MoodBubble({ mood, size, selected, locked }: { mood: MoodId; size: numb
   return (
     <Pressable
       onPress={pick}
-      accessibilityRole="button"
+      accessibilityRole="radio"
       accessibilityLabel={tr.moods[mood]}
       accessibilityHint={locked ? tr.home.moodLocked : undefined}
       accessibilityState={{ selected, disabled: locked }}
-      style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.94 : selected ? 1.06 : 1 }] })}>
-      <View
-        style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: `${color}2E`,
-          borderWidth: selected ? 2.5 : 1.5,
-          borderColor: selected ? color : `${color}66`,
-          boxShadow: selected ? `0 0 16px ${color}AA` : undefined,
-        }}>
-        <Mascot mood={mood} size={size * 0.74} glow={false} plain gray={locked} />
+      style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 2, borderColor: selected ? t.accent : 'transparent' }}>
+        <Mascot mood={mood} set="hero" size={mascot} glow={false} gray={locked} />
+        {locked && (
+          <View style={{ position: 'absolute', right: 0, bottom: 0, width: ob.s(20), height: ob.s(20), borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surfaceRaised }}>
+            <SymbolView name="lock.fill" size={ob.s(11)} tintColor={t.inkMuted} />
+          </View>
+        )}
       </View>
-      {locked && (
-        <View style={{ position: 'absolute', right: 0, bottom: 0, width: size * 0.34, height: size * 0.34, borderRadius: size, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surfaceRaised }}>
-          <SymbolView name="lock.fill" size={size * 0.18} tintColor={t.inkMuted} />
-        </View>
-      )}
-    </Pressable>
-  );
-}
-
-/**
- * Until the keyboard is ready: a small glass row with the next step (add it, then Full Access).
- * Hidden once it's ready, and when this build can't tell.
- */
-function KeyboardReminder() {
-  const t = useTheme();
-  const ob = useOB();
-  const tr = useT();
-  const status = useKeyboardStatus();
-  if (!status.known || (status.added && status.fullAccess)) return null;
-  const k = tr.home.keyboard;
-  const title = status.added ? k.accessTitle : k.addTitle;
-  return (
-    <Pressable accessibilityRole="button" accessibilityHint={k.openSettings} onPress={() => Linking.openSettings().catch(() => {})} style={{ marginBottom: ob.space.sm }}>
-      <Glass interactive style={{ borderRadius: ob.s(18), paddingVertical: ob.s(9), paddingHorizontal: ob.s(14), flexDirection: 'row', alignItems: 'center', gap: ob.s(10) }}>
-        <SymbolView name="keyboard" size={ob.s(18)} tintColor={t.accent} />
-        <Text numberOfLines={1} style={{ flex: 1, fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: t.ink }}>
-          {title}
-        </Text>
-        <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.accent }}>{k.openSettings}</Text>
-      </Glass>
     </Pressable>
   );
 }
