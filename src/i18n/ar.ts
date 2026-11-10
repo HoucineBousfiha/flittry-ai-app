@@ -567,6 +567,9 @@ export const ar: Strings = {
   },
 
   allSet: {
+    keyboardMissing: 'لوحة المفاتيح لم تُضف بعد',
+    keyboardNoAccess: 'الوصول الكامل متوقف',
+    titleName: (name) => `كل شيء جاهز يا ${name}!`,
     title: 'كل شيء جاهز!',
     subtitle: 'لنجعلها ممتعة معًا ✨',
     trial: 'تبدأ تجربتك المجانية لمدة 7 أيام اليوم،\nمع وصول كامل إلى كل الأمزجة.',

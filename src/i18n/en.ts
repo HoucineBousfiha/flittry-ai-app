@@ -599,6 +599,9 @@ export const en = {
   },
 
   allSet: {
+    keyboardMissing: 'Keyboard not added yet',
+    keyboardNoAccess: 'Full Access is off',
+    titleName: (name: string) => `You’re all set, ${name}!`,
     title: 'You’re all set!',
     subtitle: 'Let’s make it fun together ✨',
     trial: 'Your 7-day free trial starts today, with\nfull access to every mood.',
