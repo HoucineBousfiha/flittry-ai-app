@@ -686,6 +686,22 @@ export const en = {
     test: { title: 'Flittry test 💜', body: 'Notifications work. See you soon!' },
   },
 
+  inbox: {
+    title: 'Notifications',
+    readAll: 'Read all',
+    deleteAll: 'Delete all',
+    deleteAllTitle: 'Delete all notifications?',
+    deleteAllBody: 'This can’t be undone.',
+    cancel: 'Cancel',
+    delete: 'Delete',
+    emptyTitle: 'No notifications yet',
+    emptyBody: 'We’ll let you know when there’s something new.',
+    error: 'Couldn’t load your notifications.',
+    retry: 'Try again',
+    unread: 'Unread',
+    unreadCount: (n: number) => (n === 1 ? '1 unread notification' : `${n} unread notifications`),
+    swipeHint: 'Swipe left to delete',
+  },
   home: {
     title: 'Let’s chat!',
     subtitle: 'Tell Flittry what’s on your mind…',
@@ -693,6 +709,7 @@ export const en = {
     send: 'Send',
     moods: 'Your moods',
     profile: 'Profile',
+    notifications: 'Notifications',
     moodLocked: 'Turn on “18 or older” in Settings to unlock it.',
     keyboard: {
       addTitle: 'Add the Flittry keyboard',

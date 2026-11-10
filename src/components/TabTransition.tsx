@@ -1,18 +1,22 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, type ReactNode } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { createContext, useCallback, useContext, useRef, type ReactNode } from 'react';
+import { useWindowDimensions, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { DIR } from '@/i18n';
 
 const DURATION = 240;
 
+type SlideStyle = ReturnType<typeof useAnimatedStyle<ViewStyle>>;
+const SlideContext = createContext<SlideStyle | null>(null);
+
 /**
  * A quick sideways slide when a tab opens. The native tab bar switches screens instantly, so the
  * screen animates itself: the first tab comes in from the start side, the next ones from the end
- * side (mirrored in Arabic). When the tab is left it's parked at its start position (unseen, the
- * tab is hidden by then), so it never flashes in place before sliding. Off with Reduce Motion and
- * on the first appearance.
+ * side (mirrored in Arabic). Only the content moves (`TabSlide`); the screen's background stays
+ * still, so nothing behind it ever shows. When the tab is left its content is parked at the start
+ * position (unseen, the tab is hidden by then), so it never flashes in place before sliding. Off
+ * with Reduce Motion and on the first appearance.
  */
 export function TabTransition({ index, children }: { index: number; children: ReactNode }) {
   const reduceMotion = useReducedMotion();
@@ -34,11 +38,17 @@ export function TabTransition({ index, children }: { index: number; children: Re
       return () => {
         if (reduceMotion) return;
         x.set(offset);
-        opacity.set(0.2);
+        opacity.set(0);
       };
     }, [reduceMotion, offset, x, opacity]),
   );
 
-  const style = useAnimatedStyle(() => ({ flex: 1, opacity: opacity.value, transform: [{ translateX: x.value }] }));
-  return <Animated.View style={style}>{children}</Animated.View>;
+  const style = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ translateX: x.value }] }));
+  return <SlideContext.Provider value={style}>{children}</SlideContext.Provider>;
+}
+
+/** The part of a tab screen that slides (everything but its background). Still outside a tab. */
+export function TabSlide({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  const slide = useContext(SlideContext);
+  return <Animated.View style={[{ flex: 1 }, style, slide]}>{children}</Animated.View>;
 }

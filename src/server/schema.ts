@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, date, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import type { TextingStyle } from '../lib/answerOptions';
 
@@ -82,3 +82,23 @@ export const pushTokens = pgTable('push_tokens', {
   token: text('token').notNull().unique(),
   ...timestamps,
 });
+
+/**
+ * The notifications inbox: every notification Flittry sends, so the app can list them. The text is
+ * Flittry's own (never the user's messages), kept in each app language so the list follows a
+ * language change. `readAt` is null until read.
+ */
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    content: jsonb('content').$type<Record<string, { title: string; body: string }>>().notNull(),
+    url: text('url'),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('notifications_user_created_idx').on(table.userId, table.createdAt)],
+);

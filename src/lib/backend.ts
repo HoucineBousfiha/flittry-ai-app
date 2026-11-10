@@ -53,7 +53,9 @@ async function call(path: string, init: RequestInit & { token?: string } = {}) {
   const { token, ...rest } = init;
   const response = await fetch(`${env.apiUrl}${path}`, {
     ...rest,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    // Always the live answer: iOS may otherwise reuse a cached GET (an old inbox, for example).
+    cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   });
   if (response.status === 401) throw new UnauthorizedError();
   if (!response.ok) throw new Error(`${path} failed: ${response.status}`);
@@ -171,4 +173,38 @@ export function finishOnboarding() {
   setOnboardingDone(true);
   shareSettingsWithKeyboard();
   syncWithBackend();
+}
+
+/** A notification from the inbox (`GET /api/notifications`), with its text in every app language. */
+export type InboxNotification = {
+  id: string;
+  content: Record<string, { title: string; body: string }>;
+  url: string | null;
+  readAt: string | null;
+  createdAt: string;
+};
+
+/** The notifications inbox, newest first. Throws when offline or the backend can't be reached. */
+export async function fetchNotifications(): Promise<InboxNotification[]> {
+  const { notifications } = await call('/api/notifications', { token: await ensureGuest() });
+  return notifications as InboxNotification[];
+}
+
+/** Marks one notification read (`id`), or all of them. True once the backend has it. */
+export async function readNotifications(id?: string) {
+  return inboxCall('PATCH', id);
+}
+
+/** Deletes one notification (`id`), or all of them. True once the backend has it. */
+export async function deleteNotifications(id?: string) {
+  return inboxCall('DELETE', id);
+}
+
+async function inboxCall(method: 'PATCH' | 'DELETE', id?: string) {
+  try {
+    await call('/api/notifications', { method, token: await ensureGuest(), body: JSON.stringify(id ? { id } : {}) });
+    return true;
+  } catch {
+    return false;
+  }
 }

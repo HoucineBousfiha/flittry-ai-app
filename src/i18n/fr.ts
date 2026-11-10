@@ -651,6 +651,22 @@ export const fr: Strings = {
     test: { title: 'Test Flittry 💜', body: 'Les notifications marchent. À bientôt !' },
   },
 
+  inbox: {
+    title: 'Notifications',
+    readAll: 'Tout lire',
+    deleteAll: 'Tout supprimer',
+    deleteAllTitle: 'Supprimer toutes les notifications ?',
+    deleteAllBody: 'Cette action est définitive.',
+    cancel: 'Annuler',
+    delete: 'Supprimer',
+    emptyTitle: 'Aucune notification',
+    emptyBody: 'On te préviendra dès qu’il y a du nouveau.',
+    error: 'Impossible de charger tes notifications.',
+    retry: 'Réessayer',
+    unread: 'Non lue',
+    unreadCount: (n) => (n === 1 ? '1 notification non lue' : `${n} notifications non lues`),
+    swipeHint: 'Glisse vers la gauche pour supprimer',
+  },
   home: {
     title: 'On discute ?',
     subtitle: 'Dis à Flittry ce que tu as en tête…',
@@ -658,6 +674,7 @@ export const fr: Strings = {
     send: 'Envoyer',
     moods: 'Tes humeurs',
     profile: 'Profil',
+    notifications: 'Notifications',
     moodLocked: 'Active « 18 ans ou plus » dans les Réglages pour la débloquer.',
     keyboard: {
       addTitle: 'Ajoute le clavier Flittry',

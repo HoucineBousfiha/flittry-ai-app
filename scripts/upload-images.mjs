@@ -53,14 +53,8 @@ const files = [
   ...['soft', 'hero'].flatMap((k) =>
     ['light', 'dark'].map((s) => [`${BG}/onboarding-bg-${k}-${s}@3x.png`, '/flittry/onboarding', `bg-${k}-${s}.png`]),
   ),
-  // Home backgrounds, one per default mascot (design/home-page-bg-imgs)
-  ...[
-    ['sweet', 'sweet-bg-img.png'],
-    ['playful', 'playful-img-bg.png'],
-    ['sassy', 'sassy-bg-img.png'],
-    ['chill', 'chill-bg-img.png'],
-    ['confident', 'confident-bg-img.png'],
-  ].map(([m, file]) => [`design/home-page-bg-imgs/${file}`, '/flittry/home', `${m}.png`]),
+  // Home backgrounds, one per appearance (design/home-page-bg-imgs)
+  ...['light', 'dark'].map((scheme) => [`design/home-page-bg-imgs/bg-${scheme}-moodv3.png`, '/flittry/home', `bg-${scheme}-v3.png`]),
   ['design/splash-screens/videos/source/assets/wordmark-light.png', '/flittry/brand', 'wordmark.png'],
   // 3D glossy wordmark with the sparkle (design/Flittry Logo Kit/wordmark)
   ['design/Flittry Logo Kit/wordmark/flittry-wordmark@3x.png', '/flittry/brand', 'wordmark-3d.png'],

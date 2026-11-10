@@ -30,3 +30,10 @@ export const pushTokenRemoved = eventType('flittry/push-token.removed', { schema
 export const notificationRequested = eventType('flittry/notification.requested', {
   schema: z.object({ userId, content, url: z.string().startsWith('/').optional() }),
 });
+
+/** `id`: one notification; without it, every notification sent up to `at`. */
+const notificationId = z.uuid().optional();
+
+export const notificationsRead = eventType('flittry/notifications.read', { schema: z.object({ userId, at, id: notificationId }) });
+
+export const notificationsDeleted = eventType('flittry/notifications.deleted', { schema: z.object({ userId, at, id: notificationId }) });

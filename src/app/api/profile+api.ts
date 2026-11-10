@@ -6,7 +6,7 @@ import { assertAdultRules, profilePatch, publicProfile } from '@/server/profile'
 
 /** Reading changes nothing, so it doesn't go through Inngest. */
 export const GET = route('/api/profile', async (request) => {
-  return Response.json(publicProfile(await requireUser(request)));
+  return Response.json(publicProfile(await requireUser(request)), { headers: { 'Cache-Control': 'no-store' } });
 });
 
 /** Changes the profile, in the `update-profile` Inngest function. */

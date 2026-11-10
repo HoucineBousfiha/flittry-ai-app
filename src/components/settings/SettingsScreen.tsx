@@ -14,6 +14,7 @@ import { Segmented } from '@/components/onboarding/Segmented';
 import { GlassCard, OptionRow } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { AppearancePicker } from '@/components/settings/AppearancePicker';
+import { TabSlide } from '@/components/TabTransition';
 import { Title } from '@/components/onboarding/Typography';
 import { APP_LANGUAGES, isRTL, needsRestart, setLanguage, useLanguage, useT, type AppLanguage } from '@/i18n';
 import { GENDERS, SPICE_LEVELS } from '@/lib/answerOptions';
@@ -80,101 +81,103 @@ export function SettingsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: t.surfacePage }}>
       <Image source={{ uri: backgroundUri('soft', t.scheme) }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardDismissMode="on-drag"
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: insets.top + ob.space.md, paddingHorizontal: ob.gutter, paddingBottom: ob.s(72), gap: ob.space.xs }}>
-        <Title align="left">{s.title}</Title>
+      <TabSlide>
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingTop: insets.top + ob.space.md, paddingHorizontal: ob.gutter, paddingBottom: ob.s(72), gap: ob.space.xs }}>
+          <Title align="left">{s.title}</Title>
 
-        <KeyboardSection />
+          <KeyboardSection />
 
-        <Section title={s.appearance}>
-          <AppearancePicker />
-        </Section>
+          <Section title={s.appearance}>
+            <AppearancePicker />
+          </Section>
 
-        <Section title={s.notifications}>
-          <Card>
-            <Row label={s.notificationsLabel} value={notifications.on ? s.on : s.off} onPress={openNotificationSettings} />
-          </Card>
-          <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.notificationsHint}</Text>
-          {__DEV__ && notifications.on && <TextLink label="Send a test notification (dev)" onPress={sendTestNotification} style={{ alignSelf: 'flex-start', marginTop: ob.space.xs }} />}
-        </Section>
+          <Section title={s.notifications}>
+            <Card>
+              <Row label={s.notificationsLabel} value={notifications.on ? s.on : s.off} onPress={openNotificationSettings} />
+            </Card>
+            <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.notificationsHint}</Text>
+            {__DEV__ && notifications.on && <TextLink label="Send a test notification (dev)" onPress={sendTestNotification} style={{ alignSelf: 'flex-start', marginTop: ob.space.xs }} />}
+          </Section>
 
-        <Section title={s.language}>
-          <Card>
-            <Row label={s.appLanguage} value={APP_LANGUAGES.find((l) => l.code === appLanguage)?.native} onPress={() => setSheet('appLanguage')} />
-            <Row divider label={s.writingLanguages} value={names(a.languages.map((c) => tr.languageNames[c]))} onPress={() => setSheet('writing')} />
-          </Card>
-        </Section>
+          <Section title={s.language}>
+            <Card>
+              <Row label={s.appLanguage} value={APP_LANGUAGES.find((l) => l.code === appLanguage)?.native} onPress={() => setSheet('appLanguage')} />
+              <Row divider label={s.writingLanguages} value={names(a.languages.map((c) => tr.languageNames[c]))} onPress={() => setSheet('writing')} />
+            </Card>
+          </Section>
 
-        <Section title={s.defaultMood}>
-          <Card>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: ob.space.md }}>
-              {ONBOARDING_MOODS.map((m) => (
-                <MoodChoice key={m} mood={m} selected={m === mood} locked={m === 'sassy' && !a.adult} onPress={() => saveAndSync({ mood: m })} />
+          <Section title={s.defaultMood}>
+            <Card>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: ob.space.md }}>
+                {ONBOARDING_MOODS.map((m) => (
+                  <MoodChoice key={m} mood={m} selected={m === mood} locked={m === 'sassy' && !a.adult} onPress={() => saveAndSync({ mood: m })} />
+                ))}
+              </View>
+            </Card>
+            <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.defaultMoodHint}</Text>
+            <Text style={[caption(ob, t), { marginTop: ob.space.lg }]}>{s.spice}</Text>
+            <Segmented
+              disabled={!a.adult}
+              options={s.spiceLevels}
+              value={SPICE_LEVELS.indexOf(a.spice)}
+              onChange={(i) => saveAndSync({ spice: SPICE_LEVELS[i] })}
+            />
+            {!a.adult && <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.spiceLocked}</Text>}
+          </Section>
+
+          <Section title={s.about}>
+            <Card>
+              <View style={{ height: ob.s(52), flexDirection: 'row', alignItems: 'center', gap: ob.space.md }}>
+                <Text style={label(ob, t)}>{tr.name.label}</Text>
+                <TextInput
+                  value={name}
+                  onChangeText={(text) => {
+                    setName(text);
+                    saveAndSync({ name: text.trim() });
+                  }}
+                  maxLength={16}
+                  autoCorrect={false}
+                  autoCapitalize="words"
+                  returnKeyType="done"
+                  placeholder={notSet}
+                  placeholderTextColor={t.inkSoft}
+                  selectionColor={t.violetDeep}
+                  accessibilityLabel={tr.name.label}
+                  style={{ flex: 1, height: '100%', fontFamily: Fonts.bodySemi, fontSize: ob.s(16), color: t.ink, textAlign: isRTL ? 'left' : 'right' }}
+                />
+              </View>
+              <Row divider label={s.gender} value={a.gender ? tr.gender.options[a.gender] : notSet} onPress={() => setSheet('gender')} />
+              <View style={{ minHeight: ob.s(64), paddingVertical: ob.space.sm, flexDirection: 'row', alignItems: 'center', gap: ob.space.md, borderTopWidth: 1, borderTopColor: t.divider }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={label(ob, t)}>{tr.gender.adult}</Text>
+                  <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.gender.unlocks(tr.moods.sassy)}</Text>
+                </View>
+                {/* The native switch (Liquid Glass on iOS 26+) is drawn off its frame: this box centers it in the row. */}
+                <View style={{ height: ob.s(44), justifyContent: 'center', alignItems: 'flex-end' }}>
+                  <Switch value={a.adult} onValueChange={toggleAdult} trackColor={{ true: t.violetDeep }} accessibilityLabel={tr.gender.adultA11y} />
+                </View>
+              </View>
+            </Card>
+          </Section>
+
+          <Section title={s.style}>
+            <View style={{ gap: ob.row.gap }}>
+              {PAIRS.map((id) => (
+                <Segmented key={id} options={tr.style.pairs[id]} value={picks[id]} onChange={(i) => saveAndSync({ style: picksToStyle({ ...picks, [id]: i as 0 | 1 }) })} />
               ))}
             </View>
-          </Card>
-          <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.defaultMoodHint}</Text>
-          <Text style={[caption(ob, t), { marginTop: ob.space.lg }]}>{s.spice}</Text>
-          <Segmented
-            disabled={!a.adult}
-            options={s.spiceLevels}
-            value={SPICE_LEVELS.indexOf(a.spice)}
-            onChange={(i) => saveAndSync({ spice: SPICE_LEVELS[i] })}
-          />
-          {!a.adult && <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.spiceLocked}</Text>}
-        </Section>
+          </Section>
 
-        <Section title={s.about}>
-          <Card>
-            <View style={{ height: ob.s(52), flexDirection: 'row', alignItems: 'center', gap: ob.space.md }}>
-              <Text style={label(ob, t)}>{tr.name.label}</Text>
-              <TextInput
-                value={name}
-                onChangeText={(text) => {
-                  setName(text);
-                  saveAndSync({ name: text.trim() });
-                }}
-                maxLength={16}
-                autoCorrect={false}
-                autoCapitalize="words"
-                returnKeyType="done"
-                placeholder={notSet}
-                placeholderTextColor={t.inkSoft}
-                selectionColor={t.violetDeep}
-                accessibilityLabel={tr.name.label}
-                style={{ flex: 1, height: '100%', fontFamily: Fonts.bodySemi, fontSize: ob.s(16), color: t.ink, textAlign: isRTL ? 'left' : 'right' }}
-              />
-            </View>
-            <Row divider label={s.gender} value={a.gender ? tr.gender.options[a.gender] : notSet} onPress={() => setSheet('gender')} />
-            <View style={{ minHeight: ob.s(64), paddingVertical: ob.space.sm, flexDirection: 'row', alignItems: 'center', gap: ob.space.md, borderTopWidth: 1, borderTopColor: t.divider }}>
-              <View style={{ flex: 1 }}>
-                <Text style={label(ob, t)}>{tr.gender.adult}</Text>
-                <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.gender.unlocks(tr.moods.sassy)}</Text>
-              </View>
-              {/* The native switch (Liquid Glass on iOS 26+) is drawn off its frame: this box centers it in the row. */}
-              <View style={{ height: ob.s(44), justifyContent: 'center', alignItems: 'flex-end' }}>
-                <Switch value={a.adult} onValueChange={toggleAdult} trackColor={{ true: t.violetDeep }} accessibilityLabel={tr.gender.adultA11y} />
-              </View>
-            </View>
-          </Card>
-        </Section>
-
-        <Section title={s.style}>
-          <View style={{ gap: ob.row.gap }}>
-            {PAIRS.map((id) => (
-              <Segmented key={id} options={tr.style.pairs[id]} value={picks[id]} onChange={(i) => saveAndSync({ style: picksToStyle({ ...picks, [id]: i as 0 | 1 }) })} />
-            ))}
-          </View>
-        </Section>
-
-        <Text style={{ marginTop: ob.space.xxl, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkSoft, textAlign: 'center' }}>
-          {s.version(APP_VERSION)}
-        </Text>
-      </ScrollView>
+          <Text style={{ marginTop: ob.space.xxl, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkSoft, textAlign: 'center' }}>
+            {s.version(APP_VERSION)}
+          </Text>
+        </ScrollView>
+      </TabSlide>
 
       <Sheet title={s.appLanguage} visible={sheet === 'appLanguage'} onClose={() => setSheet(null)}>
         {APP_LANGUAGES.map((l) => (

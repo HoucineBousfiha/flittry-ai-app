@@ -654,6 +654,22 @@ export const ar: Strings = {
     test: { title: 'تجربة Flittry 💜', body: 'الإشعارات تعمل. إلى اللقاء!' },
   },
 
+  inbox: {
+    title: 'الإشعارات',
+    readAll: 'قراءة الكل',
+    deleteAll: 'حذف الكل',
+    deleteAllTitle: 'حذف كل الإشعارات؟',
+    deleteAllBody: 'لا يمكن التراجع عن هذا.',
+    cancel: 'إلغاء',
+    delete: 'حذف',
+    emptyTitle: 'لا توجد إشعارات بعد',
+    emptyBody: 'سنخبرك عندما يكون هناك جديد.',
+    error: 'تعذّر تحميل إشعاراتك.',
+    retry: 'حاول مجددًا',
+    unread: 'غير مقروء',
+    unreadCount: (n) => (n === 1 ? 'إشعار واحد غير مقروء' : `${n} إشعارات غير مقروءة`),
+    swipeHint: 'اسحب لليمين للحذف',
+  },
   home: {
     title: 'لنتحدث!',
     subtitle: 'أخبر Flittry بما يدور في ذهنك…',
@@ -661,6 +677,7 @@ export const ar: Strings = {
     send: 'إرسال',
     moods: 'أمزجتك',
     profile: 'الملف الشخصي',
+    notifications: 'الإشعارات',
     moodLocked: 'فعّل «عمري 18 سنة أو أكثر» في الإعدادات لفتحه.',
     keyboard: {
       addTitle: 'أضف لوحة مفاتيح Flittry',
