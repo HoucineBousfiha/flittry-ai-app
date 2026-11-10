@@ -10,6 +10,8 @@ protocol KeyboardViewDelegate: AnyObject {
     func keyboardViewNextKeyboard(_ view: KeyboardView)
     /// Emoji search opened or closed: the keyboard is taller while searching.
     func keyboardViewHeightDidChange(_ view: KeyboardView)
+    /// The text just before the cursor (Korean syllables are rebuilt from it).
+    func keyboardViewTextBefore(_ view: KeyboardView) -> String?
 }
 
 enum KeyKind: Equatable {
@@ -21,6 +23,8 @@ enum KeyKind: Equatable {
     case globe
     /// Opens the emoji keyboard (or, while searching emojis, goes back to it).
     case emoji
+    /// Switches to the next of the user's writing languages (shown with 2 or 3 of them).
+    case language
 }
 
 enum KeyboardPage: Equatable {
@@ -73,6 +77,17 @@ final class KeyboardView: UIView {
     var showsGlobe = false { didSet { if showsGlobe != oldValue { rebuild() } } }
 
     private var page = KeyboardPage.letters
+
+    /// The user's writing languages that can be typed, and the one in use.
+    private(set) var languages: [KeyboardLayout] = KeyboardLayout.forWritingLanguages(nil)
+    private(set) var layout = KeyboardLayout.forWritingLanguages(nil)[0]
+    private var hangul = HangulComposer()
+    /// The language's name, shown on the space bar for a moment after switching.
+    private var spaceFlash: String?
+    private var flashTimer: Timer?
+    private static let languageKey = "flittry.keyboardLanguage"
+    /// Rows of keys, letters plus the bottom row: 5 for Thai, else 4.
+    var keyRows: Int { max(4, layout.rows.count + 1) }
     private var shift = ShiftState.off
     private var lastShiftTap = Date.distantPast
 
@@ -117,6 +132,7 @@ final class KeyboardView: UIView {
         didSet {
             updateSpaceMascot(animated: false)
             emojiPanel.strings = strings
+            updateLanguages()
         }
     }
     /// The keyboard opens on the last mood used, else the default mood picked in the app.
@@ -144,9 +160,11 @@ final class KeyboardView: UIView {
         let bottom: CGFloat
         static let portrait = Metrics(bar: 48, keyHeight: 42, rowGap: 12, top: 8, bottom: 4)
         static let landscape = Metrics(bar: 36, keyHeight: 32, rowGap: 6, top: 5, bottom: 3)
+        /// Rows of keys (5 for Thai's four letter rows).
+        var rows = 4
         /// Where the first row of keys starts.
         var keysTop: CGFloat { bar + top }
-        var height: CGFloat { keysTop + keyHeight * 4 + rowGap * 3 + bottom }
+        var height: CGFloat { keysTop + keyHeight * CGFloat(rows) + rowGap * CGFloat(rows - 1) + bottom }
     }
 
     /// Emoji search, like Apple's: the search field at the top, a row of big results under it,
@@ -168,12 +186,15 @@ final class KeyboardView: UIView {
     private var metrics: Metrics {
         let landscape = bounds.width > 500
         var m = landscape ? Metrics.landscape : Metrics.portrait
+        m.rows = keyRows
         if mode == .emojiSearch { m.bar += Self.searchRow(landscape: landscape) }
         return m
     }
 
-    static func height(landscape: Bool, searching: Bool = false) -> CGFloat {
-        (landscape ? Metrics.landscape : Metrics.portrait).height + (searching ? searchRow(landscape: landscape) : 0)
+    static func height(landscape: Bool, searching: Bool = false, rows: Int = 4) -> CGFloat {
+        var m = landscape ? Metrics.landscape : Metrics.portrait
+        m.rows = rows
+        return m.height + (searching ? searchRow(landscape: landscape) : 0)
     }
 
     override init(frame: CGRect) {
@@ -205,6 +226,7 @@ final class KeyboardView: UIView {
             EmojiData.shared.addRecent(emoji)
             self.delegate?.keyboardView(self, insert: emoji)
         }
+        updateLanguages()
         rebuild()
     }
 
@@ -219,20 +241,17 @@ final class KeyboardView: UIView {
     private func rows() -> [[KeyKind]] {
         let chars: [String]
         switch page {
-        case .letters: chars = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+        case .letters: chars = shift != .off ? (layout.shiftedRows ?? layout.rows) : layout.rows
         case .numbers: chars = ["1234567890", "-/:;()$&@\"", ".,?!'"]
         case .symbols: chars = ["[]{}#%^*+=", "_\\|~<>€£¥•", ".,?!'"]
         }
-        let row = { (text: String) in text.map { KeyKind.character(String($0)) } }
-        let thirdLeft: KeyKind = page == .letters ? .shift : .page(page == .numbers ? .symbols : .numbers)
+        let row = { (text: String) in KeyboardLayout.keys(text).map { KeyKind.character($0) } }
+        // The last letter row gets shift (or #+= / 123) on the left, and delete on the right.
+        let lastLeft: [KeyKind] = page == .letters ? (layout.hasShift ? [.shift] : []) : [.page(page == .numbers ? .symbols : .numbers)]
         let bottomLeft: KeyKind = .page(page == .letters ? .numbers : .letters)
-        return [
-            row(chars[0]),
-            row(chars[1]),
-            [thirdLeft] + row(chars[2]) + [.delete],
-            // iPhones with a Home button also need the globe key: then both are shown.
-            showsGlobe ? [bottomLeft, .globe, .emoji, .space, .returnKey] : [bottomLeft, .emoji, .space, .returnKey],
-        ]
+        // iPhones with a Home button also need the globe key; the language key only with 2+ languages.
+        let bottom: [KeyKind] = [bottomLeft] + (showsGlobe ? [.globe] : []) + (languages.count > 1 ? [.language] : []) + [.emoji, .space, .returnKey]
+        return chars.dropLast().map(row) + [lastLeft + row(chars.last ?? "") + [.delete], bottom]
     }
 
     private func rebuild() {
@@ -256,13 +275,19 @@ final class KeyboardView: UIView {
 
     private func title(for kind: KeyKind) -> String? {
         switch kind {
-        case .character(let c): return shift == .off ? c : c.uppercased()
+        case .character(let c): return characterText(c)
+        case .language: return layout.label
         case .returnKey: return mode == .emojiSearch ? nil : returnTitle
         case .page(.letters): return "ABC"
         case .page(.numbers): return "123"
         case .page(.symbols): return "#+="
         default: return nil
         }
+    }
+
+    /// What a letter key types: the shift layer already holds its own letters; otherwise capitals.
+    private func characterText(_ c: String) -> String {
+        layout.shiftedRows != nil || shift == .off || page != .letters ? c : layout.upper(c)
     }
 
     private func symbol(for kind: KeyKind) -> String? {
@@ -298,9 +323,9 @@ final class KeyboardView: UIView {
             let prominent = kind == .returnKey && (returnIsProminent || mode == .emojiSearch)
             let isCharacter: Bool = { if case .character = kind { return true } else { return false } }()
             keyViews[i].configure(
-                title: title(for: kind),
+                title: kind == .space ? spaceFlash : title(for: kind),
                 symbol: symbol(for: kind),
-                arrow: kind == .space && mode == .typing,
+                arrow: kind == .space && mode == .typing && spaceFlash == nil,
                 isCharacter: isCharacter,
                 color: prominent ? theme.accent : isFunctionKey(kind) ? theme.functionKey : theme.key,
                 pressedColor: prominent ? theme.accent.withAlphaComponent(0.8) : isFunctionKey(kind) ? theme.functionKeyPressed : theme.keyPressed,
@@ -327,7 +352,8 @@ final class KeyboardView: UIView {
 
     private func accessibilityName(for kind: KeyKind) -> String {
         switch kind {
-        case .character(let c): return shift == .off ? c : c.uppercased()
+        case .character(let c): return characterText(c)
+        case .language: return layout.name
         case .shift: return "shift"
         case .delete: return "delete"
         case .space: return "space"
@@ -354,9 +380,14 @@ final class KeyboardView: UIView {
         }
         let width = bounds.width
         let inner = width - m.side * 2
-        let keyW = (inner - m.keyGap * 9) / 10
-        let wide = keyW * 1.33 // shift, delete, 123, emoji, #+=
         let allRows = rows()
+        let lastLetters = allRows[allRows.count - 2].filter { if case .character = $0 { return true } else { return false } }.count
+        // As many columns as the widest row needs (11 or 12 for some languages): narrower keys.
+        let columns = CGFloat(max(10, allRows.dropLast(2).map(\.count).max() ?? 10, lastLetters + 3))
+        let keyW = (inner - m.keyGap * (columns - 1)) / columns
+        let wide = min(keyW * 1.33, 46) // shift, delete, 123, emoji, #+=
+        // Pages with fewer rows than the keyboard's height (123 under Thai) sit at the bottom.
+        let lift = CGFloat(m.rows - allRows.count) * (m.keyHeight + m.rowGap)
         var index = 0
 
         func place(_ frames: [CGRect]) {
@@ -373,22 +404,27 @@ final class KeyboardView: UIView {
         }
 
         for (r, row) in allRows.enumerated() {
-            let y = m.keysTop + CGFloat(r) * (m.keyHeight + m.rowGap)
-            switch r {
-            case 0, 1:
+            let y = m.keysTop + lift + CGFloat(r) * (m.keyHeight + m.rowGap)
+            if r < allRows.count - 2 {
                 place(centered(row.count, width: keyW, y: y))
-            case 2:
-                // Shift and delete at the edges, the letters centered between them.
-                let middle = row.count - 2
-                let room = inner - wide * 2 - m.keyGap * 4
-                let w = page == .letters ? keyW : min(keyW * 1.45, (room - m.keyGap * CGFloat(middle - 1)) / CGFloat(middle))
-                place([CGRect(x: m.side, y: y, width: wide, height: m.keyHeight)])
-                place(centered(middle, width: w, y: y))
+            } else if r == allRows.count - 2 {
+                // Shift and delete at the edges, the letters centered between them (Arabic and
+                // Urdu have no shift: the letters take its room).
+                let hasLeft: Bool = { if case .character = row[0] { return false } else { return true } }()
+                let middle = row.count - (hasLeft ? 2 : 1)
+                let sides = CGFloat(hasLeft ? 2 : 1)
+                let room = inner - wide * sides - m.keyGap * (sides + 2)
+                let fit = (room - m.keyGap * CGFloat(middle - 1)) / CGFloat(middle)
+                let w = page == .letters ? min(keyW, fit) : min(keyW * 1.45, fit)
+                if hasLeft { place([CGRect(x: m.side, y: y, width: wide, height: m.keyHeight)]) }
+                let letters = centered(middle, width: w, y: y)
+                // Without shift, center the letters in the room left of delete.
+                place(hasLeft ? letters : letters.map { $0.offsetBy(dx: -(wide + m.keyGap) / 2, dy: 0) })
                 place([CGRect(x: width - m.side - wide, y: y, width: wide, height: m.keyHeight)])
-            default:
-                // 123, (globe,) emoji, space, return.
-                let returnW = keyW * 2.78
+            } else {
+                // 123, (globe,) (language,) emoji, space, return.
                 let small = row.count - 2
+                let returnW = keyW * (small >= 4 ? 2.2 : small == 3 ? 2.5 : 2.78)
                 let spaceW = inner - wide * CGFloat(small) - returnW - m.keyGap * CGFloat(row.count - 1)
                 var x = m.side
                 for w in Array(repeating: wide, count: small) + [spaceW, returnW] {
@@ -440,7 +476,7 @@ final class KeyboardView: UIView {
                 holdTimer?.invalidate()
                 holdTimer = Timer.scheduledTimer(withTimeInterval: Self.holdDelay, repeats: false) { [weak self] _ in self?.startMoodMode() }
             }
-            if case .character(let c) = keys[i], accents[c] != nil {
+            if case .character(let c) = keys[i], accentOptions(c) != nil {
                 accentTimer?.invalidate()
                 accentTouch = id
                 accentTimer = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: false) { [weak self] _ in self?.showAccents(for: i) }
@@ -535,6 +571,7 @@ final class KeyboardView: UIView {
             if mode == .emojiSearch {
                 updateSearch(searchQuery + " ")
             } else {
+                hangul.reset()
                 delegate?.keyboardViewSpace(self)
             }
             if page != .letters { setPage(.letters) }
@@ -542,6 +579,7 @@ final class KeyboardView: UIView {
             if mode == .emojiSearch {
                 setMode(.emoji)
             } else {
+                hangul.reset()
                 delegate?.keyboardViewReturn(self)
             }
         case .emoji:
@@ -550,6 +588,8 @@ final class KeyboardView: UIView {
             setPage(p)
         case .globe:
             delegate?.keyboardViewNextKeyboard(self)
+        case .language:
+            switchLanguage()
         case .shift, .delete:
             break
         }
@@ -558,7 +598,14 @@ final class KeyboardView: UIView {
     private func type(_ text: String) {
         if mode == .emojiSearch {
             updateSearch(searchQuery + text)
+        } else if layout.composesHangul, page == .letters, HangulComposer.isJamo(text) {
+            // The syllable is only rebuilt if the cursor is still right after it.
+            if hangul.isComposing, delegate?.keyboardViewTextBefore(self)?.hasSuffix(hangul.current) != true { hangul.reset() }
+            let (remove, insert) = hangul.input(text)
+            for _ in 0..<remove { delegate?.keyboardViewDelete(self) }
+            delegate?.keyboardView(self, insert: insert)
         } else {
+            hangul.reset()
             delegate?.keyboardView(self, insert: text)
         }
         if shift == .once { setShift(.off) }
@@ -568,9 +615,16 @@ final class KeyboardView: UIView {
 
     // MARK: Accents
 
+    /// This language's long-press letters, then the shared Latin ones.
+    private func accentOptions(_ key: String) -> [String]? {
+        let c = key.lowercased()
+        if let own = layout.accents[c] { return own }
+        return layout.usesLatinAccents || page != .letters ? accents[c] : nil
+    }
+
     private func showAccents(for i: Int) {
-        guard i < keys.count, case .character(let c) = keys[i], let options = accents[c] else { return }
-        let shown = shift == .off ? options : options.map { $0.uppercased() }
+        guard i < keys.count, case .character(let c) = keys[i], let options = accentOptions(c) else { return }
+        let shown = shift == .off ? options : options.map { layout.upper($0) }
         popup.isHidden = true
         haptics.impactOccurred(intensity: 0.6)
         accentsView.show(options: shown, above: keyViews[i].frame, in: bounds, keyWidth: keyViews[i].frame.width)
@@ -709,8 +763,15 @@ final class KeyboardView: UIView {
             }
             updateSearch(query)
         } else if word {
+            hangul.reset()
             delegate?.keyboardViewDeleteWord(self)
+        } else if hangul.isComposing, delegate?.keyboardViewTextBefore(self)?.hasSuffix(hangul.current) == true {
+            // Korean: delete takes back the last jamo (한 → 하).
+            let (remove, insert) = hangul.backspace()
+            for _ in 0..<remove { delegate?.keyboardViewDelete(self) }
+            if !insert.isEmpty { delegate?.keyboardView(self, insert: insert) }
         } else {
+            hangul.reset()
             delegate?.keyboardViewDelete(self)
         }
     }
@@ -730,17 +791,58 @@ final class KeyboardView: UIView {
     private func setShift(_ state: ShiftState) {
         guard state != shift else { return }
         shift = state
-        applyTheme()
+        // Hindi, Thai and Korean: shift shows other letters, so the keys are rebuilt.
+        if layout.shiftedRows != nil, page == .letters { rebuild() } else { applyTheme() }
     }
 
     /// Capitals at the start of a sentence; never undoes caps lock. Not in emoji search.
     func setAutoShift(_ on: Bool) {
-        guard shift != .locked, page == .letters, mode == .typing else { return }
+        guard shift != .locked, page == .letters, mode == .typing, layout.hasCase else { return }
         setShift(on ? .once : .off)
+    }
+
+    // MARK: Languages
+
+    /// The user's languages changed (or were read for the first time): keep the one in use if it
+    /// is still there, else the last one used, else the first.
+    private func updateLanguages() {
+        let next = KeyboardLayout.forWritingLanguages(sharedSettings?.writingLanguages)
+        let saved = UserDefaults.standard.string(forKey: Self.languageKey)
+        let pick = next.first { $0.code == layout.code && languages.contains($0) } ?? next.first { $0.code == saved } ?? next[0]
+        guard next.map(\.code) != languages.map(\.code) || pick != layout else { return }
+        let rowsBefore = keyRows
+        languages = next
+        layout = pick
+        hangul.reset()
+        if page == .letters { shift = .off }
+        rebuild()
+        if keyRows != rowsBefore { delegate?.keyboardViewHeightDidChange(self) }
+    }
+
+    /// The language key: the next writing language, its name shown on the space bar for a moment.
+    private func switchLanguage() {
+        guard languages.count > 1 else { return }
+        let index = languages.firstIndex(of: layout) ?? 0
+        let rowsBefore = keyRows
+        layout = languages[(index + 1) % languages.count]
+        UserDefaults.standard.set(layout.code, forKey: Self.languageKey)
+        hangul.reset()
+        shift = .off
+        page = .letters
+        rebuild()
+        if keyRows != rowsBefore { delegate?.keyboardViewHeightDidChange(self) }
+        spaceFlash = layout.name
+        applyTheme()
+        flashTimer?.invalidate()
+        flashTimer = Timer.scheduledTimer(withTimeInterval: 1.2, repeats: false) { [weak self] _ in
+            self?.spaceFlash = nil
+            self?.applyTheme()
+        }
     }
 
     private func setPage(_ next: KeyboardPage) {
         guard next != page else { return }
+        hangul.reset()
         page = next
         if next != .letters { shift = .off }
         rebuild()
@@ -997,7 +1099,8 @@ final class AccentsView: UIView {
             addSubview(label)
             return label
         }
-        let cell = keyWidth + 2
+        // Long lists (Vietnamese vowels) get narrower cells so they fit on the keyboard.
+        let cell = min(keyWidth + 2, (bounds.width - 12) / CGFloat(max(options.count, 1)))
         let width = cell * CGFloat(options.count) + 8
         let height = key.height + 8
         // Starts over the pressed key and opens toward the middle of the keyboard.
