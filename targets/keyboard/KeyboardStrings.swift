@@ -11,6 +11,10 @@ struct KeyboardStrings {
     let clear: String
     let deleteKey: String
     let lettersKey: String
+    /// The field above the keys, where the user pastes the message they got.
+    let pastePlaceholder: String
+    /// Pasted by the field until the real paste comes (M5).
+    let demoMessage: String
     /// Emoji category titles, by id (see Emoji.json).
     let categories: [String: String]
 
@@ -39,6 +43,8 @@ struct KeyboardStrings {
         clear: "Clear",
         deleteKey: "delete",
         lettersKey: "ABC",
+        pastePlaceholder: "Paste your message…",
+        demoMessage: "so… what are we? 👀",
         categories: [
             "recents": "Frequently Used",
             "people": "Smileys & People",
@@ -60,6 +66,8 @@ struct KeyboardStrings {
         clear: "Effacer",
         deleteKey: "supprimer",
         lettersKey: "ABC",
+        pastePlaceholder: "Colle ton message…",
+        demoMessage: "bon… on est quoi, nous ? 👀",
         categories: [
             "recents": "Fréquemment utilisés",
             "people": "Émoticônes et personnes",
@@ -81,6 +89,8 @@ struct KeyboardStrings {
         clear: "مسح",
         deleteKey: "حذف",
         lettersKey: "ABC",
+        pastePlaceholder: "الصق رسالتك…",
+        demoMessage: "إذن… ما وضعنا بالضبط؟ 👀",
         categories: [
             "recents": "الأكثر استخدامًا",
             "people": "الوجوه والأشخاص",

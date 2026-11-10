@@ -104,6 +104,8 @@ final class KeyboardView: UIView {
     private let background = CAGradientLayer()
     private let popup = KeyPopupView()
     private let accentsView = AccentsView()
+    /// Above the keys: where the user pastes the message they got (M5 writes the replies).
+    private let pasteBar = PasteBar()
 
     /// Which key each finger is on.
     private var touchKeys: [ObjectIdentifier: Int] = [:]
@@ -132,6 +134,7 @@ final class KeyboardView: UIView {
         didSet {
             updateSpaceMascot(animated: false)
             emojiPanel.strings = strings
+            applyPasteBarText()
             updateLanguages()
         }
     }
@@ -226,8 +229,23 @@ final class KeyboardView: UIView {
             EmojiData.shared.addRecent(emoji)
             self.delegate?.keyboardView(self, insert: emoji)
         }
+        pasteBar.onPaste = { [weak self] in
+            guard let self else { return }
+            UIDevice.current.playInputClick()
+            self.haptics.impactOccurred(intensity: 0.5)
+            self.pasteBar.message = self.strings.demoMessage
+        }
+        pasteBar.onClear = { [weak self] in self?.pasteBar.message = nil }
+        applyPasteBarText()
         updateLanguages()
         rebuild()
+    }
+
+    /// The field's hint and direction follow the app language (Arabic: right to left).
+    private func applyPasteBarText() {
+        pasteBar.placeholder = strings.pastePlaceholder
+        pasteBar.clearLabel = strings.clear
+        pasteBar.isRTL = strings.isRTL
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -261,7 +279,8 @@ final class KeyboardView: UIView {
         keyViews.forEach { addSubview($0); $0.isHidden = mode == .emoji }
         // Above the keys: the emoji search, the blur, the space bar again, the mood bar and its
         // name, the emoji keyboard (covers everything), then the popups.
-        [searchResults, searchBar, blur, moodBar, moodName, emojiPanel, popup, accentsView].forEach { addSubview($0) }
+        [pasteBar, searchResults, searchBar, blur, moodBar, moodName, emojiPanel, popup, accentsView].forEach { addSubview($0) }
+        pasteBar.isHidden = mode != .typing
         if let space = keys.firstIndex(of: .space) { insertSubview(keyViews[space], aboveSubview: blur) }
         touchKeys.removeAll()
         stopDeleteRepeat()
@@ -312,6 +331,7 @@ final class KeyboardView: UIView {
     private func applyTheme() {
         background.colors = [theme.backgroundTop.cgColor, theme.backgroundBottom.cgColor]
         popup.apply(theme: theme)
+        pasteBar.apply(theme: theme)
         accentsView.apply(theme: theme)
         moodBar.apply(theme: theme)
         moodName.textColor = theme.ink
@@ -371,6 +391,8 @@ final class KeyboardView: UIView {
         background.frame = bounds
         blur.frame = bounds
         emojiPanel.frame = bounds
+        let strip = metrics
+        pasteBar.frame = CGRect(x: strip.side + 5, y: 4, width: bounds.width - (strip.side + 5) * 2, height: strip.bar - 8)
         let m = metrics
         if mode == .emojiSearch {
             let sm = bounds.width > 500 ? SearchMetrics.landscape : SearchMetrics.portrait
@@ -707,6 +729,7 @@ final class KeyboardView: UIView {
         cancelAccents()
         stopDeleteRepeat()
         emojiPanel.isHidden = next != .emoji
+        pasteBar.isHidden = next != .typing
         searchBar.isHidden = next != .emojiSearch
         searchResults.isHidden = next != .emojiSearch
         switch next {
