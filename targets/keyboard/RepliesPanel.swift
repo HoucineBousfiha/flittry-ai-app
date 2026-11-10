@@ -78,7 +78,7 @@ final class RepliesPanel: UIView {
     }
 
     /// Starts over: the mascot writes for a moment, then the replies come in.
-    func show(mood: Mood, moodName: String, writing: (String) -> String, replies: [String], rtl: Bool, closeLabel: String) {
+    func show(mood: Mood, moodName: String, writing: @escaping (String) -> String, replies: [String], rtl: Bool, closeLabel: String) {
         isRTL = rtl
         semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
         title.textAlignment = rtl ? .right : .left
