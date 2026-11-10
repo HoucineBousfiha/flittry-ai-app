@@ -342,3 +342,4 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-10 — Home background stays in the same place in every language (it was off-center in Arabic).
 - 2026-11-10 — Keyboard mood bar: mascots bigger (56 pt ball, the selected one 1.12×); what runs past the bar is cut off.
 - 2026-11-10 — Home: title, subtitle, message field and moods card moved 12 pt lower.
+- 2026-11-10 — Home: main block moved another 12 pt lower.
