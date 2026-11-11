@@ -42,6 +42,13 @@ const files = [
   // "You're all set" mascots with crown and thumbs up, cut by scripts/clean-hero.py
   ...['sweet', 'playful', 'sassy', 'chill', 'confident'].map((m) => [`design/mascots/all-set-screen/cut/${m}.png`, '/flittry/mascots/all-set', `${m}.png`]),
   ['design/paywell/lastversion.png', '/flittry/onboarding', 'paywall-bg-3.png'],
+  // Custom-mood faces: 96 mascots, cut by scripts/cut-perso-mascots.py (catalog: src/lib/moodFaces.data.ts)
+  ...[1, 2, 3, 4].flatMap((sheet) =>
+    Array.from({ length: 24 }, (_, i) => {
+      const id = `p${sheet}-${String(i + 1).padStart(2, '0')}`;
+      return [`design/mascots/perso-mascots/cut/${id}.png`, '/flittry/faces', `${id}.png`];
+    }),
+  ),
   // Default profile picture for accounts without a photo, cut by scripts/cut-avatar.py
   ['design/profile-picture-default/cut/avatar-default.png', '/flittry/profile', 'avatar-default.png'],
   // Flittry card backgrounds, one per mascot and style, cut by scripts/cut-card-bgs.py

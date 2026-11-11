@@ -29,6 +29,13 @@
       "when": 1794429138847,
       "tag": "0003_unusual_agent_zero",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794432613738,
+      "tag": "0004_fast_outlaw_kid",
+      "breakpoints": true
     }
   ]
 }

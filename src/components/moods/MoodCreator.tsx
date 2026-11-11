@@ -1,16 +1,18 @@
 import * as Haptics from 'expo-haptics';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { useState } from 'react';
+import { Image } from 'expo-image';
+import { useEffect, useMemo, useState } from 'react';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion, ZoomIn } from 'react-native-reanimated';
 
+import { SheetButton } from '@/components/auth/AuthSheet';
 import { useFieldStyle } from '@/components/auth/PasswordFields';
+import { BottomSheet } from '@/components/BottomSheet';
 import { goBack, RoundButton } from '@/components/NotificationsScreen';
 import { useAnswers } from '@/components/onboarding/answers';
 import { PrimaryButton } from '@/components/onboarding/Buttons';
 import { IncomingBubble, OutgoingBubble } from '@/components/onboarding/ChatParts';
-import { Mascot } from '@/components/onboarding/Mascot';
 import { chosenMood } from '@/components/onboarding/recap';
 import { Screen } from '@/components/onboarding/Screen';
 import { Segmented } from '@/components/onboarding/Segmented';
@@ -19,21 +21,26 @@ import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { ReportLink } from '@/components/report/ReportSheet';
 import { isRTL, useT } from '@/i18n';
-import { CUSTOM_MOOD_LIMITS, MOOD_EMOJI_USES, MOOD_FORMALITIES, MOOD_LENGTHS, MOOD_TRAITS, type MoodTrait } from '@/lib/answerOptions';
+import { CUSTOM_MOOD_LIMITS, MOOD_EMOJI_USES, MOOD_FORMALITIES, MOOD_LENGTHS, MOOD_TRAITS, type Mood, type MoodTrait } from '@/lib/answerOptions';
 import { useAccount, useMoodActions } from '@/lib/auth';
-import { getCustomMood } from '@/lib/customMoods';
-import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
+import { getCustomMood, useCustomMoods } from '@/lib/customMoods';
+import { faceUri } from '@/lib/imagekit';
+import { getFace, rankCollection, readSignals, suggestFaces, type FaceData, type MoodSignals } from '@/lib/moodFaces';
+import { MoodFace } from '@/components/moods/MoodFace';
+import { Fonts, MoodColors, useTheme, type MoodId } from '@/theme';
 
 /**
- * Create your own mood (PDF "Personalize"; the + after Home's moods): name it, pick its face (one of
- * the 5 mascots, Sassy for 18+ only), shape its voice (up to 3 traits, length, emojis, tone), add an
- * optional short note, preview it on a sample message, save.
+ * Create your own mood (PDF "Personalize"; the + after Home's moods): name it, shape its voice (up to
+ * 3 traits, length, emojis, tone), add an optional short note. Then "Meet your mood": Flittry reads
+ * all of it and gives the mood its face (from the 96, the closest feeling, in a color the user
+ * doesn't have yet), shown with a sample conversation; Change face opens the collections (shuffle,
+ * or pick; Sassy for 18+ only). Save.
  *
  * `?id=` edits a saved mood. Needs an account: moods are saved for it (`/api/moods` → Inngest →
  * `custom_moods`). The preview uses sample replies; the AI preview, moderating the note and the
  * subscriber lock come with M5/M8.
  */
-const STEPS = ['name', 'mascot', 'voice', 'notes', 'preview'] as const;
+const STEPS = ['name', 'voice', 'notes', 'preview'] as const;
 type Step = (typeof STEPS)[number] | 'saved';
 
 const MAX_TRAITS = CUSTOM_MOOD_LIMITS.traits;
@@ -55,8 +62,15 @@ const TRAIT_ICON: Record<MoodTrait, SFSymbol> = {
   polite: 'hand.wave.fill',
 };
 
-/** What the user builds (choices as positions in the pickers); saved as a `custom_moods` row. */
-type Draft = { name: string; mascot: MoodId; traits: MoodTrait[]; length: number; emojis: number; tone: number; notes: string };
+/**
+ * What the user builds (choices as positions in the pickers); saved as a `custom_moods` row.
+ * `mascot`: the voice, always the face's collection. `pickedFace`: the user chose the face, so it's
+ * no longer re-suggested when the name or voice changes.
+ */
+type Draft = { name: string; mascot: MoodId; face: string | null; pickedFace: boolean; traits: MoodTrait[]; length: number; emojis: number; tone: number; notes: string };
+
+/** The draft's values, as the face suggestion reads them. */
+const signalsOf = (d: Draft): MoodSignals => ({ name: d.name, traits: d.traits, length: MOOD_LENGTHS[d.length], emojiUse: MOOD_EMOJI_USES[d.emojis], formality: MOOD_FORMALITIES[d.tone] });
 
 export function MoodCreator() {
   const t = useTheme();
@@ -69,6 +83,12 @@ export function MoodCreator() {
   const account = useAccount();
   const moods = useMoodActions();
   const [editing] = useState(() => (id ? getCustomMood(id) : undefined));
+  const custom = useCustomMoods();
+  /** The faces of the user's other moods: the suggestion avoids them and their colors. */
+  const used = useMemo(() => custom.filter((m) => m.id !== editing?.id && m.face).map((m) => m.face!), [custom, editing]);
+  /** One per creator session: two equal faces come out in a different order next time. */
+  const [seed] = useState(() => Math.floor(Math.random() * 1e9));
+  const fallback: Mood = startMood === 'sassy' && !answers.adult ? 'playful' : startMood;
   const [step, setStep] = useState<Step>('name');
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<Draft>(() =>
@@ -76,13 +96,15 @@ export function MoodCreator() {
       ? {
           name: editing.name,
           mascot: editing.mascot,
+          face: editing.face,
+          pickedFace: !!editing.face,
           traits: editing.traits,
           length: Math.max(0, MOOD_LENGTHS.indexOf(editing.length)),
           emojis: Math.max(0, MOOD_EMOJI_USES.indexOf(editing.emojiUse)),
           tone: Math.max(0, MOOD_FORMALITIES.indexOf(editing.formality)),
           notes: editing.instructions ?? '',
         }
-      : { name: '', mascot: startMood === 'sassy' && !answers.adult ? 'playful' : startMood, traits: [], length: 0, emojis: 1, tone: 0, notes: '' },
+      : { name: '', mascot: fallback, face: null, pickedFace: false, traits: [], length: 0, emojis: 1, tone: 0, notes: '' },
   );
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const index = step === 'saved' ? STEPS.length : STEPS.indexOf(step);
@@ -95,6 +117,7 @@ export function MoodCreator() {
       id: editing?.id,
       name,
       mascot: draft.mascot,
+      face: draft.face,
       traits: draft.traits,
       length: MOOD_LENGTHS[draft.length],
       emojiUse: MOOD_EMOJI_USES[draft.emojis],
@@ -117,7 +140,14 @@ export function MoodCreator() {
     Haptics.selectionAsync().catch(() => {});
     if (step === 'preview') return save();
     if (step === 'saved') return goBack();
-    setStep(STEPS[index + 1]);
+    const upcoming = STEPS[index + 1];
+    // Meet your mood: the face is picked from everything entered, unless the user already chose one.
+    if (upcoming === 'preview' && !draft.pickedFace) {
+      const { face } = suggestFaces({ signals: signalsOf(draft), used, adult: answers.adult, fallback, seed });
+      set({ face: face.id, mascot: face.mood });
+      Image.prefetch(faceUri(face.id, ob.s(170)), 'memory-disk').catch(() => {});
+    }
+    setStep(upcoming);
   };
   const back = () => {
     if (index > 0 && step !== 'saved') return setStep(STEPS[index - 1]);
@@ -164,10 +194,9 @@ export function MoodCreator() {
           showsVerticalScrollIndicator={false}>
           <Animated.View key={step} entering={FadeIn.duration(220)} style={{ flexGrow: 1 }}>
             {step === 'name' && <NameStep draft={draft} set={set} onSubmit={next} />}
-            {step === 'mascot' && <MascotStep draft={draft} set={set} adult={answers.adult} />}
             {step === 'voice' && <VoiceStep draft={draft} set={set} />}
             {step === 'notes' && <NotesStep draft={draft} set={set} />}
-            {step === 'preview' && <PreviewStep draft={draft} />}
+            {step === 'preview' && <PreviewStep draft={draft} set={set} adult={answers.adult} used={used} fallback={fallback} seed={seed} />}
             {step === 'saved' && <SavedStep draft={draft} />}
           </Animated.View>
         </ScrollView>
@@ -232,70 +261,130 @@ function NameStep({ draft, set, onSubmit }: StepProps & { onSubmit: () => void }
   );
 }
 
-/** 2 — One of the five mascots wears the mood. Sassy needs the 18+ confirmation. */
-function MascotStep({ draft, set, adult }: StepProps & { adult: boolean }) {
+type FaceProps = StepProps & { adult: boolean; used: string[]; fallback: Mood; seed: number };
+
+/**
+ * Change face (a sheet over Meet your mood): the picked face, "Another face" (next in the suggestion
+ * order), and every face of the 5 collections, best match first. The voice follows the face's
+ * collection.
+ */
+function FacePicker({ draft, set, adult, used, fallback, seed, onDone }: FaceProps & { onDone: () => void }) {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
   const reduceMotion = useReducedMotion();
-  const [lockedTap, setLockedTap] = useState(false);
   const s = tr.moodCreator;
-  const big = ob.s(150);
-  const small = ob.s(52);
+  const signals = useMemo(() => signalsOf(draft), [draft]);
+  const suggestion = useMemo(() => suggestFaces({ signals, used, adult, fallback, seed }), [signals, used, adult, fallback, seed]);
+  const feelings = useMemo(() => readSignals(signals).feelings, [signals]);
+  const face = getFace(draft.face) ?? suggestion.face;
+  const [collection, setCollection] = useState<Mood>(face.mood);
+  const ranked = useMemo(
+    () => (collection === suggestion.mood ? suggestion.ranked : rankCollection(collection, { feelings, used, seed }).ranked),
+    [collection, suggestion, feelings, used, seed],
+  );
+  const tile = ob.s(62);
+  const big = ob.s(120);
+
+  // The collection's small faces, loaded ahead so the grid appears at once.
+  useEffect(() => {
+    Image.prefetch(
+      ranked.map((f) => faceUri(f.id, tile)),
+      'memory-disk',
+    ).catch(() => {});
+  }, [ranked, tile]);
+
+  const pick = (f: FaceData) => {
+    Haptics.selectionAsync().catch(() => {});
+    set({ face: f.id, mascot: f.mood, pickedFace: true });
+    setCollection(f.mood);
+  };
+  /** The next face of the shown collection, in suggestion order. */
+  const another = () => {
+    const at = ranked.findIndex((f) => f.id === face.id);
+    pick(ranked[(at + 1) % ranked.length]);
+  };
+  // Detected mood first; Sassy shown locked under 18.
+  const tabs: Mood[] = adult ? suggestion.moods : [...suggestion.moods, 'sassy'];
+
   return (
-    <View style={{ gap: ob.space.md, alignItems: 'center' }}>
-      <Title>{s.mascotTitle}</Title>
-      <Subtitle>{s.mascotSubtitle}</Subtitle>
-      <Animated.View key={draft.mascot} entering={reduceMotion ? undefined : ZoomIn.springify().damping(14)} style={{ marginTop: ob.space.md }}>
-        <Mascot mood={draft.mascot} set="hero" size={big} />
-      </Animated.View>
-      <Text numberOfLines={1} style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(22), color: MoodColors[draft.mascot] }}>
-        {draft.name.trim() || tr.moods[draft.mascot]}
+    <View style={{ gap: ob.space.md }}>
+      <Text accessibilityRole="header" style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(24), color: t.ink, textAlign: 'center' }}>
+        {s.faceTitle}
       </Text>
-      <GlassCard radius={ob.s(26)} style={{ alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingVertical: ob.s(12), marginTop: ob.space.sm }}>
-        {ONBOARDING_MOODS.map((m) => {
+
+      {/* The chosen face, on a soft glow of its own color */}
+      <View style={{ alignItems: 'center' }}>
+        <View style={{ width: big * 1.25, height: big * 1.25, borderRadius: big, alignItems: 'center', justifyContent: 'center', backgroundColor: `${face.color}26` }}>
+          <Animated.View key={face.id} entering={reduceMotion ? undefined : ZoomIn.springify().damping(14)}>
+            <MoodFace face={face.id} mood={face.mood} size={big} />
+          </Animated.View>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(6), marginTop: ob.space.sm, paddingVertical: ob.s(5), paddingHorizontal: ob.s(12), borderRadius: 999, backgroundColor: t.bubble }}>
+          {face.id === suggestion.face.id && <SymbolView name="sparkles" size={ob.s(13)} tintColor={t.accent} />}
+          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(13.5), color: t.ink }}>
+            {face.id === suggestion.face.id ? s.suggestedFor(tr.moods[face.mood]) : tr.moods[face.mood]}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={s.anotherFace}
+          onPress={another}
+          hitSlop={8}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: ob.s(6), marginTop: ob.space.md, paddingVertical: ob.s(9), paddingHorizontal: ob.s(16), borderRadius: 999, borderWidth: 1.5, borderColor: t.rowSelectedBorder, opacity: pressed ? 0.6 : 1 })}>
+          <SymbolView name="shuffle" size={ob.s(14)} weight="semibold" tintColor={t.accent} />
+          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: t.accent }}>{s.anotherFace}</Text>
+        </Pressable>
+      </View>
+
+      {/* The five collections */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -ob.gutter, marginTop: ob.space.sm }} contentContainerStyle={{ paddingHorizontal: ob.gutter, gap: ob.s(8) }}>
+        {tabs.map((m) => {
           const locked = m === 'sassy' && !adult;
-          const selected = draft.mascot === m;
+          const on = m === collection;
           return (
             <Pressable
               key={m}
-              accessibilityRole="button"
-              accessibilityLabel={tr.moods[m]}
-              accessibilityState={{ selected, disabled: locked }}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on, disabled: locked }}
+              accessibilityLabel={m === suggestion.mood ? s.suggestedFor(tr.moods[m]) : tr.moods[m]}
               onPress={() => {
-                if (locked) {
-                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-                  return setLockedTap(true);
-                }
+                if (locked) return Alert.alert(tr.moods.sassy, tr.home.moodLocked);
                 Haptics.selectionAsync().catch(() => {});
-                setLockedTap(false);
-                set({ mascot: m });
+                setCollection(m);
               }}
-              style={{
-                padding: ob.s(4),
-                borderRadius: 999,
-                borderWidth: 2,
-                borderColor: selected ? MoodColors[m] : 'transparent',
-                opacity: locked ? 0.45 : 1,
-              }}>
-              <Mascot mood={m} size={small} glow={false} gray={locked} />
-              {locked && (
-                <View style={{ position: 'absolute', end: 0, bottom: 0, width: ob.s(20), height: ob.s(20), borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: t.ink }}>
-                  <SymbolView name="lock.fill" size={ob.s(10)} tintColor={t.surfacePage} />
-                </View>
-              )}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(6), paddingVertical: ob.s(8), paddingHorizontal: ob.s(14), borderRadius: 999, backgroundColor: on ? MoodColors[m] : t.row, borderWidth: 1.2, borderColor: on ? MoodColors[m] : t.rowBorder, opacity: locked ? 0.5 : 1 }}>
+              {m === suggestion.mood && <SymbolView name="sparkles" size={ob.s(12)} tintColor={on ? t.onPrimary : t.accent} />}
+              {locked && <SymbolView name="lock.fill" size={ob.s(11)} tintColor={t.inkMuted} />}
+              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(14.5), color: on ? t.onPrimary : t.ink }}>{tr.moods[m]}</Text>
             </Pressable>
           );
         })}
-      </GlassCard>
-      <Text style={{ minHeight: ob.caption.line * 2, fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted, textAlign: 'center' }}>
-        {lockedTap ? tr.home.moodLocked : ''}
-      </Text>
+      </ScrollView>
+
+      {/* Every face of the collection, best match first */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: ob.s(10), justifyContent: 'center' }}>
+        {ranked.map((f, i) => {
+          const on = f.id === face.id;
+          return (
+            <Pressable
+              key={f.id}
+              accessibilityRole="button"
+              accessibilityLabel={s.faceA11y(tr.moods[f.mood], i + 1)}
+              accessibilityState={{ selected: on }}
+              onPress={() => pick(f)}
+              style={({ pressed }) => ({ padding: ob.s(3), borderRadius: 999, borderWidth: 2.5, borderColor: on ? f.color : 'transparent', transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+              <MoodFace face={f.id} mood={f.mood} size={tile} />
+            </Pressable>
+          );
+        })}
+      </View>
+      <SheetButton label={s.done} kind="primary" onPress={onDone} />
     </View>
   );
 }
 
-/** 3 — Up to three traits, then length, emojis and tone. */
+/** 2 — Up to three traits, then length, emojis and tone. */
 function VoiceStep({ draft, set }: StepProps) {
   const t = useTheme();
   const ob = useOB();
@@ -374,31 +463,52 @@ function NotesStep({ draft, set }: StepProps) {
 }
 
 /** 5 — The mood answering the sample message (sample replies until the AI writes them). */
-function PreviewStep({ draft }: { draft: Draft }) {
+function PreviewStep(props: FaceProps) {
+  const { draft } = props;
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
+  const reduceMotion = useReducedMotion();
+  const [changing, setChanging] = useState(false);
   const s = tr.moodCreator;
   const replies = s.previewReplies[draft.mascot];
   const name = draft.name.trim();
+  const face = getFace(draft.face);
+  const big = ob.s(150);
+  const tint = face?.color ?? MoodColors[draft.mascot];
   return (
     <View style={{ gap: ob.space.md }}>
       <Title>{s.previewTitle}</Title>
       <Subtitle>{s.previewSubtitle}</Subtitle>
-      <GlassCard radius={ob.s(26)} style={{ padding: ob.s(16), gap: ob.space.sm, marginTop: ob.space.sm }}>
-        {/* Who's writing: the mascot, the name, the traits */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.space.sm }}>
-          <Mascot mood={draft.mascot} size={ob.s(44)} glow={false} />
-          <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(18), color: t.ink }}>
-              {name}
-            </Text>
-            <Text numberOfLines={1} style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: MoodColors[draft.mascot] }}>
-              {[...draft.traits.map((x) => s.traits[x]), s.lengths[draft.length], s.tones[draft.tone]].join(' · ')}
-            </Text>
-          </View>
+
+      {/* The face Flittry picked for it, on a glow of its color, with Change face */}
+      <View style={{ alignItems: 'center', marginTop: ob.space.xs }}>
+        <View style={{ width: big * 1.25, height: big * 1.25, borderRadius: big, alignItems: 'center', justifyContent: 'center', backgroundColor: `${tint}26` }}>
+          <Animated.View key={draft.face ?? draft.mascot} entering={reduceMotion ? undefined : ZoomIn.springify().damping(13)}>
+            <MoodFace face={draft.face} mood={draft.mascot} size={big} />
+          </Animated.View>
         </View>
-        <View style={{ height: 1, backgroundColor: t.divider, marginVertical: ob.space.xs }} />
+        <Text numberOfLines={1} style={{ marginTop: ob.space.sm, fontFamily: Fonts.displayBold, fontSize: ob.s(22), color: t.ink }}>
+          {name}
+        </Text>
+        <Text numberOfLines={1} style={{ marginTop: ob.s(2), fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: tint }}>
+          {[tr.moods[draft.mascot], ...draft.traits.map((x) => s.traits[x]), s.tones[draft.tone]].join(' · ')}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={s.changeFace}
+          onPress={() => {
+            Haptics.selectionAsync().catch(() => {});
+            setChanging(true);
+          }}
+          hitSlop={8}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: ob.s(6), marginTop: ob.space.md, paddingVertical: ob.s(9), paddingHorizontal: ob.s(16), borderRadius: 999, borderWidth: 1.5, borderColor: t.rowSelectedBorder, opacity: pressed ? 0.6 : 1 })}>
+          <SymbolView name="face.smiling" size={ob.s(15)} weight="semibold" tintColor={t.accent} />
+          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: t.accent }}>{s.changeFace}</Text>
+        </Pressable>
+      </View>
+
+      <GlassCard radius={ob.s(26)} style={{ padding: ob.s(16), gap: ob.space.sm, marginTop: ob.space.sm }}>
         <View style={{ alignSelf: 'flex-start' }}>
           <IncomingBubble text={s.sampleMessage} />
         </View>
@@ -412,6 +522,16 @@ function PreviewStep({ draft }: { draft: Draft }) {
         <Text style={{ flex: 1, fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkSoft }}>{s.previewDemo}</Text>
         <ReportLink target={{ kind: 'custom_mood', screen: 'mood/new', mood: draft.mascot, demo: true, content: `${name}: ${replies.join(' / ')}` }} />
       </View>
+
+      {changing && (
+        <BottomSheet visible onClose={() => setChanging(false)} closeLabel={tr.common.close}>
+          {(dismiss) => (
+            <ScrollView style={{ maxHeight: ob.s(560) }} showsVerticalScrollIndicator={false}>
+              <FacePicker {...props} onDone={dismiss} />
+            </ScrollView>
+          )}
+        </BottomSheet>
+      )}
     </View>
   );
 }
@@ -425,7 +545,7 @@ function SavedStep({ draft }: { draft: Draft }) {
   return (
     <View style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: ob.space.md }}>
       <Animated.View entering={reduceMotion ? undefined : ZoomIn.springify().damping(12)}>
-        <Mascot mood={draft.mascot} set="hero" size={ob.s(170)} />
+        <MoodFace face={draft.face} mood={draft.mascot} size={ob.s(180)} />
       </Animated.View>
       <Title hero>{s.savedTitle(draft.name.trim())}</Title>
       <Subtitle>{s.savedSubtitle}</Subtitle>

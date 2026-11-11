@@ -40,6 +40,7 @@ const mood = (patch: Record<string, unknown> = {}) => ({
   id: randomUUID(),
   name: 'My Flirty Side',
   mascot: 'playful',
+  face: 'p1-01',
   traits: ['flirty', 'witty'],
   length: 'short',
   emojiUse: 'few',
@@ -110,12 +111,22 @@ describe('custom moods (/api/moods, save-custom-mood, delete-custom-mood)', () =
     expect((await list(owner.session))[0].name).toBe('My Flirty Side');
   });
 
+  it('saves the face, which must be one of the 96 and belong to its mood', async () => {
+    const { session } = await account();
+    const m = mood({ face: 'p4-22' });
+    expect((await send('POST', session, m)).status).toBe(202);
+    expect((await list(session))[0]).toMatchObject({ face: 'p4-22', mascot: 'playful' });
+    const wrong = await send('POST', session, mood({ face: 'p1-02' }));
+    expect(wrong.status).toBe(400);
+    expect((await wrong.json()).error.code).toBe('face_mismatch');
+  });
+
   it('Sassy only for 18+, and checks every field', async () => {
     const minor = await account();
-    expect((await send('POST', minor.session, mood({ mascot: 'sassy' }))).status).toBe(403);
+    expect((await send('POST', minor.session, mood({ mascot: 'sassy', face: 'p1-06' }))).status).toBe(403);
     const adult = await account(true);
-    expect((await send('POST', adult.session, mood({ mascot: 'sassy' }))).status).toBe(202);
-    for (const bad of [{ name: '' }, { name: 'x'.repeat(25) }, { traits: ['flirty', 'funny', 'bold', 'calm'] }, { traits: ['nope'] }, { instructions: 'x'.repeat(151) }, { mascot: 'unicorn' }]) {
+    expect((await send('POST', adult.session, mood({ mascot: 'sassy', face: 'p1-06' }))).status).toBe(202);
+    for (const bad of [{ name: '' }, { name: 'x'.repeat(25) }, { traits: ['flirty', 'funny', 'bold', 'calm'] }, { traits: ['nope'] }, { instructions: 'x'.repeat(151) }, { mascot: 'unicorn' }, { face: 'p9-99' }, { face: 'p1-06' }]) {
       expect((await send('POST', adult.session, mood(bad))).status).toBe(400);
     }
   });

@@ -248,6 +248,7 @@ export async function saveCustomMood(clerkUserId: string, mood: CustomMoodInput,
   const values = {
     name: mood.name,
     mascot: mood.mascot,
+    face: mood.face,
     traits: mood.traits,
     length: mood.length,
     emojiUse: mood.emojiUse,
