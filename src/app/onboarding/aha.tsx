@@ -4,6 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 
 import { ChatHeader, IncomingBubble, OutgoingBubble, ReplyField, TypingDots, receive } from '@/components/onboarding/ChatParts';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { ReportLink } from '@/components/report/ReportSheet';
 import { SlideKeyboard } from '@/components/onboarding/SlideKeyboard';
 import { goNext } from '@/components/onboarding/steps';
 import { GlassCard } from '@/components/onboarding/Surfaces';
@@ -145,6 +146,10 @@ export default function Aha() {
           )}
         </ScrollView>
         <ReplyField text={mood && !sent ? tr.aha.replies[mood] : ''} onSend={send} onWrap={onWrap} style={fieldStyle} />
+        {/* Report the reply Flittry wrote in the chosen mood */}
+        <View style={{ height: ob.s(22), marginTop: ob.s(6), alignItems: 'flex-end', justifyContent: 'center' }}>
+          {mood && <ReportLink target={{ kind: 'demo_reply', screen: 'onboarding/aha', mood, demo: true, content: tr.aha.replies[mood] }} />}
+        </View>
       </GlassCard>
 
       <View style={{ marginTop: ob.space.md }}>

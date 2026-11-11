@@ -13,6 +13,10 @@ struct SharedSettings: Decodable {
     var name: String?
     var gender: String?
     var onboardingDone: Bool?
+    /// The app's public Sentry DSN, so the keyboard can send reports (`ReportSender`).
+    var sentryDsn: String?
+    /// "development" or "production", to keep test reports apart in Sentry.
+    var environment: String?
 }
 
 /// The keyboard's side of the bridge with the app, through their shared App Group

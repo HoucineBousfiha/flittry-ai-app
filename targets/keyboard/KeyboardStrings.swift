@@ -23,6 +23,13 @@ struct KeyboardStrings {
     let backToKeys: String
     /// Emoji category titles, by id (see Emoji.json).
     let categories: [String: String]
+    /// The flag in the replies header (also: long-press a reply).
+    let report: String
+    let reportTitle: String
+    let reportReasons: [ReportReason: String]
+    let reportCancel: String
+    let reportSent: String
+    let reportFailed: String
 
     var isRTL: Bool { code == "ar" }
 
@@ -64,7 +71,13 @@ struct KeyboardStrings {
             "objects": "Objects",
             "symbols": "Symbols",
             "flags": "Flags",
-        ]
+        ],
+        report: "Report",
+        reportTitle: "What’s wrong with it?",
+        reportReasons: [.offensive: "Offensive", .sexual: "Too explicit", .harassment: "Bullying", .harmful: "Harmful", .wrong: "Makes no sense", .other: "Something else"],
+        reportCancel: "Cancel",
+        reportSent: "Thanks, we’ll look into it.",
+        reportFailed: "Couldn’t send. Check Full Access and your connection."
     )
 
     static let fr = KeyboardStrings(
@@ -90,7 +103,13 @@ struct KeyboardStrings {
             "objects": "Objets",
             "symbols": "Symboles",
             "flags": "Drapeaux",
-        ]
+        ],
+        report: "Signaler",
+        reportTitle: "Qu’est-ce qui ne va pas ?",
+        reportReasons: [.offensive: "Offensant", .sexual: "Trop explicite", .harassment: "Harcèlement", .harmful: "Nuisible", .wrong: "Incohérent", .other: "Autre chose"],
+        reportCancel: "Annuler",
+        reportSent: "Merci, on s’en occupe.",
+        reportFailed: "Échec de l’envoi. Vérifie l’accès complet et ta connexion."
     )
 
     static let ar = KeyboardStrings(
@@ -116,6 +135,12 @@ struct KeyboardStrings {
             "objects": "الأشياء",
             "symbols": "الرموز",
             "flags": "الأعلام",
-        ]
+        ],
+        report: "إبلاغ",
+        reportTitle: "ما المشكلة؟",
+        reportReasons: [.offensive: "مسيء", .sexual: "صريح جدًا", .harassment: "تنمّر", .harmful: "مؤذٍ", .wrong: "غير منطقي", .other: "شيء آخر"],
+        reportCancel: "إلغاء",
+        reportSent: "شكرًا، سنهتم بالأمر.",
+        reportFailed: "تعذّر الإرسال. تحقّق من الوصول الكامل ومن اتصالك."
     )
 }

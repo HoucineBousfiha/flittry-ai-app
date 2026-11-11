@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { getAnswers, isOnboardingDone, subscribeAnswers } from '@/components/onboarding/answers';
 import { chosenMood } from '@/components/onboarding/recap';
 import { getLanguage, subscribeLanguage } from '@/i18n';
+import { env } from '@/lib/env';
 
 /**
  * The bridge between the app and the Flittry keyboard extension (`modules/flittry-bridge`).
@@ -40,6 +41,9 @@ export type KeyboardSettings = {
   name: string | null;
   gender: string | null;
   onboardingDone: boolean;
+  /** Public Sentry DSN (not a secret), for reports sent from the keyboard. Null without Sentry. */
+  sentryDsn: string | null;
+  environment: 'development' | 'production';
   /** When this was written, in ms. */
   at: number;
 };
@@ -56,6 +60,8 @@ export function keyboardSettings(): KeyboardSettings {
     name: a.name || null,
     gender: a.gender,
     onboardingDone: isOnboardingDone(),
+    sentryDsn: env.sentryDsn ?? null,
+    environment: __DEV__ ? 'development' : 'production',
     at: Date.now(),
   };
 }

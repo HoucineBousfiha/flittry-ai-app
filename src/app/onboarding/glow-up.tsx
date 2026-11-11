@@ -17,6 +17,7 @@ import { OutgoingBubble, receive } from '@/components/onboarding/ChatParts';
 import { Mascot, mascotIn, mascotOut } from '@/components/onboarding/Mascot';
 import { nextExpression } from '@/components/onboarding/mascotExpressions';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { ReportLink } from '@/components/report/ReportSheet';
 import { createShuffleBag } from '@/components/onboarding/shuffleBag';
 import { BarMascot } from '@/components/onboarding/SlideKeyboard';
 import { Sparkle } from '@/components/onboarding/Sparkle';
@@ -191,6 +192,7 @@ export default function GlowUp() {
             </Animated.View>
           </View>
         </View>
+        <ReportLink style={{ alignSelf: 'flex-end', marginTop: ob.space.xs }} target={{ kind: 'rewrite', screen: 'onboarding/glow-up', mood, demo: true, content: `${item.text} → ${rewrite}` }} />
       </GlassCard>
 
       {/* Mood bar: tap or slide */}

@@ -7,6 +7,7 @@ import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanim
 import { TypingDots, receive } from '@/components/onboarding/ChatParts';
 import { mascotIn } from '@/components/onboarding/Mascot';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { ReportLink } from '@/components/report/ReportSheet';
 import { useAnswers } from '@/components/onboarding/answers';
 import { personaFor, recapLines } from '@/components/onboarding/recap';
 import { goNext } from '@/components/onboarding/steps';
@@ -120,6 +121,11 @@ export default function Heard() {
           })}
         </View>
       </GlassCard>
+
+      {/* Report what Flittry concluded (kept in place while reading, so nothing jumps) */}
+      <View style={{ height: ob.s(26), marginTop: ob.space.xs, alignItems: 'center', justifyContent: 'center' }}>
+        {done && <ReportLink target={{ kind: 'recap', screen: 'onboarding/heard', mood, demo: true, content: [tr.heard.headlines[mood], ...lines.map((l) => l.text)].join(' / ') }} />}
+      </View>
     </OnboardingPage>
   );
 }

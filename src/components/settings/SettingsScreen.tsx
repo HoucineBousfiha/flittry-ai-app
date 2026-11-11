@@ -13,6 +13,7 @@ import { chosenMood, picksToStyle, styleToPicks, type StylePicks } from '@/compo
 import { Segmented } from '@/components/onboarding/Segmented';
 import { GlassCard, OptionRow } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
+import { ReportSheet } from '@/components/report/ReportSheet';
 import { AppearancePicker } from '@/components/settings/AppearancePicker';
 import { TabSlide } from '@/components/TabTransition';
 import { Title } from '@/components/onboarding/Typography';
@@ -51,6 +52,7 @@ export function SettingsScreen() {
     if (a.name !== name.trim()) setName(a.name);
   }
   const [limitHit, setLimitHit] = useState(false);
+  const [report, setReport] = useState<'problem' | 'idea' | null>(null);
   const s = tr.settings;
   const mood = chosenMood(a);
   const picks = styleToPicks(a.style);
@@ -178,6 +180,15 @@ export function SettingsScreen() {
               ))}
             </View>
           </Section>
+
+          {/* Help: a problem or an idea, straight to Sentry User Feedback. */}
+          <Section title={tr.report.help}>
+            <Card>
+              <Row label={tr.report.reportProblem} onPress={() => setReport('problem')} />
+              <Row label={tr.report.sendFeedback} divider onPress={() => setReport('idea')} />
+            </Card>
+          </Section>
+          {report && <ReportSheet target={{ kind: report, screen: 'settings' }} visible onClose={() => setReport(null)} />}
 
           <Text style={{ marginTop: ob.space.xxl, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkSoft, textAlign: 'center' }}>
             {s.version(APP_VERSION)}
