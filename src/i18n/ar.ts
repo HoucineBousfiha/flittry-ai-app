@@ -784,6 +784,7 @@ export const ar: Strings = {
     suggestedFor: (mood: string) => `مقترح · ${mood}`,
     anotherFace: 'وجه آخر',
     changeFace: 'تغيير الوجه',
+    pickingSteps: ['نقرأ مزاجك…', 'نبحث عن الوجه المناسب…', 'وجدناه!'],
     faceA11y: (mood: string, n: number) => `وجه ${mood} ${n}`,
     voiceTitle: 'شكّل صوته',
     voiceSubtitle: 'اختر حتى 3 صفات، ثم طريقة كتابته.',

@@ -781,6 +781,7 @@ export const fr: Strings = {
     suggestedFor: (mood: string) => `Suggéré · ${mood}`,
     anotherFace: 'Un autre visage',
     changeFace: 'Changer de visage',
+    pickingSteps: ['On lit ton vibe…', 'On cherche le visage…', 'Trouvé !'],
     faceA11y: (mood: string, n: number) => `Visage ${mood} ${n}`,
     voiceTitle: 'Façonne sa voix',
     voiceSubtitle: 'Choisis jusqu’à 3 traits, puis sa façon d’écrire.',

@@ -817,6 +817,7 @@ export const en = {
     suggestedFor: (mood: string) => `Suggested · ${mood}`,
     anotherFace: 'Another face',
     changeFace: 'Change face',
+    pickingSteps: ['Reading your vibe…', 'Matching a face…', 'Found the one!'],
     faceA11y: (mood: string, n: number) => `${mood} face ${n}`,
     voiceTitle: 'Shape its voice',
     voiceSubtitle: 'Pick up to 3 traits, then how it writes.',
