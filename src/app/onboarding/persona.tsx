@@ -22,6 +22,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { PrimaryButton, SecondaryButton } from '@/components/onboarding/Buttons';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { ReportLink } from '@/components/report/ReportSheet';
 import { PersonaCard, type CardData } from '@/components/onboarding/PersonaCard';
 import { ShareCardSheet } from '@/components/onboarding/ShareCardSheet';
 import { saveAnswers, useAnswers } from '@/components/onboarding/answers';
@@ -270,14 +271,20 @@ export default function Persona() {
         </View>
       </GestureDetector>
 
-      {/* Hint (keeps its room while spinning, so nothing jumps) */}
-      <View style={{ marginTop: ob.space.sm, height: ob.s(22), alignItems: 'center' }}>
+      {/* Hint (keeps its room while spinning, so nothing jumps), and Report for the persona Flittry wrote */}
+      <View style={{ marginTop: ob.space.sm, height: ob.s(22), alignItems: 'center', justifyContent: 'center' }}>
         {landed && (
           <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(200)}>
             <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.persona.hint}</Text>
           </Animated.View>
         )}
       </View>
+      {landed && (
+        <ReportLink
+          style={{ alignSelf: 'center', marginTop: ob.space.xs }}
+          target={{ kind: 'persona', screen: 'onboarding/persona', mood, demo: true, content: `${cards[mood].persona} · ${cards[mood].texts}` }}
+        />
+      )}
 
       {/* Share: pick one of the four card styles */}
       <ShareCardSheet data={cards[mood]} visible={sharePicker} onClose={() => setSharePicker(false)} />

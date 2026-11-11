@@ -244,6 +244,18 @@ final class KeyboardView: UIView {
         }
         pasteBar.onGenerate = { [weak self] in self?.showReplies(true) }
         repliesPanel.onClose = { [weak self] in self?.showReplies(false) }
+        repliesPanel.onReport = { [weak self] reason, content, done in
+            guard let self else { return }
+            let settings = self.sharedSettings
+            let report = ReportSender.Report(
+                reason: reason,
+                content: content,
+                mood: Mood.allCases[self.currentMood].rawValue,
+                appLanguage: self.strings.code,
+                demo: true
+            )
+            ReportSender.send(report, dsn: settings?.sentryDsn, environment: settings?.environment, done: done)
+        }
         repliesPanel.onPick = { [weak self] reply in
             guard let self else { return }
             UIDevice.current.playInputClick()
@@ -269,6 +281,7 @@ final class KeyboardView: UIView {
             haptics.impactOccurred(intensity: 0.6)
             let mood = Mood.allCases[currentMood]
             let s = strings
+            repliesPanel.strings = s
             repliesPanel.show(
                 mood: mood,
                 moodName: mood.name(in: sharedSettings?.appLanguage),

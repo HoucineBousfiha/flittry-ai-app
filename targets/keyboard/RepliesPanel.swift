@@ -34,14 +34,27 @@ enum DemoReplies {
 /// Takes the place of the keys while Flittry writes: first the mood's mascot "writing" over three
 /// shimmering cards, then the three replies, one after another. Tapping a reply types it; the
 /// keyboard button goes back to the keys.
+///
+/// Reporting (App Store rules for AI-written content): the flag in the header reports the replies on
+/// screen, a long press on one reports that reply. A grid of reasons takes the cards' place; picking
+/// one sends it (`onReport`), then a thank-you (or an error) shows for a moment.
 final class RepliesPanel: UIView {
     var onPick: ((String) -> Void)?
     var onClose: (() -> Void)?
+    /// A reason and the reported text; call the completion with whether it was sent.
+    var onReport: ((ReportReason, String, @escaping (Bool) -> Void) -> Void)?
+    var strings = KeyboardStrings.en { didSet { applyStrings() } }
 
     private let mascot = UIImageView()
     private let title = UILabel()
     private let close = UIButton(type: .system)
+    private let flag = UIButton(type: .system)
+    private let reasons = ReportReasonsView()
     private var cards: [ReplyCard] = []
+    /// What's being reported while the reasons show, else nil.
+    private var reporting: String?
+    private var moodName = ""
+    private var revealed = false
     private var dotsTimer: Timer?
     private var revealTimer: Timer?
     private var theme = KeyboardTheme.light
@@ -55,16 +68,77 @@ final class RepliesPanel: UIView {
         title.font = UIFont.systemFont(ofSize: 15, weight: .bold)
         close.setImage(UIImage(systemName: "keyboard.chevron.compact.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)), for: .normal)
         close.layer.cornerRadius = 15
-        close.addAction(UIAction { [weak self] _ in self?.onClose?() }, for: .touchUpInside)
-        [mascot, title, close].forEach { addSubview($0) }
+        close.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            if self.reporting != nil { self.endReport() } else { self.onClose?() }
+        }, for: .touchUpInside)
+        flag.setImage(UIImage(systemName: "flag", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)), for: .normal)
+        flag.layer.cornerRadius = 15
+        flag.isHidden = true
+        flag.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            self.startReport(self.cards.map(\.text).filter { !$0.isEmpty }.joined(separator: " / "))
+        }, for: .touchUpInside)
+        [mascot, title, flag, close].forEach { addSubview($0) }
         cards = (0..<3).map { _ in ReplyCard() }
         for card in cards {
             card.onTap = { [weak self, weak card] in
                 guard let self, let text = card?.text, !text.isEmpty else { return }
                 self.onPick?(text)
             }
+            card.onLongPress = { [weak self, weak card] in
+                guard let self, let text = card?.text, !text.isEmpty else { return }
+                self.startReport(text)
+            }
             addSubview(card)
         }
+        reasons.isHidden = true
+        reasons.onPick = { [weak self] reason in self?.send(reason) }
+        addSubview(reasons)
+        applyStrings()
+    }
+
+    private func applyStrings() {
+        flag.accessibilityLabel = strings.report
+        reasons.setReasons(strings.reportReasons)
+    }
+
+    /// The reasons take the cards' place.
+    private func startReport(_ content: String) {
+        guard revealed, reporting == nil, !content.isEmpty else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        reporting = content
+        title.text = strings.reportTitle
+        close.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .bold)), for: .normal)
+        close.accessibilityLabel = strings.reportCancel
+        flag.isHidden = true
+        reasons.reset()
+        reasons.isHidden = false
+        cards.forEach { $0.isHidden = true }
+        UIAccessibility.post(notification: .screenChanged, argument: title)
+    }
+
+    private func send(_ reason: ReportReason) {
+        guard let content = reporting else { return }
+        reasons.showStatus(nil)
+        onReport?(reason, content) { [weak self] ok in
+            guard let self, self.reporting != nil else { return }
+            self.reasons.showStatus(ok ? self.strings.reportSent : self.strings.reportFailed)
+            UIAccessibility.post(notification: .announcement, argument: ok ? self.strings.reportSent : self.strings.reportFailed)
+            DispatchQueue.main.asyncAfter(deadline: .now() + (ok ? 1.6 : 2.6)) { [weak self] in self?.endReport() }
+        }
+    }
+
+    /// Back to the replies.
+    private func endReport() {
+        guard reporting != nil else { return }
+        reporting = nil
+        title.text = moodName
+        close.setImage(UIImage(systemName: "keyboard.chevron.compact.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)), for: .normal)
+        close.accessibilityLabel = strings.backToKeys
+        reasons.isHidden = true
+        cards.forEach { $0.isHidden = false }
+        flag.isHidden = !revealed
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -74,12 +148,22 @@ final class RepliesPanel: UIView {
         title.textColor = theme.ink
         close.tintColor = theme.ink
         close.backgroundColor = theme.functionKey
+        flag.tintColor = theme.ink
+        flag.backgroundColor = theme.functionKey
         cards.forEach { $0.apply(theme: theme) }
+        reasons.apply(theme: theme)
     }
 
     /// Starts over: the mascot writes for a moment, then the replies come in.
     func show(mood: Mood, moodName: String, writing: @escaping (String) -> String, replies: [String], rtl: Bool, closeLabel: String) {
         isRTL = rtl
+        self.moodName = moodName
+        revealed = false
+        reporting = nil
+        reasons.isHidden = true
+        flag.isHidden = true
+        cards.forEach { $0.isHidden = false }
+        reasons.isRTL = rtl
         semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
         title.textAlignment = rtl ? .right : .left
         close.accessibilityLabel = closeLabel
@@ -112,6 +196,8 @@ final class RepliesPanel: UIView {
             self.dotsTimer?.invalidate()
             self.mascot.layer.removeAnimation(forKey: "bob")
             self.title.text = moodName
+            self.revealed = true
+            self.flag.isHidden = false
             for (i, card) in self.cards.enumerated() {
                 card.reveal(text: i < replies.count ? replies[i] : "", delay: 0.12 * Double(i))
             }
@@ -121,6 +207,7 @@ final class RepliesPanel: UIView {
 
     /// Stops the animations (going back to the keys).
     func stop() {
+        endReport()
         revealTimer?.invalidate()
         dotsTimer?.invalidate()
         mascot.layer.removeAllAnimations()
@@ -133,15 +220,19 @@ final class RepliesPanel: UIView {
         let width = bounds.width - side * 2
         var mascotFrame = CGRect(x: side, y: 2, width: 30, height: 30)
         var closeFrame = CGRect(x: bounds.width - side - 30, y: 2, width: 30, height: 30)
-        var titleFrame = CGRect(x: mascotFrame.maxX + 8, y: 2, width: closeFrame.minX - mascotFrame.maxX - 16, height: 30)
+        var flagFrame = CGRect(x: closeFrame.minX - 8 - 30, y: 2, width: 30, height: 30)
+        var titleFrame = CGRect(x: mascotFrame.maxX + 8, y: 2, width: flagFrame.minX - mascotFrame.maxX - 16, height: 30)
         if isRTL {
             mascotFrame.origin.x = bounds.width - mascotFrame.maxX
             closeFrame.origin.x = bounds.width - closeFrame.maxX
+            flagFrame.origin.x = bounds.width - flagFrame.maxX
             titleFrame.origin.x = bounds.width - titleFrame.maxX
         }
         mascot.frame = mascotFrame
         close.frame = closeFrame
+        flag.frame = flagFrame
         title.frame = titleFrame
+        reasons.frame = CGRect(x: side, y: header + 4, width: width, height: bounds.height - header - 6)
         let gap: CGFloat = 7
         let cardH = (bounds.height - header - 6 - gap * 2) / 3
         for (i, card) in cards.enumerated() {
@@ -153,6 +244,7 @@ final class RepliesPanel: UIView {
 /// One reply: a soft card, shimmering while Flittry writes, then the text.
 private final class ReplyCard: UIControl {
     var onTap: (() -> Void)?
+    var onLongPress: (() -> Void)?
     private(set) var text = ""
     private let label = UILabel()
     private let shimmer = UIView()
@@ -181,6 +273,17 @@ private final class ReplyCard: UIControl {
         isAccessibilityElement = true
         accessibilityTraits = .button
         addAction(UIAction { [weak self] _ in self?.onTap?() }, for: .touchUpInside)
+        let hold = UILongPressGestureRecognizer(target: self, action: #selector(held(_:)))
+        hold.minimumPressDuration = 0.5
+        addGestureRecognizer(hold)
+    }
+
+    @objc private func held(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began else { return }
+        // The touch becomes a report, not a tap that would type the reply.
+        cancelTracking(with: nil)
+        isHighlighted = false
+        onLongPress?()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -252,5 +355,95 @@ private final class ReplyCard: UIControl {
         insertIcon.frame = iconFrame
         label.frame = textFrame
         shimmer.frame = shimmerFrame
+    }
+}
+
+/// The report reasons, two per row, then a status line once sent.
+private final class ReportReasonsView: UIView {
+    var onPick: ((ReportReason) -> Void)?
+    var isRTL = false { didSet { setNeedsLayout() } }
+    private var buttons: [(ReportReason, UIButton)] = []
+    private let status = UILabel()
+    private let spinner = UIActivityIndicatorView(style: .medium)
+    private var theme = KeyboardTheme.light
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        buttons = ReportReason.allCases.map { reason in
+            let button = UIButton(type: .system)
+            button.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+            button.titleLabel?.adjustsFontSizeToFitWidth = true
+            button.titleLabel?.minimumScaleFactor = 0.8
+            button.layer.cornerRadius = 12
+            button.layer.cornerCurve = .continuous
+            button.addAction(UIAction { [weak self] _ in
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                self?.onPick?(reason)
+            }, for: .touchUpInside)
+            addSubview(button)
+            return (reason, button)
+        }
+        status.font = .systemFont(ofSize: 16, weight: .semibold)
+        status.textAlignment = .center
+        status.numberOfLines = 3
+        status.isHidden = true
+        spinner.hidesWhenStopped = true
+        [status, spinner].forEach { addSubview($0) }
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func setReasons(_ labels: [ReportReason: String]) {
+        for (reason, button) in buttons { button.setTitle(labels[reason], for: .normal) }
+    }
+
+    func apply(theme: KeyboardTheme) {
+        self.theme = theme
+        for (_, button) in buttons {
+            button.backgroundColor = theme.key
+            button.setTitleColor(theme.ink, for: .normal)
+            button.layer.shadowColor = theme.keyShadow.cgColor
+            button.layer.shadowOffset = CGSize(width: 0, height: 1)
+            button.layer.shadowRadius = 0
+            button.layer.shadowOpacity = 1
+        }
+        status.textColor = theme.ink
+        spinner.color = theme.ink
+    }
+
+    /// The reasons again, ready to pick.
+    func reset() {
+        buttons.forEach { $0.1.isHidden = false; $0.1.isEnabled = true }
+        status.isHidden = true
+        spinner.stopAnimating()
+    }
+
+    /// nil: sending (spinner); else the result line in place of the reasons.
+    func showStatus(_ text: String?) {
+        buttons.forEach { $0.1.isHidden = true }
+        if let text {
+            spinner.stopAnimating()
+            status.text = text
+            status.isHidden = false
+        } else {
+            status.isHidden = true
+            spinner.startAnimating()
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let gap: CGFloat = 7
+        let rows = CGFloat((buttons.count + 1) / 2)
+        let w = (bounds.width - gap) / 2
+        let h = (bounds.height - gap * (rows - 1)) / rows
+        for (i, (_, button)) in buttons.enumerated() {
+            let column = CGFloat(i % 2)
+            let x = isRTL ? bounds.width - (column + 1) * w - column * gap : column * (w + gap)
+            button.frame = CGRect(x: x, y: CGFloat(i / 2) * (h + gap), width: w, height: h)
+            button.layer.shadowPath = UIBezierPath(roundedRect: button.bounds, cornerRadius: 12).cgPath
+        }
+        status.frame = bounds.insetBy(dx: 12, dy: 0)
+        spinner.center = CGPoint(x: bounds.midX, y: bounds.midY)
     }
 }
