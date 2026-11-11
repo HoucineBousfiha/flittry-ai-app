@@ -1,8 +1,10 @@
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { useCallback, useState } from 'react';
 import { ActionSheetIOS, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { AuthSheet } from '@/components/auth/AuthSheet';
 import { goBack, RoundButton } from '@/components/NotificationsScreen';
 import { useAnswers } from '@/components/onboarding/answers';
 import { PrimaryButton } from '@/components/onboarding/Buttons';
@@ -14,12 +16,15 @@ import { useOB } from '@/components/onboarding/tokens';
 import { Card, Section } from '@/components/settings/SettingsScreen';
 import { isRTL, useT } from '@/i18n';
 import { saveAndSync } from '@/lib/backend';
-import { deleteCustomMood, duplicateCustomMood, useCustomMoods, type CustomMood } from '@/lib/customMoods';
+import { CUSTOM_MOOD_LIMITS, MOOD_FORMALITIES } from '@/lib/answerOptions';
+import { useAccount, useMoodActions, useRefreshMoods } from '@/lib/auth';
+import { useCustomMoods, type CustomMood } from '@/lib/customMoods';
 import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
 /**
- * Your moods (Home → "See all"): the five Flittry moods (tap one to make it the default; Sassy is
- * 18+), then the user's own, with Edit / Duplicate / Delete, and Create a mood.
+ * Your moods (Home → "See all"): the five Flittry moods, for everyone (tap one to make it the
+ * default; Sassy is 18+), then the user's own, which need an account: a guest is asked to sign in.
+ * Edit / Duplicate / Delete and Create a mood save to the account (`/api/moods` → Inngest).
  */
 export function MoodsScreen() {
   const t = useTheme();
@@ -27,8 +32,21 @@ export function MoodsScreen() {
   const tr = useT();
   const answers = useAnswers();
   const custom = useCustomMoods();
+  const account = useAccount();
+  const refresh = useRefreshMoods();
+  const [signIn, setSignIn] = useState(false);
   const s = tr.moodsList;
   const current = chosenMood(answers);
+
+  // The latest from the account each time the screen shows.
+  useFocusEffect(
+    useCallback(() => {
+      refresh();
+    }, [refresh]),
+  );
+
+  /** Creating a mood needs an account: sign in first, then the creator. */
+  const create = () => (account.signedIn ? router.push('/mood/new') : setSignIn(true));
 
   return (
     <Screen gutterPt={ob.gutter}>
@@ -50,7 +68,13 @@ export function MoodsScreen() {
         </Section>
 
         <Section title={s.yourMoods}>
-          {custom.length === 0 ? (
+          {!account.signedIn ? (
+            <GlassCard radius={ob.s(20)} style={{ alignItems: 'center', paddingVertical: ob.space.xl, paddingHorizontal: ob.s(20), gap: ob.space.sm }}>
+              <SymbolView name="person.crop.circle.badge.plus" size={ob.s(34)} tintColor={t.accent} />
+              <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(19), color: t.ink, textAlign: 'center' }}>{s.signInTitle}</Text>
+              <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(15), lineHeight: ob.s(21), color: t.inkMuted, textAlign: 'center' }}>{s.signInBody}</Text>
+            </GlassCard>
+          ) : custom.length === 0 ? (
             <GlassCard radius={ob.s(20)} style={{ alignItems: 'center', paddingVertical: ob.space.xl, paddingHorizontal: ob.s(20), gap: ob.space.sm }}>
               <View style={{ flexDirection: 'row', marginBottom: ob.space.xs }}>
                 {(['sweet', 'sassy', 'chill'] as const).map((m, i) => (
@@ -73,8 +97,19 @@ export function MoodsScreen() {
       </ScrollView>
 
       <View style={{ paddingTop: ob.space.sm, paddingBottom: ob.space.sm }}>
-        <PrimaryButton label={s.create} onPress={() => router.push('/mood/new')} />
+        <PrimaryButton label={account.signedIn ? s.create : s.signIn} onPress={create} />
       </View>
+      {signIn && (
+        <AuthSheet
+          visible
+          reason="mood"
+          onClose={() => setSignIn(false)}
+          onSignedIn={() => {
+            setSignIn(false);
+            router.push('/mood/new');
+          }}
+        />
+      )}
     </Screen>
   );
 }
@@ -138,9 +173,15 @@ function CustomMoodRow({ mood, divider }: { mood: CustomMood; divider: boolean }
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
+  const actions = useMoodActions();
   const s = tr.moodsList;
   const c = tr.moodCreator;
-  const summary = [...mood.traits.map((x) => c.traits[x as keyof typeof c.traits] ?? x), c.tones[mood.tone]].join(' · ');
+  const summary = [...mood.traits.map((x) => c.traits[x]), c.tones[Math.max(0, MOOD_FORMALITIES.indexOf(mood.formality))]].join(' · ');
+  /** Shown when the account couldn't be updated (the list is already put back). */
+  const failed = (failure: string | null) => {
+    if (!failure) return;
+    Alert.alert(s.errorTitle, failure === 'mood_limit' ? c.errorLimit(CUSTOM_MOOD_LIMITS.perAccount) : s.errorBody);
+  };
   const edit = () => router.push({ pathname: '/mood/new', params: { id: mood.id } });
   const remove = () =>
     Alert.alert(s.deleteTitle(mood.name), s.deleteBody, [
@@ -150,7 +191,7 @@ function CustomMoodRow({ mood, divider }: { mood: CustomMood; divider: boolean }
         style: 'destructive',
         onPress: () => {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-          deleteCustomMood(mood.id);
+          actions.remove(mood.id).then(failed);
         },
       },
     ]);
@@ -160,7 +201,7 @@ function CustomMoodRow({ mood, divider }: { mood: CustomMood; divider: boolean }
       { title: mood.name, options: [s.edit, s.duplicate, s.delete, s.cancel], destructiveButtonIndex: 2, cancelButtonIndex: 3 },
       (i) => {
         if (i === 0) edit();
-        else if (i === 1) duplicateCustomMood(mood.id, s.copyName(mood.name));
+        else if (i === 1) actions.duplicate(mood.id, s.copyName(mood.name).slice(0, CUSTOM_MOOD_LIMITS.name)).then(failed);
         else if (i === 2) remove();
       },
     );

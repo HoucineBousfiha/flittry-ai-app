@@ -1,29 +1,18 @@
 import { useSyncExternalStore } from 'react';
 import { Settings } from 'react-native';
 
-import type { MoodId } from '@/theme';
+import type { RemoteMood } from '@/lib/backend';
 
 /**
- * The user's own moods (the creator, `/mood/new`). Kept on the phone for now; saving them to
- * `custom_moods` through Inngest, and showing them in the keyboard, come with M5/M8.
+ * The signed-in account's own moods (the creator, Your moods). The backend keeps them
+ * (`/api/moods`, saved through Inngest); this is the phone's copy, so the list shows at once and
+ * offline. It's refreshed after sign-in and on Your moods, and cleared on sign-out and account
+ * deletion. Changes go through `useMoodActions` (auth.tsx), which updates this copy first and puts
+ * it back if the backend says no.
  */
-export type CustomMood = {
-  id: string;
-  name: string;
-  /** Its face: one of the 5 mascots. */
-  mascot: MoodId;
-  traits: string[];
-  /** 0 short, 1 medium, 2 long. */
-  length: number;
-  /** 0 none, 1 a few, 2 lots. */
-  emojis: number;
-  /** 0 casual, 1 balanced, 2 formal. */
-  tone: number;
-  notes: string;
-  createdAt: number;
-};
+export type CustomMood = Omit<RemoteMood, 'updatedAt'>;
 
-const KEY = 'flittry.customMoods';
+const KEY = 'flittry.customMoods.v2';
 
 function load(): CustomMood[] {
   try {
@@ -37,7 +26,8 @@ function load(): CustomMood[] {
 let moods = load();
 const listeners = new Set<() => void>();
 
-function save(next: CustomMood[]) {
+/** Replaces the phone's copy (from the backend, or an optimistic change). */
+export function setCustomMoods(next: CustomMood[]) {
   moods = next;
   Settings.set({ [KEY]: JSON.stringify(next) });
   listeners.forEach((l) => l());
@@ -48,36 +38,15 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-/** The custom moods, newest first. */
+/** The account's moods, newest first. */
 export function useCustomMoods(): CustomMood[] {
   return useSyncExternalStore(subscribe, () => moods);
 }
 
+export const getCustomMoods = () => moods;
 export const getCustomMood = (id: string) => moods.find((m) => m.id === id);
 
-const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-
-/** Adds a new mood, or replaces the one with the same id (editing). */
-export function saveCustomMood(mood: Omit<CustomMood, 'id' | 'createdAt'> & { id?: string }) {
-  const existing = mood.id ? getCustomMood(mood.id) : undefined;
-  if (existing) return save(moods.map((m) => (m.id === existing.id ? { ...existing, ...mood, id: existing.id } : m)));
-  save([{ ...mood, id: newId(), createdAt: Date.now() }, ...moods]);
-}
-
-export function deleteCustomMood(id: string) {
-  save(moods.filter((m) => m.id !== id));
-}
-
-/** A copy right after the original, named "<name> (copy)" by the caller. */
-export function duplicateCustomMood(id: string, name: string) {
-  const original = getCustomMood(id);
-  if (!original) return;
-  const copy = { ...original, id: newId(), name, createdAt: Date.now() };
-  const at = moods.indexOf(original);
-  save([...moods.slice(0, at + 1), copy, ...moods.slice(at + 1)]);
-}
-
-/** Forgets them all (Delete account). */
+/** Signed out, or the account was deleted: the phone forgets them. */
 export function clearCustomMoods() {
-  save([]);
+  setCustomMoods([]);
 }

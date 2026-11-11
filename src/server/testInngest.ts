@@ -25,6 +25,8 @@ const run: Record<string, (d: any) => Promise<unknown>> = {
   // The real function deletes the Clerk account first; tests only cover our database.
   // Signs out Clerk sessions: nothing in our database to check.
   'flittry/password.changed': async () => ({ applied: true }),
+  'flittry/custom-mood.saved': (d) => actions.saveCustomMood(d.clerkUserId, d.mood, d.at),
+  'flittry/custom-mood.deleted': (d) => actions.deleteCustomMood(d.clerkUserId, d.id, d.at),
   'flittry/account.deletion-requested': (d) => actions.deleteAccount(d.userId, d.clerkUserId),
   // The real function fetches the profile from Clerk first; tests use an empty one.
   'flittry/account.linked': (d) => actions.linkDevice(d.tokenHash, d.clerkUserId, d.at, { email: null, firstName: null, lastName: null, imageUrl: null }),

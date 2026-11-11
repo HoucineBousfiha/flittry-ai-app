@@ -1,6 +1,7 @@
 import { eventType } from 'inngest';
 import { z } from 'zod';
 
+import { customMoodBody } from '../moods';
 import { onboardingBody, profilePatch } from '../profile';
 
 /**
@@ -65,6 +66,19 @@ export const accountUnlinked = eventType('flittry/account.unlinked', { schema: z
  */
 export const passwordChanged = eventType('flittry/password.changed', {
   schema: z.object({ clerkUserId: z.string().min(1), keepSessionId: z.string().nullable(), at }),
+});
+
+/**
+ * A custom mood created or edited (the creator). `clerkUserId`: the account it belongs to (custom
+ * moods need an account). The mood's id comes from the app, so a repeat is harmless.
+ */
+export const customMoodSaved = eventType('flittry/custom-mood.saved', {
+  schema: z.object({ clerkUserId: z.string().min(1), mood: customMoodBody, at }),
+});
+
+/** A custom mood deleted (Your moods → Delete). */
+export const customMoodDeleted = eventType('flittry/custom-mood.deleted', {
+  schema: z.object({ clerkUserId: z.string().min(1), id: z.uuid(), at }),
 });
 
 /**

@@ -1,10 +1,12 @@
 import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/expo';
 import { tokenCache } from '@clerk/expo/token-cache';
-import { useEffect, type ReactNode } from 'react';
+import * as Crypto from 'expo-crypto';
+import { useCallback, useEffect, type ReactNode } from 'react';
 import { PixelRatio, Settings } from 'react-native';
 
 import { getAnswers, NAME_MAX_LENGTH } from '@/components/onboarding/answers';
-import { deleteAccount, linkAccount, restoreAccount, saveAndSync, unlinkAccount } from '@/lib/backend';
+import { deleteAccount, deleteMoodRemote, fetchMoods, linkAccount, restoreAccount, saveAndSync, saveMoodRemote, unlinkAccount, type RemoteMood } from '@/lib/backend';
+import { clearCustomMoods, getCustomMood, getCustomMoods, setCustomMoods, type CustomMood } from '@/lib/customMoods';
 import { env } from '@/lib/env';
 
 /**
@@ -23,6 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <ClerkProvider publishableKey={env.clerkPublishableKey} tokenCache={tokenCache}>
       <AccountLinker />
+      <MoodsLoader />
       {children}
     </ClerkProvider>
   );
@@ -163,6 +166,103 @@ export function useSignOut() {
     // First, while the device token still opens the account: stop it from doing so.
     await unlinkAccount();
     Settings.set({ [LINKED_KEY]: '' });
+    clearCustomMoods();
     await signOut();
   };
 }
+
+/** Keeps the phone's copy of the account's moods: loaded after sign-in, cleared on sign-out. */
+function MoodsLoader() {
+  const { isLoaded, isSignedIn, userId } = useAuth();
+  const refresh = useRefreshMoods();
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (!isSignedIn) {
+      clearCustomMoods();
+      return;
+    }
+    refresh();
+  }, [isLoaded, isSignedIn, userId, refresh]);
+  return null;
+}
+
+/** Loads the account's moods from the backend into the phone's copy. Offline: keeps the copy. */
+function useClerkRefreshMoods() {
+  const { getToken, isSignedIn } = useAuth();
+  return useCallback(async () => {
+    if (!isSignedIn) return;
+    const session = await getToken().catch(() => null);
+    if (!session) return;
+    try {
+      setCustomMoods((await fetchMoods(session)).map(({ updatedAt: _, ...m }) => m));
+    } catch {
+      // Offline or the backend is down: the copy stays as it was.
+    }
+  }, [getToken, isSignedIn]);
+}
+
+export const useRefreshMoods: () => () => Promise<void> = AUTH_READY ? useClerkRefreshMoods : () => async () => {};
+
+/** What saving a mood takes (create or edit). */
+export type MoodInput = Omit<CustomMood, 'id' | 'locked' | 'createdAt'> & { id?: string };
+
+/**
+ * Create, edit, duplicate and delete the account's moods. Each one updates the phone's copy at once,
+ * then the backend (`/api/moods` → Inngest); if the backend says no, the copy is put back and the
+ * error code is returned (`network`, `mood_limit`, `adult_only`…). Null when saved.
+ */
+function useClerkMoodActions() {
+  const { getToken } = useAuth();
+  const withSession = useCallback(
+    async (write: (session: string) => Promise<string | null>, optimistic: CustomMood[]) => {
+      const before = getCustomMoods();
+      const session = await getToken().catch(() => null);
+      if (!session) return 'not_signed_in';
+      setCustomMoods(optimistic);
+      const failure = await write(session);
+      if (failure) setCustomMoods(before);
+      return failure;
+    },
+    [getToken],
+  );
+
+  const save = useCallback(
+    (input: MoodInput) => {
+      const existing = input.id ? getCustomMood(input.id) : undefined;
+      const mood: CustomMood = { locked: false, createdAt: new Date().toISOString(), ...existing, ...input, id: existing?.id ?? Crypto.randomUUID() };
+      const others = getCustomMoods().filter((m) => m.id !== mood.id);
+      const next = existing ? getCustomMoods().map((m) => (m.id === mood.id ? mood : m)) : [mood, ...others];
+      const { locked: _, createdAt: __, ...body } = mood;
+      return withSession((session) => saveMoodRemote(session, body as Omit<RemoteMood, 'locked' | 'createdAt' | 'updatedAt'>), next);
+    },
+    [withSession],
+  );
+
+  const remove = useCallback(
+    (id: string) =>
+      withSession(
+        (session) => deleteMoodRemote(session, id),
+        getCustomMoods().filter((m) => m.id !== id),
+      ),
+    [withSession],
+  );
+
+  const duplicate = useCallback(
+    (id: string, name: string) => {
+      const original = getCustomMood(id);
+      if (!original) return Promise.resolve('not_found');
+      const { id: _, locked: __, createdAt: ___, ...rest } = original;
+      return save({ ...rest, name });
+    },
+    [save],
+  );
+
+  return { save, remove, duplicate };
+}
+
+const notSignedIn = async () => 'not_signed_in';
+export const useMoodActions: () => {
+  save: (input: MoodInput) => Promise<string | null>;
+  remove: (id: string) => Promise<string | null>;
+  duplicate: (id: string, name: string) => Promise<string | null>;
+} = AUTH_READY ? useClerkMoodActions : () => ({ save: notSignedIn, remove: notSignedIn, duplicate: notSignedIn });

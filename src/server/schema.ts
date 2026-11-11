@@ -49,21 +49,36 @@ export const onboardingAnswers = pgTable('onboarding_answers', {
   ...timestamps,
 });
 
-export const customMoods = pgTable('custom_moods', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  userId: uuid('user_id')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  name: text('name').notNull(),
-  mascot: text('mascot').notNull(),
-  traits: text('traits').array().notNull().default(sql`'{}'::text[]`),
-  length: text('length'),
-  emojiUse: text('emoji_use'),
-  formality: text('formality'),
-  instructions: text('instructions'),
-  locked: boolean('locked').notNull().default(false),
-  ...timestamps,
-});
+/**
+ * Moods the user made (signed-in accounts only). The id comes from the app, so saving is safe to
+ * repeat. `deletedAt` keeps a deleted mood as a marker, so a late "save" can't bring it back.
+ * `locked`: the subscription ended (M8); kept, not deleted.
+ */
+export const customMoods = pgTable(
+  'custom_moods',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    /** Its face: one of the 5 mascots. */
+    mascot: text('mascot').notNull(),
+    traits: text('traits').array().notNull().default(sql`'{}'::text[]`),
+    /** short / medium / long */
+    length: text('length'),
+    /** none / few / lots */
+    emojiUse: text('emoji_use'),
+    /** casual / balanced / formal */
+    formality: text('formality'),
+    /** The user's short note (moderated before the AI uses it, M5). */
+    instructions: text('instructions'),
+    locked: boolean('locked').notNull().default(false),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [index('custom_moods_user_idx').on(table.userId, table.createdAt)],
+);
 
 export const dailyUsage = pgTable(
   'daily_usage',

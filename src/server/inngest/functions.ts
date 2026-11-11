@@ -1,12 +1,12 @@
 import { NonRetriableError } from 'inngest';
 
-import { deleteAccount, deleteClerkUser, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
+import { deleteAccount, deleteClerkUser, deleteCustomMood, saveCustomMood, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
 import { clerk, profileOf } from '../clerk';
 import { ApiError } from '../http';
 import { checkReceipts, notifyUser } from '../push';
 
 import { inngest } from './client';
-import { accountDeletionRequested, accountLinked, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved } from './events';
+import { accountDeletionRequested, accountLinked, customMoodDeleted, customMoodSaved, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved } from './events';
 
 /** One user's changes run one at a time, in the order they arrive. */
 const perUser = { key: 'event.data.userId', limit: 1 };
@@ -181,6 +181,21 @@ export const passwordChangedFn = inngest.createFunction(
   },
 );
 
+/**
+ * A custom mood created or edited. Runs in the account's queue (shared with link-account and
+ * delete-account), and retries while the account's row is still being made after a first sign-in.
+ */
+export const saveCustomMoodFn = inngest.createFunction(
+  { id: 'save-custom-mood', name: 'Save custom mood', triggers: [customMoodSaved], concurrency: perAccount },
+  async ({ event, step }) => step.run('save-mood', () => saveCustomMood(event.data.clerkUserId, event.data.mood, event.data.at)),
+);
+
+/** A custom mood deleted: kept as a marker so a late save can't bring it back. */
+export const deleteCustomMoodFn = inngest.createFunction(
+  { id: 'delete-custom-mood', name: 'Delete custom mood', triggers: [customMoodDeleted], concurrency: perAccount },
+  async ({ event, step }) => step.run('delete-mood', () => deleteCustomMood(event.data.clerkUserId, event.data.id, event.data.at)),
+);
+
 /** Every function, served at /api/inngest. A new function must be added here. */
 export const functions = [
   onGuestCreated,
@@ -197,4 +212,6 @@ export const functions = [
   unlinkAccountFn,
   deleteAccountFn,
   passwordChangedFn,
+  saveCustomMoodFn,
+  deleteCustomMoodFn,
 ];

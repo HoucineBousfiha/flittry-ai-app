@@ -1,15 +1,14 @@
 import * as Haptics from 'expo-haptics';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion, ZoomIn } from 'react-native-reanimated';
 
-import { AuthSheet } from '@/components/auth/AuthSheet';
 import { useFieldStyle } from '@/components/auth/PasswordFields';
 import { goBack, RoundButton } from '@/components/NotificationsScreen';
 import { useAnswers } from '@/components/onboarding/answers';
-import { PrimaryButton, TextLink } from '@/components/onboarding/Buttons';
+import { PrimaryButton } from '@/components/onboarding/Buttons';
 import { IncomingBubble, OutgoingBubble } from '@/components/onboarding/ChatParts';
 import { Mascot } from '@/components/onboarding/Mascot';
 import { chosenMood } from '@/components/onboarding/recap';
@@ -20,8 +19,9 @@ import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { ReportLink } from '@/components/report/ReportSheet';
 import { isRTL, useT } from '@/i18n';
-import { AUTH_READY, useAccount } from '@/lib/auth';
-import { getCustomMood, saveCustomMood } from '@/lib/customMoods';
+import { CUSTOM_MOOD_LIMITS, MOOD_EMOJI_USES, MOOD_FORMALITIES, MOOD_LENGTHS, MOOD_TRAITS, type MoodTrait } from '@/lib/answerOptions';
+import { useAccount, useMoodActions } from '@/lib/auth';
+import { getCustomMood } from '@/lib/customMoods';
 import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
 /**
@@ -29,18 +29,16 @@ import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/th
  * the 5 mascots, Sassy for 18+ only), shape its voice (up to 3 traits, length, emojis, tone), add an
  * optional short note, preview it on a sample message, save.
  *
- * `?id=` edits a saved mood. Saved on the phone for now (`customMoods.ts`); the preview uses sample
- * replies. Saving to the backend, the AI preview, moderation of the note, and the subscriber lock
- * come with M5/M8.
+ * `?id=` edits a saved mood. Needs an account: moods are saved for it (`/api/moods` → Inngest →
+ * `custom_moods`). The preview uses sample replies; the AI preview, moderating the note and the
+ * subscriber lock come with M5/M8.
  */
 const STEPS = ['name', 'mascot', 'voice', 'notes', 'preview'] as const;
 type Step = (typeof STEPS)[number] | 'saved';
 
-export const MOOD_TRAITS = ['flirty', 'funny', 'sweet', 'witty', 'bold', 'calm', 'caring', 'direct', 'sarcastic', 'romantic', 'chaotic', 'polite'] as const;
-export type MoodTrait = (typeof MOOD_TRAITS)[number];
-const MAX_TRAITS = 3;
-const NAME_MAX = 24;
-const NOTE_MAX = 150;
+const MAX_TRAITS = CUSTOM_MOOD_LIMITS.traits;
+const NAME_MAX = CUSTOM_MOOD_LIMITS.name;
+const NOTE_MAX = CUSTOM_MOOD_LIMITS.note;
 
 const TRAIT_ICON: Record<MoodTrait, SFSymbol> = {
   flirty: 'heart.fill',
@@ -57,7 +55,7 @@ const TRAIT_ICON: Record<MoodTrait, SFSymbol> = {
   polite: 'hand.wave.fill',
 };
 
-/** What the user builds; saved as a `custom_moods` row later (name, mascot, traits, length, emojiUse, formality, instructions). */
+/** What the user builds (choices as positions in the pickers); saved as a `custom_moods` row. */
 type Draft = { name: string; mascot: MoodId; traits: MoodTrait[]; length: number; emojis: number; tone: number; notes: string };
 
 export function MoodCreator() {
@@ -68,26 +66,56 @@ export function MoodCreator() {
   const s = tr.moodCreator;
   const startMood = chosenMood(answers);
   const { id } = useLocalSearchParams<{ id?: string }>();
+  const account = useAccount();
+  const moods = useMoodActions();
   const [editing] = useState(() => (id ? getCustomMood(id) : undefined));
   const [step, setStep] = useState<Step>('name');
+  const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<Draft>(() =>
     editing
-      ? { name: editing.name, mascot: editing.mascot, traits: editing.traits.filter((x): x is MoodTrait => (MOOD_TRAITS as readonly string[]).includes(x)), length: editing.length, emojis: editing.emojis, tone: editing.tone, notes: editing.notes }
+      ? {
+          name: editing.name,
+          mascot: editing.mascot,
+          traits: editing.traits,
+          length: Math.max(0, MOOD_LENGTHS.indexOf(editing.length)),
+          emojis: Math.max(0, MOOD_EMOJI_USES.indexOf(editing.emojiUse)),
+          tone: Math.max(0, MOOD_FORMALITIES.indexOf(editing.formality)),
+          notes: editing.instructions ?? '',
+        }
       : { name: '', mascot: startMood === 'sassy' && !answers.adult ? 'playful' : startMood, traits: [], length: 0, emojis: 1, tone: 0, notes: '' },
   );
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const index = step === 'saved' ? STEPS.length : STEPS.indexOf(step);
   const name = draft.name.trim();
 
-  const canContinue = step !== 'name' || name.length > 0;
+  /** Saved for the signed-in account (backend + Inngest). Stays on the preview if it fails. */
+  const save = async () => {
+    setSaving(true);
+    const failure = await moods.save({
+      id: editing?.id,
+      name,
+      mascot: draft.mascot,
+      traits: draft.traits,
+      length: MOOD_LENGTHS[draft.length],
+      emojiUse: MOOD_EMOJI_USES[draft.emojis],
+      formality: MOOD_FORMALITIES[draft.tone],
+      instructions: draft.notes.trim() || null,
+    });
+    setSaving(false);
+    if (failure) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      const message = failure === 'mood_limit' ? s.errorLimit(CUSTOM_MOOD_LIMITS.perAccount) : failure === 'adult_only' ? tr.home.moodLocked : failure === 'network' ? s.errorNetwork : s.errorGeneric;
+      return Alert.alert(s.errorTitle, message);
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    setStep('saved');
+  };
+
+  const canContinue = (step !== 'name' || name.length > 0) && !saving;
   const next = () => {
     if (!canContinue) return;
     Haptics.selectionAsync().catch(() => {});
-    if (step === 'preview') {
-      saveCustomMood({ ...draft, id: editing?.id, name, notes: draft.notes.trim() });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      return setStep('saved');
-    }
+    if (step === 'preview') return save();
     if (step === 'saved') return goBack();
     setStep(STEPS[index + 1]);
   };
@@ -102,6 +130,9 @@ export function MoodCreator() {
   };
 
   const cta = step === 'preview' ? s.save : step === 'saved' ? s.done : tr.common.continue;
+
+  // Your own moods belong to an account: signed out (or signed out meanwhile), back to Your moods.
+  if (account.loaded && !account.signedIn && step !== 'saved') return <Redirect href="/moods" />;
 
   return (
     <Screen gutterPt={ob.gutter}>
@@ -141,7 +172,7 @@ export function MoodCreator() {
           </Animated.View>
         </ScrollView>
         <View style={{ paddingTop: ob.space.sm, paddingBottom: ob.space.sm }}>
-          <PrimaryButton label={cta} locked={!canContinue} onPress={next} />
+          <PrimaryButton label={saving ? s.saving : cta} locked={!canContinue} onPress={next} />
         </View>
       </KeyboardAvoidingView>
     </Screen>
@@ -389,9 +420,7 @@ function PreviewStep({ draft }: { draft: Draft }) {
 function SavedStep({ draft }: { draft: Draft }) {
   const ob = useOB();
   const tr = useT();
-  const account = useAccount();
   const reduceMotion = useReducedMotion();
-  const [signIn, setSignIn] = useState(false);
   const s = tr.moodCreator;
   return (
     <View style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: ob.space.md }}>
@@ -400,8 +429,6 @@ function SavedStep({ draft }: { draft: Draft }) {
       </Animated.View>
       <Title hero>{s.savedTitle(draft.name.trim())}</Title>
       <Subtitle>{s.savedSubtitle}</Subtitle>
-      {AUTH_READY && !account.signedIn && <TextLink label={s.signInToKeep} onPress={() => setSignIn(true)} />}
-      {signIn && <AuthSheet visible onClose={() => setSignIn(false)} reason="mood" />}
     </View>
   );
 }

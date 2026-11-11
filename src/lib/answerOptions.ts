@@ -22,3 +22,15 @@ export type TextingStyle = {
   length: 'long' | 'short';
   vibe: 'sweet' | 'chaotic';
 };
+
+/** Custom moods (the creator): allowed values and limits, shared by the app and the backend. */
+export const MOOD_TRAITS = ['flirty', 'funny', 'sweet', 'witty', 'bold', 'calm', 'caring', 'direct', 'sarcastic', 'romantic', 'chaotic', 'polite'] as const;
+export const MOOD_LENGTHS = ['short', 'medium', 'long'] as const;
+export const MOOD_EMOJI_USES = ['none', 'few', 'lots'] as const;
+export const MOOD_FORMALITIES = ['casual', 'balanced', 'formal'] as const;
+export const CUSTOM_MOOD_LIMITS = { name: 24, traits: 3, note: 150, perAccount: 20 } as const;
+
+export type MoodTrait = (typeof MOOD_TRAITS)[number];
+export type MoodLength = (typeof MOOD_LENGTHS)[number];
+export type MoodEmojiUse = (typeof MOOD_EMOJI_USES)[number];
+export type MoodFormality = (typeof MOOD_FORMALITIES)[number];

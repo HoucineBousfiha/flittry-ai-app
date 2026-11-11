@@ -22,6 +22,13 @@
       "when": 1794338755157,
       "tag": "0002_last_big_bertha",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794429138847,
+      "tag": "0003_unusual_agent_zero",
+      "breakpoints": true
     }
   ]
 }

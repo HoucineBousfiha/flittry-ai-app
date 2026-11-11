@@ -6,6 +6,7 @@ import { env } from '@/lib/env';
 import { getAnswers, markNeedsSync, markOnboardingSynced, needsOnboardingSync, resetOnboarding, saveAnswers, setOnboardingDone } from '@/components/onboarding/answers';
 import { chosenMood, personaFor, type Answers } from '@/components/onboarding/recap';
 import { getLanguage } from '@/i18n';
+import type { Mood, MoodEmojiUse, MoodFormality, MoodLength, MoodTrait } from '@/lib/answerOptions';
 import { SHARED_GROUP, shareSettingsWithKeyboard } from '@/lib/keyboard';
 
 const TOKEN_KEY = 'flittry.guestToken';
@@ -323,4 +324,72 @@ export async function unlinkAccount() {
   await deleteToken();
   markNeedsSync();
   syncWithBackend();
+}
+
+/** A custom mood as the backend keeps it (`/api/moods`). */
+export type RemoteMood = {
+  id: string;
+  name: string;
+  mascot: Mood;
+  traits: MoodTrait[];
+  length: MoodLength;
+  emojiUse: MoodEmojiUse;
+  formality: MoodFormality;
+  instructions: string | null;
+  locked: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Reads the moods with the account's Clerk session. A 409 right after a first sign-in is retried. */
+async function moodsCall(clerkSessionToken: string, init: RequestInit = {}, attempt = 0): Promise<unknown> {
+  try {
+    return await call('/api/moods', { ...init, clerk: clerkSessionToken });
+  } catch (error) {
+    // The account's row is still being made: wait a moment and try again (a few times).
+    if (attempt < 3 && error instanceof Error && error.message.endsWith(': 409')) {
+      await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
+      return moodsCall(clerkSessionToken, init, attempt + 1);
+    }
+    throw error;
+  }
+}
+
+/** The account's moods, newest first. Throws when offline or not signed in. */
+export async function fetchMoods(clerkSessionToken: string) {
+  const { moods } = (await moodsCall(clerkSessionToken)) as { moods: RemoteMood[] };
+  return moods;
+}
+
+/** Creates or edits a mood (same id = edit). Null once the backend has it, else the error code. */
+export async function saveMoodRemote(clerkSessionToken: string, mood: Omit<RemoteMood, 'locked' | 'createdAt' | 'updatedAt'>) {
+  return moodWrite(clerkSessionToken, { method: 'POST', body: JSON.stringify(mood) });
+}
+
+/** Deletes a mood. Null once the backend has it, else the error code. */
+export async function deleteMoodRemote(clerkSessionToken: string, id: string) {
+  return moodWrite(clerkSessionToken, { method: 'DELETE', body: JSON.stringify({ id }) });
+}
+
+async function moodWrite(clerkSessionToken: string, init: RequestInit): Promise<string | null> {
+  if (!env.apiUrl) return 'network';
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch(`${env.apiUrl}/api/moods`, {
+        ...init,
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'X-Clerk-Session': clerkSessionToken },
+      });
+      if (response.ok) return null;
+      const code = ((await response.json().catch(() => null)) as { error?: { code?: string } } | null)?.error?.code ?? 'unknown';
+      // Right after a first sign-in the account may need a moment.
+      if (code === 'account_not_ready' && attempt < 3) {
+        await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
+        continue;
+      }
+      return code;
+    } catch {
+      return 'network';
+    }
+  }
 }
