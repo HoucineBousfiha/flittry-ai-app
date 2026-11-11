@@ -4,7 +4,7 @@ import { requireUser } from '@/server/auth';
 import { requireClerkSession, requireClerkUserId } from '@/server/clerk';
 import { getDb } from '@/server/db';
 import { ApiError, route } from '@/server/http';
-import { accountDeletionRequested } from '@/server/inngest/events';
+import { accountDeletionRequested, accountLock } from '@/server/inngest/events';
 import { queue } from '@/server/inngest/queue';
 import { publicProfile } from '@/server/profile';
 import { onboardingAnswers, users } from '@/server/schema';
@@ -29,15 +29,23 @@ export const GET = route('/api/account', async (request) => {
 
 /**
  * Delete account (Profile screen): everything about this user, and their Clerk account when they
- * signed in. A signed-in account also needs its Clerk session (`X-Clerk-Session`), so a device token
- * alone can't delete it. The work runs in the `delete-account` Inngest function.
+ * signed in. The work runs in the `delete-account` Inngest function.
+ *
+ * The account to delete comes from the Clerk session (`X-Clerk-Session`), not only from this phone's
+ * row: right after a sign-in, or after signing out and in again, the row may not be joined to the
+ * account yet (`link-account` still queued), and the Clerk account must still go. A phone whose row
+ * is joined to an account needs that account's own session, so a device token alone can't delete it.
  */
 export const DELETE = route('/api/account', async (request) => {
   const user = await requireUser(request);
-  if (user.clerkUserId) {
-    const clerkUserId = await requireClerkUserId(request);
-    if (clerkUserId !== user.clerkUserId) throw new ApiError(403, 'account_mismatch', 'This session belongs to another account.');
+  let clerkUserId = user.clerkUserId;
+  if (clerkUserId || request.headers.has('x-clerk-session')) {
+    const sessionUser = await requireClerkUserId(request);
+    if (clerkUserId && sessionUser !== clerkUserId) throw new ApiError(403, 'account_mismatch', 'This session belongs to another account.');
+    clerkUserId = sessionUser;
   }
-  await queue(accountDeletionRequested.create({ userId: user.id, clerkUserId: user.clerkUserId, at: Date.now() }));
+  await queue(
+    accountDeletionRequested.create({ userId: user.id, clerkUserId, lock: clerkUserId ? accountLock(clerkUserId) : `guest-${user.id}`, at: Date.now() }),
+  );
   return Response.json({ queued: true }, { status: 202 });
 });

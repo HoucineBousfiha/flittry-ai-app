@@ -72,5 +72,11 @@ export const passwordChanged = eventType('flittry/password.changed', {
  * the Clerk account to delete too, null for a guest.
  */
 export const accountDeletionRequested = eventType('flittry/account.deletion-requested', {
-  schema: z.object({ userId, clerkUserId: z.string().min(1).nullable(), at }),
+  schema: z.object({ userId, clerkUserId: z.string().min(1).nullable(), lock: z.string().min(1), at }),
 });
+
+/**
+ * One queue per account, shared by `link-account` and `delete-account` (Inngest concurrency with
+ * scope "env"), so a sign-in that's still being joined and a deletion never run at the same time.
+ */
+export const accountLock = (clerkUserId: string) => `account-${clerkUserId}`;
