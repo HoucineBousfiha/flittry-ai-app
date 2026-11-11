@@ -199,6 +199,24 @@ describe('deleting an account from the Profile screen (delete-account)', () => {
     expect((await profileOf(second.token)).error?.code).toBe('unauthorized');
   });
 
+  it("deletes the Clerk account even when this phone isn't joined to it yet (the bug)", async () => {
+    // Signed in a moment ago: the webhook made the account row, link-account hasn't run yet.
+    const id = clerkId();
+    await hook('user.created', clerkUser(id, 1000));
+    const { token, userId } = await newGuest();
+    expect((await row(userId)).clerkUserId).toBeNull();
+    expect((await deleteAccountRoute(deleteReq(token, `clerk:${id}`))).status).toBe(202);
+    expect(sent.at(-1)).toMatchObject({ name: 'flittry/account.deletion-requested', data: { userId, clerkUserId: id, lock: `account-${id}` } });
+    expect(await byClerk(id)).toBeUndefined();
+    expect(await row(userId)).toBeUndefined();
+  });
+
+  it('a guest deletion has its own lock', async () => {
+    const { token, userId } = await newGuest();
+    await deleteAccountRoute(deleteReq(token));
+    expect(sent.at(-1)).toMatchObject({ data: { clerkUserId: null, lock: `guest-${userId}` } });
+  });
+
   it('is safe to run twice', async () => {
     const { userId } = await newGuest();
     expect(await deleteAccount(userId, null)).toMatchObject({ applied: true });

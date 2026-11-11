@@ -97,6 +97,8 @@ export const deleteNotificationsFn = inngest.createFunction(
 
 /** One Clerk user's changes run one at a time (webhook events and device links). */
 const perClerkUser = { key: 'event.data.clerkUserId', limit: 1 };
+/** The account's queue shared with `delete-account` (see `accountLock`). */
+const perAccount = { key: '"account-" + event.data.clerkUserId', limit: 1, scope: 'env' as const };
 
 /** Clerk's user.created / user.updated → the account's row in Neon. */
 export const syncClerkUserFn = inngest.createFunction(
@@ -115,11 +117,19 @@ export const deleteClerkUserFn = inngest.createFunction(
 
 /** A device signed in: its guest joins the Clerk account (the guest-to-account merge). */
 export const linkAccountFn = inngest.createFunction(
-  { id: 'link-account', name: 'Link device to account', triggers: [accountLinked], concurrency: perClerkUser },
+  { id: 'link-account', name: 'Link device to account', triggers: [accountLinked], concurrency: perAccount },
   async ({ event, step }) => {
     const { tokenHash, clerkUserId, at } = event.data;
     // The account's email, name and photo, straight from Clerk (the webhook may not have run yet).
-    const profile = await step.run('fetch-clerk-user', async () => profileOf(await clerk().users.getUser(clerkUserId)));
+    const profile = await step.run('fetch-clerk-user', async () => {
+      try {
+        return profileOf(await clerk().users.getUser(clerkUserId));
+      } catch (error) {
+        // Deleted meanwhile: never bring it back into Neon, and don't retry.
+        if ((error as { status?: number }).status === 404) throw new NonRetriableError('This Clerk account no longer exists.');
+        throw error;
+      }
+    });
     return step.run('link-device', () => linkDevice(tokenHash, clerkUserId, at, profile));
   },
 );
@@ -136,7 +146,7 @@ export const unlinkAccountFn = inngest.createFunction(
  * an account Clerk no longer has is skipped.
  */
 export const deleteAccountFn = inngest.createFunction(
-  { id: 'delete-account', name: 'Delete account', triggers: [accountDeletionRequested], concurrency: perUser },
+  { id: 'delete-account', name: 'Delete account', triggers: [accountDeletionRequested], concurrency: { key: 'event.data.lock', limit: 1, scope: 'env' } },
   async ({ event, step }) => {
     const { userId, clerkUserId } = event.data;
     if (clerkUserId) {
