@@ -1,6 +1,7 @@
 import { getCalendars } from 'expo-localization';
 import * as SecureStore from 'expo-secure-store';
 
+import { clearCustomMoods } from '@/lib/customMoods';
 import { env } from '@/lib/env';
 import { getAnswers, markNeedsSync, markOnboardingSynced, needsOnboardingSync, resetOnboarding, saveAnswers, setOnboardingDone } from '@/components/onboarding/answers';
 import { chosenMood, personaFor, type Answers } from '@/components/onboarding/recap';
@@ -304,6 +305,7 @@ export async function deleteAccount(clerkSessionToken?: string) {
   }
   await deleteToken();
   resetOnboarding();
+  clearCustomMoods();
   shareSettingsWithKeyboard();
   return true;
 }
