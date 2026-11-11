@@ -175,7 +175,8 @@ function CircleButton({
   const size = ob.s(42);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} onLongPress={onLongPress} hitSlop={8}>
-      <Glass interactive style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      {/* Never clip the glass: iOS 26's interactive glass grows past its frame when pressed. The picture clips itself. */}
+      <Glass interactive style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
         {avatar ? (
           <Avatar size={size - 4} />
         ) : (
