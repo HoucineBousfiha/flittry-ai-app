@@ -1,0 +1,1 @@
+ALTER TABLE "custom_moods" ADD COLUMN "face" text;

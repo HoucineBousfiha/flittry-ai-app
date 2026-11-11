@@ -1,5 +1,5 @@
-import { getLanguage } from "@/i18n";
-import { Sentry } from "@/lib/sentry";
+import { getLanguage } from '@/i18n';
+import { Sentry } from '@/lib/sentry';
 
 /**
  * Reports (App Store guideline 1.2 and the generative-AI review rules: content the app writes for
@@ -13,35 +13,27 @@ import { Sentry } from "@/lib/sentry";
 /** What is reported. Content written by Flittry, or a general problem / idea. */
 export type ReportKind =
   /** An AI reply (keyboard panel, Home later). */
-  | "reply"
+  | 'reply'
   /** The texting persona and card (onboarding screen 14). */
-  | "persona"
+  | 'persona'
   /** "Here's what we heard" (onboarding screen 13). */
-  | "recap"
+  | 'recap'
   /** A text rewritten in a mood (onboarding screen 10, glow-up). */
-  | "rewrite"
+  | 'rewrite'
   /** The demo reply on the Aha screen (onboarding screen 5). */
-  | "demo_reply"
+  | 'demo_reply'
   /** A custom mood's generated preview (later). */
-  | "custom_mood"
+  | 'custom_mood'
   /** Settings → Help. */
-  | "problem"
-  | "idea";
+  | 'problem'
+  | 'idea';
 
 /** Why content is reported. Problems and ideas have no reason. */
-export const REPORT_REASONS = [
-  "offensive",
-  "sexual",
-  "harassment",
-  "harmful",
-  "wrong",
-  "other",
-] as const;
+export const REPORT_REASONS = ['offensive', 'sexual', 'harassment', 'harmful', 'wrong', 'other'] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
 
 /** Kinds about content Flittry wrote (ask for a reason); the rest are free-text feedback. */
-export const isContentReport = (kind: ReportKind) =>
-  kind !== "problem" && kind !== "idea";
+export const isContentReport = (kind: ReportKind) => kind !== 'problem' && kind !== 'idea';
 
 /** The thing being reported, as the screen knows it. */
 export type ReportTarget = {
@@ -64,36 +56,34 @@ export type Report = ReportTarget & {
 
 /** English labels in the report itself, so every report reads the same in Sentry. */
 const REASON_LABEL: Record<ReportReason, string> = {
-  offensive: "Offensive or hateful",
-  sexual: "Sexual or too explicit",
-  harassment: "Bullying or harassment",
-  harmful: "Dangerous or harmful",
-  wrong: "Wrong or makes no sense",
-  other: "Something else",
+  offensive: 'Offensive or hateful',
+  sexual: 'Sexual or too explicit',
+  harassment: 'Bullying or harassment',
+  harmful: 'Dangerous or harmful',
+  wrong: 'Wrong or makes no sense',
+  other: 'Something else',
 };
 
 const KIND_LABEL: Record<ReportKind, string> = {
-  reply: "AI reply",
-  persona: "Texting persona",
+  reply: 'AI reply',
+  persona: 'Texting persona',
   recap: '"Here\'s what we heard"',
-  rewrite: "Mood rewrite",
-  demo_reply: "Demo reply (Aha screen)",
-  custom_mood: "Custom mood",
-  problem: "Problem report",
-  idea: "Feedback / idea",
+  rewrite: 'Mood rewrite',
+  demo_reply: 'Demo reply (Aha screen)',
+  custom_mood: 'Custom mood',
+  problem: 'Problem report',
+  idea: 'Feedback / idea',
 };
 
 /** The text Sentry shows as the feedback message. */
 export function reportMessage({ kind, reason, details, content }: Report) {
   return [
-    reason
-      ? `${KIND_LABEL[kind]} reported: ${REASON_LABEL[reason]}`
-      : KIND_LABEL[kind],
+    reason ? `${KIND_LABEL[kind]} reported: ${REASON_LABEL[reason]}` : KIND_LABEL[kind],
     details?.trim() && `Details: ${details.trim()}`,
     content?.trim() && `Reported content: “${content.trim()}”`,
   ]
     .filter(Boolean)
-    .join("\n\n");
+    .join('\n\n');
 }
 
 /** A picture the user attached (a screenshot, usually), as the picker gives it. */
@@ -129,16 +119,16 @@ export function sendReport(report: Report, images: ReportImage[] = []) {
     {
       message: reportMessage(report),
       email,
-      source: "flittry-app",
+      source: 'flittry-app',
       url: `flittry://${report.screen}`,
       tags: {
         report_kind: report.kind,
-        report_reason: report.reason ?? "none",
-        report_source: "app",
+        report_reason: report.reason ?? 'none',
+        report_source: 'app',
         screen: report.screen,
-        mood: report.mood ?? "none",
+        mood: report.mood ?? 'none',
         app_language: getLanguage(),
-        demo_content: report.demo ? "yes" : "no",
+        demo_content: report.demo ? 'yes' : 'no',
         pictures: String(attachments.length),
       },
     },

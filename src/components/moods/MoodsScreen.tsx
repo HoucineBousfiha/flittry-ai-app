@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { ActionSheetIOS, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { AuthSheet } from '@/components/auth/AuthSheet';
+import { MoodFace } from '@/components/moods/MoodFace';
 import { goBack, RoundButton } from '@/components/NotificationsScreen';
 import { useAnswers } from '@/components/onboarding/answers';
 import { PrimaryButton } from '@/components/onboarding/Buttons';
@@ -208,7 +209,7 @@ function CustomMoodRow({ mood, divider }: { mood: CustomMood; divider: boolean }
   };
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${mood.name}, ${summary}`} accessibilityHint={s.edit} onPress={edit} onLongPress={options} style={({ pressed }) => rowStyle(ob, t, divider, pressed)}>
-      <Mascot mood={mood.mascot} size={ob.s(46)} glow={false} />
+      <MoodFace face={mood.face} mood={mood.mascot} size={ob.s(48)} />
       <View style={{ flex: 1 }}>
         <Text numberOfLines={1} style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(16.5), color: t.ink }}>
           {mood.name}

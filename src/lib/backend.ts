@@ -331,6 +331,8 @@ export type RemoteMood = {
   id: string;
   name: string;
   mascot: Mood;
+  /** One of the 96 faces (src/lib/moodFaces.ts); null for moods saved before faces. */
+  face: string | null;
   traits: MoodTrait[];
   length: MoodLength;
   emojiUse: MoodEmojiUse;

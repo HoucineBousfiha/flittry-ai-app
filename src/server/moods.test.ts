@@ -40,6 +40,7 @@ const mood = (patch: Record<string, unknown> = {}) => ({
   id: randomUUID(),
   name: 'My Flirty Side',
   mascot: 'playful',
+  face: 'p1-01',
   traits: ['flirty', 'witty'],
   length: 'short',
   emojiUse: 'few',
@@ -110,13 +111,19 @@ describe('custom moods (/api/moods, save-custom-mood, delete-custom-mood)', () =
     expect((await list(owner.session))[0].name).toBe('My Flirty Side');
   });
 
-  it('Sassy only for 18+, and checks every field', async () => {
+  it('any face, for everyone: its tag is recorded as the base voice', async () => {
     const minor = await account();
-    expect((await send('POST', minor.session, mood({ mascot: 'sassy' }))).status).toBe(403);
-    const adult = await account(true);
-    expect((await send('POST', adult.session, mood({ mascot: 'sassy' }))).status).toBe(202);
-    for (const bad of [{ name: '' }, { name: 'x'.repeat(25) }, { traits: ['flirty', 'funny', 'bold', 'calm'] }, { traits: ['nope'] }, { instructions: 'x'.repeat(151) }, { mascot: 'unicorn' }]) {
-      expect((await send('POST', adult.session, mood(bad))).status).toBe(400);
+    expect((await send('POST', minor.session, mood({ face: 'p2-22', mascot: 'playful' }))).status).toBe(202);
+    expect((await list(minor.session))[0]).toMatchObject({ face: 'p2-22', mascot: 'sassy' });
+    const other = await account();
+    expect((await send('POST', other.session, mood({ face: 'p1-02', mascot: 'sweet' }))).status).toBe(202);
+    expect((await list(other.session))[0]).toMatchObject({ face: 'p1-02', mascot: 'confident' });
+  });
+
+  it('checks every field', async () => {
+    const { session } = await account();
+    for (const bad of [{ name: '' }, { name: 'x'.repeat(25) }, { traits: ['flirty', 'funny', 'bold', 'calm'] }, { traits: ['nope'] }, { instructions: 'x'.repeat(151) }, { mascot: 'unicorn' }, { face: 'p9-99' }]) {
+      expect((await send('POST', session, mood(bad))).status).toBe(400);
     }
   });
 

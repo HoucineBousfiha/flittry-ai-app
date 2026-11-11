@@ -62,8 +62,10 @@ export const customMoods = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
-    /** Its face: one of the 5 mascots. */
+    /** Its voice: one of the 5 Flittry moods (the face's collection). */
     mascot: text('mascot').notNull(),
+    /** Its face: one of the 96 custom-mood mascots (src/lib/moodFaces.ts); null for older moods. */
+    face: text('face'),
     traits: text('traits').array().notNull().default(sql`'{}'::text[]`),
     /** short / medium / long */
     length: text('length'),
