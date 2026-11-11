@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState, type ReactNode } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
@@ -19,7 +20,9 @@ import { TabSlide } from '@/components/TabTransition';
 import { Title } from '@/components/onboarding/Typography';
 import { APP_LANGUAGES, isRTL, needsRestart, setLanguage, useLanguage, useT, type AppLanguage } from '@/i18n';
 import { GENDERS, SPICE_LEVELS } from '@/lib/answerOptions';
+import { accountPhotoUri, useAccount } from '@/lib/auth';
 import { saveAndSync, scheduleSync } from '@/lib/backend';
+import { settingsActions } from '@/lib/settingsActions';
 import { openNotificationSettings, sendTestNotification, useNotifications } from '@/lib/notifications';
 import { TextLink } from '@/components/onboarding/Buttons';
 import { backgroundUri } from '@/lib/imagekit';
@@ -97,6 +100,9 @@ export function SettingsScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingTop: insets.top + ob.space.md, paddingHorizontal: ob.gutter, paddingBottom: ob.s(72), gap: ob.space.xs }}>
           <Title align="left">{s.title}</Title>
+
+          <AccountCard />
+          <PlusSection />
 
           <KeyboardSection />
 
@@ -182,13 +188,35 @@ export function SettingsScreen() {
           </Section>
 
           {/* Help: a problem or an idea, straight to Sentry User Feedback. */}
+          <Section title={s.privacy}>
+            <Card>
+              <Row label={s.privacyInfo} onPress={settingsActions.openPrivacyInfo} />
+              <Row label={s.dataSharing} divider onPress={settingsActions.openDataSharing} />
+              {/* Apple asks that deleting the account is easy to find: it lives in Profile. */}
+              <Row label={s.deleteAccount} divider danger onPress={() => router.push('/profile')} />
+            </Card>
+          </Section>
+
           <Section title={tr.report.help}>
             <Card>
-              <Row label={tr.report.reportProblem} onPress={() => setReport('problem')} />
+              <Row label={s.helpCenter} external onPress={settingsActions.openHelpCenter} />
+              <Row label={s.contactUs} divider external onPress={settingsActions.contactUs} />
+              <Row label={tr.report.reportProblem} divider onPress={() => setReport('problem')} />
               <Row label={tr.report.sendFeedback} divider onPress={() => setReport('idea')} />
             </Card>
           </Section>
           {report && <ReportSheet target={{ kind: report, screen: 'settings' }} visible onClose={() => setReport(null)} />}
+
+          <Section title={s.aboutApp}>
+            <Card>
+              <Row label={s.rate} external onPress={settingsActions.rateApp} />
+              <Row label={s.share} divider onPress={settingsActions.shareApp} />
+              <Row label={s.follow} divider external onPress={settingsActions.followUs} />
+              <Row label={s.terms} divider external onPress={settingsActions.openTerms} />
+              <Row label={s.privacyPolicy} divider external onPress={settingsActions.openPrivacyPolicy} />
+              <Row label={s.licenses} divider onPress={settingsActions.openLicenses} />
+            </Card>
+          </Section>
 
           <Text style={{ marginTop: ob.space.xxl, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkSoft, textAlign: 'center' }}>
             {s.version(APP_VERSION)}
@@ -224,6 +252,84 @@ export function SettingsScreen() {
   );
 }
 
+/** Who's using Flittry: photo (or their mood's mascot), name, email. Opens Profile. */
+function AccountCard() {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  const a = useAnswers();
+  const account = useAccount();
+  const s = tr.settings;
+  const size = ob.s(54);
+  const name = a.name || account.name || (account.signedIn ? tr.profile.noName : s.guestName);
+  const subtitle = account.signedIn ? (account.email ?? s.account) : s.guestSubtitle;
+  return (
+    <Section title={s.account}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${name}, ${subtitle}`} onPress={() => router.push('/profile')}>
+        {({ pressed }) => (
+          <GlassCard radius={ob.s(20)} style={{ flexDirection: 'row', alignItems: 'center', gap: ob.space.md, padding: ob.s(14), opacity: pressed ? 0.7 : 1 }}>
+            <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: t.bubble }}>
+              {account.imageUrl ? (
+                <Image source={{ uri: accountPhotoUri(account.imageUrl, size) }} style={{ width: size, height: size }} contentFit="cover" cachePolicy="memory-disk" />
+              ) : (
+                <Mascot mood={chosenMood(a)} set="hero" size={size * 0.8} glow={false} />
+              )}
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text numberOfLines={1} style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(17), color: t.ink }}>
+                {name}
+              </Text>
+              <Text numberOfLines={1} style={{ marginTop: ob.s(2), fontFamily: Fonts.bodySemi, fontSize: ob.caption.size + 1, color: account.signedIn ? t.inkMuted : t.accent }}>
+                {subtitle}
+              </Text>
+            </View>
+            <SymbolView name={isRTL ? 'chevron.left' : 'chevron.right'} size={ob.s(12)} weight="semibold" tintColor={t.inkSoft} />
+          </GlassCard>
+        )}
+      </Pressable>
+    </Section>
+  );
+}
+
+/** Flittry Plus: the plan and Upgrade, then Restore purchases (an Apple requirement) and Manage subscription. */
+function PlusSection() {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  const s = tr.settings;
+  const tile = ob.s(40);
+  return (
+    <Section title={s.plus}>
+      <Card>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${s.plus}: ${s.plusFree}. ${s.plusCta}`} onPress={settingsActions.openPlus}>
+          {({ pressed }) => (
+            <View style={{ minHeight: ob.s(72), paddingVertical: ob.space.sm, flexDirection: 'row', alignItems: 'center', gap: ob.space.md, opacity: pressed ? 0.7 : 1 }}>
+              <View style={{ width: tile, height: tile, borderRadius: ob.s(12), alignItems: 'center', justifyContent: 'center', backgroundImage: t.primaryGradient, backgroundColor: t.violetDeep }}>
+                <SymbolView name="crown.fill" size={ob.s(19)} tintColor={t.onPrimary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text numberOfLines={1} style={label(ob, t)}>
+                  {s.plusFree}
+                </Text>
+                <Text numberOfLines={2} style={{ marginTop: ob.s(2), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>
+                  {s.plusPitch}
+                </Text>
+              </View>
+              <View style={{ paddingVertical: ob.s(7), paddingHorizontal: ob.s(14), borderRadius: 999, backgroundImage: t.primaryGradient, backgroundColor: t.violetDeep }}>
+                <Text numberOfLines={1} style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(14), color: t.onPrimary }}>
+                  {s.plusCta}
+                </Text>
+              </View>
+            </View>
+          )}
+        </Pressable>
+        <Row label={s.restorePurchases} divider onPress={settingsActions.restorePurchases} />
+        <Row label={s.manageSubscription} divider external onPress={settingsActions.manageSubscription} />
+      </Card>
+    </Section>
+  );
+}
+
 type OB = ReturnType<typeof useOB>;
 type Theme = ReturnType<typeof useTheme>;
 
@@ -252,23 +358,45 @@ export function Card({ children }: { children: ReactNode }) {
   );
 }
 
-/** A row that opens a sheet: name on one side, the current value and a chevron on the other. */
-export function Row({ label: text, value, divider, onPress }: { label: string; value?: string; divider?: boolean; onPress: () => void }) {
+/**
+ * A row that opens something: name on one side, the current value and a chevron on the other.
+ * `external`: leaves the app (a web page, the App Store, mail), so an ↗ instead of the chevron.
+ * `danger`: red, for Delete account.
+ */
+export function Row({
+  label: text,
+  value,
+  divider,
+  external,
+  danger,
+  onPress,
+}: {
+  label: string;
+  value?: string;
+  divider?: boolean;
+  external?: boolean;
+  danger?: boolean;
+  onPress: () => void;
+}) {
   const t = useTheme();
   const ob = useOB();
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${text}: ${value ?? ''}`}
+      accessibilityRole={external ? 'link' : 'button'}
+      accessibilityLabel={value ? `${text}: ${value}` : text}
       onPress={onPress}
       style={({ pressed }) => ({ height: ob.s(52), flexDirection: 'row', alignItems: 'center', gap: ob.space.md, opacity: pressed ? 0.6 : 1, borderTopWidth: divider ? 1 : 0, borderTopColor: t.divider })}>
-      <Text numberOfLines={1} style={[label(ob, t), { flexShrink: 0, maxWidth: '62%' }]}>
+      <Text numberOfLines={1} style={[label(ob, t), { flexShrink: 0, maxWidth: '62%' }, danger && { color: t.danger }]}>
         {text}
       </Text>
       <Text numberOfLines={1} style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size + 1, color: t.inkMuted, textAlign: 'right' }}>
         {value}
       </Text>
-      <SymbolView name={isRTL ? 'chevron.left' : 'chevron.right'} size={ob.s(12)} weight="semibold" tintColor={t.inkSoft} />
+      {external ? (
+        <SymbolView name={isRTL ? 'arrow.up.left' : 'arrow.up.right'} size={ob.s(12)} weight="semibold" tintColor={t.inkSoft} />
+      ) : (
+        <SymbolView name={isRTL ? 'chevron.left' : 'chevron.right'} size={ob.s(12)} weight="semibold" tintColor={t.inkSoft} />
+      )}
     </Pressable>
   );
 }
