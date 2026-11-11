@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion, ZoomIn } from 'react-native-reanimated';
 
@@ -20,6 +21,7 @@ import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { ReportLink } from '@/components/report/ReportSheet';
 import { isRTL, useT } from '@/i18n';
 import { AUTH_READY, useAccount } from '@/lib/auth';
+import { getCustomMood, saveCustomMood } from '@/lib/customMoods';
 import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
 /**
@@ -27,8 +29,9 @@ import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/th
  * the 5 mascots, Sassy for 18+ only), shape its voice (up to 3 traits, length, emojis, tone), add an
  * optional short note, preview it on a sample message, save.
  *
- * Static for now: the preview uses sample replies and Save keeps nothing. Saving to the backend, the
- * AI preview, moderation of the note, and the subscriber lock come with M5/M8.
+ * `?id=` edits a saved mood. Saved on the phone for now (`customMoods.ts`); the preview uses sample
+ * replies. Saving to the backend, the AI preview, moderation of the note, and the subscriber lock
+ * come with M5/M8.
  */
 const STEPS = ['name', 'mascot', 'voice', 'notes', 'preview'] as const;
 type Step = (typeof STEPS)[number] | 'saved';
@@ -64,16 +67,14 @@ export function MoodCreator() {
   const answers = useAnswers();
   const s = tr.moodCreator;
   const startMood = chosenMood(answers);
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const [editing] = useState(() => (id ? getCustomMood(id) : undefined));
   const [step, setStep] = useState<Step>('name');
-  const [draft, setDraft] = useState<Draft>({
-    name: '',
-    mascot: startMood === 'sassy' && !answers.adult ? 'playful' : startMood,
-    traits: [],
-    length: 0,
-    emojis: 1,
-    tone: 0,
-    notes: '',
-  });
+  const [draft, setDraft] = useState<Draft>(() =>
+    editing
+      ? { name: editing.name, mascot: editing.mascot, traits: editing.traits.filter((x): x is MoodTrait => (MOOD_TRAITS as readonly string[]).includes(x)), length: editing.length, emojis: editing.emojis, tone: editing.tone, notes: editing.notes }
+      : { name: '', mascot: startMood === 'sassy' && !answers.adult ? 'playful' : startMood, traits: [], length: 0, emojis: 1, tone: 0, notes: '' },
+  );
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const index = step === 'saved' ? STEPS.length : STEPS.indexOf(step);
   const name = draft.name.trim();
@@ -83,6 +84,7 @@ export function MoodCreator() {
     if (!canContinue) return;
     Haptics.selectionAsync().catch(() => {});
     if (step === 'preview') {
+      saveCustomMood({ ...draft, id: editing?.id, name, notes: draft.notes.trim() });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       return setStep('saved');
     }
@@ -91,7 +93,7 @@ export function MoodCreator() {
   };
   const back = () => {
     if (index > 0 && step !== 'saved') return setStep(STEPS[index - 1]);
-    if (step === 'saved' || !name) return goBack();
+    if (step === 'saved' || !name || editing) return goBack();
     // Something's been typed: don't lose it by accident.
     Alert.alert(s.leaveTitle, s.leaveBody, [
       { text: s.keepEditing, style: 'cancel' },
@@ -111,7 +113,7 @@ export function MoodCreator() {
           <RoundButton icon={index === 0 ? 'xmark' : isRTL ? 'chevron.right' : 'chevron.left'} label={index === 0 ? tr.common.close : tr.common.back} onPress={back} />
         )}
         <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontFamily: Fonts.displayBold, fontSize: ob.s(20), color: t.ink }}>
-          {s.title}
+          {editing ? s.editTitle : s.title}
         </Text>
         <View style={{ width: ob.s(42) }} />
       </View>

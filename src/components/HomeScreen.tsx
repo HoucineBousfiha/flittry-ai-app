@@ -244,21 +244,31 @@ function MoodsCard({ mood, adult }: { mood: MoodId; adult: boolean }) {
 
   return (
     <Glass style={{ borderRadius: ob.s(28), padding, paddingTop: ob.s(14) }}>
-      <Text style={{ marginBottom: ob.space.md, fontFamily: Fonts.bodyBold, fontSize: ob.s(18), color: t.ink }}>{tr.home.moods}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: ob.space.md }}>
+        <Text style={{ flexShrink: 1, fontFamily: Fonts.bodyBold, fontSize: ob.s(18), color: t.ink }}>{tr.home.moods}</Text>
+        {/* All moods, the user's own included */}
+        <Pressable accessibilityRole="button" accessibilityLabel={tr.moodsList.seeAllA11y} hitSlop={10} onPress={() => router.push('/moods')}>
+          {({ pressed }) => (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(4), opacity: pressed ? 0.5 : 1 }}>
+              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: t.accent }}>{tr.moodsList.seeAll}</Text>
+              <SymbolView name={isRTL ? 'chevron.left' : 'chevron.right'} size={ob.s(11)} weight="bold" tintColor={t.accent} />
+            </View>
+          )}
+        </Pressable>
+      </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         {ONBOARDING_MOODS.map((m) => (
           <MoodBubble key={m} mood={m} size={bubble} selected={m === mood} locked={m === 'sassy' && !adult} />
         ))}
         <PlusBubble size={bubble} onPress={() => router.push('/mood/new')} />
       </View>
-      {/* Creating a mood needs an account (PLAN: sign-in offered at the first custom mood). */}
     </Glass>
   );
 }
 
 /**
  * The + after the moods: a glossy ball the size and shape of a mascot, in Flittry's violet, so it
- * reads as "another mood". Opens the sign-in sheet (creating a mood needs an account).
+ * reads as "another mood". Opens the mood creator.
  */
 function PlusBubble({ size, onPress }: { size: number; onPress: () => void }) {
   const t = useTheme();
