@@ -42,6 +42,8 @@ const files = [
   // "You're all set" mascots with crown and thumbs up, cut by scripts/clean-hero.py
   ...['sweet', 'playful', 'sassy', 'chill', 'confident'].map((m) => [`design/mascots/all-set-screen/cut/${m}.png`, '/flittry/mascots/all-set', `${m}.png`]),
   ['design/paywell/lastversion.png', '/flittry/onboarding', 'paywall-bg-3.png'],
+  // Default profile picture for accounts without a photo, cut by scripts/cut-avatar.py
+  ['design/profile-picture-default/cut/avatar-default.png', '/flittry/profile', 'avatar-default.png'],
   // Flittry card backgrounds, one per mascot and style, cut by scripts/cut-card-bgs.py
   ...['sweet', 'playful', 'sassy', 'chill', 'confident'].flatMap((m) =>
     ['soft', 'cosmic', 'sticker', 'bubbles'].map((st) => [`design/cards-masctos/cut/${m}-${st}.jpg`, '/flittry/cards', `${m}-${st}.jpg`]),

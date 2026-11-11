@@ -7,6 +7,7 @@ import { useState, type ReactNode } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Avatar } from '@/components/Avatar';
 import { NAME_MAX_LENGTH, useAnswers } from '@/components/onboarding/answers';
 import { LANGUAGES, MAX_LANGUAGES } from '@/components/onboarding/languages';
 import { Mascot } from '@/components/onboarding/Mascot';
@@ -20,7 +21,7 @@ import { TabSlide } from '@/components/TabTransition';
 import { Title } from '@/components/onboarding/Typography';
 import { APP_LANGUAGES, isRTL, needsRestart, setLanguage, useLanguage, useT, type AppLanguage } from '@/i18n';
 import { GENDERS, SPICE_LEVELS } from '@/lib/answerOptions';
-import { accountPhotoUri, useAccount } from '@/lib/auth';
+import { useAccount } from '@/lib/auth';
 import { saveAndSync, scheduleSync } from '@/lib/backend';
 import { settingsActions } from '@/lib/settingsActions';
 import { openNotificationSettings, sendTestNotification, useNotifications } from '@/lib/notifications';
@@ -270,13 +271,7 @@ function AccountCard() {
       <Pressable accessibilityRole="button" accessibilityLabel={`${name}, ${subtitle}`} onPress={() => router.push('/profile')}>
         {({ pressed }) => (
           <GlassCard radius={ob.s(20)} style={{ flexDirection: 'row', alignItems: 'center', gap: ob.space.md, padding: ob.s(14), opacity: pressed ? 0.7 : 1 }}>
-            <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: t.bubble }}>
-              {account.imageUrl ? (
-                <Image source={{ uri: accountPhotoUri(account.imageUrl, size) }} style={{ width: size, height: size }} contentFit="cover" cachePolicy="memory-disk" />
-              ) : (
-                <Mascot mood={chosenMood(a)} set="hero" size={size * 0.8} glow={false} />
-              )}
-            </View>
+            <Avatar size={size} />
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(17), color: t.ink }}>
                 {name}

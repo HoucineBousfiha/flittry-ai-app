@@ -9,13 +9,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { resetOnboarding, useAnswers } from '@/components/onboarding/answers';
 import { Mascot } from '@/components/onboarding/Mascot';
 import { chosenMood } from '@/components/onboarding/recap';
+import { Avatar } from '@/components/Avatar';
 import { Glass } from '@/components/Glass';
 import { useOB } from '@/components/onboarding/tokens';
 import { BrandHeader } from '@/components/onboarding/BrandHeader';
 import { INPUT_ALIGN, isArabicLaunch, isRTL, useT } from '@/i18n';
 import { TabSlide } from '@/components/TabTransition';
 import { AuthSheet } from '@/components/auth/AuthSheet';
-import { accountPhotoUri, takeSaveOffer, useAccount } from '@/lib/auth';
+import { takeSaveOffer, useAccount } from '@/lib/auth';
 import { saveAndSync } from '@/lib/backend';
 import { homeBgUri } from '@/lib/imagekit';
 import { useUnreadCount } from '@/lib/inbox';
@@ -119,18 +120,17 @@ function Sky() {
 const SKY_DOWN = 30;
 
 /**
- * Profile on the left (the account photo once sign-in exists), notifications on the right, with a
+ * Profile on the left (the profile picture: the account photo, else Flittry's default one), notifications on the right, with a
  * red dot while something is unread.
  */
 function Header() {
   const tr = useT();
   const unread = useUnreadCount();
-  const account = useAccount();
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
       <CircleButton
         icon="person.fill"
-        photo={account.imageUrl}
+        avatar
         label={tr.home.profile}
         onPress={() => router.push('/profile')}
         // Development only: hold the profile to go through onboarding again.
@@ -153,17 +153,18 @@ function Header() {
   );
 }
 
-/** A round Liquid Glass button with an SF Symbol (or the account photo), and an optional red dot. */
+/** A round Liquid Glass button with an SF Symbol (or the profile picture), and an optional red dot. */
 function CircleButton({
   icon,
-  photo,
+  avatar,
   label,
   dot,
   onPress,
   onLongPress,
 }: {
   icon: SFSymbol;
-  photo?: string | null;
+  /** The user's profile picture instead of the symbol. */
+  avatar?: boolean;
   label: string;
   dot?: boolean;
   onPress: () => void;
@@ -174,9 +175,10 @@ function CircleButton({
   const size = ob.s(42);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} onLongPress={onLongPress} hitSlop={8}>
-      <Glass interactive style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-        {photo ? (
-          <Image source={{ uri: accountPhotoUri(photo, size) }} style={{ width: size - 4, height: size - 4, borderRadius: size / 2 }} contentFit="cover" transition={200} cachePolicy="memory-disk" />
+      {/* Never clip the glass: iOS 26's interactive glass grows past its frame when pressed. The picture clips itself. */}
+      <Glass interactive style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
+        {avatar ? (
+          <Avatar size={size - 4} />
         ) : (
           <SymbolView name={icon} size={ob.s(19)} tintColor={t.ink} />
         )}

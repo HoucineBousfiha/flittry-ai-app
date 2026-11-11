@@ -64,6 +64,9 @@ export const paywallBgUri = () => ik('/flittry/onboarding/paywall-bg-3.png', { p
 export const allSetMascotUri = (mood: string) => ik(`/flittry/mascots/all-set/${mood}.png`, { px: 800 });
 export const emojiUri = (mood: string) => ik(`/flittry/emoji/${mood}.png`, { px: 160 });
 /** Home background, one per appearance (design/home-page-bg-imgs/bg-<light|dark>-moodv3.png, 941 px wide). */
+/** The default profile picture (no account photo): 300 px covers the largest use (96 pt at 3x). */
+export const defaultAvatarUri = () => ik('/flittry/profile/avatar-default.png', { px: 300 });
+
 export const homeBgUri = (scheme: 'light' | 'dark') => ik(`/flittry/home/bg-${scheme}-v3.png`, { px: 941 });
 
 /** Decorations cut from design/mascots/marks (sparkles, bursts, lock, toggle…). */

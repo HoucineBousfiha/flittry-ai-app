@@ -1,21 +1,19 @@
 import * as Haptics from 'expo-haptics';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { Avatar } from '@/components/Avatar';
 import { AuthSheet, SheetButton } from '@/components/auth/AuthSheet';
 import { goBack, RoundButton } from '@/components/NotificationsScreen';
 import { useAnswers } from '@/components/onboarding/answers';
-import { Mascot } from '@/components/onboarding/Mascot';
-import { chosenMood } from '@/components/onboarding/recap';
 import { Screen } from '@/components/onboarding/Screen';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { APP_VERSION, Card, Section } from '@/components/settings/SettingsScreen';
 import { isRTL, useLanguage, useT } from '@/i18n';
-import { accountPhotoUri, useAccount, useDeleteAccount, useSignOut, type Account, type SignInMethod } from '@/lib/auth';
+import { useAccount, useDeleteAccount, useSignOut, type Account, type SignInMethod } from '@/lib/auth';
 import { Fonts, useTheme } from '@/theme';
 
 const METHOD_ICON: Record<SignInMethod, SFSymbol> = { apple: 'apple.logo', google: 'g.circle.fill', email: 'envelope.fill' };
@@ -77,20 +75,7 @@ function IdentityCard({ account, onSignIn }: { account: Account; onSignIn: () =>
 
   return (
     <GlassCard radius={ob.s(28)} style={{ alignItems: 'center', paddingVertical: ob.space.xl, paddingHorizontal: ob.s(20), gap: ob.space.sm }}>
-      <View style={{ width: avatar, height: avatar, borderRadius: avatar / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: t.bubble, borderWidth: 3, borderColor: t.surfaceRaised, overflow: 'hidden' }}>
-        {account.imageUrl ? (
-          <Image
-            accessibilityLabel={s.photoA11y}
-            source={{ uri: accountPhotoUri(account.imageUrl, avatar) }}
-            style={{ width: avatar, height: avatar }}
-            contentFit="cover"
-            transition={200}
-            cachePolicy="memory-disk"
-          />
-        ) : (
-          <Mascot mood={chosenMood(answers)} set="hero" size={avatar * 0.78} glow={false} />
-        )}
-      </View>
+      <Avatar size={avatar} ring={account.imageUrl ? 3 : 0} />
 
       <Text numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: ob.space.xs, fontFamily: Fonts.displayBold, fontSize: ob.s(26), color: t.ink, textAlign: 'center' }}>
         {name}
