@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useState, type ReactNode } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,7 +27,7 @@ import { openNotificationSettings, sendTestNotification, useNotifications } from
 import { TextLink } from '@/components/onboarding/Buttons';
 import { backgroundUri } from '@/lib/imagekit';
 import { useKeyboardStatus } from '@/lib/keyboard';
-import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
+import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
 const PAIRS: (keyof StylePicks)[] = ['emoji', 'length', 'vibe', 'laugh'];
 /** From app.json, plus the iOS build number once EAS sets one. */
@@ -112,7 +112,7 @@ export function SettingsScreen() {
 
           <Section title={s.notifications}>
             <Card>
-              <Row label={s.notificationsLabel} value={notifications.on ? s.on : s.off} onPress={openNotificationSettings} />
+              <Row icon="bell.badge.fill" tint={MoodColors.sassy} label={s.notificationsLabel} value={notifications.on ? s.on : s.off} onPress={openNotificationSettings} />
             </Card>
             <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.notificationsHint}</Text>
             {__DEV__ && notifications.on && <TextLink label="Send a test notification (dev)" onPress={sendTestNotification} style={{ alignSelf: 'flex-start', marginTop: ob.space.xs }} />}
@@ -120,8 +120,8 @@ export function SettingsScreen() {
 
           <Section title={s.language}>
             <Card>
-              <Row label={s.appLanguage} value={APP_LANGUAGES.find((l) => l.code === appLanguage)?.native} onPress={() => setSheet('appLanguage')} />
-              <Row divider label={s.writingLanguages} value={names(a.languages.map((c) => tr.languageNames[c]))} onPress={() => setSheet('writing')} />
+              <Row icon="globe" tint={MoodColors.chill} label={s.appLanguage} value={APP_LANGUAGES.find((l) => l.code === appLanguage)?.native} onPress={() => setSheet('appLanguage')} />
+              <Row divider icon="character.bubble.fill" tint={MoodColors.playful} label={s.writingLanguages} value={names(a.languages.map((c) => tr.languageNames[c]))} onPress={() => setSheet('writing')} />
             </Card>
           </Section>
 
@@ -147,6 +147,7 @@ export function SettingsScreen() {
           <Section title={s.about}>
             <Card>
               <View style={{ height: ob.s(52), flexDirection: 'row', alignItems: 'center', gap: ob.space.md }}>
+                <IconTile icon="pencil" color={MoodColors.sweet} />
                 <Text style={label(ob, t)}>{tr.name.label}</Text>
                 <TextInput
                   value={name}
@@ -165,8 +166,9 @@ export function SettingsScreen() {
                   style={{ flex: 1, height: '100%', fontFamily: Fonts.bodySemi, fontSize: ob.s(16), color: t.ink, textAlign: isRTL ? 'left' : 'right', letterSpacing: 0 }}
                 />
               </View>
-              <Row divider label={s.gender} value={a.gender ? tr.gender.options[a.gender] : notSet} onPress={() => setSheet('gender')} />
+              <Row divider icon="person.fill" tint={MoodColors.chill} label={s.gender} value={a.gender ? tr.gender.options[a.gender] : notSet} onPress={() => setSheet('gender')} />
               <View style={{ minHeight: ob.s(64), paddingVertical: ob.space.sm, flexDirection: 'row', alignItems: 'center', gap: ob.space.md, borderTopWidth: 1, borderTopColor: t.divider }}>
+                <IconTile icon="checkmark.shield.fill" color={MoodColors.sassy} />
                 <View style={{ flex: 1 }}>
                   <Text style={label(ob, t)}>{tr.gender.adult}</Text>
                   <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted }}>{tr.gender.unlocks(tr.moods.sassy)}</Text>
@@ -190,31 +192,31 @@ export function SettingsScreen() {
           {/* Help: a problem or an idea, straight to Sentry User Feedback. */}
           <Section title={s.privacy}>
             <Card>
-              <Row label={s.privacyInfo} onPress={settingsActions.openPrivacyInfo} />
-              <Row label={s.dataSharing} divider onPress={settingsActions.openDataSharing} />
+              <Row icon="hand.raised.fill" tint={MoodColors.chill} label={s.privacyInfo} onPress={settingsActions.openPrivacyInfo} />
+              <Row icon="chart.bar.fill" tint={MoodColors.playful} label={s.dataSharing} divider onPress={settingsActions.openDataSharing} />
               {/* Apple asks that deleting the account is easy to find: it lives in Profile. */}
-              <Row label={s.deleteAccount} divider danger onPress={() => router.push('/profile')} />
+              <Row icon="trash.fill" label={s.deleteAccount} divider danger onPress={() => router.push('/profile')} />
             </Card>
           </Section>
 
           <Section title={tr.report.help}>
             <Card>
-              <Row label={s.helpCenter} external onPress={settingsActions.openHelpCenter} />
-              <Row label={s.contactUs} divider external onPress={settingsActions.contactUs} />
-              <Row label={tr.report.reportProblem} divider onPress={() => setReport('problem')} />
-              <Row label={tr.report.sendFeedback} divider onPress={() => setReport('idea')} />
+              <Row icon="questionmark.circle.fill" tint={MoodColors.chill} label={s.helpCenter} external onPress={settingsActions.openHelpCenter} />
+              <Row icon="envelope.fill" tint={MoodColors.confident} label={s.contactUs} divider external onPress={settingsActions.contactUs} />
+              <Row icon="exclamationmark.bubble.fill" tint={MoodColors.sassy} label={tr.report.reportProblem} divider onPress={() => setReport('problem')} />
+              <Row icon="lightbulb.fill" tint={MoodColors.playful} label={tr.report.sendFeedback} divider onPress={() => setReport('idea')} />
             </Card>
           </Section>
           {report && <ReportSheet target={{ kind: report, screen: 'settings' }} visible onClose={() => setReport(null)} />}
 
           <Section title={s.aboutApp}>
             <Card>
-              <Row label={s.rate} external onPress={settingsActions.rateApp} />
-              <Row label={s.share} divider onPress={settingsActions.shareApp} />
-              <Row label={s.follow} divider external onPress={settingsActions.followUs} />
-              <Row label={s.terms} divider external onPress={settingsActions.openTerms} />
-              <Row label={s.privacyPolicy} divider external onPress={settingsActions.openPrivacyPolicy} />
-              <Row label={s.licenses} divider onPress={settingsActions.openLicenses} />
+              <Row icon="star.fill" tint={MoodColors.sweet} label={s.rate} external onPress={settingsActions.rateApp} />
+              <Row icon="square.and.arrow.up.fill" tint={MoodColors.chill} label={s.share} divider onPress={settingsActions.shareApp} />
+              <Row icon="heart.fill" tint={MoodColors.sassy} label={s.follow} divider external onPress={settingsActions.followUs} />
+              <Row icon="doc.text.fill" tint={MoodColors.confident} label={s.terms} divider external onPress={settingsActions.openTerms} />
+              <Row icon="lock.shield.fill" tint={MoodColors.playful} label={s.privacyPolicy} divider external onPress={settingsActions.openPrivacyPolicy} />
+              <Row icon="books.vertical.fill" tint={MoodColors.sweet} label={s.licenses} divider onPress={settingsActions.openLicenses} />
             </Card>
           </Section>
 
@@ -323,10 +325,22 @@ function PlusSection() {
             </View>
           )}
         </Pressable>
-        <Row label={s.restorePurchases} divider onPress={settingsActions.restorePurchases} />
-        <Row label={s.manageSubscription} divider external onPress={settingsActions.manageSubscription} />
+        <Row icon="arrow.clockwise" tint={MoodColors.chill} label={s.restorePurchases} divider onPress={settingsActions.restorePurchases} />
+        <Row icon="creditcard.fill" tint={MoodColors.playful} label={s.manageSubscription} divider external onPress={settingsActions.manageSubscription} />
       </Card>
     </Section>
+  );
+}
+
+/** A white symbol on a small rounded colored square, like the rows of iOS Settings. */
+export function IconTile({ icon, color }: { icon: SFSymbol; color: string }) {
+  const ob = useOB();
+  const t = useTheme();
+  const size = ob.s(30);
+  return (
+    <View style={{ width: size, height: size, borderRadius: ob.s(8), borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: color }}>
+      <SymbolView name={icon} size={ob.s(16)} weight="semibold" tintColor={t.onPrimary} />
+    </View>
   );
 }
 
@@ -369,6 +383,8 @@ export function Row({
   divider,
   external,
   danger,
+  icon,
+  tint,
   onPress,
 }: {
   label: string;
@@ -376,6 +392,10 @@ export function Row({
   divider?: boolean;
   external?: boolean;
   danger?: boolean;
+  /** A white SF Symbol on a small rounded tile, iOS Settings style. */
+  icon?: SFSymbol;
+  /** The tile's color (a mood color); Flittry violet by default, red for `danger`. */
+  tint?: string;
   onPress: () => void;
 }) {
   const t = useTheme();
@@ -386,7 +406,8 @@ export function Row({
       accessibilityLabel={value ? `${text}: ${value}` : text}
       onPress={onPress}
       style={({ pressed }) => ({ height: ob.s(52), flexDirection: 'row', alignItems: 'center', gap: ob.space.md, opacity: pressed ? 0.6 : 1, borderTopWidth: divider ? 1 : 0, borderTopColor: t.divider })}>
-      <Text numberOfLines={1} style={[label(ob, t), { flexShrink: 0, maxWidth: '62%' }, danger && { color: t.danger }]}>
+      {icon && <IconTile icon={icon} color={tint ?? (danger ? t.danger : t.violetDeep)} />}
+      <Text numberOfLines={1} style={[label(ob, t), { flexShrink: 0, maxWidth: icon ? '55%' : '62%' }, danger && { color: t.danger }]}>
         {text}
       </Text>
       <Text numberOfLines={1} style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size + 1, color: t.inkMuted, textAlign: 'right' }}>
@@ -418,7 +439,7 @@ function KeyboardSection() {
   return (
     <Section title={s.keyboard}>
       <Card>
-        <Row label={s.keyboardLabel} value={s.keyboardStates[step]} onPress={() => Linking.openSettings().catch(() => {})} />
+        <Row icon="keyboard.fill" label={s.keyboardLabel} value={s.keyboardStates[step]} onPress={() => Linking.openSettings().catch(() => {})} />
       </Card>
       <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{hint}</Text>
     </Section>
