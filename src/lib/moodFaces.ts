@@ -3,14 +3,15 @@ import { FACE_DATA } from './moodFaces.data';
 
 /**
  * The custom-mood faces: 96 mascots (design/mascots/perso-mascots), each with
- *  - a mood: one of Flittry's 5 voices, the collection it's shown in and the voice it gives the mood;
+ *  - a mood tag: which of Flittry's 5 voices it's closest to (internal: ranking, and later the AI's base voice);
  *  - a feeling: what the face shows, to match it to what the user is making;
  *  - its color, measured from the art.
  *
  * `suggestFaces` picks the face for a new mood from what the user entered (name, traits, length,
- * emojis, tone): it finds the mood those point to, then ranks that collection by matching feeling
- * and by a color the user doesn't have yet, so every new mood looks different. Pure and instant
- * (96 faces), shared by the app and the backend (which checks a saved face exists and fits its mood).
+ * emojis, tone), ranking all 96 by matching feeling, by the lean of their tag, and by a color the
+ * user doesn't have yet, so every new mood looks different. Faces are free (no collections shown,
+ * none locked): a custom mood is the user's own. Pure and instant, shared by the app and the backend
+ * (which checks a saved face exists and records its tag as the mood's base voice for the AI).
  * Images: ImageKit `/flittry/faces/<id>.png` (`faceUri` in imagekit.ts).
  */
 
@@ -31,7 +32,7 @@ export const getFace = (id: string | null | undefined) => (id ? BY_ID.get(id) : 
 export const isFaceId = (id: string) => BY_ID.has(id);
 
 const MOODS: readonly Mood[] = ['sweet', 'playful', 'sassy', 'chill', 'confident'];
-/** Each collection, in the order shown. */
+/** The faces by tag (tests and tools). */
 export const FACES_BY_MOOD: Record<Mood, readonly FaceData[]> = Object.fromEntries(MOODS.map((m) => [m, FACES.filter((f) => f.mood === m)])) as Record<Mood, FaceData[]>;
 
 /** What the user has entered so far in the creator. */
@@ -139,46 +140,57 @@ function jitter(seed: number, id: string) {
 }
 
 export type Suggestion = {
-  /** The mood the entered values point to (its collection is shown first). */
+  /** What the entered values lean towards (internal: helps the ranking, never shown to the user). */
   mood: Mood;
-  /** Every mood, best match first (Sassy left out under 18). */
-  moods: Mood[];
   /** The suggested face: the best of `ranked`. */
   face: FaceData;
-  /** The detected mood's faces, best first: "Another face" walks down this list. */
+  /** All 96 faces, best match first: "Another face" walks down this list, and the picker shows it. */
   ranked: FaceData[];
 };
 
 /**
- * Picks the face for a new mood.
- * - `used`: faces of the user's other moods: avoided, and their colors kept away from.
- * - `adult`: Sassy faces only for confirmed adults.
- * - `fallback`: the mood to use when nothing points anywhere yet (the user's default mood).
- * - `seed`: varies the order between two otherwise equal faces (one per creator session).
+ * Picks the face for a new mood. Faces are free: any of the 96 can be suggested or chosen; a custom
+ * mood is the user's own, not tied to a Flittry mood. Each face's mood tag only helps the ranking.
+ *
+ * A face scores for: its feeling matching what was entered, its tag leaning the same way, and a
+ * color far from the user's other moods (a face already used goes to the end).
+ * - `used`: faces of the user's other moods.
+ * - `fallback`: the lean to use when nothing was entered that points anywhere (the user's default mood).
+ * - `seed`: varies the order between otherwise equal faces (one per creator session).
  */
-export function suggestFaces({ signals, used = [], adult, fallback = 'playful', seed = 0 }: { signals: MoodSignals; used?: readonly string[]; adult: boolean; fallback?: Mood; seed?: number }): Suggestion {
+export function suggestFaces({ signals, used = [], fallback = 'playful', seed = 0 }: { signals: MoodSignals; used?: readonly string[]; fallback?: Mood; seed?: number }): Suggestion {
   const { moods: scores, feelings } = readSignals(signals);
-  const allowed = MOODS.filter((m) => adult || m !== 'sassy');
-  const safeFallback = allowed.includes(fallback) ? fallback : 'playful';
-  const moods = [...allowed].sort((a, b) => scores[b] - scores[a] || (a === safeFallback ? -1 : b === safeFallback ? 1 : 0));
-  const mood = scores[moods[0]] > 0 ? moods[0] : safeFallback;
-  if (mood !== moods[0]) {
-    moods.splice(moods.indexOf(mood), 1);
-    moods.unshift(mood);
-  }
-  return { mood, moods, ...rankCollection(mood, { feelings, used, seed }) };
-}
-
-/** A collection's faces, best first, for the given signals (also used when the user picks a collection). */
-export function rankCollection(mood: Mood, { feelings, used = [], seed = 0 }: { feelings: Map<Feeling, number>; used?: readonly string[]; seed?: number }) {
+  const best = Math.max(...MOODS.map((m) => scores[m]));
+  const mood = best > 0 ? MOODS.reduce((a, b) => (scores[b] > scores[a] ? b : a)) : fallback;
+  const lean = (m: Mood) => (best > 0 ? scores[m] / best : m === fallback ? 0.4 : 0);
   const usedColors = used.map((id) => BY_ID.get(id)?.color).filter((c): c is string => !!c);
   const usedIds = new Set(used);
   const score = (face: FaceData) => {
     const feeling = feelings.get(face.feeling) ?? 0;
     // Away from the colors the user already has (0.5 when they have none: no preference).
     const color = usedColors.length ? Math.min(...usedColors.map((c) => colorDistance(face.color, c))) : 0.5;
-    return feeling * 1.0 + color * 2.0 + jitter(seed, face.id) * 0.35 - (usedIds.has(face.id) ? 5 : 0);
+    return feeling * 1.0 + lean(face.mood) * 1.2 + color * 2.0 + jitter(seed, face.id) * 0.35 - (usedIds.has(face.id) ? 5 : 0);
   };
-  const ranked = [...FACES_BY_MOOD[mood]].sort((a, b) => score(b) - score(a));
+  return { mood, ...diversify(FACES.map((face) => ({ face, score: score(face) }))) };
+}
+
+/**
+ * Best first, but varied: each next face must also differ from the last few already placed (in
+ * color and in kind), so "Another face" brings something new each time instead of near-twins.
+ */
+function diversify(scored: { face: FaceData; score: number }[]) {
+  const remaining = [...scored];
+  const ranked: FaceData[] = [];
+  const likeness = (a: FaceData, b: FaceData) => (a.mood === b.mood ? 0.45 : 0) + (a.feeling === b.feeling ? 0.35 : 0) + (1 - colorDistance(a.color, b.color)) * 0.6;
+  while (remaining.length) {
+    const recent = ranked.slice(-4);
+    let at = 0;
+    let top = -Infinity;
+    remaining.forEach((c, i) => {
+      const value = c.score - (recent.length ? Math.max(...recent.map((r) => likeness(c.face, r))) * 0.9 : 0);
+      if (value > top) [top, at] = [value, i];
+    });
+    ranked.push(remaining.splice(at, 1)[0].face);
+  }
   return { face: ranked[0], ranked };
 }

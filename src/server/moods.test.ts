@@ -111,23 +111,19 @@ describe('custom moods (/api/moods, save-custom-mood, delete-custom-mood)', () =
     expect((await list(owner.session))[0].name).toBe('My Flirty Side');
   });
 
-  it('saves the face, which must be one of the 96 and belong to its mood', async () => {
-    const { session } = await account();
-    const m = mood({ face: 'p4-22' });
-    expect((await send('POST', session, m)).status).toBe(202);
-    expect((await list(session))[0]).toMatchObject({ face: 'p4-22', mascot: 'playful' });
-    const wrong = await send('POST', session, mood({ face: 'p1-02' }));
-    expect(wrong.status).toBe(400);
-    expect((await wrong.json()).error.code).toBe('face_mismatch');
+  it('any face, for everyone: its tag is recorded as the base voice', async () => {
+    const minor = await account();
+    expect((await send('POST', minor.session, mood({ face: 'p2-22', mascot: 'playful' }))).status).toBe(202);
+    expect((await list(minor.session))[0]).toMatchObject({ face: 'p2-22', mascot: 'sassy' });
+    const other = await account();
+    expect((await send('POST', other.session, mood({ face: 'p1-02', mascot: 'sweet' }))).status).toBe(202);
+    expect((await list(other.session))[0]).toMatchObject({ face: 'p1-02', mascot: 'confident' });
   });
 
-  it('Sassy only for 18+, and checks every field', async () => {
-    const minor = await account();
-    expect((await send('POST', minor.session, mood({ mascot: 'sassy', face: 'p1-06' }))).status).toBe(403);
-    const adult = await account(true);
-    expect((await send('POST', adult.session, mood({ mascot: 'sassy', face: 'p1-06' }))).status).toBe(202);
-    for (const bad of [{ name: '' }, { name: 'x'.repeat(25) }, { traits: ['flirty', 'funny', 'bold', 'calm'] }, { traits: ['nope'] }, { instructions: 'x'.repeat(151) }, { mascot: 'unicorn' }, { face: 'p9-99' }, { face: 'p1-06' }]) {
-      expect((await send('POST', adult.session, mood(bad))).status).toBe(400);
+  it('checks every field', async () => {
+    const { session } = await account();
+    for (const bad of [{ name: '' }, { name: 'x'.repeat(25) }, { traits: ['flirty', 'funny', 'bold', 'calm'] }, { traits: ['nope'] }, { instructions: 'x'.repeat(151) }, { mascot: 'unicorn' }, { face: 'p9-99' }]) {
+      expect((await send('POST', session, mood(bad))).status).toBe(400);
     }
   });
 

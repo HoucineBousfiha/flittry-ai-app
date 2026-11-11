@@ -2,7 +2,6 @@ import { z } from 'zod';
 
 import { CUSTOM_MOOD_LIMITS, MOOD_EMOJI_USES, MOOD_FORMALITIES, MOOD_LENGTHS, MOOD_TRAITS, MOODS } from '../lib/answerOptions';
 import { getFace, isFaceId } from '../lib/moodFaces';
-import { ApiError } from './http';
 import type { customMoods } from './schema';
 
 /** A custom mood as the app sends it (create and edit alike: the id comes from the app). */
@@ -10,7 +9,7 @@ export const customMoodBody = z.strictObject({
   id: z.uuid(),
   name: z.string().trim().min(1).max(CUSTOM_MOOD_LIMITS.name),
   mascot: z.enum(MOODS),
-  /** One of the 96 faces, from the mascot's collection. */
+  /** One of the 96 faces (any of them). */
   face: z.string().refine(isFaceId, 'Unknown face'),
   traits: z
     .array(z.enum(MOOD_TRAITS))
@@ -23,10 +22,13 @@ export const customMoodBody = z.strictObject({
 });
 export type CustomMoodInput = z.output<typeof customMoodBody>;
 
-/** Sassy is for confirmed adults only, like everywhere else; a face belongs to its mood's collection. */
-export function assertMoodAllowed(mood: Pick<CustomMoodInput, 'mascot' | 'face'>, user: { isAdult: boolean }) {
-  if (mood.mascot === 'sassy' && !user.isAdult) throw new ApiError(403, 'adult_only', 'Sassy needs the 18+ confirmation.');
-  if (getFace(mood.face)?.mood !== mood.mascot) throw new ApiError(400, 'face_mismatch', 'This face belongs to another mood.');
+/**
+ * A custom mood is the user's own: any face, for everyone. Its base voice (`mascot`, for the AI
+ * later) is recorded from the face's tag, whatever the app sent. The 18+ rules apply to what the AI
+ * writes (from the profile), not to faces.
+ */
+export function withBaseVoice<T extends Pick<CustomMoodInput, 'face' | 'mascot'>>(mood: T): T {
+  return { ...mood, mascot: getFace(mood.face)?.mood ?? mood.mascot };
 }
 
 type Row = typeof customMoods.$inferSelect;

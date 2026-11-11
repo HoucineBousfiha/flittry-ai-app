@@ -3,7 +3,7 @@ import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useState } from 'react';
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
 import { SheetButton } from '@/components/auth/AuthSheet';
@@ -25,7 +25,7 @@ import { CUSTOM_MOOD_LIMITS, MOOD_EMOJI_USES, MOOD_FORMALITIES, MOOD_LENGTHS, MO
 import { useAccount, useMoodActions } from '@/lib/auth';
 import { getCustomMood, useCustomMoods } from '@/lib/customMoods';
 import { faceUri } from '@/lib/imagekit';
-import { getFace, rankCollection, readSignals, suggestFaces, type FaceData, type MoodSignals } from '@/lib/moodFaces';
+import { getFace, suggestFaces, type FaceData, type MoodSignals } from '@/lib/moodFaces';
 import { MoodFace } from '@/components/moods/MoodFace';
 import { SlotReel } from '@/components/moods/SlotReel';
 import { Fonts, MoodColors, useTheme, type MoodId } from '@/theme';
@@ -146,7 +146,7 @@ export function MoodCreator() {
     // Meet your mood: Flittry picks the face from everything entered (unless the user already chose
     // one), and the slot reel lands on it first.
     if (upcoming === 'preview' && !draft.pickedFace) {
-      const { face } = suggestFaces({ signals: signalsOf(draft), used, adult: answers.adult, fallback, seed });
+      const { face } = suggestFaces({ signals: signalsOf(draft), used, fallback, seed });
       set({ face: face.id, mascot: face.mood });
       Image.prefetch(faceUri(face.id, ob.s(150)), 'memory-disk').catch(() => {});
       return setStep('picking');
@@ -271,33 +271,31 @@ function NameStep({ draft, set, onSubmit }: StepProps & { onSubmit: () => void }
 type FaceProps = StepProps & { adult: boolean; used: string[]; fallback: Mood; seed: number };
 
 /**
- * Change face (a sheet over Meet your mood): the picked face, "Another face" (next in the suggestion
- * order), and every face of the 5 collections, best match first. The voice follows the face's
- * collection.
+ * Change face (a sheet over Meet your mood): the face, "Another face" (next in the suggestion order,
+ * with a short reel spin), and every one of the 96 faces, best match first. Faces are free: no
+ * collections, none locked; the mood is the user's own. The top and Done stay put; only the grid
+ * scrolls.
  */
-function FacePicker({ draft, set, adult, used, fallback, seed, onDone }: FaceProps & { onDone: () => void }) {
+function FacePicker({ draft, set, used, fallback, seed, onDone }: FaceProps & { onDone: () => void }) {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
+  const { height } = useWindowDimensions();
   const s = tr.moodCreator;
   const signals = useMemo(() => signalsOf(draft), [draft]);
-  const suggestion = useMemo(() => suggestFaces({ signals, used, adult, fallback, seed }), [signals, used, adult, fallback, seed]);
-  const feelings = useMemo(() => readSignals(signals).feelings, [signals]);
+  // The ranking is made once, when the sheet opens: picking a face doesn't reshuffle the grid.
+  const [suggestion] = useState(() => suggestFaces({ signals, used, fallback, seed }));
   const face = getFace(draft.face) ?? suggestion.face;
-  const [collection, setCollection] = useState<Mood>(face.mood);
   /** Bumped by Another face: a short reel spin onto the new face (a tap in the grid just shows it). */
   const [spin, setSpin] = useState(0);
-  const ranked = useMemo(
-    () => (collection === suggestion.mood ? suggestion.ranked : rankCollection(collection, { feelings, used, seed }).ranked),
-    [collection, suggestion, feelings, used, seed],
-  );
-  const tile = ob.s(62);
-  const big = ob.s(120);
+  const ranked = suggestion.ranked;
+  const tile = ob.s(60);
+  const big = ob.s(104);
 
-  // The collection's small faces, loaded ahead so the grid appears at once.
+  // The first faces of the grid, loaded ahead so it appears at once.
   useEffect(() => {
     Image.prefetch(
-      ranked.map((f) => faceUri(f.id, tile)),
+      ranked.slice(0, 32).map((f) => faceUri(f.id, tile)),
       'memory-disk',
     ).catch(() => {});
   }, [ranked, tile]);
@@ -305,83 +303,56 @@ function FacePicker({ draft, set, adult, used, fallback, seed, onDone }: FacePro
   const pick = (f: FaceData) => {
     Haptics.selectionAsync().catch(() => {});
     set({ face: f.id, mascot: f.mood, pickedFace: true });
-    setCollection(f.mood);
   };
-  /** The next face of the shown collection, in suggestion order. */
   const another = () => {
     const at = ranked.findIndex((f) => f.id === face.id);
     pick(ranked[(at + 1) % ranked.length]);
     setSpin((n) => n + 1);
   };
-  // Detected mood first; Sassy shown locked under 18.
-  const tabs: Mood[] = adult ? suggestion.moods : [...suggestion.moods, 'sassy'];
 
   return (
     <View style={{ gap: ob.space.md }}>
-      <Text accessibilityRole="header" style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(24), color: t.ink, textAlign: 'center' }}>
+      <Text accessibilityRole="header" style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(22), color: t.ink, textAlign: 'center' }}>
         {s.faceTitle}
       </Text>
 
-      {/* The chosen face, on a soft glow of its own color */}
-      <View style={{ alignItems: 'center' }}>
-        <View style={{ width: big * 1.25, height: big * 1.25, borderRadius: big, alignItems: 'center', justifyContent: 'center', backgroundColor: `${face.color}26` }}>
+      {/* The face, and Another face */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: ob.space.lg }}>
+        <View style={{ width: big * 1.2, height: big * 1.2, borderRadius: big, alignItems: 'center', justifyContent: 'center', backgroundColor: `${face.color}26`, overflow: 'hidden' }}>
           {spin > 0 ? (
             <SlotReel key={`${face.id}-${spin}`} target={face} size={big} count={7} duration={750} pool={ranked} seed={seed + spin} />
           ) : (
             <MoodFace face={face.id} mood={face.mood} size={big} />
           )}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(6), marginTop: ob.space.sm, paddingVertical: ob.s(5), paddingHorizontal: ob.s(12), borderRadius: 999, backgroundColor: t.bubble }}>
-          {face.id === suggestion.face.id && <SymbolView name="sparkles" size={ob.s(13)} tintColor={t.accent} />}
-          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(13.5), color: t.ink }}>
-            {face.id === suggestion.face.id ? s.suggestedFor(tr.moods[face.mood]) : tr.moods[face.mood]}
-          </Text>
+        <View style={{ gap: ob.space.sm, alignItems: 'flex-start' }}>
+          {face.id === suggestion.face.id && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(5) }}>
+              <SymbolView name="sparkles" size={ob.s(13)} tintColor={t.accent} />
+              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(13.5), color: t.accent }}>{s.pickedForYou}</Text>
+            </View>
+          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={s.anotherFace}
+            onPress={another}
+            hitSlop={8}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: ob.s(6), paddingVertical: ob.s(9), paddingHorizontal: ob.s(14), borderRadius: 999, borderWidth: 1.5, borderColor: t.rowSelectedBorder, opacity: pressed ? 0.6 : 1 })}>
+            <SymbolView name="shuffle" size={ob.s(14)} weight="semibold" tintColor={t.accent} />
+            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: t.accent }}>{s.anotherFace}</Text>
+          </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={s.anotherFace}
-          onPress={another}
-          hitSlop={8}
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: ob.s(6), marginTop: ob.space.md, paddingVertical: ob.s(9), paddingHorizontal: ob.s(16), borderRadius: 999, borderWidth: 1.5, borderColor: t.rowSelectedBorder, opacity: pressed ? 0.6 : 1 })}>
-          <SymbolView name="shuffle" size={ob.s(14)} weight="semibold" tintColor={t.accent} />
-          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: t.accent }}>{s.anotherFace}</Text>
-        </Pressable>
       </View>
 
-      {/* The five collections */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -ob.gutter, marginTop: ob.space.sm }} contentContainerStyle={{ paddingHorizontal: ob.gutter, gap: ob.s(8) }}>
-        {tabs.map((m) => {
-          const locked = m === 'sassy' && !adult;
-          const on = m === collection;
-          return (
-            <Pressable
-              key={m}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on, disabled: locked }}
-              accessibilityLabel={m === suggestion.mood ? s.suggestedFor(tr.moods[m]) : tr.moods[m]}
-              onPress={() => {
-                if (locked) return Alert.alert(tr.moods.sassy, tr.home.moodLocked);
-                Haptics.selectionAsync().catch(() => {});
-                setCollection(m);
-              }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(6), paddingVertical: ob.s(8), paddingHorizontal: ob.s(14), borderRadius: 999, backgroundColor: on ? MoodColors[m] : t.row, borderWidth: 1.2, borderColor: on ? MoodColors[m] : t.rowBorder, opacity: locked ? 0.5 : 1 }}>
-              {m === suggestion.mood && <SymbolView name="sparkles" size={ob.s(12)} tintColor={on ? t.onPrimary : t.accent} />}
-              {locked && <SymbolView name="lock.fill" size={ob.s(11)} tintColor={t.inkMuted} />}
-              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(14.5), color: on ? t.onPrimary : t.ink }}>{tr.moods[m]}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      {/* Every face of the collection, best match first */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: ob.s(10), justifyContent: 'center' }}>
+      {/* All 96 faces, best match first: the only part that scrolls */}
+      <ScrollView style={{ maxHeight: Math.max(ob.s(180), height * 0.42) }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: ob.s(8), justifyContent: 'center', paddingVertical: ob.space.xs }} showsVerticalScrollIndicator={false}>
         {ranked.map((f, i) => {
           const on = f.id === face.id;
           return (
             <Pressable
               key={f.id}
               accessibilityRole="button"
-              accessibilityLabel={s.faceA11y(tr.moods[f.mood], i + 1)}
+              accessibilityLabel={s.faceA11y(i + 1)}
               accessibilityState={{ selected: on }}
               onPress={() => pick(f)}
               style={({ pressed }) => ({ padding: ob.s(3), borderRadius: 999, borderWidth: 2.5, borderColor: on ? f.color : 'transparent', transform: [{ scale: pressed ? 0.92 : 1 }] })}>
@@ -389,7 +360,8 @@ function FacePicker({ draft, set, adult, used, fallback, seed, onDone }: FacePro
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
+
       <SheetButton label={s.done} kind="primary" onPress={onDone} />
     </View>
   );
@@ -537,7 +509,7 @@ function PreviewStep(props: FaceProps) {
           {name}
         </Text>
         <Text numberOfLines={1} style={{ marginTop: ob.s(2), fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: tint }}>
-          {[tr.moods[draft.mascot], ...draft.traits.map((x) => s.traits[x]), s.tones[draft.tone]].join(' · ')}
+          {[...draft.traits.map((x) => s.traits[x]), s.lengths[draft.length], s.tones[draft.tone]].join(' · ')}
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -570,11 +542,7 @@ function PreviewStep(props: FaceProps) {
 
       {changing && (
         <BottomSheet visible onClose={() => setChanging(false)} closeLabel={tr.common.close}>
-          {(dismiss) => (
-            <ScrollView style={{ maxHeight: ob.s(560) }} showsVerticalScrollIndicator={false}>
-              <FacePicker {...props} onDone={dismiss} />
-            </ScrollView>
-          )}
+          {(dismiss) => <FacePicker {...props} onDone={dismiss} />}
         </BottomSheet>
       )}
     </View>
