@@ -742,6 +742,13 @@ export const en = {
     genericError: 'Something went wrong. Please try again.',
     invalidEmail: 'Enter a valid email address.',
     plusA11y: 'Create your own mood',
+    loginTitle: 'Welcome back',
+    loginSubtitle: 'Sign in to get your Flittry back: your moods, your style and your settings.',
+    saveTitle: 'Save your Flittry',
+    saveSubtitle: 'Sign in to keep your moods, style and settings, even on a new phone.',
+    notNow: 'Not now',
+    restoring: 'Getting your Flittry back…',
+    restoreFailed: 'Couldn’t get your Flittry back. Check your connection and try again.',
   },
 
   profile: {

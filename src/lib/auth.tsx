@@ -4,7 +4,7 @@ import { useEffect, type ReactNode } from 'react';
 import { PixelRatio, Settings } from 'react-native';
 
 import { getAnswers, NAME_MAX_LENGTH } from '@/components/onboarding/answers';
-import { deleteAccount, linkAccount, saveAndSync, unlinkAccount } from '@/lib/backend';
+import { deleteAccount, linkAccount, restoreAccount, saveAndSync, unlinkAccount } from '@/lib/backend';
 import { env } from '@/lib/env';
 
 /**
@@ -129,6 +129,32 @@ function useClerkDeleteAccount() {
 }
 
 export const useDeleteAccount: () => () => Promise<boolean> = AUTH_READY ? useClerkDeleteAccount : () => () => deleteAccount();
+
+/** "I already have an account": restores the signed-in account's settings on this phone. */
+function useClerkRestoreAccount() {
+  const { getToken } = useAuth();
+  return async () => {
+    const session = await getToken().catch(() => null);
+    return session ? restoreAccount(session) : ('failed' as const);
+  };
+}
+
+export const useRestoreAccount: () => () => Promise<'restored' | 'fresh' | 'failed'> = AUTH_READY ? useClerkRestoreAccount : () => async () => 'fresh' as const;
+
+/** "Save your Flittry": the sign-in offer shown once on Home, after the paywall. */
+const SAVE_OFFER_KEY = 'flittry.saveOffer';
+
+/** The paywall closed: offer to save the account next time Home opens, unless it was offered before. */
+export function queueSaveOffer() {
+  if (AUTH_READY && !Settings.get(SAVE_OFFER_KEY)) Settings.set({ [SAVE_OFFER_KEY]: 'pending' });
+}
+
+/** True once, when the offer is due; it's then marked as shown, so it never comes back. */
+export function takeSaveOffer() {
+  if (Settings.get(SAVE_OFFER_KEY) !== 'pending') return false;
+  Settings.set({ [SAVE_OFFER_KEY]: 'shown' });
+  return true;
+}
 
 /** Signs out of Clerk and turns this device back into a fresh guest. */
 export function useSignOut() {

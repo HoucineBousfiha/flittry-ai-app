@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,7 +15,7 @@ import { BrandHeader } from '@/components/onboarding/BrandHeader';
 import { INPUT_ALIGN, isArabicLaunch, isRTL, useT } from '@/i18n';
 import { TabSlide } from '@/components/TabTransition';
 import { AuthSheet } from '@/components/auth/AuthSheet';
-import { accountPhotoUri, useAccount } from '@/lib/auth';
+import { accountPhotoUri, takeSaveOffer, useAccount } from '@/lib/auth';
 import { saveAndSync } from '@/lib/backend';
 import { homeBgUri } from '@/lib/imagekit';
 import { useUnreadCount } from '@/lib/inbox';
@@ -61,6 +61,7 @@ export function HomeScreen() {
             </Text>
             <ThoughtsInput />
             <MoodsCard mood={mood} adult={answers.adult} />
+            <SaveOffer />
           </View>
         </KeyboardAvoidingView>
       </TabSlide>
@@ -325,4 +326,29 @@ function MoodBubble({ mood, size, selected, locked }: { mood: MoodId; size: numb
       </View>
     </Pressable>
   );
+}
+
+/**
+ * "Save your Flittry": once, the first time Home opens after the paywall, the sign-in sheet slides up
+ * with Not now. Never for someone already signed in, and never again after that.
+ */
+function SaveOffer() {
+  const account = useAccount();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!account.loaded) return;
+    if (account.signedIn) {
+      takeSaveOffer();
+      return;
+    }
+    // A moment after Home appears, so the paywall's exit has finished.
+    const timer = setTimeout(() => {
+      if (takeSaveOffer()) setOpen(true);
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [account.loaded, account.signedIn]);
+  const close = useCallback(() => setOpen(false), []);
+  if (!open) return null;
+  // Once signed in, the sheet confirms it ("You're signed in") and the user closes it.
+  return <AuthSheet visible onClose={close} reason="save" />;
 }

@@ -19,13 +19,25 @@ import { AUTH_READY, useSignOut } from '@/lib/auth';
 import { env } from '@/lib/env';
 import { Fonts, ONBOARDING_MOODS, useTheme } from '@/theme';
 
-type Props = { visible: boolean; onClose: () => void };
+/**
+ * Why the sheet opened, for its title: the + on Home (create a mood), "I already have an account"
+ * on Get started, or the one-time "Save your Flittry" offer after the paywall (with Not now).
+ */
+export type AuthReason = 'mood' | 'login' | 'save';
+
+type Props = {
+  visible: boolean;
+  onClose: () => void;
+  reason?: AuthReason;
+  /** Called once signed in; the sheet then closes instead of showing "You're signed in". */
+  onSignedIn?: () => void;
+};
 
 /**
  * The sign-in sheet (PLAN: Clerk with Apple, Google or email), opened from the + on Home's moods.
  * One flow for new and returning users: Apple (native sheet), Google (browser), or an email code.
  */
-export function AuthSheet({ visible, onClose }: Props) {
+export function AuthSheet({ visible, onClose, reason = 'mood', onSignedIn }: Props) {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
@@ -114,7 +126,7 @@ export function AuthSheet({ visible, onClose }: Props) {
               <View style={{ alignSelf: 'center', paddingVertical: ob.space.sm, marginBottom: ob.space.xs }}>
                 <View style={{ width: ob.s(40), height: 5, borderRadius: 3, backgroundColor: t.divider }} />
               </View>
-              {AUTH_READY ? <AuthContent onClose={dismiss} /> : <NotReady onClose={dismiss} />}
+              {AUTH_READY ? <AuthContent onClose={dismiss} reason={reason} onSignedIn={onSignedIn} /> : <NotReady onClose={dismiss} />}
             </Animated.View>
           </GestureDetector>
         </KeyboardAvoidingView>
@@ -135,9 +147,14 @@ function NotReady({ onClose }: { onClose: () => void }) {
 type Step = 'choose' | 'email' | 'password' | 'create' | 'verify' | 'trust' | 'resetCode' | 'resetPassword';
 
 /** The signed-in check, then the steps. Only rendered inside ClerkProvider. */
-function AuthContent({ onClose }: { onClose: () => void }) {
+function AuthContent({ onClose, reason, onSignedIn }: { onClose: () => void; reason: AuthReason; onSignedIn?: () => void }) {
   const { isSignedIn } = useAuth();
-  return isSignedIn ? <SignedIn onClose={onClose} /> : <SignInSteps />;
+  // Signing in hands over to the caller (restore the account, or just close).
+  useEffect(() => {
+    if (isSignedIn && onSignedIn) onSignedIn();
+  }, [isSignedIn, onSignedIn]);
+  if (isSignedIn) return onSignedIn ? <ActivityIndicator style={{ marginVertical: 40 }} /> : <SignedIn onClose={onClose} />;
+  return <SignInSteps reason={reason} onNotNow={onClose} />;
 }
 
 function SignedIn({ onClose }: { onClose: () => void }) {
@@ -166,6 +183,12 @@ function SignedIn({ onClose }: { onClose: () => void }) {
   );
 }
 
+const TITLES: Record<AuthReason, (tr: ReturnType<typeof useT>) => { title: string; subtitle: string }> = {
+  mood: (tr) => ({ title: tr.auth.moodTitle, subtitle: tr.auth.moodSubtitle }),
+  login: (tr) => ({ title: tr.auth.loginTitle, subtitle: tr.auth.loginSubtitle }),
+  save: (tr) => ({ title: tr.auth.saveTitle, subtitle: tr.auth.saveSubtitle }),
+};
+
 /** Clerk's errors: the first one's message, or our generic line. */
 export function messageOf(error: unknown, fallback: string): string {
   const e = error as { errors?: { longMessage?: string; message?: string }[]; longMessage?: string; message?: string } | null;
@@ -179,7 +202,7 @@ export const codeOf = (error: unknown) => (error as { errors?: { code?: string }
  *       → (new) password twice → code to confirm the email.
  * Apple and Google skip all of it.
  */
-function SignInSteps() {
+function SignInSteps({ reason, onNotNow }: { reason: AuthReason; onNotNow: () => void }) {
   const tr = useT();
   const t = useTheme();
   const ob = useOB();
@@ -398,10 +421,11 @@ function SignInSteps() {
   return (
     <>
       {step === 'choose' && (
-        <Header title={tr.auth.moodTitle} subtitle={tr.auth.moodSubtitle} mascots>
+        <Header title={TITLES[reason](tr).title} subtitle={TITLES[reason](tr).subtitle} mascots>
           {Platform.OS === 'ios' && env.appleSignIn && <SheetButton label={tr.auth.apple} onPress={apple} kind="apple" busy={busy === 'apple'} disabled={!!busy} />}
           <SheetButton label={tr.auth.google} onPress={google} kind="google" busy={busy === 'google'} disabled={!!busy} />
           <SheetButton label={tr.auth.email} onPress={() => goTo('email')} kind="primary" disabled={!!busy} icon="envelope.fill" />
+          {reason === 'save' && <SheetButton label={tr.auth.notNow} onPress={onNotNow} kind="text" disabled={!!busy} />}
           <Legal />
         </Header>
       )}

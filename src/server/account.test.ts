@@ -2,8 +2,9 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 
 import { POST as createGuest } from '@/app/api/guest+api';
-import { DELETE as deleteAccountRoute } from '@/app/api/account+api';
+import { DELETE as deleteAccountRoute, GET as getAccount } from '@/app/api/account+api';
 import { DELETE as unlink, POST as link } from '@/app/api/account/link+api';
+import { PUT as saveOnboarding } from '@/app/api/onboarding+api';
 import { GET as getProfile } from '@/app/api/profile+api';
 import { POST as webhook } from '@/app/api/webhooks/clerk+api';
 
@@ -22,6 +23,11 @@ vi.mock('./clerk', async (importOriginal) => ({
     const session = request.headers.get('x-clerk-session');
     if (!session?.startsWith('clerk:')) throw new (await import('./http')).ApiError(401, 'clerk_session_invalid', 'no');
     return session.slice('clerk:'.length);
+  },
+  requireClerkSession: async (request: Request) => {
+    const session = request.headers.get('x-clerk-session');
+    if (!session?.startsWith('clerk:')) throw new (await import('./http')).ApiError(401, 'clerk_session_invalid', 'no');
+    return { userId: session.slice('clerk:'.length), sessionId: null, firstFactorAge: null };
   },
 }));
 vi.mock('@clerk/backend/webhooks', () => ({ verifyWebhook: async (request: Request) => request.json() }));
@@ -197,5 +203,34 @@ describe('deleting an account from the Profile screen (delete-account)', () => {
     const { userId } = await newGuest();
     expect(await deleteAccount(userId, null)).toMatchObject({ applied: true });
     expect(await deleteAccount(userId, null)).toMatchObject({ applied: false });
+  });
+});
+
+describe('restoring an account on a new phone (GET /api/account)', () => {
+  const accountReq = (session?: string) => new Request('http://test/api/account', { headers: session ? { 'X-Clerk-Session': session } : {} });
+  const onboarding = {
+    profile: { name: 'Sara', gender: 'woman', isAdult: true, appLanguage: 'fr', writingLanguages: ['fr', 'en'], defaultMood: 'playful', persona: 'main_character', textingStyle: { laugh: 'haha', emojis: false, length: 'long', vibe: 'sweet' }, spiceLevel: 'bold', timeZone: 'Europe/Paris' },
+    answers: { chats: ['crush'], hardest: ['start'], tricky: 'overthink', overthinking: 3 },
+  };
+
+  it("returns the account's settings and onboarding answers, by the Clerk session alone", async () => {
+    const id = clerkId();
+    const { token } = await newGuest();
+    await saveOnboarding(new Request('http://test/api/onboarding', { method: 'PUT', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(onboarding) }));
+    await link(linkReq(token, `clerk:${id}`));
+    const body = await (await getAccount(accountReq(`clerk:${id}`))).json();
+    expect(body.profile).toMatchObject({ name: 'Sara', isAdult: true, writingLanguages: ['fr', 'en'], defaultMood: 'playful', spiceLevel: 'bold' });
+    expect(body.answers).toEqual(onboarding.answers);
+  });
+
+  it('answers null for an account that never finished onboarding, or that Flittry has never seen', async () => {
+    const id = clerkId();
+    await hook('user.created', clerkUser(id, 1000));
+    expect(await (await getAccount(accountReq(`clerk:${id}`))).json()).toMatchObject({ profile: { name: null }, answers: null });
+    expect(await (await getAccount(accountReq(`clerk:${clerkId()}`))).json()).toEqual({ profile: null, answers: null });
+  });
+
+  it('needs a Clerk session', async () => {
+    expect((await getAccount(accountReq())).status).toBe(401);
   });
 });
