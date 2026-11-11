@@ -28,21 +28,21 @@ import { faceUri } from '@/lib/imagekit';
 import { getFace, suggestFaces, type FaceData, type MoodSignals } from '@/lib/moodFaces';
 import { MoodFace } from '@/components/moods/MoodFace';
 import { SlotReel } from '@/components/moods/SlotReel';
-import { Fonts, MoodColors, useTheme, type MoodId } from '@/theme';
+import { Fonts, useTheme, type MoodId } from '@/theme';
 
 /**
  * Create your own mood (PDF "Personalize"; the + after Home's moods): name it, shape its voice (up to
  * 3 traits, length, emojis, tone), add an optional short note. Then "Meet your mood": Flittry reads
  * all of it and gives the mood its face (from the 96, the closest feeling, in a color the user
- * doesn't have yet), shown with a sample conversation; Change face opens the collections (shuffle,
- * or pick; Sassy for 18+ only). Save.
+ * doesn't have yet), revealed by a slot reel; Change face shows all 96 (Another face, or pick).
+ * Last, "Try your mood": a sample conversation, then Save.
  *
  * `?id=` edits a saved mood. Needs an account: moods are saved for it (`/api/moods` → Inngest →
  * `custom_moods`). The preview uses sample replies; the AI preview, moderating the note and the
  * subscriber lock come with M5/M8.
  */
-const STEPS = ['name', 'voice', 'notes', 'preview'] as const;
-/** `picking`: the slot reel landing on the face, between the note and Meet your mood. */
+const STEPS = ['name', 'voice', 'notes', 'meet', 'try'] as const;
+/** `picking`: the slot reel landing on the face, between the note and Meet your mood (`meet`). */
 type Step = (typeof STEPS)[number] | 'picking' | 'saved';
 
 const MAX_TRAITS = CUSTOM_MOOD_LIMITS.traits;
@@ -109,7 +109,7 @@ export function MoodCreator() {
       : { name: '', mascot: fallback, face: null, pickedFace: false, traits: [], length: 0, emojis: 1, tone: 0, notes: '' },
   );
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
-  const index = step === 'saved' ? STEPS.length : step === 'picking' ? STEPS.indexOf('preview') : STEPS.indexOf(step);
+  const index = step === 'saved' ? STEPS.length : step === 'picking' ? STEPS.indexOf('meet') : STEPS.indexOf(step);
   const name = draft.name.trim();
 
   /** Saved for the signed-in account (backend + Inngest). Stays on the preview if it fails. */
@@ -140,12 +140,12 @@ export function MoodCreator() {
   const next = () => {
     if (!canContinue) return;
     Haptics.selectionAsync().catch(() => {});
-    if (step === 'preview') return save();
+    if (step === 'try') return save();
     if (step === 'saved') return goBack();
     const upcoming = STEPS[index + 1];
     // Meet your mood: Flittry picks the face from everything entered (unless the user already chose
-    // one), and the slot reel lands on it first.
-    if (upcoming === 'preview' && !draft.pickedFace) {
+    // one), and the slot reel lands on it first. Try your mood comes last, with Save.
+    if (upcoming === 'meet' && !draft.pickedFace) {
       const { face } = suggestFaces({ signals: signalsOf(draft), used, fallback, seed });
       set({ face: face.id, mascot: face.mood });
       Image.prefetch(faceUri(face.id, ob.s(150)), 'memory-disk').catch(() => {});
@@ -164,7 +164,7 @@ export function MoodCreator() {
     ]);
   };
 
-  const cta = step === 'preview' ? s.save : step === 'saved' ? s.done : tr.common.continue;
+  const cta = step === 'try' ? s.save : step === 'saved' ? s.done : tr.common.continue;
 
   // Your own moods belong to an account: signed out (or signed out meanwhile), back to Your moods.
   if (account.loaded && !account.signedIn && step !== 'saved') return <Redirect href="/moods" />;
@@ -201,8 +201,9 @@ export function MoodCreator() {
             {step === 'name' && <NameStep draft={draft} set={set} onSubmit={next} />}
             {step === 'voice' && <VoiceStep draft={draft} set={set} />}
             {step === 'notes' && <NotesStep draft={draft} set={set} />}
-            {step === 'picking' && getFace(draft.face) && <PickingStep face={getFace(draft.face)!} seed={seed} onDone={() => setStep('preview')} />}
-            {step === 'preview' && <PreviewStep draft={draft} set={set} adult={answers.adult} used={used} fallback={fallback} seed={seed} />}
+            {step === 'picking' && getFace(draft.face) && <PickingStep face={getFace(draft.face)!} seed={seed} onDone={() => setStep('meet')} />}
+            {step === 'meet' && <MeetStep draft={draft} set={set} adult={answers.adult} used={used} fallback={fallback} seed={seed} />}
+            {step === 'try' && <TryStep draft={draft} />}
             {step === 'saved' && <SavedStep draft={draft} />}
           </Animated.View>
         </ScrollView>
@@ -289,8 +290,8 @@ function FacePicker({ draft, set, used, fallback, seed, onDone }: FaceProps & { 
   /** Bumped by Another face: a short reel spin onto the new face (a tap in the grid just shows it). */
   const [spin, setSpin] = useState(0);
   const ranked = suggestion.ranked;
-  const tile = ob.s(60);
-  const big = ob.s(104);
+  const tile = ob.s(54);
+  const big = ob.s(92);
 
   // The first faces of the grid, loaded ahead so it appears at once.
   useEffect(() => {
@@ -318,7 +319,7 @@ function FacePicker({ draft, set, used, fallback, seed, onDone }: FaceProps & { 
 
       {/* The face, and Another face */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: ob.space.lg }}>
-        <View style={{ width: big * 1.2, height: big * 1.2, borderRadius: big, alignItems: 'center', justifyContent: 'center', backgroundColor: `${face.color}26`, overflow: 'hidden' }}>
+        <View style={{ width: big * 1.7, height: big * 2, alignItems: 'center', justifyContent: 'center' }}>
           {spin > 0 ? (
             <SlotReel key={`${face.id}-${spin}`} target={face} size={big} count={7} duration={750} pool={ranked} seed={seed + spin} />
           ) : (
@@ -471,7 +472,7 @@ function PickingStep({ face, seed, onDone }: { face: FaceData; seed: number; onD
 
   return (
     <View style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: ob.space.lg }}>
-      <View style={{ width: size * 1.45, height: size * 1.8, borderRadius: ob.s(40), alignItems: 'center', justifyContent: 'center', backgroundColor: `${t.accent}14`, borderWidth: 1.5, borderColor: t.rowBorder }}>
+      <View style={{ width: size * 1.95, height: size * 2.2, borderRadius: ob.s(44), borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: `${t.accent}14`, borderWidth: 1.5, borderColor: t.rowBorder }}>
         <SlotReel target={face} size={size} seed={seed} onLanded={landed} />
       </View>
       <Animated.View key={stage} entering={FadeIn.duration(220)}>
@@ -483,68 +484,96 @@ function PickingStep({ face, seed, onDone }: { face: FaceData; seed: number; onD
   );
 }
 
-function PreviewStep(props: FaceProps) {
+/**
+ * Meet your mood: the face Flittry picked (or the one the user chose), standing on a soft shadow,
+ * the name, what it's made of as small pills, and Change face.
+ */
+function MeetStep(props: FaceProps) {
   const { draft } = props;
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
   const [changing, setChanging] = useState(false);
   const s = tr.moodCreator;
-  const replies = s.previewReplies[draft.mascot];
-  const name = draft.name.trim();
-  const face = getFace(draft.face);
-  const big = ob.s(150);
-  const tint = face?.color ?? MoodColors[draft.mascot];
+  const big = ob.s(170);
+  const pills = [...draft.traits.map((x) => s.traits[x]), s.lengths[draft.length], s.emojis[draft.emojis], s.tones[draft.tone]];
   return (
-    <View style={{ gap: ob.space.md }}>
+    <View style={{ gap: ob.space.md, alignItems: 'center' }}>
       <Title>{s.previewTitle}</Title>
       <Subtitle>{s.previewSubtitle}</Subtitle>
 
-      {/* The face Flittry picked for it, on a glow of its color, with Change face */}
-      <View style={{ alignItems: 'center', marginTop: ob.space.xs }}>
-        <View style={{ width: big * 1.25, height: big * 1.25, borderRadius: big, alignItems: 'center', justifyContent: 'center', backgroundColor: `${tint}26` }}>
-          <MoodFace face={draft.face} mood={draft.mascot} size={big} />
-        </View>
-        <Text numberOfLines={1} style={{ marginTop: ob.space.sm, fontFamily: Fonts.displayBold, fontSize: ob.s(22), color: t.ink }}>
-          {name}
-        </Text>
-        <Text numberOfLines={1} style={{ marginTop: ob.s(2), fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: tint }}>
-          {[...draft.traits.map((x) => s.traits[x]), s.lengths[draft.length], s.tones[draft.tone]].join(' · ')}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={s.changeFace}
-          onPress={() => {
-            Haptics.selectionAsync().catch(() => {});
-            setChanging(true);
-          }}
-          hitSlop={8}
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: ob.s(6), marginTop: ob.space.md, paddingVertical: ob.s(9), paddingHorizontal: ob.s(16), borderRadius: 999, borderWidth: 1.5, borderColor: t.rowSelectedBorder, opacity: pressed ? 0.6 : 1 })}>
-          <SymbolView name="face.smiling" size={ob.s(15)} weight="semibold" tintColor={t.accent} />
-          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: t.accent }}>{s.changeFace}</Text>
-        </Pressable>
+      <View style={{ alignItems: 'center', marginTop: ob.space.lg }}>
+        <MoodFace face={draft.face} mood={draft.mascot} size={big} />
+        {/* A soft shadow under the ball, so it stands on the page */}
+        <View style={{ width: big * 0.62, height: ob.s(12), marginTop: ob.s(10), borderRadius: 999, backgroundColor: t.divider }} />
       </View>
 
-      <GlassCard radius={ob.s(26)} style={{ padding: ob.s(16), gap: ob.space.sm, marginTop: ob.space.sm }}>
-        <View style={{ alignSelf: 'flex-start' }}>
-          <IncomingBubble text={s.sampleMessage} />
-        </View>
-        {replies.map((reply, i) => (
-          <Animated.View key={reply} entering={FadeIn.delay(150 + i * 160).duration(260)} style={{ alignSelf: 'flex-end', maxWidth: '88%' }}>
-            <OutgoingBubble text={reply} />
-          </Animated.View>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: ob.space.sm, fontFamily: Fonts.displayBold, fontSize: ob.s(26), color: t.ink, textAlign: 'center' }}>
+        {draft.name.trim()}
+      </Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: ob.s(6) }}>
+        {pills.map((label, i) => (
+          <View key={`${label}-${i}`} style={{ paddingVertical: ob.s(5), paddingHorizontal: ob.s(11), borderRadius: 999, backgroundColor: t.bubble, borderWidth: 1, borderColor: t.rowBorder }}>
+            <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.s(13), color: t.inkMuted }}>{label}</Text>
+          </View>
         ))}
-      </GlassCard>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: ob.s(4) }}>
-        <Text style={{ flex: 1, fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkSoft }}>{s.previewDemo}</Text>
-        <ReportLink target={{ kind: 'custom_mood', screen: 'mood/new', mood: draft.mascot, demo: true, content: `${name}: ${replies.join(' / ')}` }} />
       </View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={s.changeFace}
+        onPress={() => {
+          Haptics.selectionAsync().catch(() => {});
+          setChanging(true);
+        }}
+        hitSlop={8}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: ob.s(6), marginTop: ob.space.sm, paddingVertical: ob.s(10), paddingHorizontal: ob.s(18), borderRadius: 999, borderWidth: 1.5, borderColor: t.rowSelectedBorder, opacity: pressed ? 0.6 : 1 })}>
+        <SymbolView name="face.smiling" size={ob.s(15)} weight="semibold" tintColor={t.accent} />
+        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: t.accent }}>{s.changeFace}</Text>
+      </Pressable>
 
       {changing && (
         <BottomSheet visible onClose={() => setChanging(false)} closeLabel={tr.common.close}>
           {(dismiss) => <FacePicker {...props} onDone={dismiss} />}
         </BottomSheet>
       )}
+    </View>
+  );
+}
+
+/** Try your mood, the last step: the mood answering a sample message (sample replies until the AI), then Save. */
+function TryStep({ draft }: { draft: Draft }) {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  const s = tr.moodCreator;
+  const replies = s.previewReplies[draft.mascot];
+  const name = draft.name.trim();
+  return (
+    <View style={{ gap: ob.space.md }}>
+      <Title>{s.tryTitle}</Title>
+      <Subtitle>{s.trySubtitle}</Subtitle>
+      <GlassCard radius={ob.s(26)} style={{ padding: ob.s(16), gap: ob.space.sm, marginTop: ob.space.sm }}>
+        {/* Who's answering */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.space.sm, paddingBottom: ob.space.sm, borderBottomWidth: 1, borderBottomColor: t.divider }}>
+          <MoodFace face={draft.face} mood={draft.mascot} size={ob.s(40)} />
+          <Text numberOfLines={1} style={{ flex: 1, fontFamily: Fonts.displayBold, fontSize: ob.s(18), color: t.ink }}>
+            {name}
+          </Text>
+        </View>
+        <View style={{ alignSelf: 'flex-start', marginTop: ob.space.xs }}>
+          <IncomingBubble text={s.sampleMessage} />
+        </View>
+        {replies.map((reply, i) => (
+          <Animated.View key={reply} entering={FadeIn.delay(200 + i * 220).duration(280)} style={{ alignSelf: 'flex-end', maxWidth: '88%' }}>
+            <OutgoingBubble text={reply} />
+          </Animated.View>
+        ))}
+      </GlassCard>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: ob.space.sm, marginHorizontal: ob.s(4) }}>
+        <Text style={{ flex: 1, fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkSoft }}>{s.previewDemo}</Text>
+        <ReportLink target={{ kind: 'custom_mood', screen: 'mood/new', mood: draft.mascot, demo: true, content: `${name}: ${replies.join(' / ')}` }} />
+      </View>
     </View>
   );
 }
