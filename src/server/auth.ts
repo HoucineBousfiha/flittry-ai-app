@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 import { eq } from 'drizzle-orm';
 
+import { requireClerkUserId } from './clerk';
 import { getDb } from './db';
 import { ApiError } from './http';
 import { deviceTokens, users } from './schema';
@@ -35,4 +36,23 @@ export async function userForTokenHash(tokenHash: string) {
     .where(eq(deviceTokens.tokenHash, tokenHash))
     .limit(1);
   return linked?.user;
+}
+
+/** The account row of a Clerk user, if Flittry has one yet. */
+export async function accountForClerkUser(clerkUserId: string) {
+  const [row] = await getDb().select().from(users).where(eq(users.clerkUserId, clerkUserId)).limit(1);
+  return row;
+}
+
+/**
+ * The signed-in account behind the request's Clerk session (`X-Clerk-Session`), for features that
+ * need an account (custom moods). 401 without a valid session. 409 `account_not_ready` in the few
+ * seconds after a first sign-in, before the webhook or `link-account` has made the row: the app
+ * tries again.
+ */
+export async function requireAccount(request: Request) {
+  const clerkUserId = await requireClerkUserId(request);
+  const account = await accountForClerkUser(clerkUserId);
+  if (!account) throw new ApiError(409, 'account_not_ready', 'Your account is still being set up. Try again in a moment.');
+  return { clerkUserId, account };
 }

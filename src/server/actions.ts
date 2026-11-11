@@ -1,10 +1,11 @@
 import { and, desc, eq, isNotNull, isNull, lte, ne, or } from 'drizzle-orm';
 import type { z } from 'zod';
 
-import { userForTokenHash } from './auth';
+import { accountForClerkUser, userForTokenHash } from './auth';
 import { getDb } from './db';
+import type { CustomMoodInput } from './moods';
 import { assertAdultRules, type onboardingBody, type profilePatch } from './profile';
-import { deviceTokens, notifications, onboardingAnswers, pushTokens, users } from './schema';
+import { customMoods, deviceTokens, notifications, onboardingAnswers, pushTokens, users } from './schema';
 
 /**
  * The work behind each action, run inside Inngest functions (`inngest/functions.ts`).
@@ -232,4 +233,69 @@ export async function unlinkDevice(tokenHash: string) {
     .where(and(eq(users.tokenHash, tokenHash), isNotNull(users.clerkUserId)))
     .returning({ id: users.id });
   return { applied: linked.length + freed.length > 0 };
+}
+
+/**
+ * Creates or edits a custom mood (the `save-custom-mood` function). Safe to repeat and to run out of
+ * order: a mood deleted meanwhile stays deleted, and an older edit never replaces a newer one.
+ * Throws (so Inngest retries) while the account's row doesn't exist yet, right after a first sign-in.
+ */
+export async function saveCustomMood(clerkUserId: string, mood: CustomMoodInput, at: number) {
+  const db = getDb();
+  const account = await accountForClerkUser(clerkUserId);
+  if (!account) throw new Error('The account has no row yet (sign-in still being set up).');
+  const when = new Date(at);
+  const values = {
+    name: mood.name,
+    mascot: mood.mascot,
+    traits: mood.traits,
+    length: mood.length,
+    emojiUse: mood.emojiUse,
+    formality: mood.formality,
+    instructions: mood.instructions || null,
+    updatedAt: when,
+  };
+  const [existing] = await db.select().from(customMoods).where(eq(customMoods.id, mood.id)).limit(1);
+  if (!existing) {
+    await db.insert(customMoods).values({ id: mood.id, userId: account.id, ...values, createdAt: when }).onConflictDoNothing();
+    return { applied: true, created: true };
+  }
+  if (existing.userId !== account.id) return { applied: false, reason: 'not_owner' as const };
+  if (existing.deletedAt) return { applied: false, reason: 'deleted' as const };
+  const updated = await db
+    .update(customMoods)
+    .set(values)
+    .where(and(eq(customMoods.id, mood.id), isNull(customMoods.deletedAt), lte(customMoods.updatedAt, when)))
+    .returning({ id: customMoods.id });
+  return updated.length ? { applied: true, created: false } : { applied: false, reason: 'stale' as const };
+}
+
+/**
+ * Deletes a custom mood (the `delete-custom-mood` function). The row stays as a marker
+ * (`deletedAt`), so a late save of the same mood can't bring it back; a delete that arrives before
+ * its mood was saved leaves the marker alone.
+ */
+export async function deleteCustomMood(clerkUserId: string, id: string, at: number) {
+  const db = getDb();
+  const account = await accountForClerkUser(clerkUserId);
+  if (!account) throw new Error('The account has no row yet (sign-in still being set up).');
+  const when = new Date(at);
+  const [existing] = await db.select().from(customMoods).where(eq(customMoods.id, id)).limit(1);
+  if (!existing) {
+    await db.insert(customMoods).values({ id, userId: account.id, name: '', mascot: 'sweet', deletedAt: when, createdAt: when, updatedAt: when }).onConflictDoNothing();
+    return { applied: true, marker: true };
+  }
+  if (existing.userId !== account.id) return { applied: false, reason: 'not_owner' as const };
+  if (existing.deletedAt) return { applied: false, reason: 'already_deleted' as const };
+  await db.update(customMoods).set({ deletedAt: when, updatedAt: when }).where(eq(customMoods.id, id));
+  return { applied: true, marker: false };
+}
+
+/** The account's moods, newest first, without deleted ones. */
+export async function listCustomMoods(userId: string) {
+  return getDb()
+    .select()
+    .from(customMoods)
+    .where(and(eq(customMoods.userId, userId), isNull(customMoods.deletedAt)))
+    .orderBy(desc(customMoods.createdAt));
 }

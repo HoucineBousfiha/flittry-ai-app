@@ -243,6 +243,10 @@ function MoodsCard({ mood, adult }: { mood: MoodId; adult: boolean }) {
   const padding = ob.s(16);
   // Five moods and the + to make your own.
   const bubble = Math.floor((ob.content - padding * 2 - gap * 5) / 6);
+  const account = useAccount();
+  const [signIn, setSignIn] = useState(false);
+  /** Your own moods need an account: sign in first, then the creator. */
+  const create = () => (account.signedIn ? router.push('/mood/new') : setSignIn(true));
 
   return (
     <Glass style={{ borderRadius: ob.s(28), padding, paddingTop: ob.s(14) }}>
@@ -262,15 +266,26 @@ function MoodsCard({ mood, adult }: { mood: MoodId; adult: boolean }) {
         {ONBOARDING_MOODS.map((m) => (
           <MoodBubble key={m} mood={m} size={bubble} selected={m === mood} locked={m === 'sassy' && !adult} />
         ))}
-        <PlusBubble size={bubble} onPress={() => router.push('/mood/new')} />
+        <PlusBubble size={bubble} onPress={create} />
       </View>
+      {signIn && (
+        <AuthSheet
+          visible
+          reason="mood"
+          onClose={() => setSignIn(false)}
+          onSignedIn={() => {
+            setSignIn(false);
+            router.push('/mood/new');
+          }}
+        />
+      )}
     </Glass>
   );
 }
 
 /**
  * The + after the moods: a glossy ball the size and shape of a mascot, in Flittry's violet, so it
- * reads as "another mood". Opens the mood creator.
+ * reads as "another mood". Opens the mood creator (after sign-in for a guest).
  */
 function PlusBubble({ size, onPress }: { size: number; onPress: () => void }) {
   const t = useTheme();
