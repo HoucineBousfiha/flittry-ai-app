@@ -241,7 +241,6 @@ function MoodsCard({ mood, adult }: { mood: MoodId; adult: boolean }) {
   const padding = ob.s(16);
   // Five moods and the + to make your own.
   const bubble = Math.floor((ob.content - padding * 2 - gap * 5) / 6);
-  const [authOpen, setAuthOpen] = useState(false);
 
   return (
     <Glass style={{ borderRadius: ob.s(28), padding, paddingTop: ob.s(14) }}>
@@ -250,10 +249,9 @@ function MoodsCard({ mood, adult }: { mood: MoodId; adult: boolean }) {
         {ONBOARDING_MOODS.map((m) => (
           <MoodBubble key={m} mood={m} size={bubble} selected={m === mood} locked={m === 'sassy' && !adult} />
         ))}
-        <PlusBubble size={bubble} onPress={() => setAuthOpen(true)} />
+        <PlusBubble size={bubble} onPress={() => router.push('/mood/new')} />
       </View>
       {/* Creating a mood needs an account (PLAN: sign-in offered at the first custom mood). */}
-      <AuthSheet visible={authOpen} onClose={() => setAuthOpen(false)} />
     </Glass>
   );
 }
