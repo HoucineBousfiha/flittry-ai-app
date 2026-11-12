@@ -4,7 +4,7 @@ import { TabTransition } from '@/components/TabTransition';
 export default function HomeTab() {
   return (
     <TabTransition index={0}>
-      <HomeScreen />
+      <HomeScreen tips />
     </TabTransition>
   );
 }

@@ -11,12 +11,14 @@ import { Mascot } from '@/components/onboarding/Mascot';
 import { chosenMood } from '@/components/onboarding/recap';
 import { Avatar } from '@/components/Avatar';
 import { Glass } from '@/components/Glass';
+import { HomeTour, TourTarget } from '@/components/tour/HomeTour';
 import { useOB } from '@/components/onboarding/tokens';
 import { BrandHeader } from '@/components/onboarding/BrandHeader';
 import { INPUT_ALIGN, isArabicLaunch, isRTL, useT } from '@/i18n';
 import { TabSlide } from '@/components/TabTransition';
 import { AuthSheet } from '@/components/auth/AuthSheet';
 import { takeSaveOffer, useAccount } from '@/lib/auth';
+import { setTourDone, useTourDone } from '@/lib/tour';
 import { saveAndSync } from '@/lib/backend';
 import { homeBgUri } from '@/lib/imagekit';
 import { useUnreadCount } from '@/lib/inbox';
@@ -29,13 +31,15 @@ import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
  * The text field is UI only for now (the AI chat comes with M5). Also drawn under the paywall, so
  * it is already there when the paywall slides away.
  */
-export function HomeScreen() {
+/** `tips`: the real Home tab (not the copy drawn under the paywall), where the first-time tips run. */
+export function HomeScreen({ tips }: { tips?: boolean } = {}) {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
   const insets = useSafeAreaInsets();
   const answers = useAnswers();
   const mood = chosenMood(answers);
+  const tourDone = useTourDone();
 
   // Both skies cached up front, so a change of appearance swaps them at once.
   useEffect(() => {
@@ -45,6 +49,7 @@ export function HomeScreen() {
   const heading = { color: t.scheme === 'dark' ? t.onPrimary : t.ink } as const;
 
   return (
+    <HomeTour active={!!tips && !tourDone}>
     <View style={{ flex: 1, backgroundColor: t.surfacePage }}>
       <Sky />
       <TabSlide>
@@ -60,13 +65,17 @@ export function HomeScreen() {
             <Text style={{ marginTop: ob.s(2), marginBottom: ob.space.md, fontFamily: Fonts.bodySemi, fontSize: ob.s(18), lineHeight: ob.s(isArabicLaunch ? 30 : 24), opacity: 0.85, textAlign: 'center', ...heading }}>
               {tr.home.subtitle}
             </Text>
-            <ThoughtsInput />
+            <TourTarget id="input">
+              <ThoughtsInput />
+            </TourTarget>
             <MoodsCard mood={mood} adult={answers.adult} />
-            <SaveOffer />
+            {/* After the tips, never over them. */}
+            {(!tips || tourDone) && <SaveOffer />}
           </View>
         </KeyboardAvoidingView>
       </TabSlide>
     </View>
+    </HomeTour>
   );
 }
 
@@ -128,6 +137,7 @@ function Header() {
   const unread = useUnreadCount();
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <TourTarget id="profile">
       <CircleButton
         icon="person.fill"
         avatar
@@ -138,11 +148,13 @@ function Header() {
           __DEV__
             ? () => {
                 resetOnboarding();
+                setTourDone(false);
                 router.replace('/onboarding/get-started');
               }
             : undefined
         }
       />
+      </TourTarget>
       <CircleButton
         icon="bell.fill"
         label={unread ? `${tr.home.notifications}, ${tr.inbox.unreadCount(unread)}` : tr.home.notifications}
@@ -253,6 +265,7 @@ function MoodsCard({ mood, adult }: { mood: MoodId; adult: boolean }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: ob.space.md }}>
         <Text style={{ flexShrink: 1, fontFamily: Fonts.bodyBold, fontSize: ob.s(18), color: t.ink }}>{tr.home.moods}</Text>
         {/* All moods, the user's own included */}
+        <TourTarget id="seeAll">
         <Pressable accessibilityRole="button" accessibilityLabel={tr.moodsList.seeAllA11y} hitSlop={10} onPress={() => router.push('/moods')}>
           {({ pressed }) => (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(4), opacity: pressed ? 0.5 : 1 }}>
@@ -261,12 +274,17 @@ function MoodsCard({ mood, adult }: { mood: MoodId; adult: boolean }) {
             </View>
           )}
         </Pressable>
+        </TourTarget>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <TourTarget id="moods" style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between', marginEnd: gap }}>
         {ONBOARDING_MOODS.map((m) => (
           <MoodBubble key={m} mood={m} size={bubble} selected={m === mood} locked={m === 'sassy' && !adult} />
         ))}
-        <PlusBubble size={bubble} onPress={create} />
+        </TourTarget>
+        <TourTarget id="plus">
+          <PlusBubble size={bubble} onPress={create} />
+        </TourTarget>
       </View>
       {signIn && (
         <AuthSheet

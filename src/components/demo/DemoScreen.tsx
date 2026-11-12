@@ -1,0 +1,340 @@
+import * as Haptics from 'expo-haptics';
+import { SymbolView } from 'expo-symbols';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Text, useWindowDimensions, View } from 'react-native';
+import Animated, { Easing, FadeIn, FadeInDown, FadeInUp, FadeOut, SlideInDown, SlideInRight, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+
+import { goBack, RoundButton } from '@/components/NotificationsScreen';
+import { PrimaryButton, SecondaryButton } from '@/components/onboarding/Buttons';
+import { ChatHeader, IncomingBubble, OutgoingBubble } from '@/components/onboarding/ChatParts';
+import { Mascot } from '@/components/onboarding/Mascot';
+import { Screen } from '@/components/onboarding/Screen';
+import { useOB } from '@/components/onboarding/tokens';
+import { useT } from '@/i18n';
+import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme } from '@/theme';
+
+/**
+ * "See how Flittry works" (Settings → Help, and the end of the Home tips): a phone where a finger
+ * walks through the whole service in about 13 seconds, one caption per scene:
+ *   1 Settings → Flittry → Keyboards: Flittry on, Allow Full Access on;
+ *   2 a chat, a message comes in, tap to type: the Flittry keyboard;
+ *   3 tap the bar: the message is pasted;  4 tap a mood;
+ *   5 tap ✨: the mascot writes, three replies;  6 tap one: sent.
+ * Built from the app's own pieces (chat bubbles, mascots, the sample message and replies). Replay
+ * starts over. Reduce Motion: no finger travel, scenes change in place.
+ */
+
+const SCENES = ['settings', 'chat', 'paste', 'mood', 'write', 'send'] as const;
+type Scene = (typeof SCENES)[number];
+/** The mood the demo writes in. */
+const DEMO_MOOD = 'sweet' as const;
+
+/** Where things are on the phone's screen, as fractions of its width and height (the finger aims here). */
+const AT = {
+  keyboardsRow: { x: 0.5, y: 0.3 },
+  flittryToggle: { x: 0.84, y: 0.26 },
+  accessToggle: { x: 0.84, y: 0.35 },
+  textField: { x: 0.45, y: 0.93 },
+  pasteBar: { x: 0.42, y: 0.545 },
+  wand: { x: 0.87, y: 0.545 },
+  moods: ONBOARDING_MOODS.map((_, i) => ({ x: 0.14 + i * 0.18, y: 0.625 })),
+  replies: [0.735, 0.82, 0.905].map((y) => ({ x: 0.5, y })),
+  rest: { x: 0.7, y: 1.08 },
+};
+
+type Phase = {
+  scene: Scene;
+  settingsPage: 'app' | 'keyboards';
+  flittryOn: boolean;
+  accessOn: boolean;
+  incoming: boolean;
+  keyboard: boolean;
+  pasted: boolean;
+  mood: number | null;
+  writing: 'off' | 'thinking' | 'replies';
+  sent: boolean;
+  ended: boolean;
+};
+const START: Phase = { scene: 'settings', settingsPage: 'app', flittryOn: false, accessOn: false, incoming: false, keyboard: false, pasted: false, mood: null, writing: 'off', sent: false, ended: false };
+
+export function DemoScreen() {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  const reduceMotion = useReducedMotion();
+  const { width, height } = useWindowDimensions();
+  const s = tr.demo;
+  const [phase, setPhase] = useState<Phase>(START);
+  const [run, setRun] = useState(0);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  // The phone: as big as fits above the caption and buttons.
+  const phoneW = Math.min(width - ob.gutter * 2, ob.s(300), (height - ob.s(330)) / 2.02);
+  const phoneH = phoneW * 2.02;
+  const bezel = ob.s(9);
+  const SW = phoneW - bezel * 2;
+  const SH = phoneH - bezel * 2;
+
+  // The finger: where it is, and its tap (a press and a ripple).
+  const hx = useSharedValue(AT.rest.x * SW);
+  const hy = useSharedValue(AT.rest.y * SH);
+  const press = useSharedValue(1);
+  const ripple = useSharedValue(0);
+  const handStyle = useAnimatedStyle(() => ({ transform: [{ translateX: hx.get() }, { translateY: hy.get() }, { scale: press.get() }] }));
+  const rippleStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: hx.get() - 18 }, { translateY: hy.get() - 18 }, { scale: 0.4 + ripple.get() * 1.2 }],
+    opacity: ripple.get() > 0 ? 0.55 * (1 - ripple.get()) : 0,
+  }));
+
+  const moveTo = useCallback(
+    (p: { x: number; y: number }, ms = 520) => {
+      const go = (v: number) => (reduceMotion ? v : withTiming(v, { duration: ms, easing: Easing.bezier(0.3, 0.7, 0.2, 1) }));
+      hx.set(go(p.x * SW));
+      hy.set(go(p.y * SH));
+    },
+    [hx, hy, SW, SH, reduceMotion],
+  );
+  const tap = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    press.set(withSequence(withTiming(0.82, { duration: 90 }), withTiming(1, { duration: 140 })));
+    ripple.set(0);
+    ripple.set(withTiming(1, { duration: 420 }));
+  }, [press, ripple]);
+
+  // The timeline: [when (ms), what happens].
+  useEffect(() => {
+    const set = (patch: Partial<Phase>) => setPhase((p) => ({ ...p, ...patch }));
+    const steps: [number, () => void][] = [
+      [300, () => moveTo(AT.keyboardsRow)],
+      [900, () => (tap(), set({ settingsPage: 'keyboards' }))],
+      [1300, () => moveTo(AT.flittryToggle)],
+      [1850, () => (tap(), set({ flittryOn: true }))],
+      [2200, () => moveTo(AT.accessToggle, 360)],
+      [2650, () => (tap(), set({ accessOn: true }))],
+      [3300, () => (set({ scene: 'chat' }), moveTo(AT.rest, 400))],
+      [3700, () => set({ incoming: true })],
+      [4200, () => moveTo(AT.textField)],
+      [4800, () => (tap(), set({ keyboard: true }))],
+      [5400, () => (set({ scene: 'paste' }), moveTo(AT.pasteBar))],
+      [6000, () => (tap(), set({ pasted: true }))],
+      [6600, () => (set({ scene: 'mood' }), moveTo(AT.moods[0]))],
+      [7200, () => (tap(), set({ mood: 0 }))],
+      [7800, () => (set({ scene: 'write' }), moveTo(AT.wand))],
+      [8400, () => (tap(), set({ writing: 'thinking' }))],
+      [8800, () => moveTo(AT.rest, 400)],
+      [9800, () => (set({ writing: 'replies' }), Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}))],
+      [10700, () => (set({ scene: 'send' }), moveTo(AT.replies[0]))],
+      [11300, () => (tap(), set({ sent: true, keyboard: false, writing: 'off' }))],
+      [11700, () => moveTo(AT.rest, 450)],
+      [13000, () => set({ ended: true })],
+    ];
+    timers.current = steps.map(([at, act]) => setTimeout(act, at));
+    return () => timers.current.forEach(clearTimeout);
+  }, [run, moveTo, tap]);
+
+  const replay = () => {
+    timers.current.forEach(clearTimeout);
+    hx.set(AT.rest.x * SW);
+    hy.set(AT.rest.y * SH);
+    setPhase(START);
+    setRun((n) => n + 1);
+  };
+
+  const sceneIndex = SCENES.indexOf(phase.scene);
+  const caption = s.scenes[phase.scene];
+  const frame = t.scheme === 'dark' ? t.surfaceRaised : t.ink;
+
+  return (
+    <Screen gutterPt={ob.gutter}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: ob.space.sm }}>
+        <RoundButton icon="xmark" label={tr.common.close} onPress={goBack} />
+        <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, textAlign: 'center', fontFamily: Fonts.displayBold, fontSize: ob.s(22), color: t.ink }}>
+          {s.title}
+        </Text>
+        <View style={{ width: ob.s(42) }} />
+      </View>
+
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        {/* The phone */}
+        <View style={{ width: phoneW, height: phoneH, borderRadius: phoneW * 0.15, borderCurve: 'continuous', padding: bezel, backgroundColor: frame, boxShadow: '0 18px 40px rgba(40,20,120,0.28)' }}>
+          <View accessible accessibilityLabel={`${caption.title}. ${caption.body}`} style={{ flex: 1, borderRadius: phoneW * 0.12, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: t.surfacePage }}>
+            {phase.scene === 'settings' ? <SettingsScene phase={phase} SW={SW} SH={SH} /> : <ChatScene phase={phase} SW={SW} SH={SH} />}
+
+            {/* Dynamic Island */}
+            <View style={{ position: 'absolute', top: SH * 0.018, alignSelf: 'center', width: SW * 0.3, height: SH * 0.036, borderRadius: 999, backgroundColor: '#000' }} />
+
+            {/* The finger and its ripple */}
+            <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: 36, height: 36, borderRadius: 18, backgroundColor: t.accent }, rippleStyle]} />
+            <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -8, top: -4 }, handStyle]}>
+              <SymbolView name="hand.point.up.left.fill" size={ob.s(36)} tintColor={t.onPrimary} style={{ shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } }} />
+            </Animated.View>
+          </View>
+        </View>
+
+        {/* What's happening */}
+        <Animated.View key={phase.scene} entering={reduceMotion ? undefined : FadeInDown.duration(260)} style={{ marginTop: ob.space.lg, minHeight: ob.s(70), paddingHorizontal: ob.space.md, alignItems: 'center' }}>
+          <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(21), color: t.ink, textAlign: 'center' }}>
+            {sceneIndex + 1}. {caption.title}
+          </Text>
+          <Text style={{ marginTop: ob.s(4), fontFamily: Fonts.body, fontSize: ob.s(15), lineHeight: ob.s(20), color: t.inkMuted, textAlign: 'center' }}>{caption.body}</Text>
+        </Animated.View>
+        <View style={{ flexDirection: 'row', gap: ob.s(6), marginTop: ob.space.sm }}>
+          {SCENES.map((id, i) => (
+            <View key={id} style={{ width: i === sceneIndex ? ob.s(18) : ob.s(7), height: ob.s(7), borderRadius: 4, backgroundColor: i <= sceneIndex ? t.accent : t.divider }} />
+          ))}
+        </View>
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: ob.space.md, paddingTop: ob.space.sm, paddingBottom: ob.space.sm, opacity: phase.ended ? 1 : 0.6 }}>
+        <SecondaryButton label={s.replay} onPress={replay} style={{ width: ob.s(120) }} />
+        <PrimaryButton label={s.done} onPress={goBack} style={{ flex: 1 }} />
+      </View>
+    </Screen>
+  );
+}
+
+type SceneProps = { phase: Phase; SW: number; SH: number };
+
+/** iOS Settings, Flittry's page, then Keyboards with the two switches. */
+function SettingsScene({ phase, SW, SH }: SceneProps) {
+  const t = useTheme();
+  const tr = useT();
+  const s = tr.demo;
+  const font = SW * 0.052;
+  const row = (y: number, label: string, right: React.ReactNode, key: string) => (
+    <View key={key} style={{ position: 'absolute', left: SW * 0.05, right: SW * 0.05, top: y * SH - SH * 0.033, height: SH * 0.066, borderRadius: SW * 0.035, paddingHorizontal: SW * 0.05, flexDirection: 'row', alignItems: 'center', backgroundColor: t.surfaceRaised }}>
+      <Text numberOfLines={1} style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: font, color: t.ink }}>
+        {label}
+      </Text>
+      {right}
+    </View>
+  );
+  const chevron = <SymbolView name="chevron.right" size={font * 0.8} tintColor={t.inkSoft} />;
+  const toggle = (on: boolean) => (
+    <View style={{ width: SW * 0.15, height: SW * 0.09, borderRadius: 999, padding: 2, justifyContent: 'center', backgroundColor: on ? '#34C759' : t.divider }}>
+      <Animated.View style={{ width: SW * 0.09 - 4, height: SW * 0.09 - 4, borderRadius: 999, backgroundColor: '#FFF', alignSelf: on ? 'flex-end' : 'flex-start' }} />
+    </View>
+  );
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bubbleGrey }}>
+      {phase.settingsPage === 'app' ? (
+        <Animated.View key="app" exiting={FadeOut.duration(150)} style={{ flex: 1 }}>
+          <View style={{ position: 'absolute', top: SH * 0.09, left: 0, right: 0, alignItems: 'center', gap: SH * 0.01 }}>
+            <Mascot mood="sweet" size={SW * 0.16} glow={false} />
+            <Text style={{ fontFamily: Fonts.displayBold, fontSize: font * 1.25, color: t.ink }}>Flittry</Text>
+          </View>
+          {row(AT.keyboardsRow.y, s.keyboards, chevron, 'kb')}
+          {row(AT.keyboardsRow.y + 0.075, s.notifications, chevron, 'nt')}
+        </Animated.View>
+      ) : (
+        <Animated.View key="kbs" entering={SlideInRight.duration(260)} style={{ flex: 1 }}>
+          <Text style={{ position: 'absolute', top: SH * 0.1, left: SW * 0.07, fontFamily: Fonts.displayBold, fontSize: font * 1.35, color: t.ink }}>{s.keyboards}</Text>
+          {row(AT.flittryToggle.y, 'Flittry', toggle(phase.flittryOn), 'f')}
+          {row(AT.accessToggle.y, s.fullAccess, toggle(phase.accessOn), 'a')}
+          <Text style={{ position: 'absolute', top: (AT.accessToggle.y + 0.05) * SH, left: SW * 0.07, right: SW * 0.07, fontFamily: Fonts.body, fontSize: font * 0.75, color: t.inkMuted }}>{s.fullAccessNote}</Text>
+        </Animated.View>
+      )}
+    </View>
+  );
+}
+
+/** A chat with Sam; the Flittry keyboard with the paste bar, the moods, the keys, then the replies. */
+function ChatScene({ phase, SW, SH }: SceneProps) {
+  const t = useTheme();
+  const tr = useT();
+  const s = tr.demo;
+  const font = SW * 0.045;
+  const replies = tr.moodCreator.previewReplies[DEMO_MOOD];
+  const message = tr.moodCreator.sampleMessage;
+  const kbTop = 0.5 * SH;
+  const chatScale = Math.min(1, SW / 330);
+  return (
+    <View style={{ flex: 1 }}>
+      {/* The conversation, scaled to the phone */}
+      <View style={{ position: 'absolute', top: SH * 0.07, left: SW * 0.04, right: SW * 0.04, gap: SH * 0.02 }}>
+        <View style={{ transform: [{ scale: chatScale }], transformOrigin: 'left top', width: SW * 0.92 / chatScale }}>
+          <ChatHeader />
+        </View>
+        {phase.incoming && (
+          <Animated.View entering={FadeInUp.duration(260)} style={{ alignSelf: 'flex-start', transform: [{ scale: chatScale }], transformOrigin: 'left top' }}>
+            <IncomingBubble text={message} />
+          </Animated.View>
+        )}
+        {phase.sent && (
+          <Animated.View entering={FadeInUp.duration(280)} style={{ alignSelf: 'flex-end', maxWidth: '90%', transform: [{ scale: chatScale }], transformOrigin: 'right top' }}>
+            <OutgoingBubble text={replies[0]} />
+          </Animated.View>
+        )}
+      </View>
+
+      {/* The text field (before the keyboard) */}
+      {!phase.keyboard && (
+        <View style={{ position: 'absolute', left: SW * 0.05, right: SW * 0.05, top: AT.textField.y * SH - SH * 0.028, height: SH * 0.056, borderRadius: 999, borderWidth: 1, borderColor: t.rowBorder, backgroundColor: t.surfaceRaised, justifyContent: 'center', paddingHorizontal: SW * 0.04 }}>
+          <Text style={{ fontFamily: Fonts.body, fontSize: font, color: t.inkSoft }}>{phase.sent ? '' : s.typeHere}</Text>
+        </View>
+      )}
+
+      {/* The Flittry keyboard */}
+      {phase.keyboard && (
+        <Animated.View entering={SlideInDown.duration(300)} style={{ position: 'absolute', left: 0, right: 0, top: kbTop, bottom: 0, backgroundColor: t.keyboard, borderTopWidth: 1, borderTopColor: t.divider }}>
+          {/* Paste bar and ✨ */}
+          <View style={{ position: 'absolute', left: SW * 0.04, right: SW * 0.04, top: AT.pasteBar.y * SH - kbTop - SH * 0.025, height: SH * 0.05, borderRadius: 999, flexDirection: 'row', alignItems: 'center', paddingHorizontal: SW * 0.035, gap: SW * 0.02, backgroundColor: t.surfaceRaised, borderWidth: 1, borderColor: t.rowBorder }}>
+            <SymbolView name="sparkles" size={font} tintColor={t.accent} />
+            <Text numberOfLines={1} style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: font * 0.92, color: phase.pasted ? t.ink : t.inkSoft }}>
+              {phase.pasted ? message : s.pasteHere}
+            </Text>
+            {phase.pasted && (
+              <Animated.View entering={FadeIn.duration(200)} style={{ width: SH * 0.038, height: SH * 0.038, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: t.violetDeep }}>
+                <SymbolView name="wand.and.stars" size={font * 0.85} tintColor={t.onPrimary} />
+              </Animated.View>
+            )}
+          </View>
+
+          {phase.writing === 'off' ? (
+            <>
+              {/* The moods */}
+              {AT.moods.map((p, i) => (
+                <View key={ONBOARDING_MOODS[i]} style={{ position: 'absolute', left: p.x * SW - SW * 0.065, top: p.y * SH - kbTop - SW * 0.065, width: SW * 0.13, height: SW * 0.13, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: phase.mood === i ? MoodColors[ONBOARDING_MOODS[i]] : 'transparent' }}>
+                  <Mascot mood={ONBOARDING_MOODS[i]} size={SW * 0.1} glow={false} />
+                </View>
+              ))}
+              {/* The keys */}
+              <View style={{ position: 'absolute', left: SW * 0.02, right: SW * 0.02, top: 0.675 * SH - kbTop, bottom: SH * 0.02, gap: SH * 0.012 }}>
+                {['qwertyuiop', 'asdfghjkl', 'zxcvbnm', ' '].map((keys) => (
+                  <View key={keys} style={{ flex: 1, flexDirection: 'row', gap: SW * 0.012, justifyContent: 'center' }}>
+                    {(keys === ' ' ? [' '] : keys.split('')).map((k, i) => (
+                      <View key={`${k}${i}`} style={{ flex: keys === ' ' ? 0.6 : undefined, width: keys === ' ' ? undefined : SW * 0.083, borderRadius: SW * 0.015, alignItems: 'center', justifyContent: 'center', backgroundColor: t.key }}>
+                        <Text style={{ fontFamily: Fonts.body, fontSize: font * 0.85, color: t.ink }}>{k}</Text>
+                      </View>
+                    ))}
+                  </View>
+                ))}
+              </View>
+            </>
+          ) : (
+            // The replies panel: the mascot writes, then three replies
+            <Animated.View entering={FadeIn.duration(220)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
+              <View style={{ position: 'absolute', top: 0.6 * SH - kbTop, left: SW * 0.05, right: SW * 0.05, height: SH * 0.04, flexDirection: 'row', alignItems: 'center', gap: SW * 0.02 }}>
+                <Mascot mood={DEMO_MOOD} size={SH * 0.035} glow={false} />
+                <Text style={{ fontFamily: Fonts.bodyBold, fontSize: font * 0.9, color: t.ink }}>
+                  {phase.writing === 'thinking' ? s.writing(tr.moods[DEMO_MOOD]) : tr.moods[DEMO_MOOD]}
+                </Text>
+              </View>
+              {AT.replies.map((p, i) => (
+                <View key={i} style={{ position: 'absolute', left: SW * 0.04, right: SW * 0.04, top: p.y * SH - kbTop - SH * 0.036, height: SH * 0.072, borderRadius: SW * 0.035, justifyContent: 'center', paddingHorizontal: SW * 0.04, backgroundColor: t.key }}>
+                  {phase.writing === 'replies' ? (
+                    <Animated.Text entering={FadeIn.delay(i * 120).duration(240)} numberOfLines={2} style={{ fontFamily: Fonts.bodySemi, fontSize: font * 0.9, color: t.ink }}>
+                      {replies[i]}
+                    </Animated.Text>
+                  ) : (
+                    <View style={{ width: '60%', height: SH * 0.012, borderRadius: 999, backgroundColor: t.divider }} />
+                  )}
+                </View>
+              ))}
+            </Animated.View>
+          )}
+        </Animated.View>
+      )}
+    </View>
+  );
+}
