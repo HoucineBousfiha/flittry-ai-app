@@ -374,7 +374,8 @@ function CustomMoodBubble({ mood, size, selected }: { mood: CustomMood; size: nu
       accessibilityState={{ selected }}
       style={({ pressed }) => ({ alignItems: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 2, borderColor: selected ? ring : 'transparent' }}>
-        <MoodFace face={mood.face} mood={mood.mascot} size={size - ob.s(14)} />
+        {/* Same inset as the Flittry moods, so every ball is the same size */}
+        <MoodFace face={mood.face} mood={mood.mascot} size={size - ob.s(10)} />
       </View>
       <BubbleName text={mood.name} size={size} selected={selected} />
     </Pressable>
