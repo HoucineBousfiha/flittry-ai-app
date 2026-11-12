@@ -963,6 +963,8 @@ export const fr: Strings = {
     inputPlaceholder: 'Colle le message reçu…',
     send: 'Écrire ma réponse',
     moods: 'Répondre avec l’humeur',
+    newMood: 'Créer',
+    customMoodHint: 'Les réponses sont écrites dans cette humeur. Maintiens pour la modifier.',
     profile: 'Profil',
     notifications: 'Notifications',
     moodLocked: 'Active « 18 ans ou plus » dans les Réglages pour la débloquer.',

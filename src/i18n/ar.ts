@@ -966,6 +966,8 @@ export const ar: Strings = {
     inputPlaceholder: 'الصق الرسالة التي وصلتك…',
     send: 'اكتب ردي',
     moods: 'الرد بمزاج',
+    newMood: 'جديد',
+    customMoodHint: 'تُكتب الردود بهذا المزاج. اضغط مطولًا لتعديله.',
     profile: 'الملف الشخصي',
     notifications: 'الإشعارات',
     moodLocked: 'فعّل «عمري 18 سنة أو أكثر» في الإعدادات لفتحه.',

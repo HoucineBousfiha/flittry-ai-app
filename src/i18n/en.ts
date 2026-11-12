@@ -999,6 +999,8 @@ export const en = {
     inputPlaceholder: 'Paste the message you got…',
     send: 'Write my reply',
     moods: 'Reply in the mood',
+    newMood: 'New',
+    customMoodHint: 'Replies are written in this mood. Hold to edit it.',
     profile: 'Profile',
     notifications: 'Notifications',
     moodLocked: 'Turn on “18 or older” in Settings to unlock it.',
