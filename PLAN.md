@@ -27,7 +27,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 | Monitoring | Sentry in app, backend and keyboard (keyboard trimmed to crash reports). |
 | Testing | Automated tests for backend + keyboard logic; manual QA checklist for UI on a real iPhone. |
 | Team | Solo + Claude, no deadline. Each milestone ends in a TestFlight-ready build. |
-| Onboarding flow | 21 screens. Screen 15 dropped, the Flittry card merged into the persona screen (14), Flittry Squad removed. Ends: review → notifications → you're all set → trial reminder → paywall. |
+| Onboarding flow | 22 screens (age on its own screen after gender, 2026-11-12). Screen 15 dropped, the Flittry card merged into the persona screen (14), Flittry Squad removed. Ends: review → notifications → you're all set → trial reminder → paywall. |
 | Flittry card | Four styles per mascot (soft, cosmic, sticker, bubbles). The persona screen is a swipeable 3D ring where the user can pick another mascot; Share opens a picker of the four styles. |
 | App language | English, French, Arabic. Starts on the saved choice, else the iPhone's language, else English. The switcher is on screen 1 (Settings later). Moving to or from Arabic restarts the app. The app language is separate from the writing languages (up to 3, any of the 22 listed). |
 | Build order | Keyboard (M2–M4), OpenAI replies (M5) and RevenueCat (M8) are on hold for now. |
@@ -158,7 +158,8 @@ Status: all 14 screens built as **static UI, EN/FR/AR, light + dark** (`src/app/
 - [~] 4 Meet the Moods: physics playground on the UI thread (`MoodsPlayground`): first shake wakes them one by one (Chill on the second), they follow the tilt, bump, bounce; tap to wake or greet, drag and flick; calmer with Reduce Motion; button appears after a few seconds. Shake strength and feel to be tuned on a real iPhone. Still to do: sleeping art, line up into the mood strip
 - [~] 5 The Aha (in-app keyboard demo, hold space + slide): built, answers saved. To be checked in the iPhone QA pass
 - [~] 6 Your name: optional with Skip; without a name the card and Home say "you". To be checked on a real iPhone
-- [~] 7 Gender + "I'm 18 or older": built, answers saved. To be checked in the iPhone QA pass
+- [~] 7 Gender: built, answers saved. To be checked in the iPhone QA pass
+- [~] 7b Age (`age`): "Are you 18 or older?" on its own screen, a choice to make (Yes unlocks Sassy, which turns from gray to color; No keeps it locked), changeable in Settings. EN/FR/AR. To be checked on a real iPhone
 - [~] 8 Who's in your chats?: built, answers saved. To be checked in the iPhone QA pass
 - [~] 9 Tricky texts (drives screen 10 and the persona): built, answers saved. To be checked in the iPhone QA pass
 - [~] 10 Dynamic screen (overthinking slider / Oops fast / Oops ghost / glow-up): built, answers saved. To be checked in the iPhone QA pass
@@ -376,3 +377,4 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - 2026-11-11 — Custom moods stand on their own: faces are free (no collections, none locked, no Flittry mood name shown); the suggestion ranks all 96 (feeling, lean of the face's tag, a new color) and varies the order so Another face brings something different; the server records the face's tag as the base voice for the AI. Change face: only the grid scrolls, Done stays visible.
 - 2026-11-11 — Mood creator polish: smoother slot reel (waits for its faces, one continuous slow-down, no fade-ins) with a light tap per face and a firm tap + success buzz on landing; faces drawn so their ball fills their place everywhere (MoodFace); Meet your mood redone (big face on a soft shadow, readable pills, Change face); Try your mood is now the last step, with Save.
 - 2026-11-12 — First-time Home tips (spotlight over the message field, moods, +, See all, profile; skippable, shown once) and a "See how Flittry works" demo (phone mockup, a finger walks through turning on the keyboard to sending a reply), in Settings → Help and at the end of the tips.
+- 2026-11-12 — Age on its own onboarding screen after gender (Yes / No, nothing pre-picked; Sassy comes into color on Yes); onboarding is 22 screens. Demo: Flittry's app icon on the Settings page (uploaded light and dark to ImageKit), and a last scene, "That's it! Enjoy Flittry", so the end is clear. Profile shows the Flittry Plus section too.

@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
@@ -11,6 +12,7 @@ import { Mascot } from '@/components/onboarding/Mascot';
 import { Screen } from '@/components/onboarding/Screen';
 import { useOB } from '@/components/onboarding/tokens';
 import { useT } from '@/i18n';
+import { appIconUri } from '@/lib/imagekit';
 import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme } from '@/theme';
 
 /**
@@ -19,12 +21,12 @@ import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme } from '@/theme';
  *   1 Settings → Flittry → Keyboards: Flittry on, Allow Full Access on;
  *   2 a chat, a message comes in, tap to type: the Flittry keyboard;
  *   3 tap the bar: the message is pasted;  4 hold the space bar and slide to a mascot;
- *   5 tap ✨: the mascot writes, three replies;  6 tap one: sent.
+ *   5 tap ✨: the mascot writes, three replies;  6 tap one: sent;  7 "Enjoy Flittry!": it's over.
  * Built from the app's own pieces (chat bubbles, mascots, the sample message and replies). Replay
  * starts over. Reduce Motion: no finger travel, scenes change in place.
  */
 
-const SCENES = ['settings', 'chat', 'paste', 'mood', 'write', 'send'] as const;
+const SCENES = ['settings', 'chat', 'paste', 'mood', 'write', 'send', 'end'] as const;
 type Scene = (typeof SCENES)[number];
 /** The mood the demo writes in. */
 const DEMO_MOOD = 'sweet' as const;
@@ -150,7 +152,8 @@ export function DemoScreen() {
       [12600, () => (set({ scene: 'send' }), moveTo(AT.replies[0]))],
       [13200, () => (tap(), set({ sent: true, keyboard: false, writing: 'off' }))],
       [13600, () => moveTo(AT.rest, 450)],
-      [14900, () => set({ ended: true })],
+      // The end: the phone says goodbye, so it's clear the demo is over.
+      [14600, () => (set({ scene: 'end', ended: true }), Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}))],
     ];
     timers.current = steps.map(([at, act]) => setTimeout(act, at));
     return () => timers.current.forEach(clearTimeout);
@@ -183,6 +186,7 @@ export function DemoScreen() {
         <View style={{ width: phoneW, height: phoneH, borderRadius: phoneW * 0.15, borderCurve: 'continuous', padding: bezel, backgroundColor: frame, boxShadow: '0 18px 40px rgba(40,20,120,0.28)' }}>
           <View accessible accessibilityLabel={`${caption.title}. ${caption.body}`} style={{ flex: 1, borderRadius: phoneW * 0.12, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: t.surfacePage }}>
             {phase.scene === 'settings' ? <SettingsScene phase={phase} SW={SW} SH={SH} /> : <ChatScene phase={phase} SW={SW} SH={SH} />}
+            {phase.scene === 'end' && <EndScene SW={SW} SH={SH} />}
 
             {/* Dynamic Island */}
             <View style={{ position: 'absolute', top: SH * 0.018, alignSelf: 'center', width: SW * 0.3, height: SH * 0.036, borderRadius: 999, backgroundColor: '#000' }} />
@@ -244,7 +248,8 @@ function SettingsScene({ phase, SW, SH }: SceneProps) {
       {phase.settingsPage === 'app' ? (
         <Animated.View key="app" exiting={FadeOut.duration(150)} style={{ flex: 1 }}>
           <View style={{ position: 'absolute', top: SH * 0.09, left: 0, right: 0, alignItems: 'center', gap: SH * 0.01 }}>
-            <Mascot mood="sweet" size={SW * 0.16} glow={false} />
+            {/* Flittry's app icon, as iOS Settings shows it */}
+            <Image source={{ uri: appIconUri(t.scheme) }} style={{ width: SW * 0.18, height: SW * 0.18, borderRadius: SW * 0.18 * 0.225 }} contentFit="cover" cachePolicy="memory-disk" />
             <Text style={{ fontFamily: Fonts.displayBold, fontSize: font * 1.25, color: t.ink }}>Flittry</Text>
           </View>
           {row(AT.keyboardsRow.y, s.keyboards, chevron, 'kb')}
@@ -387,6 +392,31 @@ function SpaceBar({ phase, SW, SH, kbTop }: SceneProps & { kbTop: number }) {
           </View>
         );
       })}
+    </Animated.View>
+  );
+}
+
+/** The last scene: Flittry's icon, the five mascots popping in, and "Enjoy Flittry". */
+function EndScene({ SW, SH }: { SW: number; SH: number }) {
+  const t = useTheme();
+  const tr = useT();
+  const reduceMotion = useReducedMotion();
+  const enter = (i: number) => (reduceMotion ? undefined : FadeInUp.delay(120 + i * 90).duration(320));
+  return (
+    <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(300)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: SH * 0.03, backgroundColor: t.surfacePage }}>
+      <Animated.View entering={enter(0)}>
+        <Image source={{ uri: appIconUri(t.scheme) }} style={{ width: SW * 0.3, height: SW * 0.3, borderRadius: SW * 0.3 * 0.225 }} contentFit="cover" cachePolicy="memory-disk" />
+      </Animated.View>
+      <View style={{ flexDirection: 'row', gap: SW * 0.015, alignItems: 'flex-end' }}>
+        {ONBOARDING_MOODS.map((m, i) => (
+          <Animated.View key={m} entering={enter(i + 1)}>
+            <Mascot mood={m} size={SW * (m === 'sassy' ? 0.15 : 0.12)} glow={false} />
+          </Animated.View>
+        ))}
+      </View>
+      <Animated.Text entering={enter(6)} style={{ fontFamily: Fonts.displayBold, fontSize: SW * 0.09, color: t.ink, textAlign: 'center' }}>
+        {tr.demo.enjoy}
+      </Animated.Text>
     </Animated.View>
   );
 }

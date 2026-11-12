@@ -52,6 +52,9 @@ export function mascotUri(id: string, { set = 'default', expression, gray, crop 
   return ik(path, { px: MASCOT_PX, before });
 }
 
+/** Flittry's app icon (design/Flittry Logo Kit/ios), in the appearance's version. */
+export const appIconUri = (scheme: 'light' | 'dark') => ik(`/flittry/brand/app-icon${scheme === 'dark' ? '-dark' : ''}.png`, { px: 240 });
+
 export const wordmarkUri = (scheme: 'light' | 'dark') => ik(Images.wordmark(scheme), { px: WORDMARK_PX, before: WORDMARK_TRIM });
 
 export const backgroundUri = (kind: 'soft' | 'hero', scheme: 'light' | 'dark') => ik(Images.background(kind, scheme), { width: 430 });

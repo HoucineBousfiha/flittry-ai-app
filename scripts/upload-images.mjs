@@ -67,6 +67,9 @@ const files = [
   ['design/splash-screens/videos/source/assets/wordmark-light.png', '/flittry/brand', 'wordmark.png'],
   // 3D glossy wordmark with the sparkle (design/Flittry Logo Kit/wordmark)
   ['design/Flittry Logo Kit/wordmark/flittry-wordmark@3x.png', '/flittry/brand', 'wordmark-3d.png'],
+  // The app icon, light and dark (design/Flittry Logo Kit/ios), shown in the demo's Settings page
+  ['design/Flittry Logo Kit/ios/AppIcon-1024.png', '/flittry/brand', 'app-icon.png'],
+  ['design/Flittry Logo Kit/ios/AppIcon-dark-1024.png', '/flittry/brand', 'app-icon-dark.png'],
   ['design/Flittry Logo Kit/wordmark/flittry-wordmark-dark-mode@3x.png', '/flittry/brand', 'wordmark-3d-dark.png'],
 ];
 

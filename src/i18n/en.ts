@@ -211,6 +211,14 @@ export const en = {
     unlocks: (mood: string) => `Unlocks ${mood}`,
   },
 
+  age: {
+    title: 'Are you 18\nor older?',
+    subtitle: (mood: string) => `Flittry has one spicy mood, ${mood}. It’s for adults only.`,
+    yes: 'Yes, I’m 18 or older',
+    no: 'No, I’m under 18',
+    noSub: (mood: string) => `${mood} stays locked`,
+    note: 'You can change this anytime in Settings.',
+  },
   chats: {
     title: 'Who’s in\nyour chats?',
     subtitle: 'Pick all that apply.',
@@ -903,6 +911,7 @@ export const en = {
   demo: {
     title: 'How Flittry works',
     replay: 'Replay',
+    enjoy: 'Enjoy Flittry ✨',
     done: 'Done',
     keyboards: 'Keyboards',
     notifications: 'Notifications',
@@ -918,7 +927,8 @@ export const en = {
       paste: { title: 'Paste the message', body: 'Tap the bar to paste what you received.' },
       mood: { title: 'Slide the space bar', body: 'Hold the space bar and slide to pick a mood.' },
       write: { title: 'Tap ✨', body: 'Flittry writes three replies in that mood.' },
-      send: { title: 'Tap one. Sent!', body: 'It goes straight into your chat. That’s Flittry.' },
+      send: { title: 'Tap one. Sent!', body: 'It goes straight into your chat.' },
+      end: { title: 'That’s it!', body: 'Paste, pick a mood, send. Enjoy Flittry!' },
     },
     settingsRow: 'See how Flittry works',
   },

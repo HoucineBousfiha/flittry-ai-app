@@ -181,6 +181,14 @@ export const fr: Strings = {
     unlocks: (mood) => `Débloque ${mood}`,
   },
 
+  age: {
+    title: 'As-tu 18 ans\nou plus ?',
+    subtitle: (mood: string) => `Flittry a une humeur épicée, ${mood}. Elle est réservée aux adultes.`,
+    yes: 'Oui, j’ai 18 ans ou plus',
+    no: 'Non, j’ai moins de 18 ans',
+    noSub: (mood: string) => `${mood} reste verrouillée`,
+    note: 'Tu peux changer ça à tout moment dans les Réglages.',
+  },
   chats: {
     title: 'Qui remplit\ntes convos ?',
     subtitle: 'Choisis tout ce qui s’applique.',
@@ -867,6 +875,7 @@ export const fr: Strings = {
   demo: {
     title: 'Comment marche Flittry',
     replay: 'Revoir',
+    enjoy: 'Profite de Flittry ✨',
     done: 'Terminé',
     keyboards: 'Claviers',
     notifications: 'Notifications',
@@ -882,7 +891,8 @@ export const fr: Strings = {
       paste: { title: 'Colle le message', body: 'Touche la barre pour coller ce que tu as reçu.' },
       mood: { title: 'Glisse sur la barre d’espace', body: 'Maintiens la barre d’espace et glisse pour choisir une humeur.' },
       write: { title: 'Touche ✨', body: 'Flittry écrit trois réponses dans cette humeur.' },
-      send: { title: 'Touches-en une. Envoyé !', body: 'Elle part direct dans ta discussion. C’est ça, Flittry.' },
+      send: { title: 'Touches-en une. Envoyé !', body: 'Elle part direct dans ta discussion.' },
+      end: { title: 'C’est tout !', body: 'Colle, choisis une humeur, envoie. Profite de Flittry !' },
     },
     settingsRow: 'Voir comment marche Flittry',
   },

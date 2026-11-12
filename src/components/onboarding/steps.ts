@@ -13,6 +13,7 @@ export const STEPS = [
   '/onboarding/aha',
   '/onboarding/name',
   '/onboarding/gender',
+  '/onboarding/age',
   '/onboarding/chats',
   '/onboarding/tricky',
   '/onboarding/left-on-read',
@@ -29,7 +30,7 @@ export const STEPS = [
   '/onboarding/paywall',
 ] as const satisfies readonly Href[];
 
-/** Screen 15 ("Your turn, for real") was dropped and the Flittry card was merged into the persona screen, and Flittry Squad was removed: 21 screens. */
+/** Screen 15 ("Your turn, for real") was dropped and the Flittry card was merged into the persona screen, and Flittry Squad was removed; age got its own screen after gender: 22 screens. */
 export const TOTAL_STEPS = STEPS.length;
 
 /** Screens without the progress bar (the paywall has its own close button). */
