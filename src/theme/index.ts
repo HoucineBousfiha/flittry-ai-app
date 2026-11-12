@@ -73,6 +73,9 @@ const light = {
   key: '#FFFFFF',
   keyDark: '#D5D3E0',
   keyboard: 'rgba(255,255,255,0.55)',
+  /** The Flittry keyboard's background, top to bottom (as targets/keyboard/KeyboardTheme.swift). */
+  keyboardTop: '#F3EDFF',
+  keyboardBottom: '#E8DFFF',
   divider: 'rgba(122,77,240,0.12)',
   orbit: 'rgba(255,255,255,0.7)',
 };
@@ -117,6 +120,8 @@ const dark: Theme = {
   key: '#3A2F63',
   keyDark: '#2A2149',
   keyboard: 'rgba(42,31,79,0.6)',
+  keyboardTop: '#221845',
+  keyboardBottom: '#170D30',
   divider: 'rgba(203,178,249,0.14)',
   orbit: 'rgba(203,178,249,0.25)',
 };

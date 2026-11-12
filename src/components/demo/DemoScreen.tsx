@@ -39,12 +39,15 @@ const AT = {
   textField: { x: 0.45, y: 0.93 },
   pasteBar: { x: 0.42, y: 0.545 },
   wand: { x: 0.87, y: 0.545 },
-  /** The space bar; held, it opens into the 5 mascots, along the same row. */
-  space: { x: 0.5, y: 0.915 },
-  moods: ONBOARDING_MOODS.map((_, i) => ({ x: 0.14 + i * 0.18, y: 0.915 })),
+  /** The space bar (see SPACE); held, it opens into the 5 mascots, along the same row. */
+  space: { x: 0.6, y: 0.895 },
+  moods: ONBOARDING_MOODS.map((_, i) => ({ x: 0.14 + i * 0.18, y: 0.895 })),
   replies: [0.735, 0.82, 0.905].map((y) => ({ x: 0.5, y })),
   rest: { x: 0.7, y: 1.08 },
 };
+
+/** The space bar on the keys' bottom row (fractions of the screen width). */
+const SPACE = { left: 0.402, width: 0.398 };
 
 type Phase = {
   scene: Scene;
@@ -306,37 +309,14 @@ function ChatScene({ phase, SW, SH }: SceneProps) {
         </View>
       )}
 
-      {/* The Flittry keyboard */}
+      {/* The Flittry keyboard, as the real one draws it */}
       {phase.keyboard && (
-        <Animated.View entering={SlideInDown.duration(300)} style={{ position: 'absolute', left: 0, right: 0, top: kbTop, bottom: 0, backgroundColor: t.keyboard, borderTopWidth: 1, borderTopColor: t.divider }}>
-          {/* Paste bar and ✨ */}
-          <View style={{ position: 'absolute', left: SW * 0.04, right: SW * 0.04, top: AT.pasteBar.y * SH - kbTop - SH * 0.025, height: SH * 0.05, borderRadius: 999, flexDirection: 'row', alignItems: 'center', paddingHorizontal: SW * 0.035, gap: SW * 0.02, backgroundColor: t.surfaceRaised, borderWidth: 1, borderColor: t.rowBorder }}>
-            <SymbolView name="sparkles" size={font} tintColor={t.accent} />
-            <Text numberOfLines={1} style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: font * 0.92, color: phase.pasted ? t.ink : t.inkSoft }}>
-              {phase.pasted ? message : s.pasteHere}
-            </Text>
-            {phase.pasted && (
-              <Animated.View entering={FadeIn.duration(200)} style={{ width: SH * 0.038, height: SH * 0.038, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: t.violetDeep }}>
-                <SymbolView name="wand.and.stars" size={font * 0.85} tintColor={t.onPrimary} />
-              </Animated.View>
-            )}
-          </View>
+        <Animated.View entering={SlideInDown.duration(300)} style={{ position: 'absolute', left: 0, right: 0, top: kbTop, bottom: 0, backgroundImage: `linear-gradient(to bottom, ${t.keyboardTop}, ${t.keyboardBottom})`, backgroundColor: t.keyboardBottom }}>
+          <PasteBar pasted={phase.pasted} message={message} SW={SW} SH={SH} kbTop={kbTop} />
 
           {phase.writing === 'off' ? (
             <>
-              {/* The keys */}
-              <View style={{ position: 'absolute', left: SW * 0.02, right: SW * 0.02, top: 0.6 * SH - kbTop, height: 0.27 * SH, gap: SH * 0.012 }}>
-                {['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((keys) => (
-                  <View key={keys} style={{ flex: 1, flexDirection: 'row', gap: SW * 0.012, justifyContent: 'center' }}>
-                    {keys.split('').map((k) => (
-                      <View key={k} style={{ width: SW * 0.083, borderRadius: SW * 0.015, alignItems: 'center', justifyContent: 'center', backgroundColor: t.key }}>
-                        <Text style={{ fontFamily: Fonts.body, fontSize: font * 0.85, color: t.ink }}>{k}</Text>
-                      </View>
-                    ))}
-                  </View>
-                ))}
-              </View>
-              <SpaceBar phase={phase} SW={SW} SH={SH} kbTop={kbTop} />
+              <DemoKeys phase={phase} SW={SW} SH={SH} kbTop={kbTop} />
             </>
           ) : (
             // The replies panel: the mascot writes, then three replies
@@ -366,36 +346,136 @@ function ChatScene({ phase, SW, SH }: SceneProps) {
   );
 }
 
+/** The keys' layout, as fractions of the phone's screen (letters, then the bottom row). */
+const KEY = { w: 0.085, h: 0.068, gap: 0.012, rows: [0.64, 0.725, 0.81, 0.895] };
+
 /**
- * The space bar, as on the Flittry keyboard: it shows the current mood's mascot; held, it opens into
- * the 5 mascots along the row and the one under the finger grows, in its color.
+ * The paste bar, as on the keyboard: a violet-tinted pill with ✨, the hint (or the pasted message),
+ * then the write button once a message is in, and ✕.
  */
-function SpaceBar({ phase, SW, SH, kbTop }: SceneProps & { kbTop: number }) {
+function PasteBar({ pasted, message, SW, SH, kbTop }: { pasted: boolean; message: string; SW: number; SH: number; kbTop: number }) {
   const t = useTheme();
   const tr = useT();
-  const rowH = SH * 0.06;
-  const top = AT.space.y * SH - kbTop - rowH / 2;
-  const current = ONBOARDING_MOODS[phase.mood ?? 2];
-  if (!phase.holding) {
-    return (
-      <View style={{ position: 'absolute', left: SW * 0.22, right: SW * 0.22, top, height: rowH, borderRadius: SW * 0.02, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SW * 0.02, backgroundColor: t.key }}>
-        <Mascot mood={current} size={rowH * 0.62} glow={false} />
-        <Text style={{ fontFamily: Fonts.bodySemi, fontSize: SW * 0.038, color: t.inkMuted }}>{phase.mood === null ? tr.demo.space : tr.moods[current]}</Text>
-      </View>
-    );
-  }
+  const h = SH * 0.052;
+  const font = SW * 0.042;
+  const dark = t.scheme === 'dark';
   return (
-    <Animated.View entering={FadeIn.duration(140)} style={{ position: 'absolute', left: SW * 0.03, right: SW * 0.03, top: top - rowH * 0.25, height: rowH * 1.5, borderRadius: 999, backgroundColor: t.surfaceRaised, borderWidth: 1.5, borderColor: t.rowSelectedBorder, boxShadow: '0 6px 16px rgba(40,20,120,0.18)' }}>
-      {ONBOARDING_MOODS.map((m, i) => {
-        const on = i === phase.hover;
-        const size = rowH * (on ? 1.15 : 0.8);
-        return (
-          <View key={m} style={{ position: 'absolute', left: (AT.moods[i].x - 0.03) * SW - size / 2, top: rowH * 0.75 - size / 2, width: size, height: size, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 2 : 0, borderColor: MoodColors[m] }}>
-            <Mascot mood={m} size={size * 0.86} glow={false} />
-          </View>
-        );
-      })}
-    </Animated.View>
+    <View
+      style={{
+        position: 'absolute',
+        left: SW * 0.025,
+        right: SW * 0.025,
+        top: AT.pasteBar.y * SH - kbTop - h / 2,
+        height: h,
+        borderRadius: 999,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingStart: SW * 0.035,
+        paddingEnd: SW * 0.015,
+        gap: SW * 0.025,
+        backgroundColor: `${t.accent}${dark ? '38' : '14'}`,
+        borderWidth: 1,
+        borderColor: dark ? `${t.accent}73` : t.glassBorder,
+      }}>
+      <SymbolView name="sparkles" size={font * 1.05} tintColor={t.accent} />
+      <Text numberOfLines={1} style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: font, color: pasted ? t.ink : t.inkMuted }}>
+        {pasted ? message : tr.demo.pasteHere}
+      </Text>
+      {pasted && (
+        <Animated.View entering={FadeIn.duration(200)} style={{ width: h * 0.72, height: h * 0.72, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: t.violetDeep }}>
+          <SymbolView name="wand.and.stars" size={font * 0.85} tintColor={t.onPrimary} />
+        </Animated.View>
+      )}
+      <View style={{ width: h * 0.62, height: h * 0.62, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: 1.2, borderColor: t.inkSoft, opacity: pasted ? 1 : 0.5 }}>
+        <SymbolView name="xmark" size={font * 0.6} weight="bold" tintColor={t.inkMuted} />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * The keys, as on the Flittry keyboard: QWERTY in capitals, shift and delete around the third row,
+ * then 123, the language, emoji, the space bar (↔ and the current mood's mascot, faint) and return.
+ * Held, the space bar opens into the 5 mascots and the one under the finger grows, in its color.
+ */
+function DemoKeys({ phase, SW, SH, kbTop }: SceneProps & { kbTop: number }) {
+  const t = useTheme();
+  const h = KEY.h * SH;
+  const font = SW * 0.05;
+  const keyStyle = (left: number, width: number, row: number, fn = false) =>
+    ({
+      position: 'absolute',
+      left: left * SW,
+      width: width * SW,
+      top: KEY.rows[row] * SH - kbTop - h / 2,
+      height: h,
+      borderRadius: SW * 0.018,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: fn ? t.keyDark : t.key,
+      boxShadow: t.scheme === 'dark' ? '0 1px 0 rgba(0,0,0,0.4)' : '0 1px 0 rgba(120,110,160,0.35)',
+    }) as const;
+  const letters = (row: number, keys: string) => {
+    const total = keys.length * KEY.w + (keys.length - 1) * KEY.gap;
+    const start = (1 - total) / 2;
+    return keys.split('').map((k, i) => (
+      <View key={k} style={keyStyle(start + i * (KEY.w + KEY.gap), KEY.w, row)}>
+        <Text style={{ fontSize: font, color: t.ink }}>{k}</Text>
+      </View>
+    ));
+  };
+  const side = 0.021;
+  const fnW = 0.125;
+  const mood = ONBOARDING_MOODS[phase.mood ?? 2];
+  const label = { fontSize: font * 0.72, color: t.ink } as const;
+  return (
+    <>
+      {letters(0, 'QWERTYUIOP')}
+      {letters(1, 'ASDFGHJKL')}
+      <View style={keyStyle(side, fnW, 2, true)}>
+        <SymbolView name="shift.fill" size={font * 0.85} tintColor={t.ink} />
+      </View>
+      {letters(2, 'ZXCVBNM')}
+      <View style={keyStyle(1 - side - fnW, fnW, 2, true)}>
+        <SymbolView name="delete.left" size={font * 0.85} tintColor={t.ink} />
+      </View>
+      <View style={keyStyle(side, fnW, 3, true)}>
+        <Text style={label}>123</Text>
+      </View>
+      <View style={keyStyle(side + fnW + KEY.gap, 0.11, 3, true)}>
+        <Text style={label}>EN</Text>
+      </View>
+      <View style={keyStyle(side + fnW + 0.11 + KEY.gap * 2, 0.11, 3, true)}>
+        <SymbolView name="face.smiling.inverse" size={font * 0.95} tintColor={t.ink} />
+      </View>
+      {/* The space bar: ↔ to say "slide", the current mood's mascot faint at its end */}
+      <View style={[keyStyle(SPACE.left, SPACE.width, 3), { overflow: 'hidden', flexDirection: 'row' }]}>
+        <SymbolView name="arrow.left.and.right" size={font * 0.95} weight="semibold" tintColor={t.accent} />
+        <View style={{ position: 'absolute', right: -h * 0.12, opacity: t.scheme === 'dark' ? 0.45 : 0.35 }}>
+          <Mascot mood={mood} size={h * 1.05} glow={false} />
+        </View>
+      </View>
+      <View style={keyStyle(1 - side - 0.167, 0.167, 3, true)}>
+        <Text style={label}>return</Text>
+      </View>
+
+      {/* Held: the mascots open along the row */}
+      {phase.holding && (
+        <Animated.View
+          entering={FadeIn.duration(140)}
+          style={{ position: 'absolute', left: side * SW, right: side * SW, top: KEY.rows[3] * SH - kbTop - h * 0.75, height: h * 1.5, borderRadius: 999, backgroundColor: t.surfaceRaised, borderWidth: 1.5, borderColor: t.rowSelectedBorder, boxShadow: '0 6px 16px rgba(40,20,120,0.2)' }}>
+          {ONBOARDING_MOODS.map((m, i) => {
+            const on = i === phase.hover;
+            const size = h * (on ? 1.25 : 0.9);
+            return (
+              <View key={m} style={{ position: 'absolute', left: (AT.moods[i].x - side) * SW - size / 2, top: h * 0.75 - size / 2, width: size, height: size, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 2 : 0, borderColor: MoodColors[m] }}>
+                <Mascot mood={m} size={size * 0.86} glow={false} />
+              </View>
+            );
+          })}
+        </Animated.View>
+      )}
+    </>
   );
 }
 
