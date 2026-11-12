@@ -291,7 +291,7 @@ function AccountCard() {
 }
 
 /** Flittry Plus: the plan and Upgrade, then Restore purchases (an Apple requirement) and Manage subscription. */
-function PlusSection() {
+export function PlusSection() {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
