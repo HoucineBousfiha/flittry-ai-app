@@ -7,7 +7,7 @@ import Animated, { Easing, FadeIn, useAnimatedProps, useAnimatedStyle, useReduce
 import Svg, { Path } from 'react-native-svg';
 
 import { useOB } from '@/components/onboarding/tokens';
-import { useT } from '@/i18n';
+import { isRTL, useT } from '@/i18n';
 import { setTourDone } from '@/lib/tour';
 import { Fonts, useTheme } from '@/theme';
 
@@ -143,7 +143,8 @@ function Overlay({ views }: { views: React.RefObject<Partial<Record<TourId, Targ
 
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={() => finish()}>
-      <Animated.View style={[StyleSheet.absoluteFill, fadeStyle]}>
+      {/* direction 'ltr': the spotlight is placed by screen coordinates, which Arabic would mirror. */}
+      <Animated.View style={[StyleSheet.absoluteFill, { direction: 'ltr' }, fadeStyle]}>
         <Pressable accessibilityRole="button" accessibilityLabel={s.next} onPress={next} style={StyleSheet.absoluteFill}>
           <Svg width={W} height={H}>
             <AnimatedPath animatedProps={holeProps} fill={t.scrim} fillRule="evenodd" />
@@ -155,7 +156,7 @@ function Overlay({ views }: { views: React.RefObject<Partial<Record<TourId, Targ
           <Animated.View
             key={step}
             entering={reduceMotion ? undefined : FadeIn.duration(220)}
-            style={{ position: 'absolute', left: ob.gutter, right: ob.gutter, top: cardTop, bottom: cardBottom }}>
+            style={{ position: 'absolute', left: ob.gutter, right: ob.gutter, top: cardTop, bottom: cardBottom, direction: isRTL ? 'rtl' : 'ltr' }}>
             <View style={{ padding: ob.s(18), borderRadius: ob.s(24), borderCurve: 'continuous', backgroundColor: t.surfaceRaised, boxShadow: '0 12px 30px rgba(20,10,60,0.25)', gap: ob.space.sm }}>
               <Text accessibilityRole="header" style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(20), color: t.ink }}>
                 {s.steps[id].title}

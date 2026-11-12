@@ -184,7 +184,10 @@ export function DemoScreen() {
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         {/* The phone */}
         <View style={{ width: phoneW, height: phoneH, borderRadius: phoneW * 0.15, borderCurve: 'continuous', padding: bezel, backgroundColor: frame, boxShadow: '0 18px 40px rgba(40,20,120,0.28)' }}>
-          <View accessible accessibilityLabel={`${caption.title}. ${caption.body}`} style={{ flex: 1, borderRadius: phoneW * 0.12, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: t.surfacePage }}>
+          {/* direction 'ltr': the phone is drawn on a fixed grid the finger aims at; in Arabic, React
+              Native would mirror every left/right (not the finger's moves) and the finger would miss.
+              Arabic text inside still reads right to left. */}
+          <View accessible accessibilityLabel={`${caption.title}. ${caption.body}`} style={{ flex: 1, direction: 'ltr', borderRadius: phoneW * 0.12, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: t.surfacePage }}>
             {phase.scene === 'settings' ? <SettingsScene phase={phase} SW={SW} SH={SH} /> : <ChatScene phase={phase} SW={SW} SH={SH} />}
             {phase.scene === 'end' && <EndScene SW={SW} SH={SH} />}
 
