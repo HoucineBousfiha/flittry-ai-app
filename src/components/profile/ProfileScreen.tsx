@@ -11,7 +11,7 @@ import { useAnswers } from '@/components/onboarding/answers';
 import { Screen } from '@/components/onboarding/Screen';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
-import { APP_VERSION, Card, Section } from '@/components/settings/SettingsScreen';
+import { APP_VERSION, Card, PlusSection, Section } from '@/components/settings/SettingsScreen';
 import { isRTL, useLanguage, useT } from '@/i18n';
 import { useAccount, useDeleteAccount, useSignOut, type Account, type SignInMethod } from '@/lib/auth';
 import { Fonts, useTheme } from '@/theme';
@@ -46,6 +46,8 @@ export function ProfileScreen() {
       ) : (
         <ScrollView style={{ flex: 1, marginHorizontal: -ob.gutter }} contentContainerStyle={{ paddingHorizontal: ob.gutter, paddingTop: ob.space.lg, paddingBottom: ob.space.xxl }} showsVerticalScrollIndicator={false}>
           <IdentityCard account={account} onSignIn={() => setSignInOpen(true)} />
+          {/* The plan, Upgrade, Restore purchases and Manage subscription (same as in Settings). */}
+          <PlusSection />
           {account.signedIn && <AccountSection account={account} />}
           {account.signedIn && <SignOutCard />}
           <DeleteSection signedIn={account.signedIn} />

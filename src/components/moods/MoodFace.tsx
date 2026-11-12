@@ -8,10 +8,10 @@ import type { MoodId } from '@/theme';
 
 /**
  * Each face image (512 px) keeps room around its ball for accessories: the ball is 300 px across.
- * Drawn this much bigger, the ball fills the `size` box; crowns, hats and hearts reach a little past
- * it, like an emoji's.
+ * Drawn this much bigger, the ball fills the `size` box exactly (the same as a Flittry mascot of
+ * that size); crowns, hats and hearts reach a little past it, like an emoji's.
  */
-const BALL_FILL = 512 / 300 / 1.1;
+const BALL_FILL = 512 / 300;
 
 /**
  * A custom mood's face: one of the 96 faces (ImageKit), its ball filling `size`, or, for a mood

@@ -2,21 +2,27 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { useCallback, useEffect, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { resetOnboarding, useAnswers } from '@/components/onboarding/answers';
+import { getAnswers, resetOnboarding, useAnswers } from '@/components/onboarding/answers';
 import { Mascot } from '@/components/onboarding/Mascot';
 import { chosenMood } from '@/components/onboarding/recap';
 import { Avatar } from '@/components/Avatar';
 import { Glass } from '@/components/Glass';
+import { MoodFace } from '@/components/moods/MoodFace';
+import { HomeTour, TourTarget } from '@/components/tour/HomeTour';
 import { useOB } from '@/components/onboarding/tokens';
 import { BrandHeader } from '@/components/onboarding/BrandHeader';
 import { INPUT_ALIGN, isArabicLaunch, isRTL, useT } from '@/i18n';
 import { TabSlide } from '@/components/TabTransition';
 import { AuthSheet } from '@/components/auth/AuthSheet';
+import { setActiveCustomMood, useActiveCustomMood } from '@/lib/activeMood';
 import { takeSaveOffer, useAccount } from '@/lib/auth';
+import { useCustomMoods, type CustomMood } from '@/lib/customMoods';
+import { getFace } from '@/lib/moodFaces';
+import { setTourDone, useTourDone } from '@/lib/tour';
 import { saveAndSync } from '@/lib/backend';
 import { homeBgUri } from '@/lib/imagekit';
 import { useUnreadCount } from '@/lib/inbox';
@@ -29,13 +35,15 @@ import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
  * The text field is UI only for now (the AI chat comes with M5). Also drawn under the paywall, so
  * it is already there when the paywall slides away.
  */
-export function HomeScreen() {
+/** `tips`: the real Home tab (not the copy drawn under the paywall), where the first-time tips run. */
+export function HomeScreen({ tips }: { tips?: boolean } = {}) {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
   const insets = useSafeAreaInsets();
   const answers = useAnswers();
   const mood = chosenMood(answers);
+  const tourDone = useTourDone();
 
   // Both skies cached up front, so a change of appearance swaps them at once.
   useEffect(() => {
@@ -45,6 +53,7 @@ export function HomeScreen() {
   const heading = { color: t.scheme === 'dark' ? t.onPrimary : t.ink } as const;
 
   return (
+    <HomeTour active={!!tips && !tourDone}>
     <View style={{ flex: 1, backgroundColor: t.surfacePage }}>
       <Sky />
       <TabSlide>
@@ -60,13 +69,17 @@ export function HomeScreen() {
             <Text style={{ marginTop: ob.s(2), marginBottom: ob.space.md, fontFamily: Fonts.bodySemi, fontSize: ob.s(18), lineHeight: ob.s(isArabicLaunch ? 30 : 24), opacity: 0.85, textAlign: 'center', ...heading }}>
               {tr.home.subtitle}
             </Text>
-            <ThoughtsInput />
+            <TourTarget id="input">
+              <ThoughtsInput />
+            </TourTarget>
             <MoodsCard mood={mood} adult={answers.adult} />
-            <SaveOffer />
+            {/* After the tips, never over them. */}
+            {(!tips || tourDone) && <SaveOffer />}
           </View>
         </KeyboardAvoidingView>
       </TabSlide>
     </View>
+    </HomeTour>
   );
 }
 
@@ -128,6 +141,7 @@ function Header() {
   const unread = useUnreadCount();
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <TourTarget id="profile">
       <CircleButton
         icon="person.fill"
         avatar
@@ -138,11 +152,13 @@ function Header() {
           __DEV__
             ? () => {
                 resetOnboarding();
+                setTourDone(false);
                 router.replace('/onboarding/get-started');
               }
             : undefined
         }
       />
+      </TourTarget>
       <CircleButton
         icon="bell.fill"
         label={unread ? `${tr.home.notifications}, ${tr.inbox.unreadCount(unread)}` : tr.home.notifications}
@@ -239,34 +255,73 @@ function MoodsCard({ mood, adult }: { mood: MoodId; adult: boolean }) {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
-  const gap = ob.s(8);
+  const gap = ob.s(10);
   const padding = ob.s(16);
-  // Five moods and the + to make your own.
-  const bubble = Math.floor((ob.content - padding * 2 - gap * 5) / 6);
+  const custom = useCustomMoods();
+  const activeId = useActiveCustomMood();
+  const active = custom.some((m) => m.id === activeId) ? activeId : null;
+  // The row scrolls; + stays pinned at the end. Bubbles are sized so a sixth one peeks at the edge
+  // (the hint that there's more), with room for + and a thin divider before it.
+  const scrollW = ob.content - padding * 2 - gap * 2;
+  const bubble = Math.floor((scrollW - gap * 5) / 6.15);
+  const visibleW = scrollW - bubble - gap;
   const account = useAccount();
   const [signIn, setSignIn] = useState(false);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   /** Your own moods need an account: sign in first, then the creator. */
   const create = () => (account.signedIn ? router.push('/mood/new') : setSignIn(true));
 
+  // On opening, the active mood is brought into view if it's one of the user's own, further along.
+  const activeIndex = active ? ONBOARDING_MOODS.length + custom.findIndex((m) => m.id === active) : ONBOARDING_MOODS.indexOf(mood);
+  useEffect(() => {
+    const x = activeIndex * (bubble + gap) + (active ? gap * 2 : 0) - (visibleW - bubble) / 2;
+    if (x > 0) setTimeout(() => scroller.current?.scrollTo({ x, animated: false }), 0);
+    // Only when Home opens (and when the user's moods first load).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [custom.length]);
+
   return (
-    <Glass style={{ borderRadius: ob.s(28), padding, paddingTop: ob.s(14) }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: ob.space.md }}>
+    <Glass style={{ borderRadius: ob.s(28), paddingVertical: padding, paddingTop: ob.s(14) }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: ob.space.md, paddingHorizontal: padding }}>
         <Text style={{ flexShrink: 1, fontFamily: Fonts.bodyBold, fontSize: ob.s(18), color: t.ink }}>{tr.home.moods}</Text>
         {/* All moods, the user's own included */}
-        <Pressable accessibilityRole="button" accessibilityLabel={tr.moodsList.seeAllA11y} hitSlop={10} onPress={() => router.push('/moods')}>
-          {({ pressed }) => (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(4), opacity: pressed ? 0.5 : 1 }}>
-              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: t.accent }}>{tr.moodsList.seeAll}</Text>
-              <SymbolView name={isRTL ? 'chevron.left' : 'chevron.right'} size={ob.s(11)} weight="bold" tintColor={t.accent} />
-            </View>
-          )}
-        </Pressable>
+        <TourTarget id="seeAll">
+          <Pressable accessibilityRole="button" accessibilityLabel={tr.moodsList.seeAllA11y} hitSlop={10} onPress={() => router.push('/moods')}>
+            {({ pressed }) => (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(4), opacity: pressed ? 0.5 : 1 }}>
+                <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: t.accent }}>{tr.moodsList.seeAll}</Text>
+                <SymbolView name={isRTL ? 'chevron.left' : 'chevron.right'} size={ob.s(11)} weight="bold" tintColor={t.accent} />
+              </View>
+            )}
+          </Pressable>
+        </TourTarget>
       </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        {ONBOARDING_MOODS.map((m) => (
-          <MoodBubble key={m} mood={m} size={bubble} selected={m === mood} locked={m === 'sassy' && !adult} />
-        ))}
-        <PlusBubble size={bubble} onPress={create} />
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+        {/* The moods: Flittry's five, then the user's own (they scroll; a sixth peeks at the edge) */}
+        <TourTarget id="moods" style={{ flex: 1 }}>
+          <ScrollView
+            ref={scroller}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            decelerationRate="fast"
+            snapToInterval={bubble + gap}
+            contentContainerStyle={{ paddingStart: padding, paddingEnd: gap, gap, alignItems: 'flex-start' }}>
+            {ONBOARDING_MOODS.map((m) => (
+              <MoodBubble key={m} mood={m} size={bubble} selected={!active && m === mood} locked={m === 'sassy' && !adult} />
+            ))}
+            {custom.length > 0 && <View style={{ width: 1, height: bubble * 0.55, marginTop: bubble * 0.22, backgroundColor: t.divider }} />}
+            {custom.map((m) => (
+              <CustomMoodBubble key={m.id} mood={m} size={bubble} selected={m.id === active} />
+            ))}
+          </ScrollView>
+        </TourTarget>
+        {/* + is pinned: creating a mood is always one tap away, however many there are */}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', paddingEnd: padding }}>
+          <View style={{ width: 1, height: bubble * 0.55, marginTop: bubble * 0.22, marginEnd: gap, backgroundColor: t.divider }} />
+          <TourTarget id="plus">
+            <PlusBubble size={bubble} onPress={create} />
+          </TourTarget>
+        </View>
       </View>
       {signIn && (
         <AuthSheet
@@ -280,6 +335,50 @@ function MoodsCard({ mood, adult }: { mood: MoodId; adult: boolean }) {
         />
       )}
     </Glass>
+  );
+}
+
+/** A mood's name under its bubble, violet while it's the active one. */
+function BubbleName({ text, size, selected }: { text: string; size: number; selected: boolean }) {
+  const t = useTheme();
+  const ob = useOB();
+  return (
+    <Text numberOfLines={1} style={{ width: size + ob.s(8), marginTop: ob.s(4), marginHorizontal: -ob.s(4), textAlign: 'center', fontFamily: selected ? Fonts.bodyBold : Fonts.bodySemi, fontSize: ob.s(11.5), color: selected ? t.accent : t.inkMuted }}>
+      {text}
+    </Text>
+  );
+}
+
+/**
+ * One of the user's own moods: its face, its name. Tap: replies are written in it. Hold: edit it.
+ */
+function CustomMoodBubble({ mood, size, selected }: { mood: CustomMood; size: number; selected: boolean }) {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  const ring = getFace(mood.face)?.color ?? t.accent;
+  return (
+    <Pressable
+      onPress={() => {
+        if (selected) return;
+        Haptics.selectionAsync().catch(() => {});
+        setActiveCustomMood(mood.id);
+      }}
+      onLongPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+        router.push({ pathname: '/mood/new', params: { id: mood.id } });
+      }}
+      accessibilityRole="radio"
+      accessibilityLabel={mood.name}
+      accessibilityHint={tr.home.customMoodHint}
+      accessibilityState={{ selected }}
+      style={({ pressed }) => ({ alignItems: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 2, borderColor: selected ? ring : 'transparent' }}>
+        {/* Same inset as the Flittry moods, so every ball is the same size */}
+        <MoodFace face={mood.face} mood={mood.mascot} size={size - ob.s(10)} />
+      </View>
+      <BubbleName text={mood.name} size={size} selected={selected} />
+    </Pressable>
   );
 }
 
@@ -301,7 +400,8 @@ function PlusBubble({ size, onPress }: { size: number; onPress: () => void }) {
       }}
       accessibilityRole="button"
       accessibilityLabel={tr.auth.plusA11y}
-      style={({ pressed }) => ({ width: size, height: size, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+      style={({ pressed }) => ({ alignItems: 'center', transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <View
         style={{
           width: ball,
@@ -317,6 +417,8 @@ function PlusBubble({ size, onPress }: { size: number; onPress: () => void }) {
         }}>
         <SymbolView name="plus" size={ob.s(20)} weight="heavy" tintColor="#FFFFFF" />
       </View>
+      </View>
+      <BubbleName text={tr.home.newMood} size={size} selected={false} />
     </Pressable>
   );
 }
@@ -331,7 +433,8 @@ function MoodBubble({ mood, size, selected, locked }: { mood: MoodId; size: numb
   const pick = () => {
     if (locked || selected) return;
     Haptics.selectionAsync().catch(() => {});
-    saveAndSync({ mood });
+    setActiveCustomMood(null);
+    if (getAnswers().mood !== mood) saveAndSync({ mood });
   };
   return (
     <Pressable
@@ -340,7 +443,7 @@ function MoodBubble({ mood, size, selected, locked }: { mood: MoodId; size: numb
       accessibilityLabel={tr.moods[mood]}
       accessibilityHint={locked ? tr.home.moodLocked : undefined}
       accessibilityState={{ selected, disabled: locked }}
-      style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+      style={({ pressed }) => ({ alignItems: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 2, borderColor: selected ? t.accent : 'transparent' }}>
         <Mascot mood={mood} set="hero" size={mascot} glow={false} gray={locked} />
         {locked && (
@@ -349,6 +452,7 @@ function MoodBubble({ mood, size, selected, locked }: { mood: MoodId; size: numb
           </View>
         )}
       </View>
+      <BubbleName text={tr.moods[mood]} size={size} selected={selected} />
     </Pressable>
   );
 }

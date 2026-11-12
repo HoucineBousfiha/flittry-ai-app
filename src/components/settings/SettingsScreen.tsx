@@ -202,7 +202,9 @@ export function SettingsScreen() {
 
           <Section title={tr.report.help}>
             <Card>
-              <Row icon="questionmark.circle.fill" label={s.helpCenter} external onPress={settingsActions.openHelpCenter} />
+              {/* The demo: the whole service, from turning the keyboard on to sending a reply. */}
+              <Row icon="play.circle.fill" label={tr.demo.settingsRow} onPress={() => router.push('/demo')} />
+              <Row icon="questionmark.circle.fill" label={s.helpCenter} divider external onPress={settingsActions.openHelpCenter} />
               <Row icon="envelope.fill" label={s.contactUs} divider external onPress={settingsActions.contactUs} />
               <Row icon="exclamationmark.bubble.fill" label={tr.report.reportProblem} divider onPress={() => setReport('problem')} />
               <Row icon="lightbulb.fill" label={tr.report.sendFeedback} divider onPress={() => setReport('idea')} />
@@ -289,7 +291,7 @@ function AccountCard() {
 }
 
 /** Flittry Plus: the plan and Upgrade, then Restore purchases (an Apple requirement) and Manage subscription. */
-function PlusSection() {
+export function PlusSection() {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
