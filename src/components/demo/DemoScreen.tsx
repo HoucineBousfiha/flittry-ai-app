@@ -18,7 +18,7 @@ import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme } from '@/theme';
  * walks through the whole service in about 13 seconds, one caption per scene:
  *   1 Settings → Flittry → Keyboards: Flittry on, Allow Full Access on;
  *   2 a chat, a message comes in, tap to type: the Flittry keyboard;
- *   3 tap the bar: the message is pasted;  4 tap a mood;
+ *   3 tap the bar: the message is pasted;  4 hold the space bar and slide to a mascot;
  *   5 tap ✨: the mascot writes, three replies;  6 tap one: sent.
  * Built from the app's own pieces (chat bubbles, mascots, the sample message and replies). Replay
  * starts over. Reduce Motion: no finger travel, scenes change in place.
@@ -37,7 +37,9 @@ const AT = {
   textField: { x: 0.45, y: 0.93 },
   pasteBar: { x: 0.42, y: 0.545 },
   wand: { x: 0.87, y: 0.545 },
-  moods: ONBOARDING_MOODS.map((_, i) => ({ x: 0.14 + i * 0.18, y: 0.625 })),
+  /** The space bar; held, it opens into the 5 mascots, along the same row. */
+  space: { x: 0.5, y: 0.915 },
+  moods: ONBOARDING_MOODS.map((_, i) => ({ x: 0.14 + i * 0.18, y: 0.915 })),
   replies: [0.735, 0.82, 0.905].map((y) => ({ x: 0.5, y })),
   rest: { x: 0.7, y: 1.08 },
 };
@@ -51,11 +53,14 @@ type Phase = {
   keyboard: boolean;
   pasted: boolean;
   mood: number | null;
+  /** The space bar is held: the mascots show, `hover` is the one under the finger. */
+  holding: boolean;
+  hover: number;
   writing: 'off' | 'thinking' | 'replies';
   sent: boolean;
   ended: boolean;
 };
-const START: Phase = { scene: 'settings', settingsPage: 'app', flittryOn: false, accessOn: false, incoming: false, keyboard: false, pasted: false, mood: null, writing: 'off', sent: false, ended: false };
+const START: Phase = { scene: 'settings', settingsPage: 'app', flittryOn: false, accessOn: false, incoming: false, keyboard: false, pasted: false, mood: null, holding: false, hover: 2, writing: 'off', sent: false, ended: false };
 
 export function DemoScreen() {
   const t = useTheme();
@@ -94,6 +99,22 @@ export function DemoScreen() {
     },
     [hx, hy, SW, SH, reduceMotion],
   );
+  /** Press and keep the finger down (the space bar). */
+  const hold = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    press.set(withTiming(0.82, { duration: 120 }));
+    ripple.set(0);
+    ripple.set(withTiming(1, { duration: 420 }));
+  }, [press, ripple]);
+  const release = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    press.set(withTiming(1, { duration: 160 }));
+  }, [press]);
+  /** The finger slid onto another mascot: a tick, and it's highlighted. */
+  const hover = useCallback((i: number) => {
+    Haptics.selectionAsync().catch(() => {});
+    setPhase((p) => ({ ...p, hover: i }));
+  }, []);
   const tap = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     press.set(withSequence(withTiming(0.82, { duration: 90 }), withTiming(1, { duration: 140 })));
@@ -117,20 +138,23 @@ export function DemoScreen() {
       [4800, () => (tap(), set({ keyboard: true }))],
       [5400, () => (set({ scene: 'paste' }), moveTo(AT.pasteBar))],
       [6000, () => (tap(), set({ pasted: true }))],
-      [6600, () => (set({ scene: 'mood' }), moveTo(AT.moods[0]))],
-      [7200, () => (tap(), set({ mood: 0 }))],
-      [7800, () => (set({ scene: 'write' }), moveTo(AT.wand))],
-      [8400, () => (tap(), set({ writing: 'thinking' }))],
-      [8800, () => moveTo(AT.rest, 400)],
-      [9800, () => (set({ writing: 'replies' }), Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}))],
-      [10700, () => (set({ scene: 'send' }), moveTo(AT.replies[0]))],
-      [11300, () => (tap(), set({ sent: true, keyboard: false, writing: 'off' }))],
-      [11700, () => moveTo(AT.rest, 450)],
-      [13000, () => set({ ended: true })],
+      // Hold the space bar: the mascots open; slide right, then back left, and let go on Sweet.
+      [6600, () => (set({ scene: 'mood' }), moveTo(AT.space))],
+      [7200, () => (hold(), set({ holding: true, hover: 2 }))],
+      ...[3, 4, 3, 2, 1, 0].map((i, k): [number, () => void] => [7550 + k * 230, () => (moveTo(AT.moods[i], 200), hover(i))]),
+      [9150, () => (release(), set({ holding: false, mood: 0 }))],
+      [9700, () => (set({ scene: 'write' }), moveTo(AT.wand))],
+      [10300, () => (tap(), set({ writing: 'thinking' }))],
+      [10700, () => moveTo(AT.rest, 400)],
+      [11700, () => (set({ writing: 'replies' }), Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}))],
+      [12600, () => (set({ scene: 'send' }), moveTo(AT.replies[0]))],
+      [13200, () => (tap(), set({ sent: true, keyboard: false, writing: 'off' }))],
+      [13600, () => moveTo(AT.rest, 450)],
+      [14900, () => set({ ended: true })],
     ];
     timers.current = steps.map(([at, act]) => setTimeout(act, at));
     return () => timers.current.forEach(clearTimeout);
-  }, [run, moveTo, tap]);
+  }, [run, moveTo, tap, hold, release, hover]);
 
   const replay = () => {
     timers.current.forEach(clearTimeout);
@@ -292,24 +316,19 @@ function ChatScene({ phase, SW, SH }: SceneProps) {
 
           {phase.writing === 'off' ? (
             <>
-              {/* The moods */}
-              {AT.moods.map((p, i) => (
-                <View key={ONBOARDING_MOODS[i]} style={{ position: 'absolute', left: p.x * SW - SW * 0.065, top: p.y * SH - kbTop - SW * 0.065, width: SW * 0.13, height: SW * 0.13, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: phase.mood === i ? MoodColors[ONBOARDING_MOODS[i]] : 'transparent' }}>
-                  <Mascot mood={ONBOARDING_MOODS[i]} size={SW * 0.1} glow={false} />
-                </View>
-              ))}
               {/* The keys */}
-              <View style={{ position: 'absolute', left: SW * 0.02, right: SW * 0.02, top: 0.675 * SH - kbTop, bottom: SH * 0.02, gap: SH * 0.012 }}>
-                {['qwertyuiop', 'asdfghjkl', 'zxcvbnm', ' '].map((keys) => (
+              <View style={{ position: 'absolute', left: SW * 0.02, right: SW * 0.02, top: 0.6 * SH - kbTop, height: 0.27 * SH, gap: SH * 0.012 }}>
+                {['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((keys) => (
                   <View key={keys} style={{ flex: 1, flexDirection: 'row', gap: SW * 0.012, justifyContent: 'center' }}>
-                    {(keys === ' ' ? [' '] : keys.split('')).map((k, i) => (
-                      <View key={`${k}${i}`} style={{ flex: keys === ' ' ? 0.6 : undefined, width: keys === ' ' ? undefined : SW * 0.083, borderRadius: SW * 0.015, alignItems: 'center', justifyContent: 'center', backgroundColor: t.key }}>
+                    {keys.split('').map((k) => (
+                      <View key={k} style={{ width: SW * 0.083, borderRadius: SW * 0.015, alignItems: 'center', justifyContent: 'center', backgroundColor: t.key }}>
                         <Text style={{ fontFamily: Fonts.body, fontSize: font * 0.85, color: t.ink }}>{k}</Text>
                       </View>
                     ))}
                   </View>
                 ))}
               </View>
+              <SpaceBar phase={phase} SW={SW} SH={SH} kbTop={kbTop} />
             </>
           ) : (
             // The replies panel: the mascot writes, then three replies
@@ -336,5 +355,38 @@ function ChatScene({ phase, SW, SH }: SceneProps) {
         </Animated.View>
       )}
     </View>
+  );
+}
+
+/**
+ * The space bar, as on the Flittry keyboard: it shows the current mood's mascot; held, it opens into
+ * the 5 mascots along the row and the one under the finger grows, in its color.
+ */
+function SpaceBar({ phase, SW, SH, kbTop }: SceneProps & { kbTop: number }) {
+  const t = useTheme();
+  const tr = useT();
+  const rowH = SH * 0.06;
+  const top = AT.space.y * SH - kbTop - rowH / 2;
+  const current = ONBOARDING_MOODS[phase.mood ?? 2];
+  if (!phase.holding) {
+    return (
+      <View style={{ position: 'absolute', left: SW * 0.22, right: SW * 0.22, top, height: rowH, borderRadius: SW * 0.02, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SW * 0.02, backgroundColor: t.key }}>
+        <Mascot mood={current} size={rowH * 0.62} glow={false} />
+        <Text style={{ fontFamily: Fonts.bodySemi, fontSize: SW * 0.038, color: t.inkMuted }}>{phase.mood === null ? tr.demo.space : tr.moods[current]}</Text>
+      </View>
+    );
+  }
+  return (
+    <Animated.View entering={FadeIn.duration(140)} style={{ position: 'absolute', left: SW * 0.03, right: SW * 0.03, top: top - rowH * 0.25, height: rowH * 1.5, borderRadius: 999, backgroundColor: t.surfaceRaised, borderWidth: 1.5, borderColor: t.rowSelectedBorder, boxShadow: '0 6px 16px rgba(40,20,120,0.18)' }}>
+      {ONBOARDING_MOODS.map((m, i) => {
+        const on = i === phase.hover;
+        const size = rowH * (on ? 1.15 : 0.8);
+        return (
+          <View key={m} style={{ position: 'absolute', left: (AT.moods[i].x - 0.03) * SW - size / 2, top: rowH * 0.75 - size / 2, width: size, height: size, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 2 : 0, borderColor: MoodColors[m] }}>
+            <Mascot mood={m} size={size * 0.86} glow={false} />
+          </View>
+        );
+      })}
+    </Animated.View>
   );
 }
