@@ -6,6 +6,7 @@ import ExpoModulesCore
 ///   the shared App Group, under `flittry.settings`.
 /// - The keyboard writes `flittry.keyboardStatus` there each time it opens (only possible with Full
 ///   Access, an iOS rule), which tells the app whether Full Access is on.
+/// - The keyboard writes `flittry.spaceBarMoods` when the user reorders the space bar's moods there.
 /// - The guest token is shared through the Keychain (expo-secure-store with `accessGroup`), not here.
 ///
 /// Keep the keys in step with `targets/keyboard/SharedStore.swift`.
@@ -15,6 +16,8 @@ public class FlittryBridgeModule: Module {
     private static var keyboardBundleId: String { "\(Bundle.main.bundleIdentifier ?? "").keyboard" }
     private static let settingsKey = "flittry.settings"
     private static let statusKey = "flittry.keyboardStatus"
+    /// The space bar's moods as last changed in the keyboard (JSON `{ ids, at }`).
+    private static let spaceBarKey = "flittry.spaceBarMoods"
 
     public func definition() -> ModuleDefinition {
         Name("FlittryBridge")
@@ -30,6 +33,11 @@ public class FlittryBridgeModule: Module {
 
         Function("getSettings") { () -> String? in
             Self.sharedDefaults()?.string(forKey: Self.settingsKey)
+        }
+
+        /// The space bar's moods if the user reordered them in the keyboard, else nil.
+        Function("getKeyboardSpaceBar") { () -> String? in
+            Self.sharedDefaults()?.string(forKey: Self.spaceBarKey)
         }
 
         /// Whether the keyboard is added in iOS Settings, and what it last reported about Full Access.

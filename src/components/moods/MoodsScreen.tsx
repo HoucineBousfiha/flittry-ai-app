@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useState } from 'react';
 import { ActionSheetIOS, Alert, Pressable, ScrollView, Text, View } from 'react-native';
@@ -14,12 +14,13 @@ import { chosenMood } from '@/components/onboarding/recap';
 import { Screen } from '@/components/onboarding/Screen';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
-import { Card, Section } from '@/components/settings/SettingsScreen';
+import { Card, Row, Section } from '@/components/settings/SettingsScreen';
 import { isRTL, useT } from '@/i18n';
 import { saveAndSync } from '@/lib/backend';
 import { CUSTOM_MOOD_LIMITS, MOOD_FORMALITIES } from '@/lib/answerOptions';
 import { useAccount, useMoodActions, useRefreshMoods } from '@/lib/auth';
 import { useCustomMoods, type CustomMood } from '@/lib/customMoods';
+import { resolveSpaceBar, useSpaceBarMoods } from '@/lib/spaceBarMoods';
 import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
 /**
@@ -38,6 +39,7 @@ export function MoodsScreen() {
   const [signIn, setSignIn] = useState(false);
   const s = tr.moodsList;
   const current = chosenMood(answers);
+  const spaceBar = resolveSpaceBar(useSpaceBarMoods()?.ids, custom, answers.adult);
 
   // The latest from the account each time the screen shows.
   useFocusEffect(
@@ -94,6 +96,20 @@ export function MoodsScreen() {
               ))}
             </Card>
           )}
+        </Section>
+
+        {/* Which moods the keyboard's space bar slides through, and in what order. */}
+        <Section title={s.advanced}>
+          <Card>
+            <Row
+              icon="arrow.left.arrow.right"
+              label={s.orderMascots}
+              value={spaceBar.map((i) => (i.kind === 'flittry' ? tr.moods[i.mood] : i.mood.name)).join(' · ')}
+              // Cast until the dev server adds the new route to the typed routes.
+              onPress={() => router.push('/mood/order' as Href)}
+            />
+          </Card>
+          <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.orderHint}</Text>
         </Section>
       </ScrollView>
 

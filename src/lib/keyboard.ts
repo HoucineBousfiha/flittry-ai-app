@@ -6,6 +6,7 @@ import { getAnswers, isOnboardingDone, subscribeAnswers } from '@/components/onb
 import { chosenMood } from '@/components/onboarding/recap';
 import { getLanguage, subscribeLanguage } from '@/i18n';
 import { getCustomMoods, subscribeCustomMoods } from '@/lib/customMoods';
+import { adoptSpaceBarIfNewer, getSpaceBarMoods, subscribeSpaceBar, type SpaceBarMoods } from '@/lib/spaceBarMoods';
 import { env } from '@/lib/env';
 
 /**
@@ -21,6 +22,8 @@ type NativeBridge = {
   appGroup: string;
   setSettings(json: string): boolean;
   getSettings(): string | null;
+  /** Missing in builds made before it. */
+  getKeyboardSpaceBar?(): string | null;
   getStatus(): { added: boolean; fullAccess?: boolean; lastOpenedAt?: number };
 };
 
@@ -51,6 +54,8 @@ export type KeyboardSettings = {
    * (`scripts/make-keyboard-faces.py`); null: the Flittry mascot it's built on.
    */
   customMoods: { id: string; name: string; mascot: string; face: string | null; locked: boolean }[];
+  /** The space bar's moods in order (`src/lib/spaceBarMoods.ts`); null: the default five. */
+  spaceBarMoods: SpaceBarMoods | null;
   /** When this was written, in ms. */
   at: number;
 };
@@ -70,6 +75,7 @@ export function keyboardSettings(): KeyboardSettings {
     sentryDsn: env.sentryDsn ?? null,
     environment: __DEV__ ? 'development' : 'production',
     customMoods: getCustomMoods().map(({ id, name, mascot, face, locked }) => ({ id, name, mascot, face, locked })),
+    spaceBarMoods: getSpaceBarMoods(),
     at: Date.now(),
   };
 }
@@ -90,19 +96,32 @@ export function shareSettingsWithKeyboard(): boolean {
  */
 export function startKeyboardSync(): () => void {
   if (!bridge) return () => {};
-  shareSettingsWithKeyboard();
   const stopAnswers = subscribeAnswers(shareSettingsWithKeyboard);
   const stopLanguage = subscribeLanguage(shareSettingsWithKeyboard);
   const stopMoods = subscribeCustomMoods(shareSettingsWithKeyboard);
+  const stopSpaceBar = subscribeSpaceBar(shareSettingsWithKeyboard);
+  // A space bar reordered in the keyboard first (adopting it shares the settings again).
+  if (!adoptSpaceBarIfNewer(readKeyboardSpaceBar())) shareSettingsWithKeyboard();
   const appState = AppState.addEventListener('change', (state) => {
-    if (state === 'active') shareSettingsWithKeyboard();
+    if (state === 'active' && !adoptSpaceBarIfNewer(readKeyboardSpaceBar())) shareSettingsWithKeyboard();
   });
   return () => {
     stopAnswers();
     stopLanguage();
     stopMoods();
+    stopSpaceBar();
     appState.remove();
   };
+}
+
+/** The space bar's moods as last changed in the keyboard, or null. */
+export function readKeyboardSpaceBar(): SpaceBarMoods | null {
+  try {
+    const json = bridge?.getKeyboardSpaceBar?.();
+    return json ? (JSON.parse(json) as SpaceBarMoods) : null;
+  } catch {
+    return null;
+  }
 }
 
 export type KeyboardStatus = {

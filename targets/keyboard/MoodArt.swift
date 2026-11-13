@@ -1,3 +1,4 @@
+import CoreImage
 import UIKit
 
 /// The picture of a mood, from the bundled assets: a Flittry mascot (Mascots.xcassets, its ball
@@ -13,6 +14,23 @@ struct MoodArt {
     static func flittry(_ mood: Mood, gray: Bool = false) -> MoodArt {
         MoodArt(image: UIImage(named: "mascot-\(mood.rawValue)\(gray ? "-gray" : "")"), scale: 1)
     }
+
+    /// The same picture in gray (the moods not under the finger in the space bar's slider). The
+    /// mascots have gray copies bundled; a face is turned gray once, then kept.
+    var gray: UIImage? {
+        guard let image else { return nil }
+        if let cached = Self.grays.object(forKey: image) { return cached }
+        guard let input = CIImage(image: image),
+              let filter = CIFilter(name: "CIColorControls", parameters: [kCIInputImageKey: input, kCIInputSaturationKey: 0]),
+              let output = filter.outputImage,
+              let cg = Self.context.createCGImage(output, from: input.extent) else { return image }
+        let gray = UIImage(cgImage: cg, scale: image.scale, orientation: image.imageOrientation)
+        Self.grays.setObject(gray, forKey: image)
+        return gray
+    }
+
+    private static let grays = NSCache<UIImage, UIImage>()
+    private static let context = CIContext()
 
     static func custom(_ mood: SharedCustomMood) -> MoodArt {
         if let face = mood.face, let image = UIImage(named: "face-\(face)") {

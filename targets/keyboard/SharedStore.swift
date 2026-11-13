@@ -19,6 +19,20 @@ struct SharedSettings: Decodable {
     var environment: String?
     /// The account's own moods, newest first (empty for guests).
     var customMoods: [SharedCustomMood]?
+    /// The space bar's moods in order, as last set in the app (nil: the default five).
+    var spaceBarMoods: SpaceBarList?
+}
+
+/// The space bar's moods (hold it and slide): up to 5 ids, "sweet"… or "custom:<id>", and when
+/// they were set (ms). The app and the keyboard each keep one; the newest wins
+/// (`src/lib/spaceBarMoods.ts`).
+struct SpaceBarList: Codable, Equatable {
+    var ids: [String]
+    var at: Double
+
+    static let max = 5
+    /// The five in the brand order (Sassy in the center).
+    static let defaultIds = Mood.allCases.map(\.rawValue)
 }
 
 /// One of the user's own moods (made in the app's creator).
@@ -54,6 +68,7 @@ enum SharedStore {
     private static let settingsKey = "flittry.settings"
     private static let statusKey = "flittry.keyboardStatus"
     private static let tokenKey = "flittry.guestToken"
+    private static let spaceBarKey = "flittry.spaceBarMoods"
 
     private static var defaults: UserDefaults? {
         guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) != nil else { return nil }
@@ -65,6 +80,21 @@ enum SharedStore {
     static func settings() -> SharedSettings? {
         guard let json = defaults?.string(forKey: settingsKey), let data = json.data(using: .utf8) else { return nil }
         return try? JSONDecoder().decode(SharedSettings.self, from: data)
+    }
+
+    /// The space bar's moods as last changed in the keyboard: in the App Group (the app reads it),
+    /// or only in the keyboard's own storage without Full Access.
+    static func keyboardSpaceBar() -> SpaceBarList? {
+        let lists = [defaults?.string(forKey: spaceBarKey), UserDefaults.standard.string(forKey: spaceBarKey)]
+            .compactMap { $0?.data(using: .utf8) }
+            .compactMap { try? JSONDecoder().decode(SpaceBarList.self, from: $0) }
+        return lists.max { $0.at < $1.at }
+    }
+
+    static func saveSpaceBar(_ list: SpaceBarList) {
+        guard let data = try? JSONEncoder().encode(list), let json = String(data: data, encoding: .utf8) else { return }
+        UserDefaults.standard.set(json, forKey: spaceBarKey)
+        defaults?.set(json, forKey: spaceBarKey)
     }
 
     /// Tells the app the keyboard opened, and whether it has Full Access (shown on the keyboard

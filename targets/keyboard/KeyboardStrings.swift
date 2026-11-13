@@ -61,6 +61,18 @@ struct KeyboardStrings {
     /// Tapping Sassy under 18, or a custom mood kept after Plus ended.
     let adultOnly: String
     let needsPlus: String
+    /// Ordering the space bar's moods (Moods panel → Order).
+    let orderMoods: String
+    let spaceBarTitle: String
+    let onSpaceBar: String
+    let tapToAdd: String
+    let restore: String
+    let orderDone: String
+    let spaceBarFull: String
+    let keepOneMood: String
+    let slotHint: String
+    let moveEarlier: String
+    let moveLater: String
     let reportSent: String
     let reportFailed: String
 
@@ -141,6 +153,17 @@ struct KeyboardStrings {
         createMood: "Create",
         adultOnly: "Sassy is for 18+",
         needsPlus: "This mood needs Flittry Plus",
+        orderMoods: "Order",
+        spaceBarTitle: "Space bar moods",
+        onSpaceBar: "On the space bar · hold to move",
+        tapToAdd: "Tap to add",
+        restore: "Restore",
+        orderDone: "Done",
+        spaceBarFull: "The space bar holds 5 moods. Remove one first.",
+        keepOneMood: "Keep at least one mood",
+        slotHint: "Tap to remove. Hold and drag to move.",
+        moveEarlier: "Move left",
+        moveLater: "Move right",
         reportSent: "Thanks, we’ll look into it.",
         reportFailed: "Couldn’t send. Check Full Access and your connection."
     )
@@ -196,6 +219,17 @@ struct KeyboardStrings {
         createMood: "Créer",
         adultOnly: "Rebelle est réservé aux 18+",
         needsPlus: "Cette humeur demande Flittry Plus",
+        orderMoods: "Ordre",
+        spaceBarTitle: "Humeurs de la barre d’espace",
+        onSpaceBar: "Sur la barre d’espace · maintiens pour déplacer",
+        tapToAdd: "Touche pour ajouter",
+        restore: "Rétablir",
+        orderDone: "OK",
+        spaceBarFull: "La barre d’espace a 5 humeurs. Retires-en une d’abord.",
+        keepOneMood: "Garde au moins une humeur",
+        slotHint: "Touche pour retirer. Maintiens et glisse pour déplacer.",
+        moveEarlier: "Déplacer à gauche",
+        moveLater: "Déplacer à droite",
         reportSent: "Merci, on s’en occupe.",
         reportFailed: "Échec de l’envoi. Vérifie l’accès complet et ta connexion."
     )
@@ -251,6 +285,17 @@ struct KeyboardStrings {
         createMood: "إنشاء",
         adultOnly: "جريء متاح لمن هم فوق 18 سنة",
         needsPlus: "هذا المزاج يتطلب Flittry Plus",
+        orderMoods: "ترتيب",
+        spaceBarTitle: "أمزجة شريط المسافة",
+        onSpaceBar: "على شريط المسافة · اضغط مطولًا للتحريك",
+        tapToAdd: "اضغط للإضافة",
+        restore: "استعادة",
+        orderDone: "تم",
+        spaceBarFull: "شريط المسافة يتسع لـ 5 أمزجة. احذف واحدًا أولًا.",
+        keepOneMood: "أبقِ مزاجًا واحدًا على الأقل",
+        slotHint: "اضغط للإزالة. اضغط مطولًا واسحب للتحريك.",
+        moveEarlier: "تحريك إلى اليمين",
+        moveLater: "تحريك إلى اليسار",
         reportSent: "شكرًا، سنهتم بالأمر.",
         reportFailed: "تعذّر الإرسال. تحقّق من الوصول الكامل ومن اتصالك."
     )

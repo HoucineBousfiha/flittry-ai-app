@@ -1,14 +1,26 @@
 import UIKit
 
 /// The mood Flittry writes in: one of the five, or one of the user's own.
-enum MoodChoice: Equatable {
+enum MoodChoice: Equatable, Hashable {
     case flittry(Mood)
     case custom(String)
+
+    /// As saved in the space-bar list: "sweet"… or "custom:<id>".
+    var id: String {
+        switch self {
+        case .flittry(let mood): return mood.rawValue
+        case .custom(let id): return "custom:\(id)"
+        }
+    }
+
+    init?(id: String) {
+        if let mood = Mood(rawValue: id) { self = .flittry(mood) } else if id.hasPrefix("custom:") { self = .custom(String(id.dropFirst(7))) } else { return nil }
+    }
 }
 
 /// Moods, opened from the options grid, in the keys' place like the replies:
 ///
-///   Moods                                   [⌨︎]
+///   Moods                        [↔ Order] [⌨︎]
 ///   FLITTRY
 ///   [ Sweet ] [ Playful ] [ Sassy ] [ Chill ] [ Confident ]
 ///   YOUR MOODS
@@ -17,13 +29,24 @@ enum MoodChoice: Equatable {
 /// The five in the brand order (Sassy in the center), then the account's own moods (made in the
 /// app, shared through the App Group), then Create, which opens the app's creator. The mood in
 /// use has an indigo ring and a ✓. Sassy is locked under 18, a custom mood is locked when Plus
-/// ended: they stay visible, dimmed, with a lock, and say why when tapped.
+/// ended: they stay visible, dimmed, with a lock, and say why when tapped. Order opens the
+/// space-bar editor (SpaceBarEditor): which moods the hold-and-slide shows, and in what order.
 final class MoodsPanel: UIView {
     var onPick: ((MoodChoice) -> Void)?
     /// A locked mood was tapped: the reason to show.
     var onLocked: ((String) -> Void)?
     var onCreate: (() -> Void)?
     var onClose: (() -> Void)?
+    /// The space bar's moods changed in the editor.
+    var onSaveOrder: (([MoodChoice]) -> Void)?
+
+    private let orderButton = SoftButton(cornerRadius: nil)
+    private let editor = SpaceBarEditor()
+    private var custom: [SharedCustomMood] = []
+    private var adult = true
+    private var appLanguage: String?
+    private var spaceBar: [MoodChoice] = []
+    private var defaultSpaceBar: [MoodChoice] = []
 
     private let title = UILabel()
     private let close = SoftButton()
@@ -52,7 +75,62 @@ final class MoodsPanel: UIView {
         scroll.delaysContentTouches = false
         createCell.addAction(UIAction { [weak self] _ in self?.onCreate?() }, for: .touchUpInside)
         [flittryLabel, customLabel, createCell].forEach { scroll.addSubview($0) }
-        [title, close, scroll].forEach { addSubview($0) }
+        orderButton.setImage(UIImage(systemName: "arrow.left.arrow.right", withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .bold)), for: .normal)
+        orderButton.titleLabel?.font = .flittry(14, .semibold)
+        orderButton.contentEdgeInsets = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
+        orderButton.addAction(UIAction { [weak self] _ in self?.setEditing(true) }, for: .touchUpInside)
+        editor.isHidden = true
+        editor.onDone = { [weak self] in self?.setEditing(false) }
+        editor.onNote = { [weak self] note in self?.onLocked?(note) }
+        editor.onChange = { [weak self] order in
+            self?.spaceBar = order
+            self?.onSaveOrder?(order)
+        }
+        [title, orderButton, close, scroll, editor].forEach { addSubview($0) }
+    }
+
+    /// The editor in the panel's place, or back to the moods.
+    func setEditing(_ on: Bool, animated: Bool = true) {
+        guard on == editor.isHidden else { return }
+        if on {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.5)
+            editor.show(order: spaceBar, available: usableChoices(), defaults: defaultSpaceBar, art: { [weak self] in self?.art(for: $0) ?? MoodArt(image: nil, scale: 1) }, name: { [weak self] in self?.name(for: $0) ?? "" }, strings: strings)
+            editor.apply(theme: theme)
+        }
+        let normal: [UIView] = [title, orderButton, close, scroll]
+        editor.isHidden = false
+        normal.forEach { $0.isHidden = false }
+        let reduce = UIAccessibility.isReduceMotionEnabled || !animated
+        editor.alpha = on ? 0 : 1
+        UIView.animate(withDuration: reduce ? 0 : 0.2) {
+            self.editor.alpha = on ? 1 : 0
+            normal.forEach { $0.alpha = on ? 0 : 1 }
+        } completion: { _ in
+            self.editor.isHidden = !on
+            normal.forEach { $0.isHidden = on }
+        }
+        UIAccessibility.post(notification: .screenChanged, argument: on ? editor : title)
+    }
+
+    /// Every mood that can go on the space bar: the five (not Sassy under 18), then the user's own
+    /// (not the locked ones).
+    private func usableChoices() -> [MoodChoice] {
+        Mood.allCases.filter { $0 != .sassy || adult }.map { MoodChoice.flittry($0) }
+            + custom.filter { !$0.isLocked }.map { MoodChoice.custom($0.id) }
+    }
+
+    private func art(for choice: MoodChoice) -> MoodArt {
+        switch choice {
+        case .flittry(let mood): return .flittry(mood)
+        case .custom(let id): return custom.first { $0.id == id }.map(MoodArt.custom) ?? .flittry(.playful)
+        }
+    }
+
+    private func name(for choice: MoodChoice) -> String {
+        switch choice {
+        case .flittry(let mood): return mood.name(in: appLanguage)
+        case .custom(let id): return custom.first { $0.id == id }?.name ?? ""
+        }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -61,14 +139,23 @@ final class MoodsPanel: UIView {
         self.theme = theme
         title.textColor = theme.ink
         close.style = .function(theme)
+        orderButton.style = .function(theme)
+        editor.apply(theme: theme)
         flittryLabel.textColor = theme.ink.withAlphaComponent(0.5)
         customLabel.textColor = theme.ink.withAlphaComponent(0.5)
         (flittryCells + customCells + [createCell]).forEach { $0.apply(theme: theme) }
     }
 
     /// Fills the panel: the five (with Sassy locked when `adult` is false) and the user's own.
-    func show(custom: [SharedCustomMood], selected: MoodChoice, adult: Bool, appLanguage: String?, strings: KeyboardStrings) {
+    func show(custom: [SharedCustomMood], selected: MoodChoice, adult: Bool, appLanguage: String?, spaceBar: [MoodChoice], defaultSpaceBar: [MoodChoice], strings: KeyboardStrings) {
         self.strings = strings
+        self.custom = custom
+        self.adult = adult
+        self.appLanguage = appLanguage
+        self.spaceBar = spaceBar
+        self.defaultSpaceBar = defaultSpaceBar
+        orderButton.setTitle(" " + strings.orderMoods, for: .normal)
+        orderButton.accessibilityLabel = strings.spaceBarTitle
         isRTL = strings.isRTL
         semanticContentAttribute = isRTL ? .forceRightToLeft : .forceLeftToRight
         title.text = strings.optionNames[.moods]
@@ -111,13 +198,18 @@ final class MoodsPanel: UIView {
         let gap: CGFloat = 8
         let header: CGFloat = 34
         var closeFrame = CGRect(x: bounds.width - side - 30, y: 2, width: 30, height: 30)
-        var titleFrame = CGRect(x: side + 4, y: 2, width: closeFrame.minX - side - 12, height: 30)
+        let orderW = ceil(orderButton.intrinsicContentSize.width)
+        var orderFrame = CGRect(x: closeFrame.minX - 8 - orderW, y: 2, width: orderW, height: 30)
+        var titleFrame = CGRect(x: side + 4, y: 2, width: orderFrame.minX - side - 12, height: 30)
         if isRTL {
             closeFrame.origin.x = bounds.width - closeFrame.maxX
+            orderFrame.origin.x = bounds.width - orderFrame.maxX
             titleFrame.origin.x = bounds.width - titleFrame.maxX
         }
         close.frame = closeFrame
+        orderButton.frame = orderFrame
         title.frame = titleFrame
+        editor.frame = bounds
         scroll.frame = CGRect(x: 0, y: header + 2, width: bounds.width, height: bounds.height - header - 2)
 
         // Five columns: the five Flittry moods fill one row exactly.
