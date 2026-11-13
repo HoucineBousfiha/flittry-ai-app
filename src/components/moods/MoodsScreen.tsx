@@ -14,13 +14,12 @@ import { chosenMood } from '@/components/onboarding/recap';
 import { Screen } from '@/components/onboarding/Screen';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
-import { Card, Row, Section } from '@/components/settings/SettingsScreen';
+import { Card, Section } from '@/components/settings/SettingsScreen';
 import { isRTL, useT } from '@/i18n';
 import { saveAndSync } from '@/lib/backend';
 import { CUSTOM_MOOD_LIMITS, MOOD_FORMALITIES } from '@/lib/answerOptions';
 import { useAccount, useMoodActions, useRefreshMoods } from '@/lib/auth';
 import { useCustomMoods, type CustomMood } from '@/lib/customMoods';
-import { resolveSpaceBar, useSpaceBarMoods } from '@/lib/spaceBarMoods';
 import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
 /**
@@ -39,7 +38,6 @@ export function MoodsScreen() {
   const [signIn, setSignIn] = useState(false);
   const s = tr.moodsList;
   const current = chosenMood(answers);
-  const spaceBar = resolveSpaceBar(useSpaceBarMoods()?.ids, custom, answers.adult);
 
   // The latest from the account each time the screen shows.
   useFocusEffect(
@@ -55,10 +53,36 @@ export function MoodsScreen() {
     <Screen gutterPt={ob.gutter}>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: ob.space.sm }}>
         <RoundButton icon={isRTL ? 'chevron.right' : 'chevron.left'} label={tr.common.back} onPress={goBack} />
-        <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontFamily: Fonts.displayBold, fontSize: ob.s(24), color: t.ink }}>
+        <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flex: 1, textAlign: 'center', fontFamily: Fonts.displayBold, fontSize: ob.s(24), color: t.ink }}>
           {s.title}
         </Text>
-        <View style={{ width: ob.s(42) }} />
+        {/* Which moods the keyboard's space bar slides through, and in what order. */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={tr.spaceBarOrder.title}
+          accessibilityHint={tr.spaceBarOrder.holdSlide}
+          onPress={() => {
+            Haptics.selectionAsync().catch(() => {});
+            // Cast until the dev server adds the new route to the typed routes.
+            router.push('/mood/order' as Href);
+          }}
+          style={({ pressed }) => ({
+            height: ob.s(36),
+            paddingHorizontal: ob.s(12),
+            borderRadius: 999,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: ob.s(6),
+            backgroundColor: t.glass,
+            borderWidth: 1,
+            borderColor: t.glassBorder,
+            opacity: pressed ? 0.6 : 1,
+          })}>
+          <SymbolView name="arrow.left.arrow.right" size={ob.s(13)} weight="bold" tintColor={t.accent} />
+          <Text numberOfLines={1} style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(13.5), color: t.ink }}>
+            {s.orderMoods}
+          </Text>
+        </Pressable>
       </View>
 
       <ScrollView style={{ flex: 1, marginHorizontal: -ob.gutter }} contentContainerStyle={{ paddingHorizontal: ob.gutter, paddingBottom: ob.space.xl }} showsVerticalScrollIndicator={false}>
@@ -96,20 +120,6 @@ export function MoodsScreen() {
               ))}
             </Card>
           )}
-        </Section>
-
-        {/* Which moods the keyboard's space bar slides through, and in what order. */}
-        <Section title={s.advanced}>
-          <Card>
-            <Row
-              icon="arrow.left.arrow.right"
-              label={s.orderMascots}
-              value={spaceBar.map((i) => (i.kind === 'flittry' ? tr.moods[i.mood] : i.mood.name)).join(' · ')}
-              // Cast until the dev server adds the new route to the typed routes.
-              onPress={() => router.push('/mood/order' as Href)}
-            />
-          </Card>
-          <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.orderHint}</Text>
         </Section>
       </ScrollView>
 

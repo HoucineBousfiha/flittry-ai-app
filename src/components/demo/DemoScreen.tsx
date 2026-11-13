@@ -328,7 +328,7 @@ function ChatScene({ phase, SW, SH }: SceneProps) {
                 </Text>
               </View>
               {AT.replies.map((p, i) => (
-                <View key={i} style={{ position: 'absolute', left: SW * 0.04, right: SW * 0.04, top: p.y * SH - kbTop - SH * 0.036, height: SH * 0.072, borderRadius: SW * 0.035, justifyContent: 'center', paddingHorizontal: SW * 0.04, backgroundColor: t.key }}>
+                <View key={i} style={{ position: 'absolute', left: SW * 0.04, right: SW * 0.04, top: p.y * SH - kbTop - SH * 0.036, height: SH * 0.072, borderRadius: SW * 0.035, justifyContent: 'center', paddingHorizontal: SW * 0.04, backgroundColor: t.kbKey }}>
                   {phase.writing === 'replies' ? (
                     <Animated.Text entering={FadeIn.delay(i * 120).duration(240)} numberOfLines={2} style={{ fontFamily: Fonts.bodySemi, fontSize: font * 0.9, color: t.ink }}>
                       {replies[i]}
@@ -412,8 +412,8 @@ function DemoKeys({ phase, SW, SH, kbTop }: SceneProps & { kbTop: number }) {
       borderRadius: SW * 0.018,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: fn ? t.keyDark : t.key,
-      boxShadow: t.scheme === 'dark' ? '0 1px 0 rgba(0,0,0,0.4)' : '0 1px 0 rgba(120,110,160,0.35)',
+      backgroundColor: fn ? t.kbFn : t.kbKey,
+      boxShadow: `0 1px 1px ${t.kbShadow}`,
     }) as const;
   const letters = (row: number, keys: string) => {
     const total = keys.length * KEY.w + (keys.length - 1) * KEY.gap;
@@ -450,7 +450,7 @@ function DemoKeys({ phase, SW, SH, kbTop }: SceneProps & { kbTop: number }) {
       </View>
       {/* The space bar: ↔ to say "slide", the current mood's mascot faint at its end */}
       <View style={[keyStyle(SPACE.left, SPACE.width, 3), { overflow: 'hidden', flexDirection: 'row' }]}>
-        <SymbolView name="arrow.left.and.right" size={font * 0.95} weight="semibold" tintColor={t.accent} />
+        <SymbolView name="arrow.left.and.right" size={font * 0.95} weight="semibold" tintColor={t.kbAccent} />
         <View style={{ position: 'absolute', right: -h * 0.12, opacity: t.scheme === 'dark' ? 0.45 : 0.35 }}>
           <Mascot mood={mood} size={h * 1.05} glow={false} />
         </View>

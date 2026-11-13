@@ -68,7 +68,9 @@ export const allSetMascotUri = (mood: string) => ik(`/flittry/mascots/all-set/${
 export const emojiUri = (mood: string) => ik(`/flittry/emoji/${mood}.png`, { px: 160 });
 /** Home background, one per appearance (design/home-page-bg-imgs/bg-<light|dark>-moodv3.png, 941 px wide). */
 /** A custom-mood face (src/lib/moodFaces.ts), at a few fixed sizes so the cache is shared. */
-export const faceUri = (id: string, points: number) => ik(`/flittry/faces/${id}.png`, { px: points * PixelRatio.get() > 300 ? 512 : points * PixelRatio.get() > 160 ? 300 : 160 });
+/** A custom mood's face; `gray`: the grayscale copy (ImageKit), as in the keyboard's mood bar. */
+export const faceUri = (id: string, points: number, gray = false) =>
+  ik(`/flittry/faces/${id}.png`, { px: points * PixelRatio.get() > 300 ? 512 : points * PixelRatio.get() > 160 ? 300 : 160, before: gray ? 'e-grayscale' : undefined });
 
 /** The default profile picture (no account photo): 300 px covers the largest use (96 pt at 3x). */
 export const defaultAvatarUri = () => ik('/flittry/profile/avatar-default.png', { px: 300 });

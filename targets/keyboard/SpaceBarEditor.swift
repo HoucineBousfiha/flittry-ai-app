@@ -346,8 +346,9 @@ private final class EditorTile: UIControl {
     func apply(theme: KeyboardTheme) {
         surface.style = onBar ? .letter(theme) : .function(theme)
         label.textColor = theme.ink
-        badge.backgroundColor = onBar ? theme.functionKeyBottom : theme.primaryTop
-        badge.tintColor = onBar ? theme.ink : theme.onPrimary
+        // ✕ (remove) is red, like the app's delete color; + (add) is the accent.
+        badge.backgroundColor = onBar ? UIColor(hex: 0xF2354B) : theme.primaryTop
+        badge.tintColor = .white
     }
 
     override func layoutSubviews() {
