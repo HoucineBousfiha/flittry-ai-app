@@ -19,8 +19,9 @@ enum Mood: String, CaseIterable {
     }
 }
 
-/// The glass bar of moods shown while the space bar is held: a rounded highlight glides to the
-/// selected mood, which is in color and a little bigger; the others are gray.
+/// The glass bar of moods shown while the space bar is held (the user's space-bar moods, up to 5):
+/// a rounded highlight glides to the selected mood, which is in color and a little bigger; the
+/// others are gray.
 final class MoodBarView: UIView {
     private let glass: UIVisualEffectView
     private let highlight = UIView()
@@ -50,9 +51,19 @@ final class MoodBarView: UIView {
         highlight.layer.shadowRadius = 7
         highlight.layer.shadowOpacity = 0.28
         addSubview(highlight)
-        slots = Mood.allCases.map { MoodSlot(mood: $0) }
-        slots.forEach { addSubview($0) }
+        setMoods(Mood.allCases.map { MoodArt.flittry($0) })
     }
+
+    /// The moods to show, in order (their pictures).
+    func setMoods(_ arts: [MoodArt]) {
+        slots.forEach { $0.removeFromSuperview() }
+        slots = arts.map { MoodSlot(art: $0) }
+        slots.forEach { addSubview($0) }
+        selected = min(selected, max(0, slots.count - 1))
+        setNeedsLayout()
+    }
+
+    var count: Int { slots.count }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
@@ -66,7 +77,9 @@ final class MoodBarView: UIView {
         }
     }
 
-    private var slotWidth: CGFloat { (bounds.width - 12) / CGFloat(slots.count) }
+    /// Five fill the bar; fewer keep the same width, centered.
+    private var slotWidth: CGFloat { (bounds.width - 12) / CGFloat(max(slots.count, SpaceBarList.max)) }
+    private var firstX: CGFloat { bounds.midX - slotWidth * CGFloat(slots.count) / 2 }
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -74,13 +87,13 @@ final class MoodBarView: UIView {
         let w = slotWidth
         for (i, slot) in slots.enumerated() {
             slot.bounds = CGRect(x: 0, y: 0, width: w, height: bounds.height - 12)
-            slot.center = CGPoint(x: 6 + w * (CGFloat(i) + 0.5), y: bounds.midY)
+            slot.center = CGPoint(x: firstX + w * (CGFloat(i) + 0.5), y: bounds.midY)
         }
         placeHighlight()
     }
 
     private func placeHighlight() {
-        highlight.frame = CGRect(x: 6 + slotWidth * CGFloat(selected), y: 6, width: slotWidth, height: bounds.height - 12)
+        highlight.frame = CGRect(x: firstX + slotWidth * CGFloat(selected), y: 6, width: slotWidth, height: bounds.height - 12)
     }
 
     func select(_ index: Int, animated: Bool) {
@@ -97,15 +110,17 @@ final class MoodBarView: UIView {
     }
 }
 
-/// One mood in the bar: the gray mascot, with the color one fading in (and growing) when selected.
+/// One mood in the bar: the gray picture, with the color one fading in (and growing) when selected.
 private final class MoodSlot: UIView {
     private let gray = UIImageView()
     private let color = UIImageView()
+    private let scale: CGFloat
 
-    init(mood: Mood) {
+    init(art: MoodArt) {
+        scale = art.scale
         super.init(frame: .zero)
-        gray.image = UIImage(named: "mascot-\(mood.rawValue)-gray")
-        color.image = UIImage(named: "mascot-\(mood.rawValue)")
+        gray.image = art.gray
+        color.image = art.image
         [gray, color].forEach {
             $0.contentMode = .scaleAspectFit
             addSubview($0)
@@ -119,7 +134,7 @@ private final class MoodSlot: UIView {
         super.layoutSubviews()
         // The images' ball fills 70% of the square (scripts/make-keyboard-mascots.py): a 56 pt ball,
         // big enough to recognize each mood even in gray. Edges past the bar are cut off on purpose.
-        let side: CGFloat = 56 / 0.7
+        let side: CGFloat = 56 / 0.7 * scale
         let frame = CGRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
         gray.frame = frame
         color.frame = frame

@@ -196,6 +196,58 @@ final class KeyboardView: UIView {
         updateSpaceMascot(animated: true)
     }
 
+    // MARK: Space-bar moods
+
+    /// The moods in the slider while the space bar is held (set when it opens).
+    private var barChoices: [MoodChoice] = []
+
+    /// The space bar's moods: the newest of the app's list and the keyboard's own.
+    var spaceBarList: SpaceBarList {
+        [SharedStore.keyboardSpaceBar(), sharedSettings?.spaceBarMoods].compactMap { $0 }.max { $0.at < $1.at }
+            ?? SpaceBarList(ids: SpaceBarList.defaultIds, at: 0)
+    }
+
+    /// Saves a new order from the keyboard (the app picks it up next time it opens).
+    func saveSpaceBar(_ choices: [MoodChoice]) {
+        SharedStore.saveSpaceBar(SpaceBarList(ids: choices.prefix(SpaceBarList.max).map(\.id), at: Date().timeIntervalSince1970 * 1000))
+    }
+
+    /// What the slider shows: the list without what can't be used (Sassy under 18, a deleted or
+    /// locked mood of the user's own); the default five if nothing is left.
+    func spaceBarChoices(_ ids: [String]? = nil) -> [MoodChoice] {
+        func usable(_ list: [String]) -> [MoodChoice] {
+            var seen = Set<String>()
+            return list.compactMap { MoodChoice(id: $0) }.filter { choice in
+                guard seen.insert(choice.id).inserted, isUsable(choice) else { return false }
+                return true
+            }
+        }
+        let choices = usable(ids ?? spaceBarList.ids)
+        return choices.isEmpty ? usable(SpaceBarList.defaultIds) : choices
+    }
+
+    func isUsable(_ choice: MoodChoice) -> Bool {
+        switch choice {
+        case .flittry(let mood): return mood != .sassy || sharedSettings?.adult != false
+        case .custom(let id): return sharedSettings?.customMoods?.contains { $0.id == id && !$0.isLocked } == true
+        }
+    }
+
+    func art(for choice: MoodChoice) -> MoodArt {
+        switch choice {
+        case .flittry(let mood): return .flittry(mood)
+        case .custom(let id):
+            return sharedSettings?.customMoods?.first { $0.id == id }.map(MoodArt.custom) ?? .flittry(Mood.allCases[Mood.center])
+        }
+    }
+
+    func name(for choice: MoodChoice) -> String {
+        switch choice {
+        case .flittry(let mood): return mood.name(in: sharedSettings?.appLanguage)
+        case .custom(let id): return sharedSettings?.customMoods?.first { $0.id == id }?.name ?? ""
+        }
+    }
+
     // Apple's iPhone keyboard proportions, in points.
     private struct Metrics {
         /// The strip above the keys, like Apple's suggestion bar. Empty for now (it will hold the
@@ -344,6 +396,7 @@ final class KeyboardView: UIView {
         // Reply: Flittry's replies to the message (they close Translate).
         translatePanel.onReply = { [weak self] in self?.showReplies(true) }
         moodsPanel.onClose = { [weak self] in self?.showMoods(false) }
+        moodsPanel.onSaveOrder = { [weak self] order in self?.saveSpaceBar(order) }
         moodsPanel.onLocked = { [weak self] reason in
             UINotificationFeedbackGenerator().notificationOccurred(.warning)
             self?.toast.show(reason)
@@ -382,6 +435,7 @@ final class KeyboardView: UIView {
         }
         guard on != showingMoods else { return }
         showingMoods = on
+        if !on { moodsPanel.setEditing(false, animated: false) }
         cover(with: moodsPanel, on: on)
     }
 
@@ -391,6 +445,8 @@ final class KeyboardView: UIView {
             selected: selected,
             adult: sharedSettings?.adult ?? true,
             appLanguage: sharedSettings?.appLanguage,
+            spaceBar: spaceBarChoices(),
+            defaultSpaceBar: spaceBarChoices(SpaceBarList.defaultIds),
             strings: strings
         )
     }
@@ -658,12 +714,11 @@ final class KeyboardView: UIView {
     private func updateSpaceMascot(animated: Bool) {
         guard let space = keys.firstIndex(of: .space) else { return }
         // While sliding: the mood under the finger; else the mood in use (maybe the user's own).
-        let custom = moodMode ? nil : activeCustomMood
-        let mood = Mood.allCases[moodMode ? moodBar.selected : currentMood]
-        let art = custom.map(MoodArt.custom) ?? .flittry(mood)
+        let choice = moodMode && barChoices.indices.contains(moodBar.selected) ? barChoices[moodBar.selected] : moodChoice
+        let art = art(for: choice)
         // A plain space bar while searching emojis, like Apple's.
         keyViews[space].setMascot(mode == .typing ? art.image : nil, alpha: theme.spaceMascotAlpha, scale: art.scale, animated: animated)
-        keyViews[space].accessibilityValue = custom?.name ?? mood.name(in: sharedSettings?.appLanguage)
+        keyViews[space].accessibilityValue = name(for: choice)
     }
 
     private func accessibilityName(for kind: KeyKind) -> String {
@@ -982,9 +1037,12 @@ final class KeyboardView: UIView {
         guard !moodMode, spaceTouch != nil else { return }
         moodMode = true
         popup.isHidden = true
-        moodAtStart = currentMood
+        // The user's space-bar moods; the slide starts on the mood in use (the middle if it isn't one).
+        barChoices = spaceBarChoices()
+        moodBar.setMoods(barChoices.map { art(for: $0) })
+        moodAtStart = barChoices.firstIndex(of: moodChoice) ?? barChoices.count / 2
         moodBar.select(moodAtStart, animated: false)
-        moodName.text = Mood.allCases[moodAtStart].name(in: sharedSettings?.appLanguage)
+        moodName.text = name(for: barChoices[moodAtStart])
         tick.prepare()
         haptics.impactOccurred(intensity: 0.7)
         if let space = keys.firstIndex(of: .space) { keyViews[space].isActive = true }
@@ -998,10 +1056,10 @@ final class KeyboardView: UIView {
     }
 
     private func slideMood(by dx: CGFloat) {
-        let index = min(Mood.allCases.count - 1, max(0, moodAtStart + Int((dx / Self.moodStep).rounded())))
+        let index = min(barChoices.count - 1, max(0, moodAtStart + Int((dx / Self.moodStep).rounded())))
         guard index != moodBar.selected else { return }
         moodBar.select(index, animated: true)
-        moodName.text = Mood.allCases[index].name(in: sharedSettings?.appLanguage)
+        moodName.text = name(for: barChoices[index])
         updateSpaceMascot(animated: true)
         // The tick on every switch (iOS only plays it with Full Access on).
         tick.selectionChanged()
@@ -1010,10 +1068,9 @@ final class KeyboardView: UIView {
 
     private func stopMoodMode() {
         moodMode = false
-        // Sliding to another mood picks one of the five (and leaves the user's own mood); a hold
-        // without a move keeps the mood in use.
-        if moodBar.selected != moodAtStart || activeCustomMood == nil {
-            choose(.flittry(Mood.allCases[moodBar.selected]))
+        // Sliding picks the mood under the finger; a hold without a move keeps the mood in use.
+        if barChoices.indices.contains(moodBar.selected), moodBar.selected != moodAtStart || !barChoices.contains(moodChoice) {
+            choose(barChoices[moodBar.selected])
         }
         if let space = keys.firstIndex(of: .space) { keyViews[space].isActive = false }
         updateSpaceMascot(animated: true)
