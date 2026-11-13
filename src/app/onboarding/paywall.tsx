@@ -18,6 +18,7 @@ import { Title } from '@/components/onboarding/Typography';
 import { isArabicLaunch, useT } from '@/i18n';
 import { queueSaveOffer } from '@/lib/auth';
 import { finishOnboarding } from '@/lib/backend';
+import { openWebPage } from '@/lib/links';
 import { markUri, paywallBgUri } from '@/lib/imagekit';
 import { Fonts, useTheme } from '@/theme';
 
@@ -158,11 +159,11 @@ export default function Paywall() {
               <Text style={{ marginTop: ob.s(12), minHeight: ob.s(36), fontFamily: Fonts.body, fontSize: ob.s(13.5), lineHeight: ob.s(18), color: t.inkMuted, textAlign: 'center' }}>
                 {plan === 'yearly' ? tr.paywall.yearlyTerms(money(YEARLY_PRICE)) : tr.paywall.weeklyTerms(money(WEEKLY_PRICE))}
               </Text>
-              {/* Legal links, on one line. They need their real targets (M8). */}
+              {/* Legal links, on one line: the website's pages in the app language. */}
               <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: ob.s(8), marginTop: 0, marginBottom: ob.s(10) }}>
-                <TextLink label={tr.paywall.terms} underline size={ob.s(14.5)} style={{ paddingHorizontal: 0, paddingVertical: 0 }} />
+                <TextLink label={tr.paywall.terms} onPress={() => openWebPage('terms')} underline size={ob.s(14.5)} style={{ paddingHorizontal: 0, paddingVertical: 0 }} />
                 <Text style={{ color: t.inkMuted }}>·</Text>
-                <TextLink label={tr.paywall.privacy} underline size={ob.s(14.5)} style={{ paddingHorizontal: 0, paddingVertical: 0 }} />
+                <TextLink label={tr.paywall.privacy} onPress={() => openWebPage('privacy')} underline size={ob.s(14.5)} style={{ paddingHorizontal: 0, paddingVertical: 0 }} />
               </View>
             </View>
           }>

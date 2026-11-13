@@ -1,0 +1,169 @@
+---
+import '../styles/global.css';
+import { DICT, LANGS, href, type Lang } from '../i18n';
+import { SITE, IMG } from '../lib/site';
+import StoreButton from '../components/StoreButton.astro';
+
+interface Props {
+  lang?: Lang;
+  title?: string;
+  description?: string;
+}
+const { lang = 'en', title } = Astro.props;
+const t = DICT[lang];
+const description = Astro.props.description ?? t.meta.description;
+const pageTitle = title ? `${title} · ${SITE.name}` : t.meta.homeTitle;
+/** The page's address without its language: "/fr/about/" → "/about". */
+const page = Astro.url.pathname.replace(/^\/(fr|ar)(?=\/|$)/, '').replace(/\/$/, '') || '/';
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const home = href(lang, '/');
+const links = [
+  { href: `${home}#how`, label: t.nav.how },
+  { href: `${home}#moods`, label: t.nav.moods },
+  { href: `${home}#plans`, label: t.nav.plans },
+  { href: href(lang, '/about'), label: t.nav.about, page: '/about' },
+  { href: href(lang, '/support'), label: t.nav.support, page: '/support' },
+];
+---
+
+<!doctype html>
+<html lang={lang} dir={t.dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {LANGS.map((l) => <link rel="alternate" hreflang={l} href={new URL(href(l, page), Astro.site)} />)}
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#F6F2FF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#170D30" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={IMG.share} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://ik.imagekit.io" crossorigin />
+    <script is:inline>
+      // Before the first paint: use the saved theme, if the visitor chose one.
+      try {
+        var t = localStorage.getItem('flittry-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">{t.nav.skip}</a>
+    <header class="nav wrap" data-open="false">
+      <nav class="nav__bar" aria-label={t.nav.main}>
+        <a class="brand" href={home} aria-label={t.nav.home}>
+          <img class="only-light" src={IMG.icon('light', 108)} alt="" width="36" height="36" />
+          <img class="only-dark" src={IMG.icon('dark', 108)} alt="" width="36" height="36" />
+          Flittry
+        </a>
+        <ul class="nav__links" id="nav-links">
+          {
+            links.map((l) => (
+              <li>
+                <a href={l.href} aria-current={l.page === page ? 'page' : undefined}>
+                  {l.label}
+                </a>
+              </li>
+            ))
+          }
+          <li class="lang" role="group" aria-label={t.nav.language}>
+            {
+              LANGS.map((l) => (
+                <a href={href(l, page)} lang={l} hreflang={l} aria-current={l === lang ? 'true' : undefined} aria-label={DICT[l].label}>
+                  {DICT[l].short}
+                </a>
+              ))
+            }
+          </li>
+        </ul>
+        <button class="icon-btn theme-toggle" type="button" aria-label={t.nav.theme}>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z" /></svg>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5" /></svg>
+        </button>
+        <span class="nav__cta"><StoreButton lang={lang} small /></span>
+        <button class="icon-btn nav__menu-btn" type="button" aria-label={t.nav.menu} aria-expanded="false" aria-controls="nav-links">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>
+        </button>
+      </nav>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="footer">
+      <div class="wrap">
+        <div class="footer__grid">
+          <div class="footer__brand">
+            <a class="brand" href={home}>
+              <img class="only-light" src={IMG.icon('light', 108)} alt="" width="36" height="36" loading="lazy" />
+              <img class="only-dark" src={IMG.icon('dark', 108)} alt="" width="36" height="36" loading="lazy" />
+              Flittry
+            </a>
+            <p class="muted" style="margin-top:14px;max-width:22em">{t.footer.tagline}</p>
+          </div>
+          <div>
+            <h2>{t.footer.product}</h2>
+            <ul>
+              <li><a href={`${home}#how`}>{t.footer.how}</a></li>
+              <li><a href={`${home}#moods`}>{t.footer.moods}</a></li>
+              <li><a href={`${home}#plans`}>{t.footer.plans}</a></li>
+              <li><a href={`${home}#questions`}>{t.footer.questions}</a></li>
+            </ul>
+          </div>
+          <div>
+            <h2>{t.footer.company}</h2>
+            <ul>
+              <li><a href={href(lang, '/about')}>{t.footer.about}</a></li>
+              <li><a href={href(lang, '/contact')}>{t.footer.contact}</a></li>
+              <li><a href={href(lang, '/support')}>{t.footer.support}</a></li>
+            </ul>
+          </div>
+          <div>
+            <h2>{t.footer.legal}</h2>
+            <ul>
+              <li><a href={href(lang, '/privacy')}>{t.footer.privacy}</a></li>
+              <li><a href={href(lang, '/terms')}>{t.footer.terms}</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer__base">
+          <span>© {new Date().getFullYear()} {SITE.maker.name}. {t.footer.madeIn}</span>
+          <span>{t.footer.trademark}</span>
+        </div>
+      </div>
+    </footer>
+
+    <script is:inline>
+      (function () {
+        var root = document.documentElement;
+        var toggle = document.querySelector('.theme-toggle');
+        toggle.addEventListener('click', function () {
+          var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+          var next = dark ? 'light' : 'dark';
+          root.dataset.theme = next;
+          try { localStorage.setItem('flittry-theme', next); } catch (e) {}
+        });
+        var nav = document.querySelector('.nav');
+        var menu = document.querySelector('.nav__menu-btn');
+        function setOpen(open) {
+          nav.dataset.open = String(open);
+          menu.setAttribute('aria-expanded', String(open));
+        }
+        menu.addEventListener('click', function () { setOpen(nav.dataset.open !== 'true'); });
+        nav.querySelectorAll('.nav__links a').forEach(function (a) { a.addEventListener('click', function () { setOpen(false); }); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+        document.addEventListener('click', function (e) { if (!nav.contains(e.target)) setOpen(false); });
+      })();
+    </script>
+  </body>
+</html>

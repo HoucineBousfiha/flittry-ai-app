@@ -47,8 +47,8 @@ final class RepliesPanel: UIView {
 
     private let mascot = UIImageView()
     private let title = UILabel()
-    private let close = UIButton(type: .system)
-    private let flag = UIButton(type: .system)
+    private let close = SoftButton()
+    private let flag = SoftButton()
     private let reasons = ReportReasonsView()
     private var cards: [ReplyCard] = []
     /// What's being reported while the reasons show, else nil.
@@ -59,21 +59,20 @@ final class RepliesPanel: UIView {
     private var revealTimer: Timer?
     private var theme = KeyboardTheme.light
     private var isRTL = false
+    private var mascotScale: CGFloat = 1
 
     private static let thinkingTime: TimeInterval = 1.4
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         mascot.contentMode = .scaleAspectFit
-        title.font = UIFont.systemFont(ofSize: 15, weight: .bold)
+        title.font = .flittry(16, .bold)
         close.setImage(UIImage(systemName: "keyboard.chevron.compact.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)), for: .normal)
-        close.layer.cornerRadius = 15
         close.addAction(UIAction { [weak self] _ in
             guard let self else { return }
             if self.reporting != nil { self.endReport() } else { self.onClose?() }
         }, for: .touchUpInside)
         flag.setImage(UIImage(systemName: "flag", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)), for: .normal)
-        flag.layer.cornerRadius = 15
         flag.isHidden = true
         flag.addAction(UIAction { [weak self] _ in
             guard let self else { return }
@@ -146,16 +145,15 @@ final class RepliesPanel: UIView {
     func apply(theme: KeyboardTheme) {
         self.theme = theme
         title.textColor = theme.ink
-        close.tintColor = theme.ink
-        close.backgroundColor = theme.functionKey
-        flag.tintColor = theme.ink
-        flag.backgroundColor = theme.functionKey
+        close.style = .function(theme)
+        flag.style = .function(theme)
         cards.forEach { $0.apply(theme: theme) }
         reasons.apply(theme: theme)
     }
 
     /// Starts over: the mascot writes for a moment, then the replies come in.
-    func show(mood: Mood, moodName: String, writing: @escaping (String) -> String, replies: [String], rtl: Bool, closeLabel: String) {
+    /// `art`: the mood's picture (a custom mood's face); nil: the Flittry mascot of `mood`.
+    func show(mood: Mood, art: MoodArt? = nil, moodName: String, writing: @escaping (String) -> String, replies: [String], rtl: Bool, closeLabel: String) {
         isRTL = rtl
         self.moodName = moodName
         revealed = false
@@ -167,7 +165,9 @@ final class RepliesPanel: UIView {
         semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
         title.textAlignment = rtl ? .right : .left
         close.accessibilityLabel = closeLabel
-        mascot.image = UIImage(named: "mascot-\(mood.rawValue)")
+        let picture = art ?? .flittry(mood)
+        mascot.image = picture.image
+        mascotScale = picture.scale
         revealTimer?.invalidate()
         dotsTimer?.invalidate()
         for card in cards { card.setLoading(rtl: rtl) }
@@ -228,7 +228,9 @@ final class RepliesPanel: UIView {
             flagFrame.origin.x = bounds.width - flagFrame.maxX
             titleFrame.origin.x = bounds.width - titleFrame.maxX
         }
-        mascot.frame = mascotFrame
+        // bounds + center: it bobs while "writing"; a face is drawn bigger (MoodArt).
+        mascot.bounds = CGRect(x: 0, y: 0, width: mascotFrame.width * mascotScale, height: mascotFrame.height * mascotScale)
+        mascot.center = CGPoint(x: mascotFrame.midX, y: mascotFrame.midY)
         close.frame = closeFrame
         flag.frame = flagFrame
         title.frame = titleFrame
@@ -248,25 +250,29 @@ private final class ReplyCard: UIControl {
     private(set) var text = ""
     private let label = UILabel()
     private let shimmer = UIView()
+    /// The indigo "insert" button: the same as the return key, small.
+    private let insertButton = SoftBackground()
     private let insertIcon = UIImageView()
+    private let surface = SoftBackground()
     private var theme = KeyboardTheme.light
     private var rtl = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        layer.cornerRadius = 14
-        layer.cornerCurve = .continuous
-        layer.shadowOffset = CGSize(width: 0, height: 1)
-        layer.shadowRadius = 0
-        layer.shadowOpacity = 1
-        label.font = .systemFont(ofSize: 16, weight: .medium)
+        surface.cornerRadius = 16
+        surface.shadowRadius = 3
+        surface.shadowOffset = 2
+        addSubview(surface)
+        label.font = .flittry(16, .medium)
         label.numberOfLines = 2
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.85
         shimmer.layer.cornerRadius = 5
-        insertIcon.image = UIImage(systemName: "arrow.up.circle.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold))
+        insertIcon.image = UIImage(systemName: "arrow.up", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .bold))
         insertIcon.contentMode = .center
-        [shimmer, label, insertIcon].forEach {
+        insertButton.shadowRadius = 2
+        insertButton.shadowOffset = 1.5
+        [shimmer, label, insertButton, insertIcon].forEach {
             $0.isUserInteractionEnabled = false
             addSubview($0)
         }
@@ -289,16 +295,20 @@ private final class ReplyCard: UIControl {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override var isHighlighted: Bool {
-        didSet { backgroundColor = isHighlighted ? theme.keyPressed : theme.key }
+        didSet {
+            guard isHighlighted != oldValue else { return }
+            surface.isPressed = isHighlighted
+            springPress(isHighlighted, scale: 0.97)
+        }
     }
 
     func apply(theme: KeyboardTheme) {
         self.theme = theme
-        backgroundColor = theme.key
-        layer.shadowColor = theme.keyShadow.cgColor
+        surface.style = .letter(theme)
         label.textColor = theme.ink
         shimmer.backgroundColor = theme.ink.withAlphaComponent(0.12)
-        insertIcon.tintColor = theme.accent
+        insertButton.style = .primary(theme)
+        insertIcon.tintColor = theme.onPrimary
     }
 
     func setLoading(rtl: Bool) {
@@ -307,6 +317,7 @@ private final class ReplyCard: UIControl {
         label.text = nil
         label.alpha = 0
         insertIcon.alpha = 0
+        insertButton.alpha = 0
         isEnabled = false
         label.textAlignment = rtl ? .right : .left
         shimmer.alpha = 1
@@ -334,6 +345,7 @@ private final class ReplyCard: UIControl {
             self.label.alpha = 1
             self.label.transform = .identity
             self.insertIcon.alpha = 1
+            self.insertButton.alpha = 1
         } completion: { _ in
             self.shimmer.layer.removeAllAnimations()
         }
@@ -341,7 +353,7 @@ private final class ReplyCard: UIControl {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius).cgPath
+        surface.frame = bounds
         let pad: CGFloat = 14
         let icon: CGFloat = 26
         var iconFrame = CGRect(x: bounds.width - pad - icon + 4, y: (bounds.height - icon) / 2, width: icon, height: icon)
@@ -353,6 +365,7 @@ private final class ReplyCard: UIControl {
             shimmerFrame.origin.x = bounds.width - shimmerFrame.maxX
         }
         insertIcon.frame = iconFrame
+        insertButton.frame = iconFrame
         label.frame = textFrame
         shimmer.frame = shimmerFrame
     }
@@ -362,7 +375,7 @@ private final class ReplyCard: UIControl {
 private final class ReportReasonsView: UIView {
     var onPick: ((ReportReason) -> Void)?
     var isRTL = false { didSet { setNeedsLayout() } }
-    private var buttons: [(ReportReason, UIButton)] = []
+    private var buttons: [(ReportReason, SoftButton)] = []
     private let status = UILabel()
     private let spinner = UIActivityIndicatorView(style: .medium)
     private var theme = KeyboardTheme.light
@@ -370,12 +383,10 @@ private final class ReportReasonsView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         buttons = ReportReason.allCases.map { reason in
-            let button = UIButton(type: .system)
-            button.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+            let button = SoftButton(cornerRadius: 14)
+            button.titleLabel?.font = .flittry(15, .semibold)
             button.titleLabel?.adjustsFontSizeToFitWidth = true
             button.titleLabel?.minimumScaleFactor = 0.8
-            button.layer.cornerRadius = 12
-            button.layer.cornerCurve = .continuous
             button.addAction(UIAction { [weak self] _ in
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 self?.onPick?(reason)
@@ -383,7 +394,7 @@ private final class ReportReasonsView: UIView {
             addSubview(button)
             return (reason, button)
         }
-        status.font = .systemFont(ofSize: 16, weight: .semibold)
+        status.font = .flittry(16, .semibold)
         status.textAlignment = .center
         status.numberOfLines = 3
         status.isHidden = true
@@ -400,12 +411,7 @@ private final class ReportReasonsView: UIView {
     func apply(theme: KeyboardTheme) {
         self.theme = theme
         for (_, button) in buttons {
-            button.backgroundColor = theme.key
-            button.setTitleColor(theme.ink, for: .normal)
-            button.layer.shadowColor = theme.keyShadow.cgColor
-            button.layer.shadowOffset = CGSize(width: 0, height: 1)
-            button.layer.shadowRadius = 0
-            button.layer.shadowOpacity = 1
+            button.style = .letter(theme)
         }
         status.textColor = theme.ink
         spinner.color = theme.ink
@@ -441,7 +447,6 @@ private final class ReportReasonsView: UIView {
             let column = CGFloat(i % 2)
             let x = isRTL ? bounds.width - (column + 1) * w - column * gap : column * (w + gap)
             button.frame = CGRect(x: x, y: CGFloat(i / 2) * (h + gap), width: w, height: h)
-            button.layer.shadowPath = UIBezierPath(roundedRect: button.bounds, cornerRadius: 12).cgPath
         }
         status.frame = bounds.insetBy(dx: 12, dy: 0)
         spinner.center = CGPoint(x: bounds.midX, y: bounds.midY)

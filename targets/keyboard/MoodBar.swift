@@ -58,8 +58,8 @@ final class MoodBarView: UIView {
 
     func apply(theme: KeyboardTheme) {
         highlight.backgroundColor = theme.key.withAlphaComponent(0.85)
-        highlight.layer.borderColor = UIColor(hex: 0x9C7CF7).cgColor
-        highlight.layer.shadowColor = UIColor(hex: 0x7A4DF0).cgColor
+        highlight.layer.borderColor = theme.accent.withAlphaComponent(0.6).cgColor
+        highlight.layer.shadowColor = theme.accent.cgColor
         if #unavailable(iOS 26.0) {
             glass.layer.borderWidth = 1.5
             glass.layer.borderColor = UIColor.white.withAlphaComponent(theme.key == KeyboardTheme.light.key ? 0.95 : 0.18).cgColor

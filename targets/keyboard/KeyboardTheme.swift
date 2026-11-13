@@ -4,10 +4,23 @@ import UIKit
 struct KeyboardTheme {
     let backgroundTop: UIColor
     let backgroundBottom: UIColor
+    /// Letter keys: a soft "puffy" fill, `key` at the top shading to `keyBottom`.
     let key: UIColor
+    let keyBottom: UIColor
     let keyPressed: UIColor
+    /// Shift, delete, 123, globe, emoji: gray, a step quieter than the letters.
     let functionKey: UIColor
+    let functionKeyBottom: UIColor
     let functionKeyPressed: UIColor
+    /// The light line along a key's top edge that makes it look raised.
+    let keyHighlight: UIColor
+    /// The return key: Flittry's indigo button gradient (primaryGradient in src/theme).
+    let primaryTop: UIColor
+    let primaryBottom: UIColor
+    let onPrimary: UIColor
+    /// Done / copied: a calm green, top to bottom.
+    let successTop: UIColor
+    let successBottom: UIColor
     let ink: UIColor
     let accent: UIColor
     let onAccent: UIColor
@@ -18,36 +31,54 @@ struct KeyboardTheme {
     /// The chosen mood's mascot behind the space bar: just visible, never in the way of typing.
     let spaceMascotAlpha: CGFloat
 
+    // Unisex palette: cool slate neutrals (no gray or pink tint) and one accent, a deep
+    // indigo close to Flittry’s violet. Color lives in the accent and the mascots only.
     static let light = KeyboardTheme(
-        backgroundTop: UIColor(hex: 0xF3EDFF),
-        backgroundBottom: UIColor(hex: 0xE8DFFF),
+        backgroundTop: UIColor(hex: 0xF2F3F6),
+        backgroundBottom: UIColor(hex: 0xE5E7EC),
         key: UIColor(hex: 0xFFFFFF),
-        keyPressed: UIColor(hex: 0xE4DEF5),
-        functionKey: UIColor(hex: 0xD5D3E0),
+        keyBottom: UIColor(hex: 0xF5F6F8),
+        keyPressed: UIColor(hex: 0xE2E4EA),
+        functionKey: UIColor(hex: 0xD8DBE2),
+        functionKeyBottom: UIColor(hex: 0xCCD0D8),
         functionKeyPressed: UIColor(hex: 0xFFFFFF),
-        ink: UIColor(hex: 0x2A1B5E),
-        accent: UIColor(hex: 0x7A4DF0),
+        keyHighlight: UIColor.white,
+        primaryTop: UIColor(hex: 0x5A55EE),
+        primaryBottom: UIColor(hex: 0x4338CA),
+        onPrimary: .white,
+        successTop: UIColor(hex: 0x2FBF71),
+        successBottom: UIColor(hex: 0x1F9D57),
+        ink: UIColor(hex: 0x1C1E26),
+        accent: UIColor(hex: 0x4F46E5),
         onAccent: .white,
-        keyShadow: UIColor(red: 120 / 255, green: 110 / 255, blue: 160 / 255, alpha: 0.35),
+        keyShadow: UIColor(red: 28 / 255, green: 32 / 255, blue: 48 / 255, alpha: 0.22),
         popup: UIColor(hex: 0xFFFFFF),
-        popupShadow: UIColor(red: 60 / 255, green: 40 / 255, blue: 120 / 255, alpha: 0.35),
-        spaceMascotAlpha: 0.2
+        popupShadow: UIColor(red: 20 / 255, green: 24 / 255, blue: 40 / 255, alpha: 0.3),
+        spaceMascotAlpha: 0.1
     )
 
     static let dark = KeyboardTheme(
-        backgroundTop: UIColor(hex: 0x221845),
-        backgroundBottom: UIColor(hex: 0x170D30),
-        key: UIColor(hex: 0x3A2F63),
-        keyPressed: UIColor(hex: 0x5A4D8C),
-        functionKey: UIColor(hex: 0x2A2149),
-        functionKeyPressed: UIColor(hex: 0x3A2F63),
-        ink: UIColor(hex: 0xF3EFFF),
-        accent: UIColor(hex: 0xB9A2FF),
-        onAccent: UIColor(hex: 0x170D30),
-        keyShadow: UIColor(white: 0, alpha: 0.4),
-        popup: UIColor(hex: 0x5E5190),
+        backgroundTop: UIColor(hex: 0x1D1F26),
+        backgroundBottom: UIColor(hex: 0x14151A),
+        key: UIColor(hex: 0x3A3D47),
+        keyBottom: UIColor(hex: 0x30333C),
+        keyPressed: UIColor(hex: 0x4D515D),
+        functionKey: UIColor(hex: 0x2A2C34),
+        functionKeyBottom: UIColor(hex: 0x23252C),
+        functionKeyPressed: UIColor(hex: 0x3A3D47),
+        keyHighlight: UIColor.white.withAlphaComponent(0.1),
+        primaryTop: UIColor(hex: 0x6366F1),
+        primaryBottom: UIColor(hex: 0x4F46E5),
+        onPrimary: .white,
+        successTop: UIColor(hex: 0x34C77B),
+        successBottom: UIColor(hex: 0x22A762),
+        ink: UIColor(hex: 0xF1F2F5),
+        accent: UIColor(hex: 0x8B93F8),
+        onAccent: UIColor(hex: 0x14151A),
+        keyShadow: UIColor(white: 0, alpha: 0.5),
+        popup: UIColor(hex: 0x4A4D59),
         popupShadow: UIColor(white: 0, alpha: 0.55),
-        spaceMascotAlpha: 0.26
+        spaceMascotAlpha: 0.12
     )
 }
 

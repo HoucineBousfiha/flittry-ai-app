@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { getAnswers, isOnboardingDone, subscribeAnswers } from '@/components/onboarding/answers';
 import { chosenMood } from '@/components/onboarding/recap';
 import { getLanguage, subscribeLanguage } from '@/i18n';
+import { getCustomMoods, subscribeCustomMoods } from '@/lib/customMoods';
 import { env } from '@/lib/env';
 
 /**
@@ -44,6 +45,12 @@ export type KeyboardSettings = {
   /** Public Sentry DSN (not a secret), for reports sent from the keyboard. Null without Sentry. */
   sentryDsn: string | null;
   environment: 'development' | 'production';
+  /**
+   * The account's own moods (newest first; empty for guests), for the keyboard's Moods panel:
+   * what it shows and picks. Its face is one of the 96 bundled in the keyboard
+   * (`scripts/make-keyboard-faces.py`); null: the Flittry mascot it's built on.
+   */
+  customMoods: { id: string; name: string; mascot: string; face: string | null; locked: boolean }[];
   /** When this was written, in ms. */
   at: number;
 };
@@ -62,6 +69,7 @@ export function keyboardSettings(): KeyboardSettings {
     onboardingDone: isOnboardingDone(),
     sentryDsn: env.sentryDsn ?? null,
     environment: __DEV__ ? 'development' : 'production',
+    customMoods: getCustomMoods().map(({ id, name, mascot, face, locked }) => ({ id, name, mascot, face, locked })),
     at: Date.now(),
   };
 }
@@ -85,12 +93,14 @@ export function startKeyboardSync(): () => void {
   shareSettingsWithKeyboard();
   const stopAnswers = subscribeAnswers(shareSettingsWithKeyboard);
   const stopLanguage = subscribeLanguage(shareSettingsWithKeyboard);
+  const stopMoods = subscribeCustomMoods(shareSettingsWithKeyboard);
   const appState = AppState.addEventListener('change', (state) => {
     if (state === 'active') shareSettingsWithKeyboard();
   });
   return () => {
     stopAnswers();
     stopLanguage();
+    stopMoods();
     appState.remove();
   };
 }

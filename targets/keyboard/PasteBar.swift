@@ -10,22 +10,47 @@ final class PasteBar: UIView {
     /// Tapped while empty: paste.
     var onPaste: (() -> Void)?
     var onClear: (() -> Void)?
-    /// The violet button, once a message is in: Flittry writes the replies.
+    /// The indigo button, once a message is in: Flittry writes the replies.
     var onGenerate: (() -> Void)?
+    /// The options button at the end of the field.
+    var onOptions: (() -> Void)?
+    var optionsLabel = "" { didSet { optionsButton.accessibilityLabel = optionsLabel } }
+    /// The options are showing: the button turns indigo and its grid turns a quarter.
+    var optionsOpen = false {
+        didSet {
+            guard optionsOpen != oldValue else { return }
+            update()
+            let turn: () -> Void = { self.optionsButton.imageView?.transform = self.optionsOpen ? CGAffineTransform(rotationAngle: .pi / 4) : .identity }
+            if UIAccessibility.isReduceMotionEnabled { turn() } else {
+                UIView.animate(withDuration: 0.4, delay: 0, usingSpringWithDamping: 0.6, initialSpringVelocity: 0, options: [.beginFromCurrentState], animations: turn)
+            }
+        }
+    }
+    /// The options button's center, in `view`'s coordinates (the options grow out of it).
+    func optionsCenter(in view: UIView) -> CGPoint { convert(optionsButton.center, to: view) }
 
     /// The pasted message, or nil for the hint.
     var message: String? { didSet { update() } }
     var placeholder = "" { didSet { update() } }
+    var pasteLabel = "" { didSet { update() } }
+    /// Something is on the clipboard: the small Paste button shows (the hint stays the same).
+    var canPaste = false { didSet { if canPaste != oldValue { update() } } }
     var clearLabel = "" { didSet { clear.accessibilityLabel = clearLabel } }
-    var generateLabel = "" { didSet { generate.accessibilityLabel = generateLabel } }
+    var generateLabel = "" { didSet { update() } }
+    var regenerateLabel = "" { didSet { update() } }
+    /// Replies are showing: the indigo button writes new ones, with the regenerate icon.
+    var regenerates = false { didSet { if regenerates != oldValue { update() } } }
     var isRTL = false { didSet { semanticContentAttribute = isRTL ? .forceRightToLeft : .forceLeftToRight; label.textAlignment = isRTL ? .right : .left; setNeedsLayout() } }
 
     private let glass: UIVisualEffectView
     private let tint = UIView()
     private let sparkles = UIImageView()
     private let label = UILabel()
-    private let clear = UIButton(type: .system)
-    private let generate = UIButton(type: .system)
+    private let clear = SoftButton()
+    private let generate = SoftButton()
+    /// Lighter than the indigo button on purpose: a soft tinted chip, never a filled one.
+    private let pasteChip = SoftButton()
+    private let optionsButton = SoftButton()
     private var theme = KeyboardTheme.light
 
     override init(frame: CGRect) {
@@ -48,15 +73,15 @@ final class PasteBar: UIView {
 
         sparkles.image = UIImage(systemName: "sparkles", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold))
         sparkles.contentMode = .center
-        label.font = .systemFont(ofSize: 16, weight: .medium)
+        label.font = .flittry(16, .medium)
         label.lineBreakMode = .byTruncatingTail
         clear.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .bold)), for: .normal)
-        clear.layer.borderWidth = 1.5
         clear.addAction(UIAction { [weak self] _ in self?.onClear?() }, for: .touchUpInside)
-        generate.setImage(UIImage(systemName: "wand.and.stars", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .bold)), for: .normal)
-        generate.tintColor = .white
         generate.addAction(UIAction { [weak self] _ in self?.onGenerate?() }, for: .touchUpInside)
-        [sparkles, label, generate, clear].forEach { addSubview($0) }
+        pasteChip.addAction(UIAction { [weak self] _ in self?.onPaste?() }, for: .touchUpInside)
+        optionsButton.setImage(UIImage(systemName: "square.grid.2x2", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .bold)), for: .normal)
+        optionsButton.addAction(UIAction { [weak self] _ in self?.onOptions?() }, for: .touchUpInside)
+        [sparkles, label, generate, pasteChip, clear, optionsButton].forEach { addSubview($0) }
 
         isAccessibilityElement = false
         label.isAccessibilityElement = true
@@ -78,23 +103,48 @@ final class PasteBar: UIView {
 
     private func update() {
         let dark = theme.key == KeyboardTheme.dark.key
-        // A violet wash so the glass reads as Flittry's, stronger in dark mode.
-        tint.backgroundColor = theme.accent.withAlphaComponent(dark ? 0.22 : 0.08)
-        tint.layer.borderColor = (dark ? theme.accent.withAlphaComponent(0.45) : UIColor.white.withAlphaComponent(0.9)).cgColor
+        // The inside takes the keys' color (white in light, raised slate in dark) so the field
+        // stands apart from the keyboard background, with a thin indigo edge.
+        tint.backgroundColor = theme.key.withAlphaComponent(dark ? 0.92 : 0.85)
+        tint.layer.borderColor = theme.accent.withAlphaComponent(dark ? 0.45 : 0.22).cgColor
         sparkles.tintColor = theme.accent
         label.text = message ?? placeholder
         label.textColor = message == nil ? theme.ink.withAlphaComponent(0.55) : theme.ink
         label.accessibilityLabel = message ?? placeholder
-        clear.tintColor = theme.ink.withAlphaComponent(0.7)
-        clear.layer.borderColor = theme.ink.withAlphaComponent(0.35).cgColor
-        // ✕ only does something once there's a message.
-        clear.alpha = message == nil ? 0.45 : 1
-        clear.isEnabled = message != nil
-        generate.backgroundColor = theme.accent
-        generate.tintColor = theme.onAccent
+        pasteChip.isHidden = message != nil || !canPaste
+        // Icon only: the clipboard says "paste" on its own; VoiceOver still reads the word. A small
+        // gray button with a indigo icon: quieter than the indigo one.
+        pasteChip.style = .function(theme)
+        pasteChip.tintColor = theme.accent
+        pasteChip.setImage(UIImage(systemName: "doc.on.clipboard", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold)), for: .normal)
+        pasteChip.accessibilityLabel = pasteLabel
+        clear.style = .function(theme)
+        // ✕ only shows once there's a message to clear: a calmer field.
+        clear.isHidden = message == nil
+        optionsButton.style = optionsOpen ? .primary(theme) : .function(theme)
+        generate.style = .primary(theme)
         generate.isHidden = message == nil
+        generate.setImage(regenerates ? Self.regenerateIcon : Self.wandIcon, for: .normal)
+        generate.accessibilityLabel = regenerates ? regenerateLabel : generateLabel
         setNeedsLayout()
     }
+
+    private static let wandIcon = UIImage(systemName: "wand.and.stars", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .bold))
+
+    /// SF Symbols has no "regenerate with sparkle", so it's drawn here: the two circling arrows
+    /// with a small sparkle in the middle. A template image, so it takes the button's tint.
+    private static let regenerateIcon: UIImage? = {
+        let arrows = UIImage(systemName: "arrow.trianglehead.2.clockwise", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .bold))
+            ?? UIImage(systemName: "arrow.2.circlepath", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .bold))
+        let sparkle = UIImage(systemName: "sparkle", withConfiguration: UIImage.SymbolConfiguration(pointSize: 6, weight: .heavy))
+        guard let arrows, let sparkle else { return wandIcon }
+        let size = arrows.size
+        let image = UIGraphicsImageRenderer(size: size).image { _ in
+            arrows.draw(at: .zero)
+            sparkle.draw(at: CGPoint(x: (size.width - sparkle.size.width) / 2, y: (size.height - sparkle.size.height) / 2))
+        }
+        return image.withRenderingMode(.alwaysTemplate)
+    }()
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -104,26 +154,35 @@ final class PasteBar: UIView {
         glass.layer.cornerRadius = h / 2
         tint.layer.cornerRadius = h / 2
         let button: CGFloat = min(26, h - 10)
-        clear.layer.cornerRadius = button / 2
         let wand: CGFloat = min(30, h - 8)
-        generate.layer.cornerRadius = wand / 2
         let leading: CGFloat = 14
         let iconW: CGFloat = 22
-        // Laid out left to right, then mirrored for Arabic.
+        let gap: CGFloat = 6
+        // Laid out left to right from the end of the field (options, ✕, then the indigo button
+        // or the Paste button, which never show together), then mirrored for Arabic.
+        func round(_ size: CGFloat, endingAt end: CGFloat) -> CGRect {
+            CGRect(x: end - size, y: (h - size) / 2, width: size, height: size)
+        }
         var icon = CGRect(x: leading, y: 0, width: iconW, height: h)
-        var x = CGRect(x: bounds.width - 8 - button, y: (h - button) / 2, width: button, height: button)
-        var wandFrame = CGRect(x: x.minX - 8 - wand, y: (h - wand) / 2, width: wand, height: wand)
-        let textEnd = generate.isHidden ? x.minX : wandFrame.minX
-        var text = CGRect(x: icon.maxX + 10, y: 0, width: textEnd - 10 - (icon.maxX + 10), height: h)
+        var options = round(button, endingAt: bounds.width - 8)
+        var end = options.minX - gap
+        var x = round(button, endingAt: end)
+        if !clear.isHidden { end = x.minX - gap }
+        var wandFrame = round(wand, endingAt: end)
+        // The Paste button is the size of the ✕, quieter than the indigo one.
+        var chipFrame = round(button, endingAt: end)
+        if !generate.isHidden { end = wandFrame.minX } else if !pasteChip.isHidden { end = chipFrame.minX }
+        var text = CGRect(x: icon.maxX + 10, y: 0, width: end - 6 - (icon.maxX + 10), height: h)
         if isRTL {
-            icon.origin.x = bounds.width - icon.maxX
-            x.origin.x = bounds.width - x.maxX
-            wandFrame.origin.x = bounds.width - wandFrame.maxX
-            text.origin.x = bounds.width - text.maxX
+            let width = bounds.width
+            func mirror(_ r: inout CGRect) { r.origin.x = width - r.maxX }
+            mirror(&icon); mirror(&options); mirror(&x); mirror(&wandFrame); mirror(&chipFrame); mirror(&text)
         }
         sparkles.frame = icon
+        optionsButton.frame = options
         clear.frame = x
         generate.frame = wandFrame
+        pasteChip.frame = chipFrame
         label.frame = text
     }
 }

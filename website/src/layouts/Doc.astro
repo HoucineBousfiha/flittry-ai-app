@@ -1,0 +1,43 @@
+---
+import Base from './Base.astro';
+import { DICT, base, frenchSpaces, type Lang } from '../i18n';
+import type { LegalDoc } from '../i18n/legal/types';
+import { SITE } from '../lib/site';
+
+interface Props {
+  lang: Lang;
+  doc: LegalDoc;
+  eyebrow: string;
+}
+const { lang, doc, eyebrow } = Astro.props;
+const t = DICT[lang];
+const put = (text: string) => (lang === 'fr' ? frenchSpaces(text) : text).replaceAll('{email}', SITE.email).replaceAll('{base}', base(lang)).replaceAll('{date}', t.legalUpdated);
+---
+
+<Base lang={lang} title={doc.title} description={doc.description}>
+  <article class="doc wrap">
+    <header class="doc__head" data-enter>
+      <p class="eyebrow" style="--i:0">{eyebrow}</p>
+      <h1 class="h2" style="--i:1">{doc.title}</h1>
+      <p class="lede" style="--i:2">{put(doc.lede)}</p>
+    </header>
+    <div class="doc__layout">
+      <nav class="doc__toc" aria-label={t.doc.onThisPage}>
+        <p class="eyebrow">{t.doc.onThisPage}</p>
+        <ol>
+          {doc.sections.map((s) => <li><a href={`#${s.id}`}>{put(s.label)}</a></li>)}
+        </ol>
+      </nav>
+      <div class="prose">
+        {
+          doc.sections.map((s) => (
+            <>
+              <h2 id={s.id}>{put(s.label)}</h2>
+              <Fragment set:html={put(s.html)} />
+            </>
+          ))
+        }
+      </div>
+    </div>
+  </article>
+</Base>

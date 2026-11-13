@@ -1,15 +1,14 @@
 import UIKit
 
-/// The input view: plays the standard key click (heard only with Full Access, as for every keyboard).
-final class FlittryInputView: UIInputView, UIInputViewAudioFeedback {
-    var enableInputClicksWhenVisible: Bool { true }
-}
+/// The input view. No key click sound: Flittry gives haptic feedback only.
+final class FlittryInputView: UIInputView {}
 
 /// Entry point of the Flittry keyboard extension (NSExtensionPrincipalClass in Info.plist).
 /// Typing only for now: the AI panel and moods come later (M5).
 final class KeyboardViewController: UIInputViewController {
     private let keyboardView = KeyboardView()
     private var heightConstraint: NSLayoutConstraint?
+    private var clipboardTimer: Timer?
     /// The last key typed was a space (for "double space types a period").
     private var lastWasSpace = false
 
@@ -40,6 +39,14 @@ final class KeyboardViewController: UIInputViewController {
         keyboardView.sharedSettings = SharedStore.settings()
         SharedStore.reportOpened(hasFullAccess: hasFullAccess)
         refresh()
+        keyboardView.hasFullAccess = hasFullAccess
+        keyboardView.checkClipboard()
+        // The user can copy a message in the chat while the keyboard stays up, and iOS sends a
+        // keyboard no notice of that: a light check each second (changeCount only).
+        clipboardTimer?.invalidate()
+        clipboardTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            self?.keyboardView.checkClipboard()
+        }
     }
 
     override func viewWillLayoutSubviews() {
@@ -51,6 +58,8 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         keyboardView.endEmojiSearch()
+        clipboardTimer?.invalidate()
+        clipboardTimer = nil
     }
 
     private var isLandscape: Bool {
@@ -78,7 +87,7 @@ final class KeyboardViewController: UIInputViewController {
         }
         keyboardView.theme = dark ? .dark : .light
         keyboardView.returnTitle = Self.returnTitle(for: proxy.returnKeyType ?? .default)
-        keyboardView.returnIsProminent = (proxy.returnKeyType ?? .default) != .default
+        keyboardView.returnSymbol = Self.returnSymbol(for: proxy.returnKeyType ?? .default)
         keyboardView.setAutoShift(shouldCapitalize())
     }
 
@@ -99,6 +108,18 @@ final class KeyboardViewController: UIInputViewController {
             return ".!?".contains(last)
         @unknown default:
             return false
+        }
+    }
+
+    /// Icons for the common return keys; the others ("go", "join"…) keep their word.
+    private static func returnSymbol(for type: UIReturnKeyType) -> String? {
+        switch type {
+        case .default: return "return"
+        case .send: return "paperplane.fill"
+        case .google, .search, .yahoo: return "magnifyingglass"
+        case .next, .continue: return "arrow.right"
+        case .done: return "checkmark"
+        default: return nil
         }
     }
 
@@ -172,5 +193,25 @@ extension KeyboardViewController: KeyboardViewDelegate {
 
     func keyboardViewHeightDidChange(_ view: KeyboardView) {
         heightConstraint?.constant = KeyboardView.height(landscape: isLandscape, searching: view.isSearching, rows: view.keyRows)
+    }
+
+    /// iOS gives keyboards no API to open an app, and `UIApplication.shared` can't be used in an
+    /// extension. Like other keyboards, we find the UIApplication in the responder chain and call
+    /// its `open(_:options:completionHandler:)` by selector. The app routes the link
+    /// (`src/app/+native-intent.tsx`).
+    func keyboardView(_ view: KeyboardView, openApp path: String) -> Bool {
+        guard let url = URL(string: "flittryaiapp://\(path)") else { return false }
+        let selector = NSSelectorFromString("openURL:options:completionHandler:")
+        var responder: UIResponder? = self
+        while let current = responder {
+            if let app = current as? UIApplication, app.responds(to: selector) {
+                typealias Open = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, AnyObject?) -> Void
+                let open = unsafeBitCast(app.method(for: selector), to: Open.self)
+                open(app, selector, url as NSURL, NSDictionary(), nil)
+                return true
+            }
+            responder = current.next
+        }
+        return false
     }
 }

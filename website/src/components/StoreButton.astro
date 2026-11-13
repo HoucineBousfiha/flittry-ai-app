@@ -1,0 +1,13 @@
+---
+import { DICT, href, type Lang } from '../i18n';
+import { SITE } from '../lib/site';
+interface Props {
+  lang: Lang;
+  small?: boolean;
+}
+const { lang, small = false } = Astro.props;
+const t = DICT[lang];
+const cls = `key${small ? ' key--small' : ''}`;
+---
+
+{SITE.appStoreUrl ? <a class={cls} href={SITE.appStoreUrl}>{t.store.get}</a> : <a class={cls} href={`${href(lang, '/')}#how`}>{t.store.see}</a>}

@@ -1,0 +1,10 @@
+---
+import Doc from '../../layouts/Doc.astro';
+import { DICT, langPaths, type Lang } from '../../i18n';
+import { privacy } from '../../i18n/legal/privacy';
+
+export const getStaticPaths = langPaths;
+const { lang } = Astro.props as { lang: Lang };
+---
+
+<Doc lang={lang} doc={privacy[lang]} eyebrow={DICT[lang].doc.legal} />

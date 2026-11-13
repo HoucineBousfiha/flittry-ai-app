@@ -124,18 +124,30 @@ export const en = {
 
   meetMoods: {
     title: 'Meet the Moods',
-    shake: 'Give it a little shake\nto wake them up.',
+    /** The line under the title, following the story. */
+    narration: {
+      boring: 'You, replying with a normal keyboard.',
+      alive: 'Flittry’s keyboard has five moods inside.',
+      moods: 'In any chat, each mood says it its own way.',
+      finale: 'Same reply. Five moods to choose from.',
+    },
     cta: 'Pick a mood. Flittry finds the words.',
     learn: 'Learn how it works',
-    wakeFirst: 'Give your phone a shake',
-    playHint: 'Tilt, shake, tap, or throw them around.',
-    greetings: {
-      sweet: 'hi! it’s so good to see you 🥰',
-      playful: 'again! do it again 😜',
-      sassy: 'careful. I have my dignity 😏',
-      chill: 'five more minutes 😌',
-      confident: 'good morning. let’s get to work 😎',
+    /** On the button while the story is still playing. */
+    watching: 'Watch this…',
+    /** Sam's question, and the flat answer a plain keyboard writes. */
+    incoming: 'hey… we need to talk.',
+    boring: 'ok.',
+    /** That same text, each mood's way. */
+    lines: {
+      sweet: 'of course 🥰 I’m here, tell me everything',
+      playful: 'uh oh… do I bring snacks or a lawyer? 😜',
+      sassy: 'sure. is it about how great I am? 😏',
+      chill: 'sure, whenever you’re ready 😌',
+      confident: 'Let’s talk. Call me at 8 😎',
     } as Record<MoodId, string>,
+    /** Above the user's own messages, in the chat that labels them. */
+    me: 'Me',
   },
 
   aha: {

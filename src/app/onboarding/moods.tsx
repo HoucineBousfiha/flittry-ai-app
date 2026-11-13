@@ -1,102 +1,94 @@
-import { SymbolView } from 'expo-symbols';
+import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Text, View } from 'react-native';
-import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { AccessibilityInfo, View } from 'react-native';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
-import { MoodsPlayground } from '@/components/onboarding/MoodsPlayground';
+import { BORING, FINALE, MoodScene, WAKE } from '@/components/onboarding/MoodScene';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
-import { Sparkle } from '@/components/onboarding/Sparkle';
 import { goNext } from '@/components/onboarding/steps';
-import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
-import { Title } from '@/components/onboarding/Typography';
+import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { useT } from '@/i18n';
-import { Fonts, useTheme, type MoodId } from '@/theme';
+import { ONBOARDING_MOODS } from '@/theme';
 
-/** How long they get to play before the button appears. */
-const BUTTON_AFTER_MS = 2500;
+/** The gray keyboard and its flat text, before anything happens. */
+const BORING_MS = 2300;
+/** The moods popping out, before the first one steps up. */
+const WAKE_MS = 1300;
+/** How long each mood has the floor. */
+const TURN_MS = 1900;
+/** Longer with Reduce Motion: nothing moves or types, so each line just needs reading time. */
+const CALM_TURN_MS = 2400;
 
-/** Screen 4 — Meet the Moods: a shake (or a tap) wakes them, then they can be played with. */
+/**
+ * Screen 4 — Meet the Moods, as a short story to watch: Sam asks something and a gray
+ * keyboard answers a flat "ok."; then
+ * it shakes and becomes Flittry's, the five moods on its space bar. One mood at a time is picked
+ * there and rewrites that same answer its way, each time in a chat that looks like one of the apps
+ * people text in. The button opens at that last beat; a tap on the scene moves the
+ * story on faster, and plays the moods again once it's over.
+ */
 export default function Moods() {
-  const t = useTheme();
   const ob = useOB();
   const tr = useT();
-  const [awake, setAwake] = useState(false);
-  const [ready, setReady] = useState(false);
-  const [greeting, setGreeting] = useState<{ mood: MoodId; at: number } | null>(null);
+  const reduceMotion = useReducedMotion();
+  const [beat, setBeat] = useState(BORING);
   const [screenReader, setScreenReader] = useState(false);
+  // Once the story has been seen, the button stays open, also while it plays again.
+  const [seen, setSeen] = useState(false);
+  const go = (to: number) => {
+    if (to >= FINALE) setSeen(true);
+    setBeat(to);
+  };
 
-  // A shake can't be done with VoiceOver, so the button must not lock those users out.
   useEffect(() => {
     AccessibilityInfo.isScreenReaderEnabled().then(setScreenReader);
     const sub = AccessibilityInfo.addEventListener('screenReaderChanged', setScreenReader);
     return () => sub.remove();
   }, []);
 
+  // One beat at a time. With VoiceOver the story isn't played: the last picture is read instead.
   useEffect(() => {
-    if (!awake) return;
-    const timer = setTimeout(() => setReady(true), BUTTON_AFTER_MS);
+    if (screenReader || beat >= FINALE) return;
+    const timer = setTimeout(
+      () => {
+        // The moods breaking out is the big one; each mood after that, a light tick.
+        if (beat === BORING) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+        else Haptics.selectionAsync().catch(() => {});
+        go(beat + 1);
+      },
+      beat === BORING ? BORING_MS : beat === WAKE ? WAKE_MS : reduceMotion ? CALM_TURN_MS : TURN_MS,
+    );
     return () => clearTimeout(timer);
-  }, [awake]);
+  }, [beat, screenReader, reduceMotion]);
 
-  const unlocked = ready || screenReader;
+  const shown = screenReader ? FINALE : beat;
+  const unlocked = seen || shown >= FINALE;
+  // The narrator's line follows the story.
+  const act = shown === BORING ? 'boring' : shown === WAKE ? 'alive' : shown >= FINALE ? 'finale' : 'moods';
+  const story = [
+    `${tr.chat.name}: ${tr.meetMoods.incoming}`,
+    `${tr.meetMoods.narration.boring} ${tr.meetMoods.boring}`,
+    tr.meetMoods.narration.alive,
+    tr.meetMoods.narration.moods,
+    ...ONBOARDING_MOODS.map((m) => `${tr.moods[m]}: ${tr.meetMoods.lines[m]}`),
+    tr.meetMoods.narration.finale,
+  ].join(' ');
 
   return (
     <OnboardingPage
       background="hero"
       scroll={false}
-      contentStyle={{ paddingTop: ob.space.lg }}
-      primary={{ label: unlocked ? tr.meetMoods.cta : tr.meetMoods.wakeFirst, locked: !unlocked, onPress: () => goNext('/onboarding/moods') }}
+      contentStyle={{ paddingTop: ob.space.md }}
+      primary={{ label: unlocked ? tr.meetMoods.cta : tr.meetMoods.watching, locked: !unlocked, onPress: () => goNext('/onboarding/moods') }}
       secondary={{ label: tr.meetMoods.learn }}>
-      <MoodsPlayground onFirstWake={() => setAwake(true)} onGreet={(mood) => setGreeting({ mood, at: Date.now() })} />
-
-      <View pointerEvents="none">
-        <Title hero>{tr.meetMoods.title}</Title>
-        {!awake ? (
-          <GlassCard style={{ alignSelf: 'center', marginTop: ob.space.xl, width: ob.s(236), paddingVertical: ob.space.xl, alignItems: 'center' }}>
-            <ShakingPhone />
-            <Text style={{ marginTop: ob.space.md, fontFamily: Fonts.bodyBold, fontSize: ob.subtitle.size, lineHeight: ob.subtitle.line, color: t.ink, textAlign: 'center' }}>
-              {tr.meetMoods.shake}
-            </Text>
-          </GlassCard>
-        ) : (
-          <Animated.View key={greeting?.at ?? 'hint'} entering={FadeIn.duration(180)} style={{ alignSelf: 'center', marginTop: ob.space.md, maxWidth: ob.content, paddingHorizontal: ob.s(14), paddingVertical: ob.s(10), borderRadius: ob.s(18), backgroundColor: t.bubble, borderWidth: 1.2, borderColor: t.rowBorder, boxShadow: t.rowShadow }}>
-            <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(16), lineHeight: ob.s(22), color: t.ink, textAlign: 'center' }}>
-              {greeting ? (
-                <>
-                  <Text style={{ fontFamily: Fonts.bodyBold }}>{tr.moods[greeting.mood]}: </Text>
-                  {tr.meetMoods.greetings[greeting.mood]}
-                </>
-              ) : (
-                tr.meetMoods.playHint
-              )}
-            </Text>
-          </Animated.View>
-        )}
+      <Title hero>{tr.meetMoods.title}</Title>
+      <Animated.View key={act} entering={reduceMotion ? undefined : FadeIn.duration(300)}>
+        <Subtitle style={{ marginTop: ob.space.xs }}>{tr.meetMoods.narration[act]}</Subtitle>
+      </Animated.View>
+      <View style={{ flex: 1, marginTop: ob.space.md, marginBottom: ob.space.sm }} accessible={screenReader} accessibilityRole="image" accessibilityLabel={story}>
+        <MoodScene beat={shown} onPress={() => go(beat >= FINALE ? 0 : beat + 1)} />
       </View>
     </OnboardingPage>
-  );
-}
-
-/** The phone illustration, gently shaking. */
-function ShakingPhone() {
-  const t = useTheme();
-  const ob = useOB();
-  const reduceMotion = useReducedMotion();
-  const tilt = useSharedValue(0);
-  useEffect(() => {
-    if (!reduceMotion) tilt.set(withRepeat(withTiming(1, { duration: 140, easing: Easing.inOut(Easing.sin) }), -1, true));
-  }, [tilt, reduceMotion]);
-  const wobble = useAnimatedStyle(() => ({ transform: [{ rotate: `${8 + tilt.value * 8}deg` }] }));
-
-  return (
-    <View style={{ width: ob.s(140), height: ob.s(124), alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View style={wobble}>
-        <SymbolView name="iphone.gen3" size={ob.s(110)} weight="ultraLight" tintColor={t.icon} style={{ width: ob.s(110), height: ob.s(110) }} />
-      </Animated.View>
-      <Sparkle size={ob.s(18)} color={t.lavender} style={{ position: 'absolute' }} />
-      <SymbolView name="wave.3.left" size={ob.s(22)} weight="light" tintColor={t.icon} style={{ position: 'absolute', left: -ob.s(2), top: ob.s(36) }} />
-      <SymbolView name="wave.3.right" size={ob.s(22)} weight="light" tintColor={t.icon} style={{ position: 'absolute', right: -ob.s(4), top: ob.s(44) }} />
-    </View>
   );
 }

@@ -99,18 +99,25 @@ export const fr: Strings = {
 
   meetMoods: {
     title: 'Voici les Humeurs',
-    shake: 'Secoue un peu ton téléphone\npour les réveiller.',
+    narration: {
+      boring: 'Toi, qui réponds avec un clavier normal.',
+      alive: 'Le clavier Flittry cache cinq humeurs.',
+      moods: 'Dans n’importe quel chat, chacune le dit à sa façon.',
+      finale: 'La même réponse. Cinq humeurs au choix.',
+    },
     cta: 'Choisis une humeur. Flittry trouve les mots.',
     learn: 'Voir comment ça marche',
-    wakeFirst: 'Secoue ton téléphone',
-    playHint: 'Penche, secoue, touche ou lance-les.',
-    greetings: {
-      sweet: 'coucou ! ça fait plaisir de te voir 🥰',
-      playful: 'encore ! recommence 😜',
-      sassy: 'doucement. j’ai ma dignité 😏',
-      chill: 'encore cinq minutes 😌',
-      confident: 'bonjour. au travail 😎',
+    watching: 'Regarde ça…',
+    incoming: 'hé… il faut qu’on parle.',
+    boring: 'ok.',
+    lines: {
+      sweet: 'bien sûr 🥰 je suis là, dis-moi tout',
+      playful: 'aïe… je prévois des snacks ou un avocat ? 😜',
+      sassy: 'ok. c’est pour me dire que je suis au top ? 😏',
+      chill: 'ok, quand tu veux. je t’écoute 😌',
+      confident: 'Parlons. Appelle-moi à 20 h 😎',
     },
+    me: 'Moi',
   },
 
   aha: {

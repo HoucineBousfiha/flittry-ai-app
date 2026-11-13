@@ -12,6 +12,8 @@ protocol KeyboardViewDelegate: AnyObject {
     func keyboardViewHeightDidChange(_ view: KeyboardView)
     /// The text just before the cursor (Korean syllables are rebuilt from it).
     func keyboardViewTextBefore(_ view: KeyboardView) -> String?
+    /// Opens a screen of the Flittry app (`flittryaiapp://<path>`); false if iOS didn't let it.
+    func keyboardView(_ view: KeyboardView, openApp path: String) -> Bool
 }
 
 enum KeyKind: Equatable {
@@ -73,7 +75,8 @@ final class KeyboardView: UIView {
 
     var theme = KeyboardTheme.light { didSet { applyTheme() } }
     var returnTitle = "return" { didSet { if returnTitle != oldValue { applyTheme() } } }
-    var returnIsProminent = false { didSet { if returnIsProminent != oldValue { applyTheme() } } }
+    /// The return key's icon (send, search, new line); nil shows `returnTitle` instead.
+    var returnSymbol: String? = "return" { didSet { if returnSymbol != oldValue { applyTheme() } } }
     var showsGlobe = false { didSet { if showsGlobe != oldValue { rebuild() } } }
 
     private var page = KeyboardPage.letters
@@ -108,7 +111,24 @@ final class KeyboardView: UIView {
     private let pasteBar = PasteBar()
     /// Takes the place of the keys while the replies show.
     private let repliesPanel = RepliesPanel()
+    /// The tools behind the options button in the paste field, over a blur of the keys.
+    private let optionsPanel = OptionsPanel()
+    /// Translate, in place of the keys like the replies.
+    private let translatePanel = TranslatePanel()
+    private(set) var showingTranslate = false
+    /// The moods (the five and the user's own), in place of the keys too.
+    private let moodsPanel = MoodsPanel()
+    private(set) var showingMoods = false
+    /// A panel (replies, translate or moods) is in the keys' place.
+    private var keysCovered: Bool { showingReplies || showingTranslate || showingMoods }
+    /// A short note in the middle of the keys ("Coming soon").
+    private let toast = ToastView()
     private(set) var showingReplies = false
+    /// Reading the clipboard needs Full Access (an iOS rule); set by the controller.
+    var hasFullAccess = false
+    /// The clipboard's changeCount when we last pasted (or saw it empty): a message already
+    /// pasted isn't offered again until something new is copied.
+    private var usedClipboard = -1
 
     /// Which key each finger is on.
     private var touchKeys: [ObjectIdentifier: Int] = [:]
@@ -151,6 +171,29 @@ final class KeyboardView: UIView {
             return picked.flatMap { Mood.allCases.firstIndex(of: $0) } ?? Mood.center
         }
         set { UserDefaults.standard.set(newValue, forKey: Self.moodKey) }
+    }
+
+    private static let customMoodKey = "flittry.keyboardCustomMood"
+    /// The user's own mood in use, picked in the Moods panel; nil: one of the five
+    /// (`currentMood`). Dropped when the mood is gone or locked (deleted in the app, Plus ended).
+    private var activeCustomMood: SharedCustomMood? {
+        guard let id = UserDefaults.standard.string(forKey: Self.customMoodKey) else { return nil }
+        return sharedSettings?.customMoods?.first { $0.id == id && !$0.isLocked }
+    }
+
+    private var moodChoice: MoodChoice {
+        activeCustomMood.map { .custom($0.id) } ?? .flittry(Mood.allCases[currentMood])
+    }
+
+    private func choose(_ choice: MoodChoice) {
+        switch choice {
+        case .flittry(let mood):
+            UserDefaults.standard.removeObject(forKey: Self.customMoodKey)
+            currentMood = Mood.allCases.firstIndex(of: mood) ?? Mood.center
+        case .custom(let id):
+            UserDefaults.standard.set(id, forKey: Self.customMoodKey)
+        }
+        updateSpaceMascot(animated: true)
     }
 
     // Apple's iPhone keyboard proportions, in points.
@@ -228,21 +271,53 @@ final class KeyboardView: UIView {
         searchBar.onClear = { [weak self] in self?.updateSearch("") }
         searchResults.onPick = { [weak self] emoji in
             guard let self else { return }
-            UIDevice.current.playInputClick()
+            self.haptics.impactOccurred(intensity: 0.5)
             EmojiData.shared.addRecent(emoji)
             self.delegate?.keyboardView(self, insert: emoji)
         }
         pasteBar.onPaste = { [weak self] in
             guard let self else { return }
-            UIDevice.current.playInputClick()
             self.haptics.impactOccurred(intensity: 0.5)
-            self.pasteBar.message = self.strings.demoMessage
+            let board = UIPasteboard.general
+            // The copied message when there is one; until then (no Full Access, nothing copied)
+            // the demo message, so the replies UI can still be tried.
+            let copied = self.hasFullAccess && board.hasStrings
+                ? board.string?.trimmingCharacters(in: .whitespacesAndNewlines) : nil
+            self.usedClipboard = board.changeCount
+            self.pasteBar.message = (copied?.isEmpty == false ? copied : nil) ?? self.strings.demoMessage
+            self.pasteBar.canPaste = false
+            if self.showingTranslate { self.refreshTranslate() }
         }
         pasteBar.onClear = { [weak self] in
-            self?.pasteBar.message = nil
-            self?.showReplies(false)
+            guard let self else { return }
+            self.pasteBar.message = nil
+            self.showReplies(false)
+            if self.showingTranslate { self.refreshTranslate() }
         }
-        pasteBar.onGenerate = { [weak self] in self?.showReplies(true) }
+        pasteBar.onGenerate = { [weak self] in
+            self?.closeOptions()
+            self?.showReplies(true)
+        }
+        pasteBar.onOptions = { [weak self] in self?.toggleOptions() }
+        optionsPanel.onDismiss = { [weak self] in self?.closeOptions() }
+        optionsPanel.onPick = { [weak self] option in
+            guard let self else { return }
+            self.closeOptions()
+            switch option {
+            case .translate:
+                self.showTranslate(true)
+            case .moods:
+                self.showMoods(true)
+            case .settings:
+                // The app's Settings screen; if iOS won't open it, say where to go.
+                if self.delegate?.keyboardView(self, openApp: "settings") != true {
+                    self.toast.show(self.strings.openSettingsFailed)
+                }
+            default:
+                // UI only for now: the tools come with M5.
+                self.toast.show(self.strings.comingSoon)
+            }
+        }
         repliesPanel.onClose = { [weak self] in self?.showReplies(false) }
         repliesPanel.onReport = { [weak self] reason, content, done in
             guard let self else { return }
@@ -258,16 +333,119 @@ final class KeyboardView: UIView {
         }
         repliesPanel.onPick = { [weak self] reply in
             guard let self else { return }
-            UIDevice.current.playInputClick()
             self.haptics.impactOccurred(intensity: 0.6)
             self.delegate?.keyboardView(self, insert: reply)
             // The reply is in the chat: back to the keys, ready for the next message.
             self.pasteBar.message = nil
             self.showReplies(false)
         }
+        translatePanel.onClose = { [weak self] in self?.showTranslate(false) }
+        translatePanel.onNote = { [weak self] note in self?.toast.show(note) }
+        // Reply: Flittry's replies to the message (they close Translate).
+        translatePanel.onReply = { [weak self] in self?.showReplies(true) }
+        moodsPanel.onClose = { [weak self] in self?.showMoods(false) }
+        moodsPanel.onLocked = { [weak self] reason in
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            self?.toast.show(reason)
+        }
+        moodsPanel.onPick = { [weak self] choice in
+            guard let self else { return }
+            self.tick.selectionChanged()
+            self.choose(choice)
+            // The ring moves to it, then back to the keys with the new mood on the space bar.
+            self.refreshMoods(selected: choice)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.showMoods(false) }
+        }
+        moodsPanel.onCreate = { [weak self] in
+            guard let self else { return }
+            self.showMoods(false)
+            if self.delegate?.keyboardView(self, openApp: "mood/new") != true {
+                self.toast.show(self.strings.openSettingsFailed)
+            }
+        }
         applyPasteBarText()
         updateLanguages()
         rebuild()
+    }
+
+    /// Shows the moods in place of the keys, or goes back to the keys.
+    private func showMoods(_ on: Bool) {
+        if on {
+            guard mode == .typing else { return }
+            if showingReplies { showReplies(false) }
+            if showingTranslate { showTranslate(false) }
+            if moodMode { stopMoodMode() }
+            cancelAccents()
+            popup.isHidden = true
+            haptics.impactOccurred(intensity: 0.6)
+            refreshMoods(selected: moodChoice)
+        }
+        guard on != showingMoods else { return }
+        showingMoods = on
+        cover(with: moodsPanel, on: on)
+    }
+
+    private func refreshMoods(selected: MoodChoice) {
+        moodsPanel.show(
+            custom: sharedSettings?.customMoods ?? [],
+            selected: selected,
+            adult: sharedSettings?.adult ?? true,
+            appLanguage: sharedSettings?.appLanguage,
+            strings: strings
+        )
+    }
+
+    /// A panel takes the keys' place (or gives it back): it fades and rises in, the keys fade out.
+    private func cover(with panel: UIView, on: Bool) {
+        touchKeys.removeAll()
+        stopDeleteRepeat()
+        let reduce = UIAccessibility.isReduceMotionEnabled
+        panel.isHidden = false
+        panel.alpha = on ? 0 : 1
+        panel.transform = on && !reduce ? CGAffineTransform(translationX: 0, y: 12) : .identity
+        UIView.animate(withDuration: reduce ? 0 : 0.25, delay: 0, options: [.curveEaseOut]) {
+            panel.alpha = on ? 1 : 0
+            panel.transform = .identity
+            self.keyViews.forEach { $0.alpha = self.keysCovered ? 0 : 1 }
+        } completion: { _ in
+            panel.isHidden = panel === self.moodsPanel ? !self.showingMoods : panel === self.translatePanel ? !self.showingTranslate : !self.showingReplies
+            self.keyViews.forEach { $0.isHidden = self.mode == .emoji || self.keysCovered; $0.alpha = 1 }
+        }
+    }
+
+    /// Translate on the message in the paste field: from its detected language into the user's
+    /// own (the app's language; if the message is already in it, their other writing language,
+    /// else English, or French for an English message).
+    private func refreshTranslate() {
+        let s = strings
+        let offered = TranslatePanel.languages
+        let text = pasteBar.message
+        let writing = (sharedSettings?.writingLanguages ?? []).map { String($0.prefix(2)) }
+        let from = text.flatMap { TranslatePanel.detectLanguage(of: $0, likely: writing + [s.code]) } ?? s.code
+        let others = writing.filter { offered.contains($0) && $0 != from }
+        let to = from != s.code ? s.code : others.first ?? (from == "en" ? "fr" : "en")
+        translatePanel.canCopy = hasFullAccess
+        translatePanel.show(text: text, from: from, to: to, strings: s)
+    }
+
+    /// Shows Translate in place of the keys, on the pasted message (else the demo one), or goes
+    /// back to the keys.
+    private func showTranslate(_ on: Bool) {
+        if on {
+            guard mode == .typing else { return }
+            if showingReplies { showReplies(false) }
+            if showingMoods { showMoods(false) }
+            if moodMode { stopMoodMode() }
+            cancelAccents()
+            popup.isHidden = true
+            haptics.impactOccurred(intensity: 0.6)
+            refreshTranslate()
+        } else {
+            translatePanel.stop()
+        }
+        guard on != showingTranslate else { return }
+        showingTranslate = on
+        cover(with: translatePanel, on: on)
     }
 
     /// Shows the replies in place of the keys (Flittry "writes" in the mood picked on the space
@@ -275,16 +453,22 @@ final class KeyboardView: UIView {
     private func showReplies(_ on: Bool) {
         if on {
             guard mode == .typing else { return }
+            if showingTranslate { showTranslate(false) }
+            if showingMoods { showMoods(false) }
             if moodMode { stopMoodMode() }
             cancelAccents()
             popup.isHidden = true
             haptics.impactOccurred(intensity: 0.6)
-            let mood = Mood.allCases[currentMood]
+            // The mood in use: one of the five, or the user's own (demo replies of the mood it's
+            // built on, until M5 writes in its voice).
+            let custom = activeCustomMood
+            let mood = custom?.base ?? Mood.allCases[currentMood]
             let s = strings
             repliesPanel.strings = s
             repliesPanel.show(
                 mood: mood,
-                moodName: mood.name(in: sharedSettings?.appLanguage),
+                art: custom.map(MoodArt.custom),
+                moodName: custom?.name ?? mood.name(in: sharedSettings?.appLanguage),
                 writing: s.writing,
                 replies: DemoReplies.replies(mood: mood, language: s.code),
                 rtl: s.isRTL,
@@ -295,6 +479,7 @@ final class KeyboardView: UIView {
         }
         guard on != showingReplies else { return }
         showingReplies = on
+        pasteBar.regenerates = on
         touchKeys.removeAll()
         stopDeleteRepeat()
         let reduce = UIAccessibility.isReduceMotionEnabled
@@ -305,15 +490,50 @@ final class KeyboardView: UIView {
             self.keyViews.forEach { $0.alpha = on ? 0 : 1 }
         } completion: { _ in
             self.repliesPanel.isHidden = !self.showingReplies
-            self.keyViews.forEach { $0.isHidden = self.mode == .emoji || self.showingReplies; $0.alpha = 1 }
+            self.keyViews.forEach { $0.isHidden = self.mode == .emoji || self.keysCovered; $0.alpha = 1 }
         }
     }
 
     /// The field's hint and direction follow the app language (Arabic: right to left).
+    /// Called while the keyboard is up: shows the Paste hint and chip when something new was copied.
+    /// hasStrings and changeCount don't read the clipboard, so iOS shows no paste banner here.
+    func checkClipboard() {
+        let board = UIPasteboard.general
+        let count = board.changeCount
+        guard count != checkedClipboard || !hasFullAccess else { return }
+        checkedClipboard = count
+        pasteBar.canPaste = hasFullAccess && count != usedClipboard && board.hasStrings
+    }
+    private var checkedClipboard = -1
+
+    private func toggleOptions() {
+        if optionsPanel.isOpen { closeOptions(); return }
+        guard mode == .typing else { return }
+        if moodMode { stopMoodMode() }
+        cancelAccents()
+        popup.isHidden = true
+        stopDeleteRepeat()
+        touchKeys.values.forEach { if $0 < keyViews.count { keyViews[$0].isPressed = false } }
+        touchKeys.removeAll()
+        haptics.impactOccurred(intensity: 0.6)
+        optionsPanel.open(from: pasteBar.optionsCenter(in: optionsPanel))
+        pasteBar.optionsOpen = true
+    }
+
+    private func closeOptions() {
+        guard optionsPanel.isOpen else { return }
+        optionsPanel.close()
+        pasteBar.optionsOpen = false
+    }
+
     private func applyPasteBarText() {
+        pasteBar.optionsLabel = strings.options
+        optionsPanel.setNames(strings.optionNames, rtl: strings.isRTL)
         pasteBar.placeholder = strings.pastePlaceholder
+        pasteBar.pasteLabel = strings.paste
         pasteBar.clearLabel = strings.clear
         pasteBar.generateLabel = strings.generate
+        pasteBar.regenerateLabel = strings.regenerate
         pasteBar.isRTL = strings.isRTL
     }
 
@@ -348,10 +568,12 @@ final class KeyboardView: UIView {
         keyViews.forEach { addSubview($0); $0.isHidden = mode == .emoji }
         // Above the keys: the emoji search, the blur, the space bar again, the mood bar and its
         // name, the emoji keyboard (covers everything), then the popups.
-        [pasteBar, searchResults, searchBar, blur, moodBar, moodName, emojiPanel, repliesPanel, popup, accentsView].forEach { addSubview($0) }
+        [pasteBar, searchResults, searchBar, blur, moodBar, moodName, emojiPanel, repliesPanel, translatePanel, moodsPanel, optionsPanel, popup, accentsView, toast].forEach { addSubview($0) }
         pasteBar.isHidden = mode != .typing
         repliesPanel.isHidden = !showingReplies
-        keyViews.forEach { $0.isHidden = $0.isHidden || showingReplies }
+        translatePanel.isHidden = !showingTranslate
+        moodsPanel.isHidden = !showingMoods
+        keyViews.forEach { $0.isHidden = $0.isHidden || keysCovered }
         if let space = keys.firstIndex(of: .space) { insertSubview(keyViews[space], aboveSubview: blur) }
         touchKeys.removeAll()
         stopDeleteRepeat()
@@ -367,7 +589,7 @@ final class KeyboardView: UIView {
         switch kind {
         case .character(let c): return characterText(c)
         case .language: return layout.label
-        case .returnKey: return mode == .emojiSearch ? nil : returnTitle
+        case .returnKey: return mode == .emojiSearch || returnSymbol != nil ? nil : returnTitle
         case .page(.letters): return "ABC"
         case .page(.numbers): return "123"
         case .page(.symbols): return "#+="
@@ -386,7 +608,7 @@ final class KeyboardView: UIView {
         case .delete: return "delete.left"
         case .globe: return "globe"
         case .emoji: return "face.smiling"
-        case .returnKey: return mode == .emojiSearch ? "checkmark" : nil
+        case .returnKey: return mode == .emojiSearch ? "checkmark" : returnSymbol
         default: return nil
         }
     }
@@ -394,7 +616,7 @@ final class KeyboardView: UIView {
     private func isFunctionKey(_ kind: KeyKind) -> Bool {
         switch kind {
         case .character, .space: return false
-        case .returnKey: return !returnIsProminent
+        case .returnKey: return false
         default: return true
         }
     }
@@ -404,6 +626,10 @@ final class KeyboardView: UIView {
         popup.apply(theme: theme)
         pasteBar.apply(theme: theme)
         repliesPanel.apply(theme: theme)
+        optionsPanel.apply(theme: theme)
+        translatePanel.apply(theme: theme)
+        moodsPanel.apply(theme: theme)
+        toast.apply(theme: theme)
         accentsView.apply(theme: theme)
         moodBar.apply(theme: theme)
         moodName.textColor = theme.ink
@@ -411,19 +637,16 @@ final class KeyboardView: UIView {
         searchBar.apply(theme: theme)
         searchResults.apply(theme: theme)
         for (i, kind) in keys.enumerated() {
-            // While searching emojis the return key is Apple's blue ✓.
-            let prominent = kind == .returnKey && (returnIsProminent || mode == .emojiSearch)
+            // The return key is always Flittry's indigo button (a ✓ while searching emojis).
+            let prominent = kind == .returnKey
             let isCharacter: Bool = { if case .character = kind { return true } else { return false } }()
             keyViews[i].configure(
                 title: kind == .space ? spaceFlash : title(for: kind),
                 symbol: symbol(for: kind),
                 arrow: kind == .space && mode == .typing && spaceFlash == nil,
                 isCharacter: isCharacter,
-                color: prominent ? theme.accent : isFunctionKey(kind) ? theme.functionKey : theme.key,
-                pressedColor: prominent ? theme.accent.withAlphaComponent(0.8) : isFunctionKey(kind) ? theme.functionKeyPressed : theme.keyPressed,
-                ink: prominent ? theme.onAccent : theme.ink,
-                accent: theme.accent,
-                shadow: theme.keyShadow
+                style: prominent ? .primary(theme) : isFunctionKey(kind) ? .function(theme) : .letter(theme),
+                accent: theme.accent
             )
             keyViews[i].accessibilityLabel = accessibilityName(for: kind)
         }
@@ -434,12 +657,13 @@ final class KeyboardView: UIView {
     /// sliding), so the user always knows which mood Flittry writes in.
     private func updateSpaceMascot(animated: Bool) {
         guard let space = keys.firstIndex(of: .space) else { return }
-        let index = moodMode ? moodBar.selected : currentMood
-        let mood = Mood.allCases[index]
+        // While sliding: the mood under the finger; else the mood in use (maybe the user's own).
+        let custom = moodMode ? nil : activeCustomMood
+        let mood = Mood.allCases[moodMode ? moodBar.selected : currentMood]
+        let art = custom.map(MoodArt.custom) ?? .flittry(mood)
         // A plain space bar while searching emojis, like Apple's.
-        let image = mode == .typing ? UIImage(named: "mascot-\(mood.rawValue)") : nil
-        keyViews[space].setMascot(image, alpha: theme.spaceMascotAlpha, animated: animated)
-        keyViews[space].accessibilityValue = mood.name(in: sharedSettings?.appLanguage)
+        keyViews[space].setMascot(mode == .typing ? art.image : nil, alpha: theme.spaceMascotAlpha, scale: art.scale, animated: animated)
+        keyViews[space].accessibilityValue = custom?.name ?? mood.name(in: sharedSettings?.appLanguage)
     }
 
     private func accessibilityName(for kind: KeyKind) -> String {
@@ -466,6 +690,10 @@ final class KeyboardView: UIView {
         let strip = metrics
         pasteBar.frame = CGRect(x: strip.side + 5, y: 4, width: bounds.width - (strip.side + 5) * 2, height: strip.bar - 8)
         repliesPanel.frame = CGRect(x: 0, y: strip.bar, width: bounds.width, height: bounds.height - strip.bar - strip.bottom)
+        translatePanel.frame = repliesPanel.frame
+        moodsPanel.frame = repliesPanel.frame
+        optionsPanel.frame = CGRect(x: 0, y: strip.bar, width: bounds.width, height: bounds.height - strip.bar)
+        toast.center = CGPoint(x: bounds.midX, y: strip.bar + (bounds.height - strip.bar) / 2)
         let m = metrics
         if mode == .emojiSearch {
             let sm = bounds.width > 500 ? SearchMetrics.landscape : SearchMetrics.portrait
@@ -489,7 +717,10 @@ final class KeyboardView: UIView {
 
         func place(_ frames: [CGRect]) {
             for frame in frames {
-                keyViews[index].frame = frame
+                // bounds + center, not frame: a pressed key is scaled down, and frame is undefined
+                // on a transformed view.
+                keyViews[index].bounds = CGRect(origin: .zero, size: frame.size)
+                keyViews[index].center = CGPoint(x: frame.midX, y: frame.midY)
                 index += 1
             }
         }
@@ -533,7 +764,7 @@ final class KeyboardView: UIView {
         }
 
         if let space = keys.firstIndex(of: .space) {
-            let spaceY = keyViews[space].frame.minY
+            let spaceY = keyViews[space].restingFrame.minY
             let barH = min(82, spaceY - 40)
             moodBar.frame = CGRect(x: m.side + 3, y: spaceY - 34 - barH, width: inner - 6, height: barH)
             moodName.frame = CGRect(x: 0, y: spaceY - 31, width: width, height: 26)
@@ -545,12 +776,12 @@ final class KeyboardView: UIView {
     /// The key under a finger: the one containing it (gaps included), else the nearest.
     private func keyIndex(at point: CGPoint) -> Int? {
         let m = metrics
-        if let hit = keyViews.firstIndex(where: { $0.frame.insetBy(dx: -m.keyGap / 2, dy: -m.rowGap / 2).contains(point) }) {
+        if let hit = keyViews.firstIndex(where: { $0.restingFrame.insetBy(dx: -m.keyGap / 2, dy: -m.rowGap / 2).contains(point) }) {
             return hit
         }
         // Only the key area counts: a touch in the strip above the keys does nothing.
         guard bounds.contains(point), point.y >= m.keysTop - m.rowGap / 2 else { return nil }
-        return keyViews.indices.min { distance(point, keyViews[$0].frame) < distance(point, keyViews[$1].frame) }
+        return keyViews.indices.min { distance(point, keyViews[$0].restingFrame) < distance(point, keyViews[$1].restingFrame) }
     }
 
     private func distance(_ p: CGPoint, _ r: CGRect) -> CGFloat {
@@ -561,7 +792,7 @@ final class KeyboardView: UIView {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         // The emoji keyboard and the replies handle their own touches; the keys under them are hidden.
-        guard mode != .emoji, !showingReplies else { return }
+        guard mode != .emoji, !keysCovered, !optionsPanel.isOpen else { return }
         for touch in touches {
             let point = touch.location(in: self)
             guard let i = keyIndex(at: point) else { continue }
@@ -638,12 +869,11 @@ final class KeyboardView: UIView {
         let kind = keys[i]
         keyViews[i].isPressed = true
         if feedback {
-            UIDevice.current.playInputClick()
             haptics.impactOccurred(intensity: 0.5)
         }
         switch kind {
         case .character:
-            popup.show(text: title(for: kind) ?? "", above: keyViews[i].frame, in: bounds)
+            popup.show(text: title(for: kind) ?? "", above: keyViews[i].restingFrame, in: bounds)
         case .delete:
             deleteBackward(word: false)
             startDeleteRepeat()
@@ -725,7 +955,7 @@ final class KeyboardView: UIView {
         let shown = shift == .off ? options : options.map { layout.upper($0) }
         popup.isHidden = true
         haptics.impactOccurred(intensity: 0.6)
-        accentsView.show(options: shown, above: keyViews[i].frame, in: bounds, keyWidth: keyViews[i].frame.width)
+        accentsView.show(options: shown, above: keyViews[i].restingFrame, in: bounds, keyWidth: keyViews[i].restingFrame.width)
         bringSubviewToFront(accentsView)
     }
 
@@ -780,7 +1010,11 @@ final class KeyboardView: UIView {
 
     private func stopMoodMode() {
         moodMode = false
-        currentMood = moodBar.selected
+        // Sliding to another mood picks one of the five (and leaves the user's own mood); a hold
+        // without a move keeps the mood in use.
+        if moodBar.selected != moodAtStart || activeCustomMood == nil {
+            choose(.flittry(Mood.allCases[moodBar.selected]))
+        }
         if let space = keys.firstIndex(of: .space) { keyViews[space].isActive = false }
         updateSpaceMascot(animated: true)
         UIView.animate(withDuration: 0.22, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
@@ -795,6 +1029,9 @@ final class KeyboardView: UIView {
 
     func setMode(_ next: KeyboardMode) {
         guard next != mode else { return }
+        closeOptions()
+        if showingTranslate { showTranslate(false) }
+        if showingMoods { showMoods(false) }
         let wasSearching = mode == .emojiSearch
         if moodMode { stopMoodMode() }
         mode = next
@@ -969,30 +1206,35 @@ final class KeyboardView: UIView {
 
 // MARK: - Key
 
-/// One key: a rounded rect with a label, an SF Symbol, or the mood-slider arrow (space bar).
+/// One key: a soft raised rounded rect with a label, an SF Symbol, or the mood-slider arrow
+/// (space bar). Pressing sinks it a little and lets it spring back.
 final class KeyView: UIView {
     private let label = UILabel()
     private let icon = UIImageView()
     private let arrow = SpaceArrowView()
+    /// The soft raised fill and its shadow (SoftSurface.swift).
+    private let surface = SoftBackground()
     /// Space bar only: the chosen mood's mascot, faint, clipped to the key's rounded shape (a
     /// separate view, so the key's own shadow isn't clipped).
     private let mascotClip = UIView()
     private let mascot = UIImageView()
-    private var color = UIColor.white
-    private var pressedColor = UIColor.lightGray
+    /// A custom mood's face is drawn bigger so its ball matches a mascot's (MoodArt).
+    private var mascotScale: CGFloat = 1
+    private var style = KeyStyle.letter(.light)
     private var accentColor = UIColor.purple
-    private var shadowColor = UIColor.gray
 
-    var isPressed = false { didSet { backgroundColor = isPressed ? pressedColor : color } }
-    /// The space bar while choosing a mood: outlined and glowing in the accent color.
-    var isActive = false {
+    var isPressed = false {
         didSet {
-            layer.borderWidth = isActive ? 1.5 : 0
-            layer.shadowRadius = isActive ? 7 : 0
-            layer.shadowOffset = isActive ? .zero : CGSize(width: 0, height: 1)
-            layer.shadowColor = (isActive ? accentColor : shadowColor).cgColor
-            layer.shadowOpacity = isActive ? 0.55 : 1
+            guard isPressed != oldValue else { return }
+            paint()
+            springPress(isPressed)
         }
+    }
+    /// The space bar while choosing a mood: outlined and glowing in the accent color.
+    var isActive = false { didSet { paint() } }
+    /// Where the key sits when not pressed (frame shrinks while a press scales it down).
+    var restingFrame: CGRect {
+        CGRect(x: center.x - bounds.width / 2, y: center.y - bounds.height / 2, width: bounds.width, height: bounds.height)
     }
 
     override init(frame: CGRect) {
@@ -1000,17 +1242,16 @@ final class KeyView: UIView {
         isUserInteractionEnabled = false
         isAccessibilityElement = true
         accessibilityTraits = .keyboardKey
-        layer.cornerRadius = 8.5
+        backgroundColor = .clear
         layer.cornerCurve = .continuous
-        layer.shadowOffset = CGSize(width: 0, height: 1)
-        layer.shadowRadius = 0
-        layer.shadowOpacity = 1
+        layer.shadowRadius = 7
+        layer.shadowOffset = .zero
+        addSubview(surface)
         label.textAlignment = .center
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.6
         icon.contentMode = .center
         mascotClip.clipsToBounds = true
-        mascotClip.layer.cornerRadius = layer.cornerRadius
         mascotClip.layer.cornerCurve = .continuous
         mascotClip.isHidden = true
         mascot.contentMode = .scaleAspectFit
@@ -1019,9 +1260,13 @@ final class KeyView: UIView {
     }
 
     /// Sets the faint mascot behind the key (nil hides it). Animated: a quick cross-fade.
-    func setMascot(_ image: UIImage?, alpha: CGFloat, animated: Bool) {
+    func setMascot(_ image: UIImage?, alpha: CGFloat, scale: CGFloat = 1, animated: Bool) {
         mascotClip.isHidden = image == nil
         mascot.alpha = alpha
+        if mascotScale != scale {
+            mascotScale = scale
+            setNeedsLayout()
+        }
         guard mascot.image !== image else { return }
         if animated, mascot.image != nil {
             UIView.transition(with: mascot, duration: 0.18, options: [.transitionCrossDissolve, .beginFromCurrentState]) {
@@ -1034,48 +1279,74 @@ final class KeyView: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    func configure(title: String?, symbol: String?, arrow showArrow: Bool, isCharacter: Bool, color: UIColor, pressedColor: UIColor, ink: UIColor, accent: UIColor, shadow: UIColor) {
-        self.color = color
-        self.pressedColor = pressedColor
+    func configure(title: String?, symbol: String?, arrow showArrow: Bool, isCharacter: Bool, style: KeyStyle, accent: UIColor) {
+        self.style = style
         accentColor = accent
-        shadowColor = shadow
-        layer.borderColor = accent.cgColor
-        backgroundColor = isPressed ? pressedColor : color
-        layer.shadowColor = (isActive ? accent : shadow).cgColor
+        paint()
         label.text = title
-        label.textColor = ink
+        label.textColor = style.ink
         // Apple's sizes: letters 22.5 pt (25 pt lowercase; 26 pt for scripts without capitals, like
-        // Arabic), labels like "123" and "return" 16 pt. A letter is never shrunk to fit its key, so
-        // wide letters (ض ش) stay as big as the others.
+        // Arabic), labels like "123" 16 pt. A letter is never shrunk to fit its key, so wide
+        // letters (ض ش) stay as big as the others.
         let lowercase = title.map { $0 == $0.lowercased() && $0 != $0.uppercased() } ?? false
         let caseless = title.map { $0.lowercased() == $0.uppercased() && $0.unicodeScalars.contains { CharacterSet.letters.contains($0) } } ?? false
-        label.font = isCharacter ? .systemFont(ofSize: caseless ? 26 : lowercase ? 25 : 22.5, weight: .regular) : .systemFont(ofSize: 16, weight: .regular)
+        label.font = isCharacter ? .flittry(caseless ? 26 : lowercase ? 25 : 22, .medium) : .flittry(16, .semibold)
         label.adjustsFontSizeToFitWidth = !isCharacter
+        // A letter wider than its key (ض ص are ~30 pt on a ~32 pt key) must never be truncated:
+        // UILabel's tail truncation breaks the glyph apart. Clip mode plus a label that may grow
+        // past the key's padding (see layoutSubviews) draws the whole letter.
+        label.lineBreakMode = isCharacter ? .byClipping : .byTruncatingTail
         label.isHidden = title == nil
-        let config = UIImage.SymbolConfiguration(pointSize: 19, weight: .regular)
+        let config = UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)
         icon.image = symbol.flatMap { UIImage(systemName: $0, withConfiguration: config) }
-        icon.tintColor = ink
+        icon.tintColor = style.ink
         icon.isHidden = symbol == nil
         arrow.isHidden = !showArrow
-        arrow.color = accent
+        // Quiet: the key's own ink, faded.
+        arrow.color = style.ink.withAlphaComponent(0.3)
+        setNeedsLayout()
+    }
+
+    private func paint() {
+        surface.style = style
+        surface.isPressed = isPressed
+        // While picking a mood, the space bar is outlined and glows instead of its soft shadow.
+        surface.showsShadow = !isActive
+        layer.borderColor = accentColor.cgColor
+        layer.borderWidth = isActive ? 1.5 : 0
+        layer.shadowColor = accentColor.cgColor
+        layer.shadowOpacity = isActive ? 0.55 : 0
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        let radius = min(11, bounds.height * 0.26)
+        layer.cornerRadius = radius
+        surface.frame = bounds
+        surface.cornerRadius = radius
+        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath
+        mascotClip.layer.cornerRadius = radius
         // Lowercase letters sit a little higher, as on Apple's keys.
-        label.frame = bounds.insetBy(dx: 4, dy: 0).offsetBy(dx: 0, dy: label.font.pointSize > 24 ? -1.5 : 0)
+        var labelFrame = bounds.insetBy(dx: 4, dy: 0)
+        if !label.adjustsFontSizeToFitWidth {
+            // Letters: as wide as the glyph needs, still centred on the key.
+            let needed = ceil(label.intrinsicContentSize.width) + 2
+            if needed > labelFrame.width { labelFrame = labelFrame.insetBy(dx: (labelFrame.width - needed) / 2, dy: 0) }
+        }
+        label.frame = labelFrame.offsetBy(dx: 0, dy: label.font.pointSize > 24 ? -1.5 : 0)
         icon.frame = bounds
         // Taller than the key and on its right side, slightly cut by the edge, so the mascot reads
         // as a soft background and leaves the middle of the bar clear.
         mascotClip.frame = bounds
         let side = bounds.height * 1.5
-        mascot.frame = CGRect(x: bounds.maxX - side * 0.88, y: bounds.midY - side / 2 + bounds.height * 0.14, width: side, height: side)
-        arrow.frame = CGRect(x: bounds.width * 0.11, y: bounds.midY - 6, width: bounds.width * 0.78, height: 12)
-        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius).cgPath
+        let center = CGPoint(x: bounds.maxX - side * 0.88 + side / 2, y: bounds.midY + bounds.height * 0.14)
+        let drawn = side * mascotScale
+        mascot.frame = CGRect(x: center.x - drawn / 2, y: center.y - drawn / 2, width: drawn, height: drawn)
+        arrow.frame = CGRect(x: 10, y: bounds.midY - 6, width: bounds.width - 20, height: 12)
     }
 }
 
-/// The double arrow on the space bar: hold and slide to switch moods.
+/// The ‹ › on the space bar: hold and slide to switch moods.
 final class SpaceArrowView: UIView {
     var color = UIColor.purple { didSet { setNeedsDisplay() } }
 
@@ -1088,26 +1359,23 @@ final class SpaceArrowView: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    /// Two small soft chevrons at the ends, ‹ and ›: "slide" without a line across the key.
     override func draw(_ rect: CGRect) {
         let midY = bounds.midY
-        let head: CGFloat = 9
-        color.setFill()
+        let half: CGFloat = 4.5
+        let depth: CGFloat = 4
         color.setStroke()
-        let line = UIBezierPath()
-        line.move(to: CGPoint(x: head - 1, y: midY))
-        line.addLine(to: CGPoint(x: bounds.width - head + 1, y: midY))
-        line.lineWidth = 2.5
-        line.lineCapStyle = .round
-        line.stroke()
         for left in [true, false] {
-            let tip = left ? CGFloat(0) : bounds.width
-            let base = left ? head : bounds.width - head
-            let triangle = UIBezierPath()
-            triangle.move(to: CGPoint(x: tip, y: midY))
-            triangle.addLine(to: CGPoint(x: base, y: midY - 5))
-            triangle.addLine(to: CGPoint(x: base, y: midY + 5))
-            triangle.close()
-            triangle.fill()
+            let tip = left ? CGFloat(1.5) : bounds.width - 1.5
+            let base = left ? tip + depth : tip - depth
+            let chevron = UIBezierPath()
+            chevron.move(to: CGPoint(x: base, y: midY - half))
+            chevron.addLine(to: CGPoint(x: tip, y: midY))
+            chevron.addLine(to: CGPoint(x: base, y: midY + half))
+            chevron.lineWidth = 2
+            chevron.lineCapStyle = .round
+            chevron.lineJoinStyle = .round
+            chevron.stroke()
         }
     }
 }
@@ -1115,26 +1383,24 @@ final class SpaceArrowView: UIView {
 /// The bubble that shows the letter above the finger.
 final class KeyPopupView: UIView {
     private let label = UILabel()
+    private let surface = SoftBackground()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
-        layer.cornerRadius = 14
-        layer.cornerCurve = .continuous
-        layer.shadowOffset = CGSize(width: 0, height: 4)
-        layer.shadowRadius = 10
-        layer.shadowOpacity = 1
+        surface.cornerRadius = 14
+        surface.shadowRadius = 10
+        surface.shadowOffset = 4
         label.textAlignment = .center
-        label.font = .systemFont(ofSize: 38, weight: .regular)
-        addSubview(label)
+        label.font = .flittry(38, .medium)
+        [surface, label].forEach { addSubview($0) }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     func apply(theme: KeyboardTheme) {
-        backgroundColor = theme.popup
+        surface.style = .popup(theme)
         label.textColor = theme.ink
-        layer.shadowColor = theme.popupShadow.cgColor
     }
 
     /// Like iOS: a bigger, lighter bubble that floats above the pressed key, so the finger doesn't
@@ -1148,7 +1414,7 @@ final class KeyPopupView: UIView {
         let y = max(key.minY - height - 3, bounds.minY)
         frame = CGRect(x: x, y: y, width: width, height: height)
         label.frame = CGRect(x: 0, y: -2, width: width, height: height)
-        layer.shadowPath = UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: width, height: height), cornerRadius: layer.cornerRadius).cgPath
+        surface.frame = CGRect(x: 0, y: 0, width: width, height: height)
         superview?.bringSubviewToFront(self)
         isHidden = false
     }
@@ -1163,27 +1429,27 @@ final class AccentsView: UIView {
     private var ink = UIColor.black
     private var accent = UIColor.purple
     private var onAccent = UIColor.white
+    private let surface = SoftBackground()
 
     var choice: String? { options.indices.contains(selected) ? options[selected] : nil }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
-        layer.cornerRadius = 10
-        layer.cornerCurve = .continuous
-        layer.shadowOffset = CGSize(width: 0, height: 2)
-        layer.shadowRadius = 5
-        layer.shadowOpacity = 0.28
+        surface.cornerRadius = 12
+        surface.shadowRadius = 6
+        surface.shadowOffset = 3
+        addSubview(surface)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     func apply(theme: KeyboardTheme) {
-        backgroundColor = theme.key
-        layer.shadowColor = theme.keyShadow.cgColor
+        surface.style = .popup(theme)
         ink = theme.ink
-        accent = theme.accent
-        onAccent = theme.onAccent
+        // The chosen accent: Flittry's indigo, white letter, in both themes.
+        accent = theme.primaryTop
+        onAccent = theme.onPrimary
         highlight()
     }
 
@@ -1195,8 +1461,9 @@ final class AccentsView: UIView {
             let label = UILabel()
             label.text = text
             label.textAlignment = .center
-            label.font = .systemFont(ofSize: 24, weight: .regular)
-            label.layer.cornerRadius = 7
+            label.font = .flittry(24, .medium)
+            label.lineBreakMode = .byClipping
+            label.layer.cornerRadius = 8
             label.layer.cornerCurve = .continuous
             label.clipsToBounds = true
             addSubview(label)
@@ -1212,6 +1479,7 @@ final class AccentsView: UIView {
         x = min(max(x, bounds.minX + 2), bounds.maxX - width - 2)
         let y = max(key.minY - height - 4, bounds.minY)
         frame = CGRect(x: x, y: y, width: width, height: height)
+        surface.frame = bounds
         for (i, label) in labels.enumerated() {
             label.frame = CGRect(x: 4 + CGFloat(i) * cell, y: 4, width: cell, height: height - 8)
         }
@@ -1259,5 +1527,54 @@ extension KeyboardView: EmojiPanelDelegate {
 
     func emojiPanelStartSearch(_ panel: EmojiPanelView) {
         setMode(.emojiSearch)
+    }
+}
+
+/// A short note over the keys that fades away by itself.
+final class ToastView: UIView {
+    private let surface = SoftBackground()
+    private let label = UILabel()
+    private var hideWork: DispatchWorkItem?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        alpha = 0
+        surface.shadowRadius = 8
+        surface.shadowOffset = 3
+        label.font = .flittry(15, .semibold)
+        label.textAlignment = .center
+        [surface, label].forEach { addSubview($0) }
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func apply(theme: KeyboardTheme) {
+        surface.style = .popup(theme)
+        label.textColor = theme.ink
+    }
+
+    func show(_ text: String) {
+        label.text = text
+        let size = label.intrinsicContentSize
+        let center = self.center
+        bounds = CGRect(x: 0, y: 0, width: ceil(size.width) + 32, height: 38)
+        self.center = center
+        surface.frame = bounds
+        label.frame = bounds
+        superview?.bringSubviewToFront(self)
+        UIAccessibility.post(notification: .announcement, argument: text)
+        let reduce = UIAccessibility.isReduceMotionEnabled
+        transform = reduce ? .identity : CGAffineTransform(scaleX: 0.85, y: 0.85)
+        UIView.animate(withDuration: reduce ? 0.15 : 0.35, delay: 0.12, usingSpringWithDamping: 0.7, initialSpringVelocity: 0, options: [.beginFromCurrentState]) {
+            self.alpha = 1
+            self.transform = .identity
+        }
+        hideWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            UIView.animate(withDuration: 0.25) { self?.alpha = 0 }
+        }
+        hideWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4, execute: work)
     }
 }

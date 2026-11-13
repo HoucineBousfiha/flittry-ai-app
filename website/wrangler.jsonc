@@ -1,0 +1,11 @@
+{
+  // Cloudflare: the built site (./dist) served as static files.
+  "name": "flittry-website",
+  // Pinned to the Flittry account, so a deploy can never land in another one.
+  "account_id": "a4bdfb403feb22dd9bf583cb72355ed1",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

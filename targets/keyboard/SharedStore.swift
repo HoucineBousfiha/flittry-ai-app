@@ -17,6 +17,23 @@ struct SharedSettings: Decodable {
     var sentryDsn: String?
     /// "development" or "production", to keep test reports apart in Sentry.
     var environment: String?
+    /// The account's own moods, newest first (empty for guests).
+    var customMoods: [SharedCustomMood]?
+}
+
+/// One of the user's own moods (made in the app's creator).
+struct SharedCustomMood: Decodable, Equatable {
+    var id: String
+    var name: String
+    /// The Flittry mood it's built on ("sweet"…): its collection, and the mascot if no face.
+    var mascot: String
+    /// One of the 96 faces bundled in Faces.xcassets (`face-<id>`), or nil.
+    var face: String?
+    /// Kept but not usable (the Plus subscription ended).
+    var locked: Bool?
+
+    var base: Mood { Mood(rawValue: mascot) ?? .playful }
+    var isLocked: Bool { locked == true }
 }
 
 /// The keyboard's side of the bridge with the app, through their shared App Group

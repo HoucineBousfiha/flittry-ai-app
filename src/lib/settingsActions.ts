@@ -1,6 +1,7 @@
 import { Alert } from 'react-native';
 
 import { getStrings } from '@/i18n';
+import { contactSupport, openWebPage } from '@/lib/links';
 
 /**
  * What the standard Settings rows do. Static for now: each shows "Coming soon" until its feature
@@ -27,10 +28,10 @@ export const settingsActions = {
   openDataSharing: comingSoon,
 
   // Help
-  /** FAQ / help center (EXPO_PUBLIC_SUPPORT_URL). */
-  openHelpCenter: comingSoon,
-  /** Email support (EXPO_PUBLIC_SUPPORT_EMAIL), with the app version and language prefilled. */
-  contactUs: comingSoon,
+  /** The website's Help and support page, in the app language. */
+  openHelpCenter: () => openWebPage('support'),
+  /** Email support (EXPO_PUBLIC_SUPPORT_EMAIL) with the app version and language, else the website's Contact page. */
+  contactUs: () => void contactSupport(),
 
   // About Flittry
   /** App Store review page (expo-store-review, or the write-review URL). */
@@ -39,10 +40,10 @@ export const settingsActions = {
   shareApp: comingSoon,
   /** Flittry's social accounts. */
   followUs: comingSoon,
-  /** EXPO_PUBLIC_TERMS_URL in an in-app browser. */
-  openTerms: comingSoon,
-  /** EXPO_PUBLIC_PRIVACY_URL in an in-app browser. */
-  openPrivacyPolicy: comingSoon,
+  /** The website's Terms of use, in the app language, in an in-app browser. */
+  openTerms: () => openWebPage('terms'),
+  /** The website's Privacy policy, in the app language, in an in-app browser. */
+  openPrivacyPolicy: () => openWebPage('privacy'),
   /** Open-source licenses of the libraries Flittry uses. */
   openLicenses: comingSoon,
 };

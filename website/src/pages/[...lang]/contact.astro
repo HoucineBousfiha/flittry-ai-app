@@ -1,0 +1,69 @@
+---
+import Base from '../../layouts/Base.astro';
+import '../../styles/pages.css';
+import { DICT, href, langPaths, type Lang } from '../../i18n';
+import { SITE } from '../../lib/site';
+
+export const getStaticPaths = langPaths;
+const { lang } = Astro.props as { lang: Lang };
+const c = DICT[lang].contact;
+---
+
+<Base lang={lang} title={c.title} description={c.description}>
+  <section class="wrap contact">
+    <div class="contact__copy" data-enter>
+      <p class="eyebrow" style="--i:0">{c.title}</p>
+      <h1 class="h2" style="--i:1">{c.h1}</h1>
+      <p class="lede" style="--i:2">{c.lede}</p>
+      <ul class="contact__ways" style="--i:3">
+        <li><strong>{c.email}</strong><a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
+        <li><strong>{c.wrongT}</strong><span>{c.wrongD} <a href={href(lang, '/support')}>{c.moreHelp}</a></span></li>
+        <li><strong>{c.lineT}</strong><span>{c.lineD}</span></li>
+      </ul>
+    </div>
+
+    <form class="contact__form glass" action={`mailto:${SITE.email}`} method="post" enctype="text/plain" data-email={SITE.email}>
+      <div class="field">
+        <label for="c-topic">{c.topicLabel}</label>
+        <select id="c-topic" name="topic">{c.topics.map((o) => <option>{o}</option>)}</select>
+      </div>
+      <div class="field">
+        <label for="c-name">{c.name} <span class="muted">{c.optional}</span></label>
+        <input id="c-name" name="name" type="text" autocomplete="name" />
+      </div>
+      <div class="field">
+        <label for="c-message">{c.message}</label>
+        <textarea id="c-message" name="message" rows="6" required aria-describedby="c-error"></textarea>
+        <p class="field__error" id="c-error" hidden>{c.error}</p>
+      </div>
+      <button class="key" type="submit">{c.submit}</button>
+      <p class="contact__small muted">{c.small}</p>
+    </form>
+  </section>
+</Base>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('.contact__form')!;
+  const message = form.querySelector<HTMLTextAreaElement>('#c-message')!;
+  const error = form.querySelector<HTMLElement>('#c-error')!;
+  form.noValidate = true;
+  message.addEventListener('input', () => {
+    error.hidden = true;
+    message.removeAttribute('aria-invalid');
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = message.value.trim();
+    if (!text) {
+      error.hidden = false;
+      message.setAttribute('aria-invalid', 'true');
+      message.focus();
+      return;
+    }
+    const data = new FormData(form);
+    const name = String(data.get('name') ?? '').trim();
+    const subject = `Flittry: ${data.get('topic')}`;
+    const body = name ? `${text}\n\n${name}` : text;
+    location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  });
+</script>

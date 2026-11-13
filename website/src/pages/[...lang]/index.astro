@@ -1,0 +1,213 @@
+---
+import Base from '../../layouts/Base.astro';
+import StoreButton from '../../components/StoreButton.astro';
+import HeroStage from '../../components/hero/HeroStage.tsx';
+import MoodLab from '../../components/MoodLab.tsx';
+import '../../styles/home.css';
+import { DICT, href, langPaths, type Lang } from '../../i18n';
+import { MOODS } from '../../lib/moods';
+import { IMG, SITE } from '../../lib/site';
+
+export const getStaticPaths = langPaths;
+const { lang } = Astro.props as { lang: Lang };
+const t = DICT[lang];
+
+// 36 faces picked by hand from the 96, so no two look alike (expression, color and accessory all differ).
+const faces = [
+  'p1-01', 'p2-22', 'p1-03', 'p3-19', 'p1-05', 'p1-06',
+  'p1-07', 'p2-21', 'p1-09', 'p2-17', 'p1-11', 'p4-01',
+  'p1-13', 'p2-07', 'p1-15', 'p1-16', 'p4-24', 'p1-18',
+  'p1-19', 'p3-17', 'p2-13', 'p1-22', 'p2-05', 'p1-24',
+  'p2-19', 'p1-08', 'p4-12', 'p2-10', 'p3-20', 'p1-10',
+  'p1-04', 'p2-16', 'p1-02', 'p3-15', 'p1-12', 'p2-04',
+];
+const heroText = { moods: t.moods.map(({ name, reply }) => ({ name, reply })), incoming: t.incoming, theyWrote: t.hero.theyWrote, read: t.hero.read, replyBy: t.hero.replyBy, writtenIn: t.hero.writtenIn, hint: t.hero.hint, sound: t.hero.sound, pick: t.hero.pick };
+const labText = { moods: t.moods.map(({ name, voice, tagline }) => ({ name, voice, tagline })), rewrites: t.rewrites, yourText: t.moodsSec.yourText, withMood: t.moodsSec.withMood, moodsA11y: t.moodsSec.moodsA11y, textsA11y: t.moodsSec.textsA11y };
+---
+
+<Base lang={lang}>
+  <section class="hero">
+    <div class="wrap hero__grid">
+      <div class="hero__copy" data-enter>
+        <h1 class="display" style="--i:0">{t.hero.h1}</h1>
+        <p class="lede" style="--i:1">{t.hero.lede}</p>
+        <div class="hero__actions" style="--i:2">
+          <StoreButton lang={lang} />
+          <a class="key key--glass" href="#moods">{t.hero.meet}</a>
+        </div>
+        <p class="hero__fact" style="--i:3">{SITE.appStoreUrl ? t.hero.factLive : t.hero.factSoon}</p>
+      </div>
+      <HeroStage client:load t={heroText} keys={t.keys} />
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">{t.how.eyebrow}</p>
+        <h2 class="h2">{t.how.h2}</h2>
+      </div>
+      <!-- The three pictures play one story in a loop: paste, hold and slide, the replies arrive. -->
+      <ol class="steps" data-play="false">
+        <li class="step glass">
+          <div class="step__visual" aria-hidden="true">
+            <div class="ui-paste">
+              <b class="ui-paste__chip">{t.how.paste}</b>
+              <span>{t.incoming}</span>
+              <i>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.6 5.4 4.6 9.4 10 10-5.4.6-9.4 4.6-10 10-.6-5.4-4.6-9.4-10-10 5.4-.6 9.4-4.6 10-10Z"></path></svg>
+              </i>
+            </div>
+          </div>
+          <div class="step__body">
+            <h3 class="h3">{t.how.steps[0].h}</h3>
+            <p>{t.how.steps[0].p}</p>
+          </div>
+        </li>
+        <li class="step glass">
+          <div class="step__visual" aria-hidden="true">
+            <div class="ui-space">
+              <div class="ui-space__moods">
+                {MOODS.map((m) => <img src={IMG.mascot(m.id, 120)} alt="" width="444" height="430" loading="lazy" />)}
+              </div>
+              <div class="ui-space__bar"><span class="ui-space__touch"></span></div>
+            </div>
+          </div>
+          <div class="step__body">
+            <h3 class="h3">{t.how.steps[1].h}</h3>
+            <p>{t.how.steps[1].p}</p>
+          </div>
+        </li>
+        <li class="step glass">
+          <div class="step__visual" aria-hidden="true">
+            <div class="ui-replies">
+              {t.how.replies.map((r) => <span><em>{r}</em></span>)}
+            </div>
+          </div>
+          <div class="step__body">
+            <h3 class="h3">{t.how.steps[2].h}</h3>
+            <p>{t.how.steps[2].p}</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="moods">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">{t.moodsSec.eyebrow}</p>
+        <h2 class="h2">{t.moodsSec.h2}</h2>
+        <p class="lede">{t.moodsSec.lede}</p>
+      </div>
+      <MoodLab client:visible t={labText} />
+    </div>
+  </section>
+
+  <section class="section" id="own">
+    <div class="wrap own">
+      <div class="own__copy">
+        <p class="eyebrow">{t.own.eyebrow}</p>
+        <h2 class="h2">{t.own.h2}</h2>
+        <p class="lede">{t.own.lede}</p>
+        <p class="muted">{t.own.note}</p>
+      </div>
+      <div class="faces glass" aria-hidden="true">
+        {faces.map((id) => <img src={IMG.face(id, 160)} alt="" width="160" height="160" loading="lazy" />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="privacy">
+    <div class="wrap">
+      <div class="band">
+        <div class="band__head">
+          <p class="eyebrow">{t.privacy.eyebrow}</p>
+          <h2 class="h2">{t.privacy.h2}</h2>
+          <p>{t.privacy.p}</p>
+          <p><a href={href(lang, '/privacy')}>{t.privacy.link}</a></p>
+        </div>
+        <ul class="band__list">
+          {t.privacy.items.map((it) => <li><strong>{it.t}</strong><span>{it.d}</span></li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="plans">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">{t.plans.eyebrow}</p>
+        <h2 class="h2">{t.plans.h2}</h2>
+      </div>
+      <div class="glass" style="overflow:hidden">
+        <table class="plans">
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr-only">{t.plans.what}</span></th>
+              <th scope="col">{t.plans.free}</th>
+              <th scope="col" class="plus">{t.plans.plus}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              t.plans.rows.map((p) => (
+                <tr>
+                  <th scope="row">{p.label}</th>
+                  {[p.free, p.plus].map((v, i) => (
+                    <td class={i === 1 ? 'plus' : undefined}>
+                      {v === true ? (
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label={t.plans.included}><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                      ) : v === false ? (
+                        <span class="no" role="img" aria-label={t.plans.notIncluded}>–</span>
+                      ) : (
+                        v
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="plans__note">{t.plans.note}</p>
+    </div>
+  </section>
+
+  <section class="section" id="questions">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">{t.faq.eyebrow}</p>
+        <h2 class="h2">{t.faq.h2}</h2>
+      </div>
+      <div class="faq">
+        {
+          t.faq.items.map((f) => (
+            <details>
+              <summary>{f.q}</summary>
+              <div>{f.a.map((p) => <p>{p}</p>)}</div>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap close">
+      <div class="close__moods" aria-hidden="true">
+        {MOODS.map((m) => <img src={IMG.mascot(m.id, 280)} alt="" width="444" height="430" loading="lazy" />)}
+      </div>
+      <h2 class="h2">{t.footer.tagline}</h2>
+      <p class="lede">{t.close.lede}</p>
+      {SITE.appStoreUrl ? <StoreButton lang={lang} /> : <a class="key" href={href(lang, '/contact')}>{t.close.ask}</a>}
+    </div>
+  </section>
+</Base>
+
+<script>
+  // The "How it works" pictures only play while they are on screen.
+  const steps = document.querySelector<HTMLElement>('.steps');
+  if (steps) new IntersectionObserver(([e]) => (steps.dataset.play = String(e.isIntersecting)), { threshold: 0.25 }).observe(steps);
+</script>
