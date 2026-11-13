@@ -22,6 +22,8 @@ export type ReportKind =
   | 'rewrite'
   /** The demo reply on the Aha screen (onboarding screen 5). */
   | 'demo_reply'
+  /** A translation in the keyboard's Translate panel (sent by the keyboard itself). */
+  | 'translation'
   /** A custom mood's generated preview (later). */
   | 'custom_mood'
   /** Settings → Help. */
@@ -45,6 +47,10 @@ export type ReportTarget = {
   mood?: string;
   /** True while the content is demo text, not yet written by the AI (until M5). */
   demo?: boolean;
+  /** The reason already picked elsewhere (the keyboard's "Something else"): the form skips to details. */
+  reason?: ReportReason;
+  /** More tags for Sentry, e.g. a translation's languages. */
+  context?: Record<string, string>;
 };
 
 export type Report = ReportTarget & {
@@ -70,6 +76,7 @@ const KIND_LABEL: Record<ReportKind, string> = {
   recap: '"Here\'s what we heard"',
   rewrite: 'Mood rewrite',
   demo_reply: 'Demo reply (Aha screen)',
+  translation: 'AI translation',
   custom_mood: 'Custom mood',
   problem: 'Problem report',
   idea: 'Feedback / idea',
@@ -130,6 +137,7 @@ export function sendReport(report: Report, images: ReportImage[] = []) {
         app_language: getLanguage(),
         demo_content: report.demo ? 'yes' : 'no',
         pictures: String(attachments.length),
+        ...report.context,
       },
     },
     { attachments },

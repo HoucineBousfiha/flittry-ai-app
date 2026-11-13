@@ -395,6 +395,39 @@ final class KeyboardView: UIView {
         translatePanel.onNote = { [weak self] note in self?.toast.show(note) }
         // Reply: Flittry's replies to the message (they close Translate).
         translatePanel.onReply = { [weak self] in self?.showReplies(true) }
+        // Report a translation: the same reasons and Sentry project as the replies.
+        translatePanel.onReport = { [weak self] reason, content, done in
+            guard let self else { return }
+            let settings = self.sharedSettings
+            var report = ReportSender.Report(
+                reason: reason,
+                content: content,
+                mood: self.moodChoice.id,
+                appLanguage: self.strings.code,
+                demo: true
+            )
+            report.kind = .translation
+            (report.from, report.to) = self.translatePanel.languagePair
+            ReportSender.send(report, dsn: settings?.sentryDsn, environment: settings?.environment, done: done)
+        }
+        // "Something else": the app's report sheet, on Home, with the translation and its languages.
+        translatePanel.onReportMore = { [weak self] text in
+            guard let self else { return }
+            let (from, to) = self.translatePanel.languagePair
+            // Each value fully encoded ("&", "=", "+" in a translation must not split the link).
+            var allowed = CharacterSet.urlQueryAllowed
+            allowed.remove(charactersIn: "&=+?#")
+            let query = [
+                ("report", "translation"),
+                ("content", String(text.prefix(500))),
+                ("from", from),
+                ("to", to),
+                ("mood", self.moodChoice.id),
+            ].map { "\($0.0)=\($0.1.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")" }.joined(separator: "&")
+            if self.delegate?.keyboardView(self, openApp: "home?\(query)") != true {
+                self.toast.show(self.strings.openSettingsFailed)
+            }
+        }
         moodsPanel.onClose = { [weak self] in self?.showMoods(false) }
         moodsPanel.onSaveOrder = { [weak self] order in self?.saveSpaceBar(order) }
         moodsPanel.onLocked = { [weak self] reason in

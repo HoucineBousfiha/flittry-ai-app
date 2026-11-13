@@ -2,11 +2,12 @@ import { isOnboardingDone } from '@/components/onboarding/answers';
 
 /**
  * Links that open the app (`flittryaiapp://…`), before Expo Router routes them.
- * The keyboard opens `flittryaiapp://settings` (Settings tile) and `flittryaiapp://mood/new`
- * (Create, in its Moods panel). Someone who hasn't finished onboarding goes back to it instead of
+ * The keyboard opens `flittryaiapp://settings` (Settings tile), `flittryaiapp://mood/new`
+ * (Create, in its Moods panel) and `flittryaiapp://home?report=translation…` (Translate → Report →
+ * Something else: Home opens the report sheet). Someone who hasn't finished onboarding goes back to it instead of
  * any of these (`/` resumes where they left off).
  */
-const KEYBOARD_LINKS = new Set(['settings', 'mood/new']);
+const KEYBOARD_LINKS = new Set(['settings', 'mood/new', 'home']);
 
 export function redirectSystemPath({ path }: { path: string; initial: boolean }) {
   try {

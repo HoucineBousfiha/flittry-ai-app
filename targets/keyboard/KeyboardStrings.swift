@@ -31,6 +31,8 @@ struct KeyboardStrings {
     let report: String
     let reportTitle: String
     let reportReasons: [ReportReason: String]
+    /// Translate's report: its own title (its reasons are in `reportReasons` too).
+    let translateReportTitle: String
     let reportCancel: String
     /// The options button at the end of the paste field, and the tools it opens.
     let options: String
@@ -130,7 +132,8 @@ struct KeyboardStrings {
         ],
         report: "Report",
         reportTitle: "What’s wrong with it?",
-        reportReasons: [.offensive: "Offensive", .sexual: "Too explicit", .harassment: "Bullying", .harmful: "Harmful", .wrong: "Makes no sense", .other: "Something else"],
+        reportReasons: [.offensive: "Offensive", .sexual: "Too explicit", .harassment: "Bullying", .harmful: "Harmful", .wrong: "Makes no sense", .other: "Something else", .wrongMeaning: "Wrong meaning", .wrongLanguage: "Wrong language", .unnatural: "Sounds unnatural"],
+        translateReportTitle: "What’s wrong with this translation?",
         reportCancel: "Cancel",
         options: "More options",
         optionNames: [.rewrite: "Rewrite", .shorten: "Shorten", .expand: "Expand", .translate: "Translate", .moods: "Moods", .settings: "Settings"],
@@ -196,7 +199,8 @@ struct KeyboardStrings {
         ],
         report: "Signaler",
         reportTitle: "Qu’est-ce qui ne va pas ?",
-        reportReasons: [.offensive: "Offensant", .sexual: "Trop explicite", .harassment: "Harcèlement", .harmful: "Nuisible", .wrong: "Incohérent", .other: "Autre chose"],
+        reportReasons: [.offensive: "Offensant", .sexual: "Trop explicite", .harassment: "Harcèlement", .harmful: "Nuisible", .wrong: "Incohérent", .other: "Autre chose", .wrongMeaning: "Mauvais sens", .wrongLanguage: "Mauvaise langue", .unnatural: "Pas naturel"],
+        translateReportTitle: "Qu’est-ce qui ne va pas avec cette traduction ?",
         reportCancel: "Annuler",
         options: "Plus d’options",
         optionNames: [.rewrite: "Réécrire", .shorten: "Raccourcir", .expand: "Développer", .translate: "Traduire", .moods: "Humeurs", .settings: "Réglages"],
@@ -262,7 +266,8 @@ struct KeyboardStrings {
         ],
         report: "إبلاغ",
         reportTitle: "ما المشكلة؟",
-        reportReasons: [.offensive: "مسيء", .sexual: "صريح جدًا", .harassment: "تنمّر", .harmful: "مؤذٍ", .wrong: "غير منطقي", .other: "شيء آخر"],
+        reportReasons: [.offensive: "مسيء", .sexual: "صريح جدًا", .harassment: "تنمّر", .harmful: "مؤذٍ", .wrong: "غير منطقي", .other: "شيء آخر", .wrongMeaning: "المعنى خاطئ", .wrongLanguage: "لغة خاطئة", .unnatural: "غير طبيعية"],
+        translateReportTitle: "ما المشكلة في هذه الترجمة؟",
         reportCancel: "إلغاء",
         options: "خيارات أخرى",
         optionNames: [.rewrite: "إعادة صياغة", .shorten: "اختصار", .expand: "توسيع", .translate: "ترجمة", .moods: "الأمزجة", .settings: "الإعدادات"],

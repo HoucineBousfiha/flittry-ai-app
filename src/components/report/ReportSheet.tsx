@@ -38,8 +38,9 @@ function ReportForm({ target, onDone }: { target: ReportTarget; onDone: () => vo
   const account = useAccount();
   const s = tr.report;
   const content = isContentReport(target.kind);
-  const [step, setStep] = useState<Step>(content ? 'reason' : 'details');
-  const [reason, setReason] = useState<ReportReason | null>(null);
+  // A reason picked before (the keyboard): straight to the details.
+  const [step, setStep] = useState<Step>(content && !target.reason ? 'reason' : 'details');
+  const [reason, setReason] = useState<ReportReason | null>(target.reason ?? null);
   const [details, setDetails] = useState('');
   const [email, setEmail] = useState(account.email ?? '');
   /** Pictures to attach (screenshots), with a local preview. */

@@ -371,8 +371,8 @@ private final class ReplyCard: UIControl {
     }
 }
 
-/// The report reasons, two per row, then a status line once sent.
-private final class ReportReasonsView: UIView {
+/// The report reasons, two per row, then a status line once sent (the replies and Translate).
+final class ReportReasonsView: UIView {
     var onPick: ((ReportReason) -> Void)?
     var isRTL = false { didSet { setNeedsLayout() } }
     private var buttons: [(ReportReason, SoftButton)] = []
@@ -380,9 +380,10 @@ private final class ReportReasonsView: UIView {
     private let spinner = UIActivityIndicatorView(style: .medium)
     private var theme = KeyboardTheme.light
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        buttons = ReportReason.allCases.map { reason in
+    /// `reasons`: the list to offer (the replies' by default; Translate has its own).
+    init(reasons: [ReportReason] = ReportReason.replyReasons) {
+        super.init(frame: .zero)
+        buttons = reasons.map { reason in
             let button = SoftButton(cornerRadius: 14)
             button.titleLabel?.font = .flittry(15, .semibold)
             button.titleLabel?.adjustsFontSizeToFitWidth = true

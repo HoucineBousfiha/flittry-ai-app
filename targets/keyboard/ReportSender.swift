@@ -1,9 +1,18 @@
 import Foundation
 
-/// Why a reply is reported. Same codes as the app (`REPORT_REASONS` in `src/lib/reports.ts`), so
-/// keyboard and app reports filter the same way in Sentry.
+/// Why a reply or a translation is reported. The reply reasons are the app's codes
+/// (`REPORT_REASONS` in `src/lib/reports.ts`), so keyboard and app reports filter the same way in
+/// Sentry; the translation ones exist only in the keyboard's Translate.
 enum ReportReason: String, CaseIterable {
     case offensive, sexual, harassment, harmful, wrong, other
+    case wrongMeaning = "wrong_meaning"
+    case wrongLanguage = "wrong_language"
+    case unnatural
+
+    /// The replies' list.
+    static let replyReasons: [ReportReason] = [.offensive, .sexual, .harassment, .harmful, .wrong, .other]
+    /// Translate's list, about the translation itself; "other" opens the app to say more.
+    static let translationReasons: [ReportReason] = [.wrongMeaning, .wrongLanguage, .unnatural, .offensive, .other]
 
     /// English, in the report itself, so every report reads the same in Sentry.
     var label: String {
@@ -14,11 +23,14 @@ enum ReportReason: String, CaseIterable {
         case .harmful: return "Dangerous or harmful"
         case .wrong: return "Wrong or makes no sense"
         case .other: return "Something else"
+        case .wrongMeaning: return "Wrong meaning"
+        case .wrongLanguage: return "Wrong language detected"
+        case .unnatural: return "Sounds unnatural"
         }
     }
 }
 
-/// Sends a report about a reply to Sentry → User Feedback, in the same project as the app's reports.
+/// Sends a report about a reply (or a translation) to Sentry → User Feedback, in the same project as the app's reports.
 ///
 /// The keyboard has no Sentry SDK (too heavy for its memory limit), so it posts one feedback
 /// envelope to Sentry's intake itself, with the app's public DSN (shared by the app through the App
@@ -33,6 +45,15 @@ enum ReportSender {
         let appLanguage: String
         /// True while the replies are demo text (until M5).
         let demo: Bool
+        /// What was reported: a reply, or a translation (the Translate panel).
+        var kind: Kind = .reply
+        /// Translations: the two languages ("fr", "en").
+        var from: String?
+        var to: String?
+
+        enum Kind: String {
+            case reply, translation
+        }
     }
 
     /// Calls `done(true)` once Sentry has the report, `done(false)` otherwise (no DSN, offline, no
@@ -74,23 +95,27 @@ enum ReportSender {
         let eventId = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
         let now = Date()
         let iso = ISO8601DateFormatter().string(from: now)
-        let message = "AI reply reported: \(r.reason.label)\n\nReported content: “\(r.content)”"
+        let screen = r.kind == .translation ? "keyboard/translate" : "keyboard/replies"
+        let message = "\(r.kind == .translation ? "AI translation" : "AI reply") reported: \(r.reason.label)\n\nReported content: “\(r.content)”"
+        var tags: [String: String] = [
+            "report_kind": r.kind.rawValue,
+            "report_reason": r.reason.rawValue,
+            "report_source": "keyboard",
+            "screen": screen,
+            "mood": r.mood,
+            "app_language": r.appLanguage,
+            "demo_content": r.demo ? "yes" : "no",
+        ]
+        if let from = r.from { tags["translate_from"] = from }
+        if let to = r.to { tags["translate_to"] = to }
         let event: [String: Any] = [
             "event_id": eventId,
             "timestamp": now.timeIntervalSince1970,
             "platform": "cocoa",
             "level": "info",
             "environment": environment ?? "production",
-            "contexts": ["feedback": ["message": message, "source": "flittry-keyboard", "url": "flittry://keyboard/replies"]],
-            "tags": [
-                "report_kind": "reply",
-                "report_reason": r.reason.rawValue,
-                "report_source": "keyboard",
-                "screen": "keyboard/replies",
-                "mood": r.mood,
-                "app_language": r.appLanguage,
-                "demo_content": r.demo ? "yes" : "no",
-            ],
+            "contexts": ["feedback": ["message": message, "source": "flittry-keyboard", "url": "flittry://\(screen)"]],
+            "tags": tags,
         ]
         let header: [String: Any] = ["event_id": eventId, "sent_at": iso, "dsn": dsn]
         guard let headerData = try? JSONSerialization.data(withJSONObject: header),

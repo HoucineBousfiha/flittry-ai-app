@@ -20,6 +20,10 @@ final class TranslatePanel: UIView {
     var onClose: (() -> Void)?
     /// A short note to show ("Copied").
     var onNote: ((String) -> Void)?
+    /// A reason and the reported translation; call the completion with whether it was sent.
+    var onReport: ((ReportReason, String, @escaping (Bool) -> Void) -> Void)?
+    /// "Something else": say more in the app's report sheet (with the translation).
+    var onReportMore: ((String) -> Void)?
     /// Copying needs Full Access (an iOS rule).
     var canCopy = false
 
@@ -42,6 +46,11 @@ final class TranslatePanel: UIView {
     /// "From → to": a sign, not a button (swapping would translate the translation back).
     private let direction = UIImageView()
     private let close = SoftButton()
+    /// Report the translation (as on the replies): the reasons take the card's place.
+    private let flag = SoftButton()
+    private let reasons = ReportReasonsView(reasons: ReportReason.translationReasons)
+    private let reportTitle = UILabel()
+    private var reporting = false
     private let card = SoftBackground()
     private let sparkle = UIImageView()
     private let resultLabel = UILabel()
@@ -93,7 +102,21 @@ final class TranslatePanel: UIView {
 
         fromButton.addAction(UIAction { [weak self] _ in self?.togglePicker(.from) }, for: .touchUpInside)
         toButton.addAction(UIAction { [weak self] _ in self?.togglePicker(.to) }, for: .touchUpInside)
-        close.addAction(UIAction { [weak self] _ in self?.onClose?() }, for: .touchUpInside)
+        close.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            if self.reporting { self.endReport() } else { self.onClose?() }
+        }, for: .touchUpInside)
+        flag.setImage(UIImage(systemName: "flag", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)), for: .normal)
+        flag.addAction(UIAction { [weak self] _ in self?.startReport() }, for: .touchUpInside)
+        reportTitle.font = .flittry(16, .bold)
+        reportTitle.isHidden = true
+        reasons.isHidden = true
+        reasons.onPick = { [weak self] reason in self?.send(reason) }
+        // Holding the translation reports it too, as a reply.
+        resultLabel.isUserInteractionEnabled = true
+        let hold = UILongPressGestureRecognizer(target: self, action: #selector(heldResult(_:)))
+        hold.minimumPressDuration = 0.5
+        resultLabel.addGestureRecognizer(hold)
         listen.addAction(UIAction { [weak self] _ in self?.speakResult() }, for: .touchUpInside)
         reply.addAction(UIAction { [weak self] _ in self?.onReply?() }, for: .touchUpInside)
         copy.addAction(UIAction { [weak self] _ in self?.copyResult() }, for: .touchUpInside)
@@ -106,7 +129,7 @@ final class TranslatePanel: UIView {
         copySpinner.isUserInteractionEnabled = false
         copySpinner.transform = CGAffineTransform(scaleX: 0.75, y: 0.75)
         copy.addSubview(copySpinner)
-        [fromButton, direction, toButton, close, card, sparkle, shimmer, resultLabel, reply, copy, listen, again, pickerTitle].forEach { addSubview($0) }
+        [fromButton, direction, toButton, flag, close, card, sparkle, shimmer, resultLabel, reply, copy, listen, again, pickerTitle, reportTitle, reasons].forEach { addSubview($0) }
         choices.forEach { addSubview($0) }
     }
 
@@ -117,6 +140,9 @@ final class TranslatePanel: UIView {
         fromButton.apply(theme: theme)
         toButton.apply(theme: theme)
         close.style = .function(theme)
+        flag.style = .function(theme)
+        reportTitle.textColor = theme.ink
+        reasons.apply(theme: theme)
         direction.tintColor = theme.ink.withAlphaComponent(0.45)
         card.style = .letter(theme)
         sparkle.tintColor = theme.accent
@@ -129,6 +155,9 @@ final class TranslatePanel: UIView {
         updateChoices()
     }
 
+    /// The two languages shown (for a report).
+    var languagePair: (String, String) { (from, to) }
+
     /// Opens on the pasted message (nil: asks for one), from its detected language to `to`.
     func show(text: String?, from: String, to: String, strings: KeyboardStrings) {
         self.strings = strings
@@ -138,6 +167,14 @@ final class TranslatePanel: UIView {
         self.from = from
         self.to = to
         close.accessibilityLabel = strings.backToKeys
+        flag.accessibilityLabel = strings.report
+        reasons.setReasons(strings.reportReasons)
+        reasons.isRTL = isRTL
+        reportTitle.text = strings.translateReportTitle
+        reportTitle.adjustsFontSizeToFitWidth = true
+        reportTitle.minimumScaleFactor = 0.7
+        reportTitle.textAlignment = isRTL ? .right : .left
+        endReport()
         reply.setTitle(" " + strings.reply, for: .normal)
         reply.accessibilityHint = strings.replyHint
         copy.accessibilityLabel = strings.copy
@@ -195,6 +232,7 @@ final class TranslatePanel: UIView {
     }
 
     func stop() {
+        endReport()
         if copying {
             copyRun += 1
             copying = false
@@ -259,7 +297,60 @@ final class TranslatePanel: UIView {
     }
 
     private func setActionsEnabled(_ on: Bool) {
-        [reply, copy, listen].forEach { $0.isEnabled = on; $0.alpha = on ? 1 : 0.5 }
+        [reply, copy, listen, flag].forEach { $0.isEnabled = on; $0.alpha = on ? 1 : 0.5 }
+    }
+
+    // MARK: Report
+
+    @objc private func heldResult(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began else { return }
+        startReport()
+    }
+
+    /// The reasons in place of the translation and its buttons; ✕ goes back.
+    private func startReport() {
+        guard !result.isEmpty, !reporting else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        closePicker()
+        reporting = true
+        reasons.reset()
+        setReportVisible(true)
+        close.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .bold)), for: .normal)
+        close.accessibilityLabel = strings.reportCancel
+        UIAccessibility.post(notification: .screenChanged, argument: reportTitle)
+    }
+
+    private func send(_ reason: ReportReason) {
+        guard reporting else { return }
+        // Something else: the app's report sheet, where there's room to explain (and a screenshot).
+        if reason == .other {
+            let text = result
+            endReport()
+            onReportMore?(text)
+            return
+        }
+        reasons.showStatus(nil)
+        onReport?(reason, result) { [weak self] ok in
+            guard let self, self.reporting else { return }
+            self.reasons.showStatus(ok ? self.strings.reportSent : self.strings.reportFailed)
+            UIAccessibility.post(notification: .announcement, argument: ok ? self.strings.reportSent : self.strings.reportFailed)
+            DispatchQueue.main.asyncAfter(deadline: .now() + (ok ? 1.6 : 2.6)) { [weak self] in self?.endReport() }
+        }
+    }
+
+    private func endReport() {
+        guard reporting else { return }
+        reporting = false
+        setReportVisible(false)
+        close.setImage(UIImage(systemName: "keyboard.chevron.compact.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)), for: .normal)
+        close.accessibilityLabel = strings.backToKeys
+    }
+
+    private func setReportVisible(_ on: Bool) {
+        [fromButton, direction, toButton, flag, card, sparkle, resultLabel, copy, listen, again, reply].forEach { $0.isHidden = on }
+        shimmer.isHidden = on || !result.isEmpty
+        reportTitle.isHidden = !on
+        reasons.isHidden = !on
     }
 
     /// Copy, with feedback on the button itself: a short spinner, then a green ✓ that pops,
@@ -426,12 +517,13 @@ final class TranslatePanel: UIView {
         // Header: from ▾  →  to ▾  ⌨︎ (mirrored for Arabic).
         let round: CGFloat = 30
         let arrowW: CGFloat = 20
-        let pillW = (width - round - arrowW - gap * 3) / 2
+        let pillW = (width - round * 2 - arrowW - gap * 4) / 2
         var frames: [CGRect] = [
             CGRect(x: side, y: 2, width: pillW, height: header - 2),
             CGRect(x: side + pillW + gap, y: 2, width: arrowW, height: header - 2),
             CGRect(x: side + pillW + gap + arrowW + gap, y: 2, width: pillW, height: header - 2),
             CGRect(x: bounds.width - side - round, y: 2 + (header - 2 - round) / 2, width: round, height: round),
+            CGRect(x: bounds.width - side - round * 2 - gap, y: 2 + (header - 2 - round) / 2, width: round, height: round),
         ]
         // Then the result card, one row of actions and Translate again, sharing what's left.
         let rest = bounds.height - header - 6 - 6
@@ -461,6 +553,11 @@ final class TranslatePanel: UIView {
         direction.transform = isRTL ? CGAffineTransform(scaleX: -1, y: 1) : .identity
         toButton.frame = frames[2]
         close.frame = frames[3]
+        flag.frame = frames[4]
+        // Reporting: the title where the languages were, the reasons where the card and buttons were.
+        reportTitle.frame = CGRect(x: side + 4, y: 2, width: width - round - gap - 4, height: header - 2)
+        if isRTL { reportTitle.frame.origin.x = bounds.width - reportTitle.frame.maxX }
+        reasons.frame = CGRect(x: side, y: cardY, width: width, height: bounds.height - cardY - 6)
         card.frame = cardFrame
         sparkle.frame = sparkleFrame
         resultLabel.frame = resultFrame
