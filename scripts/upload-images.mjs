@@ -64,7 +64,7 @@ const files = [
   ),
   // Home backgrounds, one per appearance (design/home-page-bg-imgs)
   ...['light', 'dark'].map((scheme) => [`design/home-page-bg-imgs/bg-${scheme}-moodv3.png`, '/flittry/home', `bg-${scheme}-v3.png`]),
-  ['design/splash-screens/videos/source/assets/wordmark-light.png', '/flittry/brand', 'wordmark.png'],
+  ['design/Flittry Logo Kit/wordmark/flittry-wordmark-flat.png', '/flittry/brand', 'wordmark.png'],
   // 3D glossy wordmark with the sparkle (design/Flittry Logo Kit/wordmark)
   ['design/Flittry Logo Kit/wordmark/flittry-wordmark@3x.png', '/flittry/brand', 'wordmark-3d.png'],
   // The app icon, light and dark (design/Flittry Logo Kit/ios), shown in the demo's Settings page

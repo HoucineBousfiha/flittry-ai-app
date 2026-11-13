@@ -20,6 +20,7 @@ final class EmojiPanelView: UIView {
 
     private var sections: [EmojiCategory] = []
     private let searchPill = UIControl()
+    private let searchSurface = SoftBackground()
     private let searchIcon = UIImageView()
     private let searchPlaceholder = UILabel()
     private let titleLabel = UILabel()
@@ -45,19 +46,19 @@ final class EmojiPanelView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        searchPill.layer.cornerRadius = 10
-        searchPill.layer.cornerCurve = .continuous
+        searchSurface.cornerRadius = 12
+        searchPill.addSubview(searchSurface)
         searchPill.addTarget(self, action: #selector(startSearch), for: .touchUpInside)
         searchPill.isAccessibilityElement = true
         searchPill.accessibilityTraits = .searchField
         searchIcon.image = UIImage(systemName: "magnifyingglass", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .medium))
         searchIcon.contentMode = .center
         searchIcon.isUserInteractionEnabled = false
-        searchPlaceholder.font = .systemFont(ofSize: 16)
+        searchPlaceholder.font = .flittry(16, .medium)
         searchPlaceholder.isUserInteractionEnabled = false
         [searchIcon, searchPlaceholder].forEach { searchPill.addSubview($0) }
 
-        titleLabel.font = .systemFont(ofSize: 12, weight: .semibold)
+        titleLabel.font = .flittry(12, .bold)
 
         layout.scrollDirection = .horizontal
         layout.minimumLineSpacing = 0
@@ -72,7 +73,7 @@ final class EmojiPanelView: UIView {
         hold.minimumPressDuration = 0.35
         grid.addGestureRecognizer(hold)
 
-        lettersButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .medium)
+        lettersButton.titleLabel?.font = .flittry(16, .semibold)
         lettersButton.addTarget(self, action: #selector(showLetters), for: .touchUpInside)
         deleteButton.setImage(UIImage(systemName: "delete.left", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18)), for: .normal)
         deleteButton.addTarget(self, action: #selector(deleteDown), for: .touchDown)
@@ -116,6 +117,7 @@ final class EmojiPanelView: UIView {
         let barH: CGFloat = landscape ? 34 : 42
         let pillH: CGFloat = landscape ? 28 : 36
         searchPill.frame = CGRect(x: side, y: (top - pillH) / 2 + 2, width: w - side * 2, height: pillH)
+        searchSurface.frame = searchPill.bounds
         let rtl = strings.isRTL
         searchIcon.frame = CGRect(x: rtl ? searchPill.bounds.width - 32 : 4, y: 0, width: 28, height: pillH)
         searchPlaceholder.frame = CGRect(x: rtl ? 8 : 32, y: 0, width: searchPill.bounds.width - 40, height: pillH)
@@ -193,7 +195,7 @@ final class EmojiPanelView: UIView {
     // MARK: Theme and text
 
     private func applyTheme() {
-        searchPill.backgroundColor = theme.key
+        searchSurface.style = .letter(theme)
         searchIcon.tintColor = theme.ink.withAlphaComponent(0.5)
         searchPlaceholder.textColor = theme.ink.withAlphaComponent(0.45)
         titleLabel.textColor = theme.ink.withAlphaComponent(0.55)
@@ -237,7 +239,7 @@ final class EmojiPanelView: UIView {
 
     /// Held delete repeats, like the letter keys.
     @objc private func deleteDown() {
-        UIDevice.current.playInputClick()
+        haptics.impactOccurred(intensity: 0.5)
         delegate?.emojiPanelDelete(self)
         deleteTimer?.invalidate()
         deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: false) { [weak self] _ in
@@ -254,7 +256,6 @@ final class EmojiPanelView: UIView {
     }
 
     private func insert(_ emoji: String) {
-        UIDevice.current.playInputClick()
         haptics.impactOccurred(intensity: 0.5)
         EmojiData.shared.addRecent(emoji)
         delegate?.emojiPanel(self, insert: emoji)
@@ -436,13 +437,14 @@ final class EmojiSearchBarView: UIView {
     private var hasQuery = false
     private var isRTL = false
     private var theme = KeyboardTheme.light
+    private let surface = SoftBackground()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        layer.cornerCurve = .continuous
+        addSubview(surface)
         icon.image = UIImage(systemName: "magnifyingglass", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .regular))
         icon.contentMode = .center
-        label.font = .systemFont(ofSize: 20)
+        label.font = .flittry(19, .medium)
         caret.layer.cornerRadius = 1
         close.setImage(UIImage(systemName: "xmark.circle.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 19)), for: .normal)
         close.isHidden = true
@@ -457,7 +459,7 @@ final class EmojiSearchBarView: UIView {
 
     func apply(theme: KeyboardTheme) {
         self.theme = theme
-        backgroundColor = theme.key
+        surface.style = .letter(theme)
         icon.tintColor = theme.ink.withAlphaComponent(0.5)
         caret.backgroundColor = theme.accent
         close.tintColor = theme.ink.withAlphaComponent(0.4)
@@ -492,7 +494,7 @@ final class EmojiSearchBarView: UIView {
         super.layoutSubviews()
         let h = bounds.height
         let w = bounds.width
-        layer.cornerRadius = h / 2
+        surface.frame = bounds
         icon.frame = CGRect(x: isRTL ? w - 40 : 8, y: 0, width: 32, height: h)
         close.frame = CGRect(x: isRTL ? 4 : w - 42, y: 0, width: 38, height: h)
         let textX: CGFloat = isRTL ? 44 : 42

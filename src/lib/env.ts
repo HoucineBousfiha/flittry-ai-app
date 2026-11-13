@@ -20,7 +20,15 @@ export const env = {
   clerkPublishableKey: process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '',
   /** Sign in with Apple: on only when the build has the capability (see app.config.js). */
   appleSignIn: process.env.EXPO_PUBLIC_APPLE_SIGN_IN === 'true',
-  /** Legal pages, linked from the sign-in sheet (and the paywall later). Empty: shown as plain text. */
+  /**
+   * The Flittry website (`website/`), home of the legal and help pages the app links to
+   * (`src/lib/links.ts`). Defaults to the deployed site; change it once the real domain is live.
+   */
+  websiteUrl: (process.env.EXPO_PUBLIC_WEBSITE_URL || 'https://flittry-website.flittryai.workers.dev').replace(/\/$/, ''),
+  /** Optional overrides for single pages; empty means the website's page in the app language. */
   termsUrl: process.env.EXPO_PUBLIC_TERMS_URL ?? '',
   privacyUrl: process.env.EXPO_PUBLIC_PRIVACY_URL ?? '',
+  supportUrl: process.env.EXPO_PUBLIC_SUPPORT_URL ?? '',
+  /** Support address for "Contact us" (the website shows the same one). */
+  supportEmail: process.env.EXPO_PUBLIC_SUPPORT_EMAIL || 'flittry.contact@gmail.com',
 };

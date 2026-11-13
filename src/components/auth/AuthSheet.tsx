@@ -2,7 +2,6 @@ import { useAuth, useSignIn, useSignUp, useSSO, useUser } from '@clerk/expo';
 import { useSignInWithApple } from '@clerk/expo/apple';
 import * as Haptics from 'expo-haptics';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -14,6 +13,7 @@ import { useOB } from '@/components/onboarding/tokens';
 import { useT } from '@/i18n';
 import { AUTH_READY, useSignOut } from '@/lib/auth';
 import { env } from '@/lib/env';
+import { openWebPage, type WebPage } from '@/lib/links';
 import { Fonts, ONBOARDING_MOODS, useTheme } from '@/theme';
 
 /**
@@ -435,26 +435,23 @@ export function Header({ title, subtitle, children, mascots, icon }: { title: st
   );
 }
 
-/** "By continuing, you agree to…" with Terms and Privacy as links (plain text until their URLs are set). */
+/** "By continuing, you agree to…" with Terms and Privacy as links to the website, in the app language. */
 function Legal() {
   const tr = useT();
   const t = useTheme();
   const ob = useOB();
   const { before, terms, between, privacy, after } = tr.auth.legal;
-  const link = (label: string, url: string) =>
-    url ? (
-      <Text accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(url).catch(() => {})} style={{ fontFamily: Fonts.bodySemi, color: t.ink, textDecorationLine: 'underline' }}>
-        {label}
-      </Text>
-    ) : (
-      label
-    );
+  const link = (label: string, page: WebPage) => (
+    <Text accessibilityRole="link" onPress={() => openWebPage(page)} style={{ fontFamily: Fonts.bodySemi, color: t.ink, textDecorationLine: 'underline' }}>
+      {label}
+    </Text>
+  );
   return (
     <Text style={{ marginTop: ob.space.xs, textAlign: 'center', fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>
       {before}
-      {link(terms, env.termsUrl)}
+      {link(terms, 'terms')}
       {between}
-      {link(privacy, env.privacyUrl)}
+      {link(privacy, 'privacy')}
       {after}
     </Text>
   );

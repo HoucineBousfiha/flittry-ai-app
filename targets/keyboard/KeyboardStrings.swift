@@ -13,10 +13,14 @@ struct KeyboardStrings {
     let lettersKey: String
     /// The field above the keys, where the user pastes the message they got.
     let pastePlaceholder: String
+    /// The small chip in the field when there is something to paste.
+    let paste: String
     /// Pasted by the field until the real paste comes (M5).
     let demoMessage: String
-    /// The violet button in the paste field.
+    /// The indigo button in the paste field.
     let generate: String
+    /// The same button once replies are showing: write new ones.
+    let regenerate: String
     /// While the replies are being written: "Sassy is writing…".
     let writing: (String) -> String
     /// Back from the replies to the keys.
@@ -28,6 +32,35 @@ struct KeyboardStrings {
     let reportTitle: String
     let reportReasons: [ReportReason: String]
     let reportCancel: String
+    /// The options button at the end of the paste field, and the tools it opens.
+    let options: String
+    let optionNames: [KeyboardOption: String]
+    /// Shown for a moment after picking a tool that isn't built yet.
+    let comingSoon: String
+    /// When iOS doesn't let the keyboard open the app's Settings.
+    let openSettingsFailed: String
+    /// Translate (from the options grid).
+    let languageNames: [String: String]
+    let translateFrom: String
+    let translateTo: String
+    /// Translate with nothing pasted yet.
+    let translatePasteHint: String
+    /// Translate's main button: Flittry writes replies to the translated message.
+    let reply: String
+    let replyHint: String
+    let translating: String
+    let translateAgain: String
+    let copy: String
+    let listen: String
+    let copied: String
+    let copyNeedsAccess: String
+    /// The Moods panel.
+    let flittryMoods: String
+    let yourMoods: String
+    let createMood: String
+    /// Tapping Sassy under 18, or a custom mood kept after Plus ended.
+    let adultOnly: String
+    let needsPlus: String
     let reportSent: String
     let reportFailed: String
 
@@ -38,6 +71,15 @@ struct KeyboardStrings {
         let supported = ["en", "fr", "ar"]
         if let appLanguage, supported.contains(appLanguage) { return appLanguage }
         return Locale.preferredLanguages.lazy.map { String($0.prefix(2)) }.first { supported.contains($0) } ?? "en"
+    }
+
+    /// One of the three languages by code (English for any other).
+    static func forCode(_ code: String) -> KeyboardStrings {
+        switch code {
+        case "fr": return .fr
+        case "ar": return .ar
+        default: return .en
+        }
     }
 
     static func current(appLanguage: String?) -> KeyboardStrings {
@@ -57,8 +99,10 @@ struct KeyboardStrings {
         deleteKey: "delete",
         lettersKey: "ABC",
         pastePlaceholder: "Paste your message…",
+        paste: "Paste",
         demoMessage: "so… what are we? 👀",
         generate: "Write replies",
+        regenerate: "Write new replies",
         writing: { "\($0) is writing…" },
         backToKeys: "Back to the keyboard",
         categories: [
@@ -76,6 +120,27 @@ struct KeyboardStrings {
         reportTitle: "What’s wrong with it?",
         reportReasons: [.offensive: "Offensive", .sexual: "Too explicit", .harassment: "Bullying", .harmful: "Harmful", .wrong: "Makes no sense", .other: "Something else"],
         reportCancel: "Cancel",
+        options: "More options",
+        optionNames: [.rewrite: "Rewrite", .shorten: "Shorten", .expand: "Expand", .translate: "Translate", .moods: "Moods", .settings: "Settings"],
+        comingSoon: "Coming soon",
+        openSettingsFailed: "Open Flittry to see your settings",
+        languageNames: ["en": "English", "fr": "Français", "ar": "العربية"],
+        translateFrom: "Translate from",
+        translateTo: "Translate to",
+        translatePasteHint: "Paste a message to translate it",
+        reply: "Reply to this message",
+        replyHint: "Flittry suggests replies you can send",
+        translating: "Translating…",
+        translateAgain: "Translate again",
+        copy: "Copy",
+        listen: "Listen",
+        copied: "Copied",
+        copyNeedsAccess: "Turn on Full Access to copy",
+        flittryMoods: "Flittry moods",
+        yourMoods: "Your moods",
+        createMood: "Create",
+        adultOnly: "Sassy is for 18+",
+        needsPlus: "This mood needs Flittry Plus",
         reportSent: "Thanks, we’ll look into it.",
         reportFailed: "Couldn’t send. Check Full Access and your connection."
     )
@@ -89,8 +154,10 @@ struct KeyboardStrings {
         deleteKey: "supprimer",
         lettersKey: "ABC",
         pastePlaceholder: "Colle ton message…",
+        paste: "Coller",
         demoMessage: "bon… on est quoi, nous ? 👀",
         generate: "Écrire des réponses",
+        regenerate: "Écrire d’autres réponses",
         writing: { "\($0) écrit…" },
         backToKeys: "Retour au clavier",
         categories: [
@@ -108,6 +175,27 @@ struct KeyboardStrings {
         reportTitle: "Qu’est-ce qui ne va pas ?",
         reportReasons: [.offensive: "Offensant", .sexual: "Trop explicite", .harassment: "Harcèlement", .harmful: "Nuisible", .wrong: "Incohérent", .other: "Autre chose"],
         reportCancel: "Annuler",
+        options: "Plus d’options",
+        optionNames: [.rewrite: "Réécrire", .shorten: "Raccourcir", .expand: "Développer", .translate: "Traduire", .moods: "Humeurs", .settings: "Réglages"],
+        comingSoon: "Bientôt disponible",
+        openSettingsFailed: "Ouvre Flittry pour voir tes réglages",
+        languageNames: ["en": "English", "fr": "Français", "ar": "العربية"],
+        translateFrom: "Traduire depuis",
+        translateTo: "Traduire en",
+        translatePasteHint: "Colle un message pour le traduire",
+        reply: "Répondre à ce message",
+        replyHint: "Flittry te propose des réponses à envoyer",
+        translating: "Traduction…",
+        translateAgain: "Retraduire",
+        copy: "Copier",
+        listen: "Écouter",
+        copied: "Copié",
+        copyNeedsAccess: "Active l’accès complet pour copier",
+        flittryMoods: "Humeurs Flittry",
+        yourMoods: "Tes humeurs",
+        createMood: "Créer",
+        adultOnly: "Rebelle est réservé aux 18+",
+        needsPlus: "Cette humeur demande Flittry Plus",
         reportSent: "Merci, on s’en occupe.",
         reportFailed: "Échec de l’envoi. Vérifie l’accès complet et ta connexion."
     )
@@ -121,8 +209,10 @@ struct KeyboardStrings {
         deleteKey: "حذف",
         lettersKey: "ABC",
         pastePlaceholder: "الصق رسالتك…",
+        paste: "لصق",
         demoMessage: "إذن… ما وضعنا بالضبط؟ 👀",
         generate: "اكتب ردودًا",
+        regenerate: "اكتب ردودًا أخرى",
         writing: { "\($0) يكتب…" },
         backToKeys: "العودة إلى لوحة المفاتيح",
         categories: [
@@ -140,6 +230,27 @@ struct KeyboardStrings {
         reportTitle: "ما المشكلة؟",
         reportReasons: [.offensive: "مسيء", .sexual: "صريح جدًا", .harassment: "تنمّر", .harmful: "مؤذٍ", .wrong: "غير منطقي", .other: "شيء آخر"],
         reportCancel: "إلغاء",
+        options: "خيارات أخرى",
+        optionNames: [.rewrite: "إعادة صياغة", .shorten: "اختصار", .expand: "توسيع", .translate: "ترجمة", .moods: "الأمزجة", .settings: "الإعدادات"],
+        comingSoon: "قريبًا",
+        openSettingsFailed: "افتح Flittry لرؤية إعداداتك",
+        languageNames: ["en": "English", "fr": "Français", "ar": "العربية"],
+        translateFrom: "الترجمة من",
+        translateTo: "الترجمة إلى",
+        translatePasteHint: "الصق رسالة لترجمتها",
+        reply: "الرد على هذه الرسالة",
+        replyHint: "يقترح Flittry ردودًا يمكنك إرسالها",
+        translating: "جارٍ الترجمة…",
+        translateAgain: "ترجم مجددًا",
+        copy: "نسخ",
+        listen: "استمع",
+        copied: "تم النسخ",
+        copyNeedsAccess: "فعّل الوصول الكامل للنسخ",
+        flittryMoods: "أمزجة Flittry",
+        yourMoods: "أمزجتك",
+        createMood: "إنشاء",
+        adultOnly: "جريء متاح لمن هم فوق 18 سنة",
+        needsPlus: "هذا المزاج يتطلب Flittry Plus",
         reportSent: "شكرًا، سنهتم بالأمر.",
         reportFailed: "تعذّر الإرسال. تحقّق من الوصول الكامل ومن اتصالك."
     )

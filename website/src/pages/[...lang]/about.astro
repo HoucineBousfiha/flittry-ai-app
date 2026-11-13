@@ -1,0 +1,55 @@
+---
+import Base from '../../layouts/Base.astro';
+import '../../styles/pages.css';
+import { DICT, langPaths, type Lang } from '../../i18n';
+import { MOODS } from '../../lib/moods';
+import { IMG, SITE } from '../../lib/site';
+
+export const getStaticPaths = langPaths;
+const { lang } = Astro.props as { lang: Lang };
+const t = DICT[lang];
+const a = t.about;
+---
+
+<Base lang={lang} title={a.title} description={a.description}>
+  <section class="wrap about-hero" data-enter>
+    <p class="eyebrow" style="--i:0">{a.title}</p>
+    <h1 class="display" style="--i:1">{a.h1}</h1>
+    <p class="lede" style="--i:2">{a.lede}</p>
+    <div class="about-moods" style="--i:3" aria-hidden="true">
+      {MOODS.map((m) => <img src={IMG.mascot(m.id, 280)} alt="" width="444" height="430" />)}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">{a.guidesEyebrow}</p>
+        <h2 class="h2">{a.guidesH2}</h2>
+      </div>
+      <ol class="values">
+        {a.values.map((v) => <li class="glass"><h3 class="h3">{v.title}</h3><p>{v.body}</p></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap maker">
+      <div class="maker__copy">
+        <p class="eyebrow">{a.whoEyebrow}</p>
+        <h2 class="h2">{a.whoH2}</h2>
+        <p class="lede">{a.whoLede}</p>
+        <p class="muted">{a.whoNote}</p>
+      </div>
+      <ul class="maker__links">
+        <li><a class="glass" href={`mailto:${SITE.email}`}><strong>{a.email}</strong><span>{SITE.email}</span></a></li>
+        <li><a class="glass" href={SITE.maker.github} rel="noopener"><strong>GitHub</strong><span>HoucineBousfiha</span></a></li>
+        <li><a class="glass" href={SITE.maker.linkedin} rel="noopener"><strong>LinkedIn</strong><span>houcine-bousfiha</span></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap"><p class="note">{a.note}</p></div>
+  </section>
+</Base>

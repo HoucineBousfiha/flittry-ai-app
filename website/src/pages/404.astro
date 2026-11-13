@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/pages.css';
+import { DICT, LANGS, href } from '../i18n';
+import { IMG } from '../lib/site';
+---
+
+<!-- One file serves every missing address, so it carries the three languages and shows the one the address asks for. -->
+<Base title={DICT.en.notFound.title} description={DICT.en.notFound.lede}>
+  <section class="wrap lost">
+    <img src={IMG.mascot('chill', 320)} alt="" width="160" height="155" />
+    {
+      LANGS.map((l) => (
+        <div class="lost__text" lang={l} dir={DICT[l].dir} hidden={l !== 'en'} style="display:grid;gap:20px;justify-items:center">
+          <h1 class="h2">{DICT[l].notFound.h1}</h1>
+          <p class="lede">{DICT[l].notFound.lede}</p>
+          <a class="key" href={href(l, '/')}>{DICT[l].notFound.back}</a>
+        </div>
+      ))
+    }
+  </section>
+</Base>
+
+<style>
+  .lost__text[hidden] {
+    display: none !important;
+  }
+</style>
+<script is:inline>
+  (function () {
+    var m = location.pathname.match(/^\/(fr|ar)(\/|$)/);
+    if (!m) return;
+    document.querySelectorAll('.lost__text').forEach(function (el) { el.hidden = el.lang !== m[1]; });
+  })();
+</script>
