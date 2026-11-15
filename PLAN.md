@@ -531,3 +531,4 @@ A static site, separate from the app: Astro + React, the hero drawn with Three.j
 - 2026-11-15 — Keyboard check screen (onboarding 17): no Flittry logo and slogan (Houcine), and a smaller title while the keyboard is open, so Sam's chat stays readable with the keyboard up.
 - 2026-11-15 — Paywall X opened from the keyboard (nothing behind it) now opens Home instead of failing ("GO_BACK was not handled"). RevenueCat's logs: warnings and errors only, and a cancelled purchase no longer shows as a red error in development.
 - 2026-11-15 — Create / edit a mood on the free plan opens the paywall directly (`openMoodCreator`, also the keyboard's Create link): before, the empty creator slid in and redirected, so a blank screen showed between two transitions, on open and on close (Houcine).
+- 2026-11-15 — Profile: a "Your moods" row under Your Flittry cards opens the moods screen (same as Home's See all).
