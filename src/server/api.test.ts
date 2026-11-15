@@ -11,7 +11,8 @@ import { saveOnboarding, updateProfile } from './actions';
 import { ApiError } from './http';
 import { assertAiConsent } from './profile';
 import { getDb } from './db';
-import { onboardingAnswers, users } from './schema';
+import { GUESTS_PER_ADDRESS_PER_DAY } from './guestLimit';
+import { guestCreations, onboardingAnswers, users } from './schema';
 import { inngest, sent } from './testInngest';
 
 vi.mock('./db', () => import('./testDb'));
@@ -58,6 +59,18 @@ describe('guest accounts', () => {
 
   it('gives each guest a different token', async () => {
     expect((await newGuest()).token).not.toBe((await newGuest()).token);
+  });
+
+  it('allows 10 new guests a day per network address, then 429 too_many_guests', async () => {
+    const from = (ip: string) => createGuest(new Request('http://test/api/guest', { method: 'POST', headers: { 'X-Forwarded-For': `${ip}, 10.0.0.1` } }));
+    for (let i = 0; i < GUESTS_PER_ADDRESS_PER_DAY; i++) expect((await from('203.0.113.7')).status).toBe(201);
+    const refused = await from('203.0.113.7');
+    expect(refused.status).toBe(429);
+    expect((await refused.json()).error.code).toBe('too_many_guests');
+    // Another network is not affected, and only a hash of the address is kept.
+    expect((await from('198.51.100.4')).status).toBe(201);
+    const rows = await getDb().select().from(guestCreations);
+    expect(rows.every((r) => r.ipHash.length === 64 && !r.ipHash.includes('203.0.113.7'))).toBe(true);
   });
 
   it('still creates the guest if Inngest is down', async () => {

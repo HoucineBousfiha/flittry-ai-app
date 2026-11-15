@@ -117,6 +117,21 @@ export const deviceUsage = pgTable(
   (table) => [primaryKey({ columns: [table.deviceHash, table.day] })],
 );
 
+/**
+ * Guests created per network address and day (`POST /api/guest`), so a script can't make endless
+ * new guests (each with 3 free replies). Only a hash of the address mixed with the day, and a count;
+ * rows older than two days are removed.
+ */
+export const guestCreations = pgTable(
+  'guest_creations',
+  {
+    ipHash: text('ip_hash').notNull(),
+    day: date('day').notNull(),
+    count: integer('count').notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.ipHash, table.day] })],
+);
+
 export const subscriptions = pgTable('subscriptions', {
   userId: uuid('user_id')
     .primaryKey()
