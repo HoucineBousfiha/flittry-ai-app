@@ -191,6 +191,28 @@ extension KeyboardViewController: KeyboardViewDelegate {
         textDocumentProxy.documentContextBeforeInput
     }
 
+    func keyboardViewMessage(_ view: KeyboardView) -> String {
+        let proxy = textDocumentProxy
+        return (proxy.documentContextBeforeInput ?? "") + (proxy.selectedText ?? "") + (proxy.documentContextAfterInput ?? "")
+    }
+
+    /// Keyboards can't select all: move the cursor to the end of what iOS shows us, delete it
+    /// character by character, then type the new text. Only what `keyboardViewMessage` read is
+    /// touched (iOS may hide text far from the cursor in long notes).
+    func keyboardView(_ view: KeyboardView, replaceMessageWith text: String) {
+        let proxy = textDocumentProxy
+        let after = proxy.documentContextAfterInput ?? ""
+        let selected = proxy.selectedText ?? ""
+        if !selected.isEmpty { proxy.deleteBackward() }
+        if !after.isEmpty { proxy.adjustTextPosition(byCharacterOffset: after.count) }
+        // iOS updates the context after the cursor moves: read the text before it on the next turn.
+        DispatchQueue.main.async {
+            let before = proxy.documentContextBeforeInput ?? ""
+            for _ in 0..<before.count { proxy.deleteBackward() }
+            proxy.insertText(text)
+        }
+    }
+
     func keyboardViewHeightDidChange(_ view: KeyboardView) {
         heightConstraint?.constant = KeyboardView.height(landscape: isLandscape, searching: view.isSearching, rows: view.keyRows)
     }

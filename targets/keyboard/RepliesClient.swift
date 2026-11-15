@@ -18,6 +18,8 @@ enum RepliesClient {
         case adultOnly
         /// The server has no consent on record and none was sent.
         case needsConsent
+        /// Shorten on a message that's already short.
+        case alreadyShort
         /// Offline, too slow, or the AI failed: try again.
         case failed
     }
@@ -97,6 +99,17 @@ enum RepliesClient {
         }
     }
 
+    /// Shorten or Expand the user's message ("shorten", "expand"). `previous`: versions already shown.
+    static func textTool(_ action: String, text: String, previous: [String], consent: AiConsent?, gender: String?, apiUrl: String?, hasFullAccess: Bool, done: @escaping (Result<String, Failure>) -> Void) {
+        var body: [String: Any] = ["action": action, "text": String(text.prefix(2000)), "aiConsent": consentJSON(consent)]
+        if !previous.isEmpty { body["previous"] = Array(previous.suffix(5)) }
+        if let gender, genders.contains(gender) { body["gender"] = gender }
+        post("/api/text-tools", body: body, apiUrl: apiUrl, hasFullAccess: hasFullAccess, as: TextToolAnswer.self, done: done) { answer in
+            let text = answer.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty ? nil : text
+        }
+    }
+
     private static func consentJSON(_ consent: AiConsent?) -> Any {
         consent.map { ["given": $0.given, "version": $0.version, "at": Int($0.at)] as [String: Any] } ?? NSNull()
     }
@@ -139,6 +152,7 @@ enum RepliesClient {
 
     private struct RepliesAnswer: Decodable { let replies: [String]; let meanings: [String]? }
     private struct TranslationAnswer: Decodable { let from: String; let translation: String }
+    private struct TextToolAnswer: Decodable { let text: String }
     private struct ErrorAnswer: Decodable {
         struct Body: Decodable { let code: String }
         let error: Body
@@ -149,6 +163,7 @@ enum RepliesClient {
         case "ai_blocked": return .blocked
         case "mood_adult_only": return .adultOnly
         case "ai_consent_required": return .needsConsent
+        case "already_short": return .alreadyShort
         // The token is unknown to the server (account deleted, other database): the app makes a new one.
         case "unauthorized": return .needsApp
         default: return .failed

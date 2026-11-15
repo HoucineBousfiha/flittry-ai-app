@@ -14,6 +14,10 @@ protocol KeyboardViewDelegate: AnyObject {
     func keyboardViewTextBefore(_ view: KeyboardView) -> String?
     /// Opens a screen of the Flittry app (`flittryaiapp://<path>`); false if iOS didn't let it.
     func keyboardView(_ view: KeyboardView, openApp path: String) -> Bool
+    /// The message in the app's text field, as far as iOS lets a keyboard see it (Shorten, Expand).
+    func keyboardViewMessage(_ view: KeyboardView) -> String
+    /// Replaces that message with `text`.
+    func keyboardView(_ view: KeyboardView, replaceMessageWith text: String)
 }
 
 enum KeyKind: Equatable {
@@ -122,10 +126,13 @@ final class KeyboardView: UIView {
     /// The AI consent card (App Store 5.1.1(i)), in place of the keys before the first AI action.
     private let consentPanel = ConsentPanel()
     private(set) var showingConsent = false
+    /// Shorten or Expand, in place of the keys too.
+    private let textToolPanel = TextToolPanel()
+    private(set) var showingTextTool = false
     /// The AI action waiting for the user's answer on the consent card.
     private var pendingAI: (() -> Void)?
     /// A panel (replies, translate, moods or the consent card) is in the keys' place.
-    private var keysCovered: Bool { showingReplies || showingTranslate || showingMoods || showingConsent }
+    private var keysCovered: Bool { showingReplies || showingTranslate || showingMoods || showingConsent || showingTextTool }
     /// A short note in the middle of the keys ("Coming soon").
     private let toast = ToastView()
     private(set) var showingReplies = false
@@ -379,9 +386,12 @@ final class KeyboardView: UIView {
                 if self.delegate?.keyboardView(self, openApp: "settings") != true {
                     self.toast.show(self.strings.openSettingsFailed)
                 }
+            case .shorten, .expand:
+                // The user's message (or the pasted one), made shorter or longer: needs text first.
+                guard self.textToolSource() != nil else { self.toast.show(self.strings.toolNeedsText); return }
+                self.requireAiConsent { self.showTextTool(option) }
             default:
-                // Rewrite, Shorten, Expand send the user's text to the AI too. UI only for now:
-                // the tools come with M5 (inside the consent check).
+                // Rewrite sends the user's text to the AI too. UI only for now (inside the consent check).
                 self.requireAiConsent { self.toast.show(self.strings.comingSoon) }
             }
         }
@@ -414,6 +424,44 @@ final class KeyboardView: UIView {
             self.showReplies(false)
         }
         translatePanel.onClose = { [weak self] in self?.showTranslate(false) }
+        textToolPanel.onClose = { [weak self] in self?.showTextTool(nil) }
+        textToolPanel.onNote = { [weak self] note in self?.toast.show(note) }
+        textToolPanel.onRun = { [weak self] action, previous, done in
+            guard let self, let source = self.textToolSourceText else { return }
+            RepliesClient.textTool(
+                action == .shorten ? "shorten" : "expand",
+                text: source,
+                previous: previous,
+                consent: SharedStore.aiConsent(app: self.sharedSettings?.aiConsent),
+                gender: self.sharedSettings?.gender,
+                apiUrl: self.sharedSettings?.apiUrl,
+                hasFullAccess: self.hasFullAccess,
+                done: done
+            )
+        }
+        textToolPanel.onUse = { [weak self] text in
+            guard let self else { return }
+            self.haptics.impactOccurred(intensity: 0.6)
+            if self.textToolReplaces {
+                self.delegate?.keyboardView(self, replaceMessageWith: text)
+            } else {
+                self.delegate?.keyboardView(self, insert: text)
+            }
+            self.showTextTool(nil)
+        }
+        textToolPanel.onReport = { [weak self] reason, content, done in
+            guard let self else { return }
+            let settings = self.sharedSettings
+            var report = ReportSender.Report(
+                reason: reason,
+                content: content,
+                mood: self.textToolPanel.action == .shorten ? "shorten" : "expand",
+                appLanguage: self.strings.code,
+                demo: false
+            )
+            report.kind = .edit
+            ReportSender.send(report, dsn: settings?.sentryDsn, environment: settings?.environment, done: done)
+        }
         // The translation itself, from Flittry's server (inside the consent check, like the replies).
         translatePanel.onTranslate = { [weak self] text, from, to, done in
             guard let self else { return }
@@ -534,6 +582,7 @@ final class KeyboardView: UIView {
             guard mode == .typing else { return }
             if showingReplies { showReplies(false) }
             if showingTranslate { showTranslate(false) }
+            if showingTextTool { showTextTool(nil) }
             if showingMoods { showMoods(false) }
             if moodMode { stopMoodMode() }
             cancelAccents()
@@ -552,6 +601,7 @@ final class KeyboardView: UIView {
             guard mode == .typing else { return }
             if showingReplies { showReplies(false) }
             if showingTranslate { showTranslate(false) }
+            if showingTextTool { showTextTool(nil) }
             if showingConsent { pendingAI = nil; showConsent(false) }
             if moodMode { stopMoodMode() }
             cancelAccents()
@@ -593,6 +643,7 @@ final class KeyboardView: UIView {
             panel.isHidden = panel === self.moodsPanel ? !self.showingMoods
                 : panel === self.translatePanel ? !self.showingTranslate
                 : panel === self.consentPanel ? !self.showingConsent
+                : panel === self.textToolPanel ? !self.showingTextTool
                 : !self.showingReplies
             self.keyViews.forEach { $0.isHidden = self.mode == .emoji || self.keysCovered; $0.alpha = 1 }
         }
@@ -611,6 +662,43 @@ final class KeyboardView: UIView {
         let to = from != s.code ? s.code : others.first ?? (from == "en" ? "fr" : "en")
         translatePanel.canCopy = hasFullAccess
         translatePanel.show(text: text, from: from, to: to, strings: s)
+    }
+
+    /// The text Shorten / Expand work on: the message in the app's field (replaced in place), else
+    /// the pasted one (typed in). Nil: nothing to work on.
+    private func textToolSource() -> (text: String, replaces: Bool)? {
+        let field = delegate?.keyboardViewMessage(self).trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !field.isEmpty { return (field, true) }
+        if let pasted = pasteBar.message?.trimmingCharacters(in: .whitespacesAndNewlines), !pasted.isEmpty { return (pasted, false) }
+        return nil
+    }
+    /// What the open tool works on, read when it opened (the field can't change meanwhile: the keys are covered).
+    private var textToolSourceText: String?
+    private var textToolReplaces = true
+
+    /// Shows Shorten or Expand in place of the keys (nil: back to the keys).
+    private func showTextTool(_ action: KeyboardOption?) {
+        let on = action != nil
+        if let action {
+            guard mode == .typing, let source = textToolSource() else { return }
+            if showingReplies { showReplies(false) }
+            if showingTranslate { showTranslate(false) }
+            if showingMoods { showMoods(false) }
+            if moodMode { stopMoodMode() }
+            cancelAccents()
+            popup.isHidden = true
+            haptics.impactOccurred(intensity: 0.6)
+            textToolSourceText = source.text
+            textToolReplaces = source.replaces
+            textToolPanel.canCopy = hasFullAccess
+            textToolPanel.show(action: action, replaces: source.replaces, strings: strings)
+        } else {
+            textToolPanel.stop()
+            textToolSourceText = nil
+        }
+        guard on != showingTextTool else { return }
+        showingTextTool = on
+        cover(with: textToolPanel, on: on)
     }
 
     /// Shows Translate in place of the keys, on the pasted message (else the demo one), or goes
@@ -669,7 +757,7 @@ final class KeyboardView: UIView {
             repliesPanel.fail(s.repliesBlocked, button: s.pickMood) { [weak self] in self?.showMoods(true) }
         case .adultOnly:
             repliesPanel.fail(s.adultOnly, button: s.pickMood) { [weak self] in self?.showMoods(true) }
-        case .needsConsent, .failed:
+        case .needsConsent, .failed, .alreadyShort:
             repliesPanel.fail(s.repliesFailed, button: s.tryAgain) { [weak self] in
                 guard let self, self.showingReplies else { return }
                 self.repliesPanel.startWriting(
@@ -691,6 +779,7 @@ final class KeyboardView: UIView {
         if on {
             guard mode == .typing else { return }
             if showingTranslate { showTranslate(false) }
+            if showingTextTool { showTextTool(nil) }
             if showingMoods { showMoods(false) }
             if moodMode { stopMoodMode() }
             cancelAccents()
@@ -815,10 +904,11 @@ final class KeyboardView: UIView {
         keyViews.forEach { addSubview($0); $0.isHidden = mode == .emoji }
         // Above the keys: the emoji search, the blur, the space bar again, the mood bar and its
         // name, the emoji keyboard (covers everything), then the popups.
-        [pasteBar, searchResults, searchBar, blur, moodBar, moodName, emojiPanel, repliesPanel, translatePanel, moodsPanel, consentPanel, optionsPanel, popup, accentsView, toast].forEach { addSubview($0) }
+        [pasteBar, searchResults, searchBar, blur, moodBar, moodName, emojiPanel, repliesPanel, translatePanel, textToolPanel, moodsPanel, consentPanel, optionsPanel, popup, accentsView, toast].forEach { addSubview($0) }
         pasteBar.isHidden = mode != .typing
         repliesPanel.isHidden = !showingReplies
         translatePanel.isHidden = !showingTranslate
+        textToolPanel.isHidden = !showingTextTool
         moodsPanel.isHidden = !showingMoods
         consentPanel.isHidden = !showingConsent
         keyViews.forEach { $0.isHidden = $0.isHidden || keysCovered }
@@ -876,6 +966,7 @@ final class KeyboardView: UIView {
         repliesPanel.apply(theme: theme)
         optionsPanel.apply(theme: theme)
         translatePanel.apply(theme: theme)
+        textToolPanel.apply(theme: theme)
         moodsPanel.apply(theme: theme)
         consentPanel.apply(theme: theme)
         toast.apply(theme: theme)
@@ -940,6 +1031,7 @@ final class KeyboardView: UIView {
         pasteBar.frame = CGRect(x: strip.side + 5, y: 4, width: bounds.width - (strip.side + 5) * 2, height: strip.bar - 8)
         repliesPanel.frame = CGRect(x: 0, y: strip.bar, width: bounds.width, height: bounds.height - strip.bar - strip.bottom)
         translatePanel.frame = repliesPanel.frame
+        textToolPanel.frame = repliesPanel.frame
         moodsPanel.frame = repliesPanel.frame
         consentPanel.frame = repliesPanel.frame
         optionsPanel.frame = CGRect(x: 0, y: strip.bar, width: bounds.width, height: bounds.height - strip.bar)
@@ -1283,6 +1375,7 @@ final class KeyboardView: UIView {
         guard next != mode else { return }
         closeOptions()
         if showingTranslate { showTranslate(false) }
+        if showingTextTool { showTextTool(nil) }
         if showingMoods { showMoods(false) }
         // Leaving the letters: the AI action waiting on the card is dropped (nothing is sent).
         if showingConsent { pendingAI = nil; showConsent(false) }

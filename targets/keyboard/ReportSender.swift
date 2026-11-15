@@ -53,6 +53,8 @@ enum ReportSender {
 
         enum Kind: String {
             case reply, translation
+            /// Shorten or Expand's version of the user's message (`mood` holds which tool).
+            case edit
         }
     }
 
@@ -95,8 +97,9 @@ enum ReportSender {
         let eventId = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
         let now = Date()
         let iso = ISO8601DateFormatter().string(from: now)
-        let screen = r.kind == .translation ? "keyboard/translate" : "keyboard/replies"
-        let message = "\(r.kind == .translation ? "AI translation" : "AI reply") reported: \(r.reason.label)\n\nReported content: “\(r.content)”"
+        let screen = r.kind == .translation ? "keyboard/translate" : r.kind == .edit ? "keyboard/\(r.mood)" : "keyboard/replies"
+        let what = r.kind == .translation ? "AI translation" : r.kind == .edit ? "AI \(r.mood)" : "AI reply"
+        let message = "\(what) reported: \(r.reason.label)\n\nReported content: “\(r.content)”"
         var tags: [String: String] = [
             "report_kind": r.kind.rawValue,
             "report_reason": r.reason.rawValue,

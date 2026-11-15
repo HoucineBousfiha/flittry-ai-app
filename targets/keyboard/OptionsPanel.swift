@@ -14,7 +14,9 @@ enum KeyboardOption: CaseIterable {
             UIImage(systemName: name, withConfiguration: config) ?? UIImage(systemName: fallback, withConfiguration: config)
         }
         switch self {
-        case .rewrite: return image("wand.and.sparkles", "wand.and.stars")
+        // Pencil on a page, iOS's "write" icon: it's about the user's own message (the violet
+        // button in the paste field has the chat bubbles: replies to the message they got).
+        case .rewrite: return image("square.and.pencil", "pencil")
         case .shorten: return image("arrow.down.right.and.arrow.up.left", "minus")
         case .expand: return image("arrow.up.left.and.arrow.down.right", "plus")
         case .translate: return image("translate", "globe")
