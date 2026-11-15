@@ -15,17 +15,27 @@ final class PasteBar: UIView {
     /// The options button at the end of the field.
     var onOptions: (() -> Void)?
     var optionsLabel = "" { didSet { optionsButton.accessibilityLabel = optionsLabel } }
-    /// The options are showing: the button turns indigo and its grid turns a quarter.
+    /// The options are showing: the button turns indigo and its grid becomes a ✕ (tap to close).
+    /// The icon is swapped, not rotated: a rotated button image view gets squashed into a line when
+    /// iOS lays the button out again.
     var optionsOpen = false {
         didSet {
             guard optionsOpen != oldValue else { return }
             update()
-            let turn: () -> Void = { self.optionsButton.imageView?.transform = self.optionsOpen ? CGAffineTransform(rotationAngle: .pi / 4) : .identity }
-            if UIAccessibility.isReduceMotionEnabled { turn() } else {
-                UIView.animate(withDuration: 0.4, delay: 0, usingSpringWithDamping: 0.6, initialSpringVelocity: 0, options: [.beginFromCurrentState], animations: turn)
+            let reduce = UIAccessibility.isReduceMotionEnabled
+            UIView.transition(with: optionsButton, duration: reduce ? 0 : 0.2, options: [.transitionCrossDissolve, .allowUserInteraction]) {
+                self.optionsButton.setImage(self.optionsOpen ? Self.closeIcon : Self.gridIcon, for: .normal)
+            }
+            guard !reduce else { return }
+            optionsButton.transform = CGAffineTransform(scaleX: 0.85, y: 0.85)
+            UIView.animate(withDuration: 0.4, delay: 0, usingSpringWithDamping: 0.55, initialSpringVelocity: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
+                self.optionsButton.transform = .identity
             }
         }
     }
+
+    private static let gridIcon = UIImage(systemName: "square.grid.2x2", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .bold))
+    private static let closeIcon = UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .bold))
     /// The options button's center, in `view`'s coordinates (the options grow out of it).
     func optionsCenter(in view: UIView) -> CGPoint { convert(optionsButton.center, to: view) }
 
@@ -79,7 +89,7 @@ final class PasteBar: UIView {
         clear.addAction(UIAction { [weak self] _ in self?.onClear?() }, for: .touchUpInside)
         generate.addAction(UIAction { [weak self] _ in self?.onGenerate?() }, for: .touchUpInside)
         pasteChip.addAction(UIAction { [weak self] _ in self?.onPaste?() }, for: .touchUpInside)
-        optionsButton.setImage(UIImage(systemName: "square.grid.2x2", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .bold)), for: .normal)
+        optionsButton.setImage(Self.gridIcon, for: .normal)
         optionsButton.addAction(UIAction { [weak self] _ in self?.onOptions?() }, for: .touchUpInside)
         [sparkles, label, generate, pasteChip, clear, optionsButton].forEach { addSubview($0) }
 
@@ -181,7 +191,9 @@ final class PasteBar: UIView {
             mirror(&icon); mirror(&options); mirror(&x); mirror(&wandFrame); mirror(&chipFrame); mirror(&text)
         }
         sparkles.frame = icon
-        optionsButton.frame = options
+        // bounds + center: the button bounces (a transform) when the options open or close.
+        optionsButton.bounds = CGRect(origin: .zero, size: options.size)
+        optionsButton.center = CGPoint(x: options.midX, y: options.midY)
         clear.frame = x
         generate.frame = wandFrame
         pasteChip.frame = chipFrame

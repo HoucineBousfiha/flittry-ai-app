@@ -9,6 +9,15 @@
         "start"
       ],
       "port": 3000
+    },
+    {
+      "name": "logo-3d",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-houcine--claude-spares-spare-qc65IE/34cb7335-8835-407a-913a-6e03a64cf939/scratchpad/logo-3d && exec python3 -m http.server ${PORT:-8765} --bind 127.0.0.1"
+      ],
+      "port": 8765
     }
   ]
 }
