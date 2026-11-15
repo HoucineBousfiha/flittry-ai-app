@@ -16,6 +16,16 @@ const schema = z.object({
   REVENUECAT_PROJECT_ID: optional,
   /** The Authorization header RevenueCat's webhook sends (Integrations → Webhooks). */
   REVENUECAT_WEBHOOK_AUTH: optional,
+  /**
+   * App Attest (Apple): proves free AI requests come from the real Flittry app on a real iPhone.
+   * `APP_ATTEST_SECRET` signs the one-time challenges (any long random string); `APP_ATTEST_REQUIRED=true`
+   * refuses free replies from iPhones that haven't proved it (production only: the simulator can't);
+   * `APP_ATTEST_ALLOW_DEV=true` accepts development builds' attestations (never in production).
+   */
+  APPLE_TEAM_ID: optional,
+  APP_ATTEST_SECRET: optional,
+  APP_ATTEST_REQUIRED: optional,
+  APP_ATTEST_ALLOW_DEV: optional,
   SENTRY_ENVIRONMENT: z.preprocess((value) => value || undefined, z.string().default('development')),
 });
 

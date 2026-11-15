@@ -173,3 +173,11 @@ export const textToolUsed = eventType('flittry/text-tool.used', {
 export const subscriptionChanged = eventType('flittry/subscription.changed', {
   schema: z.object({ userId, at, source: z.enum(['webhook', 'app']) }),
 });
+
+/**
+ * Apple vouched for an iPhone (App Attest): the real Flittry app on a real device. Checked by the
+ * route (`POST /api/attest`); this run saves it. `deviceHash`: the device key's hash, no user.
+ */
+export const deviceAttested = eventType('flittry/device.attested', {
+  schema: z.object({ deviceHash: z.string().length(64), keyId: z.string().min(1), publicKey: z.string().min(1), at }),
+});

@@ -1,7 +1,9 @@
+import { router } from 'expo-router';
 import { useSyncExternalStore } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
-import Purchases, { type CustomerInfo, type PurchasesPackage } from 'react-native-purchases';
+import Purchases, { LOG_LEVEL, type CustomerInfo, type PurchasesPackage } from 'react-native-purchases';
 
+import { attestDevice } from '@/lib/appAttest';
 import { fetchPlan } from '@/lib/backend';
 import { env } from '@/lib/env';
 import { startTrialReminder } from '@/lib/notifications';
@@ -78,11 +80,27 @@ async function loadPackages() {
   }
 }
 
+/**
+ * RevenueCat's own logs: warnings and errors only (its DEBUG lines flood the console), and a
+ * cancelled purchase isn't an error: the SDK logs it as one, which showed a red error in
+ * development each time someone closed the store sheet.
+ */
+function quietLogs() {
+  Purchases.setLogLevel(LOG_LEVEL.WARN).catch(() => {});
+  Purchases.setLogHandler((level, message) => {
+    if (level === LOG_LEVEL.ERROR && /cancel/i.test(message)) return console.log(`[RevenueCat] ${message}`);
+    if (level === LOG_LEVEL.ERROR) return console.error(`[RevenueCat] ${message}`);
+    if (level === LOG_LEVEL.WARN) return console.warn(`[RevenueCat] ${message}`);
+    console.log(`[RevenueCat] ${message}`);
+  });
+}
+
 /** Logs RevenueCat in as this Flittry user (configures it the first time). */
 async function identify(userId: string) {
   if (!enabled() || customer === userId) return;
   try {
     if (!customer) {
+      quietLogs();
       Purchases.configure({ apiKey: env.revenueCatKey, appUserID: userId });
       Purchases.addCustomerInfoUpdateListener(onCustomerInfo);
       customer = userId;
@@ -115,6 +133,8 @@ export async function refreshPlan(fresh = false) {
 /** At launch: the plan now, and again each time the app comes back to the front. */
 export function startPlanSync() {
   refreshPlan();
+  // Proves to the server this is the real app on a real iPhone (once; free replies may need it).
+  attestDevice();
   const sub = AppState.addEventListener('change', (s) => {
     if (s === 'active') refreshPlan();
   });
@@ -183,4 +203,14 @@ export async function manageSubscription() {
     // Falls back to the App Store page.
   }
   await Linking.openURL('itms-apps://apps.apple.com/account/subscriptions').catch(() => {});
+}
+
+/**
+ * The mood creator (create, or edit `id`): your own moods are a Plus feature, so a free user goes
+ * straight to the paywall. Never through the creator first: it opened empty and redirected, which
+ * showed a blank screen between two transitions. While the plan isn't known (offline), the creator.
+ */
+export function openMoodCreator(id?: string) {
+  if (state.known && !state.plus) return router.push('/paywall');
+  router.push(id ? { pathname: '/mood/new', params: { id } } : '/mood/new');
 }

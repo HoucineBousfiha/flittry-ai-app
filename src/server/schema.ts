@@ -117,6 +117,33 @@ export const deviceUsage = pgTable(
   (table) => [primaryKey({ columns: [table.deviceHash, table.day] })],
 );
 
+/**
+ * Guests created per network address and day (`POST /api/guest`), so a script can't make endless
+ * new guests (each with 3 free replies). Only a hash of the address mixed with the day, and a count;
+ * rows older than two days are removed.
+ */
+export const guestCreations = pgTable(
+  'guest_creations',
+  {
+    ipHash: text('ip_hash').notNull(),
+    day: date('day').notNull(),
+    count: integer('count').notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.ipHash, table.day] })],
+);
+
+/**
+ * iPhones whose key Apple vouched for (App Attest): the real Flittry app on a real device. Only the
+ * device key's hash, App Attest's key id and public key (to check later signed requests), and when.
+ * No link to a user, like `device_usage`.
+ */
+export const attestedDevices = pgTable('attested_devices', {
+  deviceHash: text('device_hash').primaryKey(),
+  keyId: text('key_id').notNull(),
+  publicKey: text('public_key').notNull(),
+  attestedAt: timestamp('attested_at', { withTimezone: true }).notNull(),
+});
+
 export const subscriptions = pgTable('subscriptions', {
   userId: uuid('user_id')
     .primaryKey()

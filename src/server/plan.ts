@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 
 import { FREE_REPLIES_PER_DAY, PLUS_DAILY_CAP } from '../lib/plans';
 
+import { attestRequired, isAttested } from './appAttest';
 import { hashToken } from './auth';
 import { getDb } from './db';
 import { ApiError } from './http';
@@ -134,6 +135,9 @@ export async function requirePlan(user: { id: string; timeZone: string | null },
   let [plus, used] = await Promise.all([savedPlus(user.id), freeUsedToday(user.id, deviceHash, day)]);
   if (!plus && (kind === 'plus' || used >= FREE_REPLIES_PER_DAY)) plus = await hasPlus(user.id);
   if (!plus && kind === 'plus') throw new ApiError(402, 'plus_required', 'This is part of Flittry Plus.');
+  // Free replies only for an iPhone Apple vouched for (App Attest), once required: a script can't
+  // invent device keys. The app attests at launch; the keyboard sends the key the app proved.
+  if (!plus && attestRequired() && !(await isAttested(deviceHash))) throw new ApiError(403, 'device_not_verified', 'Open Flittry once so it can verify this iPhone.');
   if (!plus && used >= FREE_REPLIES_PER_DAY) throw new ApiError(402, 'quota_reached', 'You used your free replies for today.');
   // Plus's fair use is per account (a purchase follows the account, not the iPhone).
   if (plus) used = await usedToday(user.id, day);

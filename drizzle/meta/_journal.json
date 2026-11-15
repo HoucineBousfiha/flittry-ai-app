@@ -50,6 +50,20 @@
       "when": 1794768242041,
       "tag": "0006_brief_red_shift",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794768540099,
+      "tag": "0007_useful_kree",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794768742394,
+      "tag": "0008_fancy_imperial_guard",
+      "breakpoints": true
     }
   ]
 }

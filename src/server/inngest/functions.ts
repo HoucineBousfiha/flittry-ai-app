@@ -1,13 +1,13 @@
 import { NonRetriableError } from 'inngest';
 
-import { countUse, syncSubscription, deleteAccount, deleteClerkUser, deleteCustomMood, saveCustomMood, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
+import { countUse, saveAttestedDevice, syncSubscription, deleteAccount, deleteClerkUser, deleteCustomMood, saveCustomMood, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
 import { clerk, profileOf } from '../clerk';
 import { ApiError } from '../http';
 import { checkReceipts, notifyUser } from '../push';
 import { ensureSentry, Sentry } from '../sentry';
 
 import { inngest } from './client';
-import { accountDeletionRequested, accountLinked, customMoodDeleted, customMoodSaved, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingAiWritten, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved, repliesWritten, subscriptionChanged, textToolUsed, translationWritten } from './events';
+import { accountDeletionRequested, accountLinked, customMoodDeleted, customMoodSaved, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingAiWritten, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved, deviceAttested, repliesWritten, subscriptionChanged, textToolUsed, translationWritten } from './events';
 
 /** One user's changes run one at a time, in the order they arrive. */
 const perUser = { key: 'event.data.userId', limit: 1 };
@@ -56,6 +56,15 @@ export const translationWrittenFn = inngest.createFunction(
 export const textToolUsedFn = inngest.createFunction(
   { id: 'text-tool-used', name: 'Text tool used', triggers: [textToolUsed] },
   async ({ event, step }) => countIfWritten(step, event.data),
+);
+
+/** Saves an iPhone Apple vouched for (App Attest, checked by `POST /api/attest`). */
+export const deviceAttestedFn = inngest.createFunction(
+  { id: 'device-attested', name: 'Device attested', triggers: [deviceAttested], concurrency: { key: 'event.data.deviceHash', limit: 1 } },
+  async ({ event, step }) => {
+    const { deviceHash, keyId, publicKey, at } = event.data;
+    return step.run('save-attested-device', () => saveAttestedDevice(deviceHash, keyId, publicKey, at));
+  },
 );
 
 /** Saves the user's Flittry Plus as RevenueCat has it now (after its webhook, or a purchase in the app). */
@@ -247,6 +256,7 @@ export const deleteCustomMoodFn = inngest.createFunction(
 
 /** Every function, served at /api/inngest. A new function must be added here. */
 export const functions = [
+  deviceAttestedFn,
   syncSubscriptionFn,
   onGuestCreated,
   onboardingAiWrittenFn,

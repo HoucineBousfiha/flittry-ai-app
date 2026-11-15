@@ -162,6 +162,25 @@ export async function fetchPlan(refresh = false): Promise<RemotePlan | null> {
   }
 }
 
+/** A one-time App Attest challenge for this iPhone (`src/lib/appAttest.ts`). Null when unavailable. */
+export async function fetchAttestChallenge(): Promise<string | null> {
+  try {
+    return ((await call('/api/attest/challenge', { token: await ensureGuest() })) as { challenge: string }).challenge;
+  } catch {
+    return null;
+  }
+}
+
+/** Sends Apple's attestation. `ok`; `invalid` (Apple's answer or the challenge was refused); `retry` (offline, server). */
+export async function sendAttestation(keyId: string, attestation: string, challenge: string): Promise<'ok' | 'invalid' | 'retry'> {
+  try {
+    await call('/api/attest', { method: 'POST', token: await ensureGuest(), body: JSON.stringify({ keyId, attestation, challenge }) });
+    return 'ok';
+  } catch (error) {
+    return error instanceof BackendError && error.status === 400 ? 'invalid' : 'retry';
+  }
+}
+
 async function sendOnboarding(token: string) {
   const a = getAnswers();
   await call('/api/onboarding', {

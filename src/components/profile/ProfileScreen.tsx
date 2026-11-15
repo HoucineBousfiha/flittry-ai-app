@@ -46,11 +46,13 @@ export function ProfileScreen() {
       ) : (
         <ScrollView style={{ flex: 1, marginHorizontal: -ob.gutter }} contentContainerStyle={{ paddingHorizontal: ob.gutter, paddingTop: ob.space.lg, paddingBottom: ob.space.xxl }} showsVerticalScrollIndicator={false}>
           <IdentityCard account={account} onSignIn={() => setSignInOpen(true)} />
-          {/* The Flittry cards made from the onboarding answers, to see and share again. */}
+          {/* The Flittry cards made from the onboarding answers, to see and share again, and all the
+              moods (Flittry's five and the user's own), like Home's See all. */}
           <View style={{ marginTop: ob.space.lg }}>
             <Card>
               {/* Cast until the dev server adds the new route to the typed routes. */}
               <Row icon="rectangle.stack.fill" label={tr.cards.title} onPress={() => router.push('/cards' as Href)} />
+              <Row icon="face.smiling.inverse" label={tr.moodsList.title} divider onPress={() => router.push('/moods' as Href)} />
             </Card>
           </View>
           {/* The plan, Upgrade, Restore purchases and Manage subscription (same as in Settings). */}

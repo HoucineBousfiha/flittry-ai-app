@@ -6,7 +6,7 @@ import { getDb } from './db';
 import type { CustomMoodInput } from './moods';
 import { assertAdultRules, newerAiConsent, type onboardingBody, type profilePatch } from './profile';
 import { fetchPlus } from './revenuecat';
-import { customMoods, dailyUsage, deviceTokens, deviceUsage, notifications, onboardingAnswers, pushTokens, subscriptions, users } from './schema';
+import { attestedDevices, customMoods, dailyUsage, deviceTokens, deviceUsage, notifications, onboardingAnswers, pushTokens, subscriptions, users } from './schema';
 
 /**
  * The work behind each action, run inside Inngest functions (`inngest/functions.ts`).
@@ -340,4 +340,19 @@ export async function syncSubscription(userId: string, plus = fetchPlus) {
   };
   await getDb().insert(subscriptions).values({ userId, ...values }).onConflictDoUpdate({ target: subscriptions.userId, set: values });
   return { applied: true, active: state.active, status: values.status, productId: state.productId };
+}
+
+/**
+ * Saves an iPhone Apple vouched for (the `device-attested` function). Safe to repeat and to run out
+ * of order: a newer attestation of the same iPhone (a reinstall makes a new App Attest key) wins.
+ */
+export async function saveAttestedDevice(deviceHash: string, keyId: string, publicKey: string, at: number) {
+  const when = new Date(at);
+  const values = { keyId, publicKey, attestedAt: when };
+  const saved = await getDb()
+    .insert(attestedDevices)
+    .values({ deviceHash, ...values })
+    .onConflictDoUpdate({ target: attestedDevices.deviceHash, set: values, setWhere: sql`${attestedDevices.attestedAt} <= ${when}` })
+    .returning({ deviceHash: attestedDevices.deviceHash });
+  return { applied: saved.length > 0 };
 }

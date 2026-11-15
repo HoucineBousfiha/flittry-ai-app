@@ -18,7 +18,26 @@ const withoutAppleSignIn = (config) =>
     return mod;
   });
 
-module.exports = ({ config }) => {
+/**
+ * App Attest (free replies only from the real app on a real iPhone, `src/lib/appAttest.ts`), only
+ * when `EXPO_PUBLIC_APP_ATTEST=true`: it needs the App Attest capability on the App ID (Apple
+ * Developer → Identifiers), or signing fails. `APP_ATTEST_ENVIRONMENT`: `development` (default, for
+ * development builds; the server then needs `APP_ATTEST_ALLOW_DEV=true`) or `production` (TestFlight
+ * and App Store builds).
+ */
+const withAppAttest = (config) => {
+  if (process.env.EXPO_PUBLIC_APP_ATTEST !== 'true') return config;
+  return {
+    ...config,
+    ios: {
+      ...config.ios,
+      entitlements: { ...config.ios?.entitlements, 'com.apple.developer.devicecheck.appattest-environment': process.env.APP_ATTEST_ENVIRONMENT || 'development' },
+    },
+  };
+};
+
+module.exports = ({ config: base }) => {
+  const config = withAppAttest(base);
   const apple = process.env.EXPO_PUBLIC_APPLE_SIGN_IN === 'true';
   const plugins = (config.plugins ?? []).map((plugin) => (plugin === '@clerk/expo' ? ['@clerk/expo', { appleSignIn: apple }] : plugin));
   if (!apple) return withoutAppleSignIn({ ...config, plugins });

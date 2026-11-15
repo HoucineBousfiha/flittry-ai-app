@@ -2,6 +2,7 @@ import { getAnswers } from '@/components/onboarding/answers';
 import { LANGUAGES } from '@/components/onboarding/languages';
 import { getLanguage } from '@/i18n';
 import { getAiConsent } from '@/lib/aiConsent';
+import { attestDevice } from '@/lib/appAttest';
 import { BackendError, postAi } from '@/lib/backend';
 import type { Mood } from '@/lib/answerOptions';
 
@@ -33,6 +34,10 @@ export function failureOf(error: unknown): ToolFailure {
       return 'quota';
     case 'fair_use_reached':
       return 'fairUse';
+    // The server wants this iPhone verified (App Attest): do it now; Try again then works.
+    case 'device_not_verified':
+      attestDevice(true);
+      return 'failed';
     default:
       return 'failed';
   }
