@@ -52,6 +52,17 @@ const deleteToken = () => SecureStore.deleteItemAsync(TOKEN_KEY, KEYCHAIN);
 
 class UnauthorizedError extends Error {}
 
+/** A failed request, with the server's error code when it sent one (`{ error: { code } }`). */
+export class BackendError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string | null,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 async function call(path: string, init: RequestInit & { token?: string; clerk?: string } = {}) {
   if (!env.apiUrl) throw new Error('No API URL');
   const { token, clerk, ...rest } = init;
@@ -62,7 +73,13 @@ async function call(path: string, init: RequestInit & { token?: string; clerk?: 
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(clerk ? { 'X-Clerk-Session': clerk } : {}) },
   });
   if (response.status === 401) throw new UnauthorizedError();
-  if (!response.ok) throw new Error(`${path} failed: ${response.status}`);
+  if (!response.ok) {
+    const code = await response
+      .json()
+      .then((body: { error?: { code?: unknown } }) => (typeof body?.error?.code === 'string' ? body.error.code : null))
+      .catch(() => null);
+    throw new BackendError(response.status, code, `${path} failed: ${response.status}`);
+  }
   return response.status === 204 ? null : response.json();
 }
 

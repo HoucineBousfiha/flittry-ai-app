@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/react-native";
 import { isRunningInExpoGo } from "expo";
 
+import { crashReportsOn } from "./crashReports";
 import { env } from "./env";
 
 const dsn = env.sentryDsn;
@@ -30,6 +31,16 @@ export function initSentry() {
         enableTimeToInitialDisplay: !isRunningInExpoGo(),
       }),
     ],
+
+    // Settings → Crash reports off: nothing automatic leaves the phone. Feedback and reports the
+    // user sends on purpose still go through.
+    beforeSend(event) {
+      if (!crashReportsOn() && event.type !== 'feedback') return null;
+      return event;
+    },
+    beforeSendTransaction(event) {
+      return crashReportsOn() ? event : null;
+    },
 
     beforeBreadcrumb(breadcrumb) {
       if (breadcrumb.category === "console") return null;

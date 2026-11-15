@@ -64,6 +64,9 @@ const files = [
   ),
   // Home backgrounds, one per appearance (design/home-page-bg-imgs)
   ...['light', 'dark'].map((scheme) => [`design/home-page-bg-imgs/bg-${scheme}-moodv3.png`, '/flittry/home', `bg-${scheme}-v3.png`]),
+  // The 3D tool icons (Rewrite, Translate, Moods, Shorten, Expand, Settings), cut by
+  // scripts/make-keyboard-option-icons.py; the app's Write screen shows them
+  ...['rewrite', 'translate', 'moods', 'shorten', 'expand', 'settings'].map((n) => [`design/keybaord-options-icons/cut/${n}.png`, '/flittry/tools', `${n}.png`]),
   ['design/Flittry Logo Kit/wordmark/flittry-wordmark-flat.png', '/flittry/brand', 'wordmark.png'],
   // 3D glossy wordmark with the sparkle (design/Flittry Logo Kit/wordmark)
   ['design/Flittry Logo Kit/wordmark/flittry-wordmark@3x.png', '/flittry/brand', 'wordmark-3d.png'],
