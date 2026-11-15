@@ -663,8 +663,6 @@ export const fr: Strings = {
     failedTitle: 'Achat non effectué',
     failedBody: 'Rien n’a été débité. Réessaie.',
     unavailableBody: 'Impossible de joindre Flittry Plus pour le moment. Vérifie ta connexion et réessaie.',
-    restoredTitle: 'Flittry Plus est de retour',
-    restoredBody: 'Ton abonnement est actif sur ce téléphone.',
     nothingTitle: 'Rien à restaurer',
     nothingBody: 'Aucun Flittry Plus actif n’a été trouvé pour cet identifiant Apple.',
     successTitle: 'Abonnement activé !',

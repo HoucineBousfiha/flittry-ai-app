@@ -119,7 +119,8 @@ export function Paywall({ inApp = false }: { inApp?: boolean }) {
     const result = await restore();
     setBusy(false);
     if (result === 'restored') {
-      Alert.alert(tr.paywall.restoredTitle, tr.paywall.restoredBody, [{ text: tr.common.continue, onPress: close }]);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setActivated(true);
     } else if (result === 'nothing') {
       Alert.alert(tr.paywall.nothingTitle, tr.paywall.nothingBody);
     } else {

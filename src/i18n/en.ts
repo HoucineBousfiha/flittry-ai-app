@@ -706,8 +706,6 @@ export const en = {
     failedTitle: 'Purchase not completed',
     failedBody: 'Nothing was charged. Please try again.',
     unavailableBody: 'Flittry Plus can’t be reached right now. Check your connection and try again.',
-    restoredTitle: 'Flittry Plus is back',
-    restoredBody: 'Your subscription is active on this phone.',
     nothingTitle: 'Nothing to restore',
     nothingBody: 'No active Flittry Plus was found for this Apple ID.',
     successTitle: 'Subscription Activated!',

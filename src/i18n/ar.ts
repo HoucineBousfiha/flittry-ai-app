@@ -666,8 +666,6 @@ export const ar: Strings = {
     failedTitle: 'لم يكتمل الشراء',
     failedBody: 'لم يُخصم أي مبلغ. حاول مرة أخرى.',
     unavailableBody: 'تعذّر الوصول إلى Flittry Plus الآن. تحقّق من اتصالك وحاول مرة أخرى.',
-    restoredTitle: 'عاد Flittry Plus',
-    restoredBody: 'اشتراكك مفعّل على هذا الهاتف.',
     nothingTitle: 'لا شيء لاستعادته',
     nothingBody: 'لم يُعثر على اشتراك Flittry Plus نشط لحساب Apple هذا.',
     successTitle: 'تم تفعيل الاشتراك!',

@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/onboarding/Buttons';
@@ -47,52 +47,50 @@ export function PlusSuccess({ onContinue }: { onContinue: () => void }) {
   const overlap = medalH * 0.42;
 
   return (
-    <View style={StyleSheet.absoluteFill}>
+    // One plain fade for the whole screen (no bounce, no pop-ins).
+    <Animated.View entering={FadeIn.duration(250)} style={StyleSheet.absoluteFill}>
       {/* The art is purple in both appearances: light text in the status bar. */}
       <StatusBar style="light" />
       <SuccessBackground />
 
       {/* Floating stars around the card */}
-      <Deco name="star-gold" px={180} size={ob.s(50)} style={{ top: insets.top + ob.s(150), right: ob.s(30) }} delay={350} />
-      <Deco name="star-gold-small" px={130} size={ob.s(36)} style={{ top: insets.top + ob.s(430), left: ob.s(10) }} delay={450} />
-      <Deco name="star-purple" px={130} size={ob.s(30)} style={{ top: insets.top + ob.s(118), left: ob.s(46) }} delay={500} />
-      <Deco name="sparkle-white" px={110} size={ob.s(26)} style={{ top: insets.top + ob.s(70), left: ob.s(110) }} delay={550} />
-      <Deco name="sparkle-gold" px={80} size={ob.s(20)} style={{ top: insets.top + ob.s(92), right: ob.s(108) }} delay={600} />
-      <Deco name="sparkle-purple" px={80} size={ob.s(20)} style={{ top: insets.top + ob.s(500), right: ob.s(18) }} delay={650} />
+      <Deco name="star-gold" px={180} size={ob.s(50)} style={{ top: insets.top + ob.s(150), right: ob.s(30) }} />
+      <Deco name="star-gold-small" px={130} size={ob.s(36)} style={{ top: insets.top + ob.s(430), left: ob.s(10) }} />
+      <Deco name="star-purple" px={130} size={ob.s(30)} style={{ top: insets.top + ob.s(118), left: ob.s(46) }} />
+      <Deco name="sparkle-white" px={110} size={ob.s(26)} style={{ top: insets.top + ob.s(70), left: ob.s(110) }} />
+      <Deco name="sparkle-gold" px={80} size={ob.s(20)} style={{ top: insets.top + ob.s(92), right: ob.s(108) }} />
+      <Deco name="sparkle-purple" px={80} size={ob.s(20)} style={{ top: insets.top + ob.s(500), right: ob.s(18) }} />
 
       <View style={{ flex: 1, paddingTop: insets.top + ob.s(24), paddingBottom: insets.bottom + ob.s(16), paddingHorizontal: ob.gutter }}>
         <View style={{ flex: 1, justifyContent: 'center' }}>
           <View style={{ paddingTop: medalH - overlap }}>
-            <Animated.View entering={FadeInDown.duration(420).delay(120)}>
-              <GlassCard radius={ob.s(30)} style={{ paddingTop: overlap + ob.s(18), paddingBottom: ob.s(24), paddingHorizontal: ob.s(22) }}>
-                <Title hero>{tr.paywall.successTitle}</Title>
-                <Subtitle style={{ marginTop: ob.s(6), color: t.ink }}>{tr.paywall.successBody}</Subtitle>
-                <View style={{ marginTop: ob.s(22), gap: ob.s(14) }}>
-                  {features.map((f) => (
-                    <View key={f.icon} style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(14) }}>
-                      <View
-                        style={{
-                          width: ob.s(40),
-                          height: ob.s(40),
-                          borderRadius: ob.s(20),
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundImage: t.primaryGradient,
-                          borderWidth: 1.5,
-                          borderColor: t.primaryBorder,
-                        }}>
-                        <SymbolView name={f.icon} size={ob.s(19)} weight="semibold" tintColor={t.onPrimary} />
-                      </View>
-                      <Text style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: ob.s(16.5), lineHeight: ob.s(22), color: t.ink }}>{f.label}</Text>
+            <GlassCard radius={ob.s(30)} style={{ paddingTop: overlap + ob.s(18), paddingBottom: ob.s(24), paddingHorizontal: ob.s(22) }}>
+              <Title hero>{tr.paywall.successTitle}</Title>
+              <Subtitle style={{ marginTop: ob.s(6), color: t.ink }}>{tr.paywall.successBody}</Subtitle>
+              <View style={{ marginTop: ob.s(22), gap: ob.s(14) }}>
+                {features.map((f) => (
+                  <View key={f.icon} style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(14) }}>
+                    <View
+                      style={{
+                        width: ob.s(40),
+                        height: ob.s(40),
+                        borderRadius: ob.s(20),
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundImage: t.primaryGradient,
+                        borderWidth: 1.5,
+                        borderColor: t.primaryBorder,
+                      }}>
+                      <SymbolView name={f.icon} size={ob.s(19)} weight="semibold" tintColor={t.onPrimary} />
                     </View>
-                  ))}
-                </View>
-              </GlassCard>
-            </Animated.View>
+                    <Text style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: ob.s(16.5), lineHeight: ob.s(22), color: t.ink }}>{f.label}</Text>
+                  </View>
+                ))}
+              </View>
+            </GlassCard>
 
             {/* Medal + crown + check, half over the card */}
-            <Animated.View
-              entering={ZoomIn.springify().damping(12).delay(220)}
+            <View
               pointerEvents="none"
               style={{ position: 'absolute', top: 0, alignSelf: 'center', width: medalW, height: medalH }}>
               <Image source={{ uri: successArtUri('badge', 600) }} style={{ width: medalW, height: medalH }} contentFit="contain" cachePolicy="memory-disk" />
@@ -108,15 +106,13 @@ export function PlusSuccess({ onContinue }: { onContinue: () => void }) {
                 contentFit="contain"
                 cachePolicy="memory-disk"
               />
-            </Animated.View>
+            </View>
           </View>
         </View>
 
-        <Animated.View entering={FadeIn.duration(300).delay(500)}>
-          <PrimaryButton label={tr.common.continue} onPress={onContinue} />
-        </Animated.View>
+        <PrimaryButton label={tr.common.continue} onPress={onContinue} />
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -131,10 +127,10 @@ function SuccessBackground() {
   );
 }
 
-function Deco({ name, px, size, style, delay }: { name: SuccessArt; px: number; size: number; style: object; delay: number }) {
+function Deco({ name, px, size, style }: { name: SuccessArt; px: number; size: number; style: object }) {
   return (
-    <Animated.View entering={ZoomIn.duration(360).delay(delay)} pointerEvents="none" style={[{ position: 'absolute', width: size, height: size }, style]}>
+    <View pointerEvents="none" style={[{ position: 'absolute', width: size, height: size }, style]}>
       <Image source={{ uri: successArtUri(name, px) }} style={{ width: size, height: size }} contentFit="contain" cachePolicy="memory-disk" />
-    </Animated.View>
+    </View>
   );
 }
