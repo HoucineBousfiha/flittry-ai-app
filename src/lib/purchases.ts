@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useSyncExternalStore } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 import Purchases, { LOG_LEVEL, type CustomerInfo, type PurchasesPackage } from 'react-native-purchases';
@@ -202,4 +203,14 @@ export async function manageSubscription() {
     // Falls back to the App Store page.
   }
   await Linking.openURL('itms-apps://apps.apple.com/account/subscriptions').catch(() => {});
+}
+
+/**
+ * The mood creator (create, or edit `id`): your own moods are a Plus feature, so a free user goes
+ * straight to the paywall. Never through the creator first: it opened empty and redirected, which
+ * showed a blank screen between two transitions. While the plan isn't known (offline), the creator.
+ */
+export function openMoodCreator(id?: string) {
+  if (state.known && !state.plus) return router.push('/paywall');
+  router.push(id ? { pathname: '/mood/new', params: { id } } : '/mood/new');
 }

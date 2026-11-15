@@ -21,6 +21,7 @@ import { TabSlide } from '@/components/TabTransition';
 import { AuthSheet } from '@/components/auth/AuthSheet';
 import { setActiveCustomMood, useActiveCustomMood } from '@/lib/activeMood';
 import { takeSaveOffer, useAccount } from '@/lib/auth';
+import { openMoodCreator } from '@/lib/purchases';
 import { useCustomMoods, type CustomMood } from '@/lib/customMoods';
 import { getFace } from '@/lib/moodFaces';
 import { setTourDone, useTourDone } from '@/lib/tour';
@@ -285,7 +286,7 @@ function MoodsCard({ mood, adult }: { mood: MoodId; adult: boolean }) {
   const [signIn, setSignIn] = useState(false);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   /** Your own moods need an account: sign in first, then the creator. */
-  const create = () => (account.signedIn ? router.push('/mood/new') : setSignIn(true));
+  const create = () => (account.signedIn ? openMoodCreator() : setSignIn(true));
 
   // On opening, the active mood is brought into view if it's one of the user's own, further along.
   const activeIndex = active ? ONBOARDING_MOODS.length + custom.findIndex((m) => m.id === active) : ONBOARDING_MOODS.indexOf(mood);
@@ -346,7 +347,7 @@ function MoodsCard({ mood, adult }: { mood: MoodId; adult: boolean }) {
           onClose={() => setSignIn(false)}
           onSignedIn={() => {
             setSignIn(false);
-            router.push('/mood/new');
+            openMoodCreator();
           }}
         />
       )}
@@ -382,7 +383,7 @@ function CustomMoodBubble({ mood, size, selected }: { mood: CustomMood; size: nu
       }}
       onLongPress={() => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-        router.push({ pathname: '/mood/new', params: { id: mood.id } });
+        openMoodCreator(mood.id);
       }}
       accessibilityRole="radio"
       accessibilityLabel={mood.name}

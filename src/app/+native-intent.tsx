@@ -1,4 +1,5 @@
 import { isOnboardingDone } from '@/components/onboarding/answers';
+import { getPlan } from '@/lib/purchases';
 
 /**
  * Links that open the app (`flittryaiapp://…`), before Expo Router routes them.
@@ -18,6 +19,9 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
       .split(/[?#]/)[0]
       .replace(/^\/+|\/+$/g, '');
     if (KEYBOARD_LINKS.has(route) && !isOnboardingDone()) return '/';
+    // The keyboard's Create: a free user goes straight to the paywall (no empty creator first).
+    const plan = getPlan();
+    if (route === 'mood/new' && plan.known && !plan.plus) return '/paywall';
     return path;
   } catch {
     return path;

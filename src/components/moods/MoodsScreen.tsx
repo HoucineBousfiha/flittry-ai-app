@@ -19,6 +19,7 @@ import { isRTL, useT } from '@/i18n';
 import { saveAndSync } from '@/lib/backend';
 import { CUSTOM_MOOD_LIMITS, MOOD_FORMALITIES } from '@/lib/answerOptions';
 import { useAccount, useMoodActions, useRefreshMoods } from '@/lib/auth';
+import { openMoodCreator } from '@/lib/purchases';
 import { useCustomMoods, type CustomMood } from '@/lib/customMoods';
 import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
@@ -47,7 +48,7 @@ export function MoodsScreen() {
   );
 
   /** Creating a mood needs an account: sign in first, then the creator. */
-  const create = () => (account.signedIn ? router.push('/mood/new') : setSignIn(true));
+  const create = () => (account.signedIn ? openMoodCreator() : setSignIn(true));
 
   return (
     <Screen gutterPt={ob.gutter}>
@@ -133,7 +134,7 @@ export function MoodsScreen() {
           onClose={() => setSignIn(false)}
           onSignedIn={() => {
             setSignIn(false);
-            router.push('/mood/new');
+            openMoodCreator();
           }}
         />
       )}
@@ -209,7 +210,7 @@ function CustomMoodRow({ mood, divider }: { mood: CustomMood; divider: boolean }
     if (!failure) return;
     Alert.alert(s.errorTitle, failure === 'mood_limit' ? c.errorLimit(CUSTOM_MOOD_LIMITS.perAccount) : s.errorBody);
   };
-  const edit = () => router.push({ pathname: '/mood/new', params: { id: mood.id } });
+  const edit = () => openMoodCreator(mood.id);
   const remove = () =>
     Alert.alert(s.deleteTitle(mood.name), s.deleteBody, [
       { text: s.cancel, style: 'cancel' },
