@@ -1,12 +1,13 @@
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useState, type ReactNode } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AiConsentSettingsSheet, useAiConsentLabel } from '@/components/aiConsent/AiConsent';
 import { Avatar } from '@/components/Avatar';
 import { NAME_MAX_LENGTH, useAnswers } from '@/components/onboarding/answers';
 import { LANGUAGES, MAX_LANGUAGES } from '@/components/onboarding/languages';
@@ -36,7 +37,7 @@ export const APP_VERSION = [Constants.expoConfig?.version, Constants.expoConfig?
 /** Lets the sheet finish closing before the app restarts. */
 const RESTART_DELAY_MS = 450;
 
-type SheetId = 'appLanguage' | 'writing' | 'gender';
+type SheetId = 'appLanguage' | 'writing' | 'gender' | 'ai';
 
 /** Appearance, languages, mood, and the answers that shape replies (name, gender, texting style). Saved at once; the backend follows. */
 export function SettingsScreen() {
@@ -62,6 +63,7 @@ export function SettingsScreen() {
   const picks = styleToPicks(a.style);
   const notSet = s.notSet;
   const names = (list: string[]) => list.join(tr.allSet.list) || notSet;
+  const aiConsentLabel = useAiConsentLabel();
 
   const changeLanguage = (code: AppLanguage) => {
     setSheet(null);
@@ -179,6 +181,8 @@ export function SettingsScreen() {
                   <Switch value={a.adult} onValueChange={toggleAdult} trackColor={{ true: t.violetDeep }} accessibilityLabel={tr.gender.adultA11y} />
                 </View>
               </View>
+              {/* The Flittry cards made from these answers (cast until the typed routes include it). */}
+              <Row divider icon="rectangle.stack.fill" label={tr.cards.title} onPress={() => router.push('/cards' as Href)} />
             </Card>
           </Section>
 
@@ -193,7 +197,9 @@ export function SettingsScreen() {
           {/* Help: a problem or an idea, straight to Sentry User Feedback. */}
           <Section title={s.privacy}>
             <Card>
-              <Row icon="hand.raised.fill" label={s.privacyInfo} onPress={settingsActions.openPrivacyInfo} />
+              {/* Apple 5.1.1(i): that Flittry uses AI, what is sent, and the switch to allow or stop it. */}
+              <Row icon="sparkles" label={tr.aiConsent.settingsRow} value={aiConsentLabel} onPress={() => setSheet('ai')} />
+              <Row icon="hand.raised.fill" label={s.privacyInfo} divider onPress={settingsActions.openPrivacyInfo} />
               <Row icon="chart.bar.fill" label={s.dataSharing} divider onPress={settingsActions.openDataSharing} />
               {/* Apple asks that deleting the account is easy to find: it lives in Profile. */}
               <Row icon="trash.fill" label={s.deleteAccount} divider danger onPress={() => router.push('/profile')} />
@@ -247,6 +253,8 @@ export function SettingsScreen() {
           <OptionRow key={l.code} label={l.code === appLanguage ? l.native : `${l.native} · ${tr.languageNames[l.code]}`} selected={a.languages.includes(l.code)} onPress={() => toggleWriting(l.code)} />
         ))}
       </Sheet>
+
+      <AiConsentSettingsSheet visible={sheet === 'ai'} onClose={() => setSheet(null)} />
 
       <Sheet title={s.gender} visible={sheet === 'gender'} onClose={() => setSheet(null)}>
         {GENDERS.map((g) => (

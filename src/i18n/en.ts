@@ -115,6 +115,9 @@ export const en = {
   stare: {
     /** Replies the user starts and deletes, in a loop. */
     drafts: ['idk… what do you', 'haha we’re just vibing', 'honestly I kinda like', 'ok'],
+    /** At the top of the screen, before the chat. */
+    headline: 'Stuck on a reply?',
+    headlineSub: 'Sam’s waiting, and the right words won’t come.',
     cta: 'Ugh, too real',
     titleStart: 'We’ve all been',
     /** The word circled by hand, right after `titleStart`. */
@@ -126,26 +129,15 @@ export const en = {
     title: 'Meet the Moods',
     /** The line under the title, following the story. */
     narration: {
-      boring: 'You, replying with a normal keyboard.',
       alive: 'Flittry’s keyboard has five moods inside.',
-      moods: 'In any chat, each mood says it its own way.',
+      moods: 'Hold the space bar, slide to a mood. In any chat.',
       finale: 'Same reply. Five moods to choose from.',
     },
     cta: 'Pick a mood. Flittry finds the words.',
-    learn: 'Learn how it works',
     /** On the button while the story is still playing. */
     watching: 'Watch this…',
     /** Sam's question, and the flat answer a plain keyboard writes. */
-    incoming: 'hey… we need to talk.',
-    boring: 'ok.',
-    /** That same text, each mood's way. */
-    lines: {
-      sweet: 'of course 🥰 I’m here, tell me everything',
-      playful: 'uh oh… do I bring snacks or a lawyer? 😜',
-      sassy: 'sure. is it about how great I am? 😏',
-      chill: 'sure, whenever you’re ready 😌',
-      confident: 'Let’s talk. Call me at 8 😎',
-    } as Record<MoodId, string>,
+    boring: 'idk.',
     /** Above the user's own messages, in the chat that labels them. */
     me: 'Me',
   },
@@ -154,11 +146,11 @@ export const en = {
     title: 'Now you try',
     subtitle: 'Hold the space bar and slide between moods, then send.',
     replies: {
-      sweet: 'honestly? my favorite person in the whole world 🥰🌸',
-      playful: 'a two-player game, obviously 😜',
-      sassy: 'depends… what do you want us to be? 😏',
-      chill: 'no rush. we’re good 😌',
-      confident: 'I like you. I’d like to see where this goes.',
+      sweet: 'honestly? you’re my favorite person 🥰 I’d love us to be more',
+      playful: 'two people who should stop pretending 😜 dinner Friday?',
+      sassy: 'depends… are you asking me out? 😏',
+      chill: 'something good 😌 no pressure, let’s see where it goes',
+      confident: 'I like you. Let’s make it official 😎',
     } as Record<MoodId, string>,
     samAnswer: '😳 ok that was smooth',
     holdSpace: 'Hold the space bar',
@@ -536,6 +528,14 @@ export const en = {
     tapClose: 'Tap anywhere to close',
   },
 
+  /** Your Flittry cards (Profile, Settings): the cards made in onboarding, to see and share again. */
+  cards: {
+    title: 'Your Flittry cards',
+    subtitle: 'Made from your answers. Swipe to meet the other mascots.',
+    share: 'Share this card',
+    pageA11y: (mascot: string, index: number, count: number) => `${mascot} card, ${index} of ${count}`,
+  },
+
   card: {
     /** The small line above the persona name, on the card. */
     kickerYou: 'YOU ARE',
@@ -584,6 +584,34 @@ export const en = {
     learnMore: 'Learn more',
   },
 
+  /** The AI consent (App Store 5.1.1(i), 5.1.2(i)): onboarding screen, sheet before an AI action, Settings. Keep it in step with `src/lib/aiDisclosure.ts`. */
+  aiConsent: {
+    title: 'Flittry writes\nwith AI',
+    subtitle: 'Before it does, here’s exactly what’s shared, and with whom.',
+    sentTitle: 'What’s sent',
+    sent: 'When you ask for a reply, a rewrite or a translation: the message you paste or type for Flittry, the mood you pick, and your writing languages, gender and texting style, so the reply fits you. During setup: your answers (who you text, what’s hard for you, your style), to describe how you text.',
+    whoTitle: 'Who receives it',
+    who: 'OpenAI, the AI service that writes Flittry’s replies. It goes through Flittry’s server: OpenAI doesn’t get your name, email or phone details.',
+    neverTitle: 'Never sent',
+    never: 'What you type on the keys, your other chats, your contacts, photos, name or email.',
+    protectTitle: 'How it’s protected',
+    protect: 'Not used to train AI. Flittry doesn’t save your messages. OpenAI may keep them up to 30 days for safety checks, then deletes them.',
+    choice: 'Your choice. Change it anytime in Settings → Privacy & data.',
+    agree: 'I agree',
+    notNow: 'Not now',
+    privacyPolicy: 'Privacy policy',
+    sheetTitle: 'Let Flittry use AI?',
+    sheetSubtitle: 'Flittry writes with AI. To do it, your message has to be sent. Nothing is sent unless you agree.',
+    settingsRow: 'AI replies',
+    allowed: 'Allowed',
+    notAllowed: 'Off',
+    settingsSubtitle: 'Replies, rewrites and translations are written with AI, so your message has to be sent.',
+    allowedSince: (date: string) => `Allowed on ${date}.`,
+    offNote: 'Off: Flittry won’t use AI or send your messages. The keyboard still types normally.',
+    turnOff: 'Turn off AI',
+    turnOn: 'Allow',
+  },
+
   keyboardCheck: {
     title: 'Let’s make sure it works',
     samAnswer: 'ok you’re officially a natural 😳',
@@ -595,6 +623,11 @@ export const en = {
     notAdded: 'The Flittry keyboard isn’t added yet',
     switchHint: 'Hold 🌐 and pick Flittry',
     setUp: 'Set it up',
+    /** Copy button under Sam's message: teaches copy → paste in the Flittry keyboard. */
+    copy: 'Copy',
+    copied: 'Copied',
+    copyA11y: 'Copy Sam’s message',
+    pasteHint: 'Now tap Paste in the Flittry keyboard ✨',
   },
 
   review: {

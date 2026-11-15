@@ -6,7 +6,7 @@ import { ApiError } from '../http';
 import { checkReceipts, notifyUser } from '../push';
 
 import { inngest } from './client';
-import { accountDeletionRequested, accountLinked, customMoodDeleted, customMoodSaved, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved } from './events';
+import { accountDeletionRequested, accountLinked, customMoodDeleted, customMoodSaved, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingAiWritten, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved } from './events';
 
 /** One user's changes run one at a time, in the order they arrive. */
 const perUser = { key: 'event.data.userId', limit: 1 };
@@ -24,6 +24,12 @@ async function rule<T>(work: () => Promise<T>) {
 export const onGuestCreated = inngest.createFunction(
   { id: 'guest-created', name: 'Guest created', triggers: [guestCreated] },
   async ({ event }) => ({ userId: event.data.userId }),
+);
+
+/** Records AI text written during onboarding (by the route, while the user watches). Nothing to save. */
+export const onboardingAiWrittenFn = inngest.createFunction(
+  { id: 'onboarding-ai-written', name: 'Onboarding AI written', triggers: [onboardingAiWritten] },
+  async ({ event }) => event.data,
 );
 
 export const saveOnboardingFn = inngest.createFunction(
@@ -199,6 +205,7 @@ export const deleteCustomMoodFn = inngest.createFunction(
 /** Every function, served at /api/inngest. A new function must be added here. */
 export const functions = [
   onGuestCreated,
+  onboardingAiWrittenFn,
   saveOnboardingFn,
   updateProfileFn,
   registerPushTokenFn,

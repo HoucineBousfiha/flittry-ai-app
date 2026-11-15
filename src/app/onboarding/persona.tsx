@@ -23,20 +23,22 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { PrimaryButton, SecondaryButton } from '@/components/onboarding/Buttons';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { ReportLink } from '@/components/report/ReportSheet';
-import { PersonaCard, type CardData } from '@/components/onboarding/PersonaCard';
+import { PersonaCard, cardsFor, type CardData } from '@/components/onboarding/PersonaCard';
 import { ShareCardSheet } from '@/components/onboarding/ShareCardSheet';
 import { saveAnswers, useAnswers } from '@/components/onboarding/answers';
-import { chosenMood, personaFor, type Answers } from '@/components/onboarding/recap';
+import { chosenMood } from '@/components/onboarding/recap';
 import { goNext } from '@/components/onboarding/steps';
 import { useOB } from '@/components/onboarding/tokens';
 import { wordmarkUri } from '@/lib/imagekit';
+import { useCardRecap } from '@/lib/onboardingAi';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { useT } from '@/i18n';
-import type { Strings } from '@/i18n/en';
 import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
 const TURNS = 2;
 const SPIN_MS = 2600;
+/** After the ring lands, the user's card opens full size by itself. */
+const AUTO_OPEN_MS = 600;
 /** Card size on the ring (of the full card), and how much bigger the front card gets. */
 const RING = 0.62;
 const FRONT_BOOST = 0.12;
@@ -44,25 +46,6 @@ const FRONT_BOOST = 0.12;
 const CARDS = 15;
 /** Perspective distance for the 3D ring, in points. */
 const PERSPECTIVE = 1000;
-
-function cardFor(a: Answers, m: MoodId, tr: Strings): CardData {
-  const c = tr.card;
-  return {
-    name: a.name,
-    mood: m,
-    persona: c.personas[personaFor(a).persona],
-    mascotName: tr.moods[m],
-    number: `#${String(Math.max(a.name.length, 1) * 137).padStart(3, '0')}`,
-    texts: c.list(a.style.vibe === 'chaotic' ? c.bold : c.sweet, a.style.length === 'short' ? c.short : c.long, a.style.emojis ? c.emojiHeavy : c.noEmojis),
-    hardest: a.hardest[0] ? tr.hardest.tiles[a.hardest[0]].label : '—',
-    stats: [
-      { label: c.flirt, value: a.hardest.includes('flirt') ? 38 : 88, icon: 'sparkle' },
-      { label: c.chaos, value: a.style.vibe === 'chaotic' ? 84 : 38, icon: 'bolt.fill' },
-      { label: c.emoji, value: a.style.emojis ? 81 : 20, icon: 'face.smiling' },
-      { label: c.replySpeed, value: a.tricky === 'ghost' ? 22 : a.tricky === 'fast' ? 98 : 60, icon: 'wifi' },
-    ],
-  };
-}
 
 /** An angle in degrees brought into -180…180. */
 function wrapAngle(deg: number) {
@@ -96,8 +79,11 @@ export default function Persona() {
   // Sassy is only offered to 18+.
   const moods = useMemo(() => (a.adult ? ONBOARDING_MOODS : ONBOARDING_MOODS.filter((m) => m !== 'sassy')), [a.adult]);
   const wheel = useMemo(() => Array.from({ length: CARDS }, (_, i) => moods[i % moods.length]), [moods]);
-  // One card per mascot, built once per answers (keeps the ring from redrawing cards).
-  const cards = useMemo(() => Object.fromEntries(ONBOARDING_MOODS.map((m) => [m, cardFor(a, m, tr)])) as Record<MoodId, CardData>, [a, tr]);
+  // One card per mascot, built once per answers (keeps the ring from redrawing cards). With AI
+  // consent, each card's tagline was written for this user along with the recap.
+  // Filled in as soon as the AI's text arrives, even mid-spin.
+  const recap = useCardRecap(a);
+  const cards = useMemo(() => cardsFor(a, tr, recap), [a, tr, recap]);
   const count = wheel.length;
   const step = 360 / count;
 
@@ -135,6 +121,16 @@ export default function Persona() {
     }, 300 + SPIN_MS);
     return () => clearTimeout(timer);
   }, [turn, rest, target, reduceMotion]);
+
+  // Once the ring has landed on the user's card, it opens full size by itself (a beat later, so the
+  // landing is seen), to be read at ease; a tap anywhere closes it. Once per visit.
+  useEffect(() => {
+    if (!landed) return;
+    const timer = setTimeout(() => setPreview(true), reduceMotion ? 300 : AUTO_OPEN_MS);
+    return () => clearTimeout(timer);
+    // Only when it first lands, not after the user turns the ring.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [landed]);
 
   // A tick each time a card passes the front. The pick itself only changes once the ring settles:
   // re-rendering the screen for every passing card would make the scroll stutter.
@@ -282,7 +278,7 @@ export default function Persona() {
       {landed && (
         <ReportLink
           style={{ alignSelf: 'center', marginTop: ob.space.xs }}
-          target={{ kind: 'persona', screen: 'onboarding/persona', mood, demo: true, content: `${cards[mood].persona} · ${cards[mood].texts}` }}
+          target={{ kind: 'persona', screen: 'onboarding/persona', mood, demo: !recap, content: [cards[mood].persona, cards[mood].tagline, cards[mood].texts].filter(Boolean).join(' · ') }}
         />
       )}
 

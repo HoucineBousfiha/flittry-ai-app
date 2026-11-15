@@ -22,6 +22,23 @@ const faces = [
   'p1-04', 'p2-16', 'p1-02', 'p3-15', 'p1-12', 'p2-04',
 ];
 const heroText = { moods: t.moods.map(({ name, reply }) => ({ name, reply })), incoming: t.incoming, theyWrote: t.hero.theyWrote, read: t.hero.read, replyBy: t.hero.replyBy, writtenIn: t.hero.writtenIn, hint: t.hero.hint, sound: t.hero.sound, pick: t.hero.pick };
+// Line icons for the keyboard tools (24 px, stroke: currentColor), drawn to match the keyboard's.
+const stroke = (d: string) => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICONS = {
+  paste: stroke('<rect x="6" y="4" width="12" height="17" rx="2.5"/><path d="M9 4.5V3.5h6v1"/><path d="M9.5 11h5M9.5 15h3.5"/>'),
+  rewrite: stroke('<path d="m4 20 10.5-10.5 2 2L6 22H4z"/><path d="m14.5 9.5 2-2 2 2-2 2"/><path d="M18 2.5v3M16.5 4h3M21 8v2M20 9h2"/>'),
+  translate: stroke('<path d="M3 5h9M7.5 3v2M5 5c.6 3 2.6 5.4 5.5 6.5M10 5c-.7 3.4-3 6-6 7"/><path d="m12 21 4.5-10 4.5 10M13.6 17.5h5.8"/>'),
+  length: stroke('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path d="m4 4 5 5M20 4l-5 5M4 20l5-5M20 20l-5-5"/>'),
+  again: stroke('<path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/><path d="M12 9.5c.3 1.3 1.2 2.2 2.5 2.5-1.3.3-2.2 1.2-2.5 2.5-.3-1.3-1.2-2.2-2.5-2.5 1.3-.3 2.2-1.2 2.5-2.5Z"/>'),
+  moods: stroke('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><path d="M9 9.5h.01M15 9.5h.01"/>'),
+  order: stroke('<path d="M3 8h13M13 5l3 3-3 3"/><path d="M21 16H8M11 13l-3 3 3 3"/>'),
+  flag: stroke('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),
+  chevron: stroke('<path d="m7 10 5 5 5-5"/>'),
+  arrow: stroke('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  spark: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.6 5.4 4.6 9.4 10 10-5.4.6-9.4 4.6-10 10-.6-5.4-4.6-9.4-10-10 5.4-.6 9.4-4.6 10-10Z"/></svg>',
+  check: stroke('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+  speaker: stroke('<path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
+};
 const labText = { moods: t.moods.map(({ name, voice, tagline }) => ({ name, voice, tagline })), rewrites: t.rewrites, yourText: t.moodsSec.yourText, withMood: t.moodsSec.withMood, moodsA11y: t.moodsSec.moodsA11y, textsA11y: t.moodsSec.textsA11y };
 ---
 
@@ -90,6 +107,59 @@ const labText = { moods: t.moods.map(({ name, voice, tagline }) => ({ name, voic
           </div>
         </li>
       </ol>
+    </div>
+  </section>
+
+  <!-- What the keyboard can do besides replies: the tools behind the grid button. -->
+  <section class="section" id="tools">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">{t.tools.eyebrow}</p>
+        <h2 class="h2">{t.tools.h2}</h2>
+        <p class="lede">{t.tools.lede}</p>
+      </div>
+      <ul class="tools">
+        {
+          t.tools.items.map((tool) => (
+            <li class="tool glass">
+              <span class="tool__icon" aria-hidden="true" set:html={ICONS[tool.icon as keyof typeof ICONS]} />
+              <h3 class="h3">{tool.t}</h3>
+              <p>{tool.d}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="translate">
+    <div class="wrap tr">
+      <div class="tr__copy">
+        <p class="eyebrow">{t.translateSec.eyebrow}</p>
+        <h2 class="h2">{t.translateSec.h2}</h2>
+        <p class="lede">{t.translateSec.lede}</p>
+        <ul class="tr__points">
+          {t.translateSec.points.map((pt) => <li><strong>{pt.t}</strong><span>{pt.d}</span></li>)}
+        </ul>
+      </div>
+      <!-- The Translate panel, drawn in HTML: languages, the translation, its buttons. -->
+      <div class="tr-ui glass" aria-hidden="true">
+        <div class="tr-ui__langs">
+          <span class="tr-ui__pill"><b>{t.translateSec.ui.fromCode}</b>{t.translateSec.ui.from}<i set:html={ICONS.chevron} /></span>
+          <span class="tr-ui__arrow" set:html={ICONS.arrow} />
+          <span class="tr-ui__pill"><b>{t.translateSec.ui.toCode}</b>{t.translateSec.ui.to}<i set:html={ICONS.chevron} /></span>
+        </div>
+        <div class="tr-ui__card">
+          <span class="tr-ui__spark" set:html={ICONS.spark} />
+          <p>{t.translateSec.ui.text}</p>
+          <span class="tr-ui__copy" set:html={ICONS.check} />
+        </div>
+        <div class="tr-ui__row">
+          <span class="tr-ui__btn"><i set:html={ICONS.speaker} />{t.translateSec.ui.listen}</span>
+          <span class="tr-ui__btn"><i set:html={ICONS.again} />{t.translateSec.ui.again}</span>
+        </div>
+        <span class="tr-ui__btn tr-ui__btn--main"><i set:html={ICONS.spark} />{t.translateSec.ui.reply}</span>
+      </div>
     </div>
   </section>
 

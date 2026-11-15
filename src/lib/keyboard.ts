@@ -5,6 +5,8 @@ import { AppState } from 'react-native';
 import { getAnswers, isOnboardingDone, subscribeAnswers } from '@/components/onboarding/answers';
 import { chosenMood } from '@/components/onboarding/recap';
 import { getLanguage, subscribeLanguage } from '@/i18n';
+import { adoptAiConsentIfNewer, getAiConsent, subscribeAiConsent } from '@/lib/aiConsent';
+import type { AiConsentRecord } from '@/lib/aiDisclosure';
 import { getCustomMoods, subscribeCustomMoods } from '@/lib/customMoods';
 import { adoptSpaceBarIfNewer, getSpaceBarMoods, subscribeSpaceBar, type SpaceBarMoods } from '@/lib/spaceBarMoods';
 import { env } from '@/lib/env';
@@ -24,6 +26,8 @@ type NativeBridge = {
   getSettings(): string | null;
   /** Missing in builds made before it. */
   getKeyboardSpaceBar?(): string | null;
+  /** The AI consent decision made in the keyboard (JSON `AiConsentRecord`). Missing in older builds. */
+  getKeyboardAiConsent?(): string | null;
   getStatus(): { added: boolean; fullAccess?: boolean; lastOpenedAt?: number };
 };
 
@@ -56,6 +60,12 @@ export type KeyboardSettings = {
   customMoods: { id: string; name: string; mascot: string; face: string | null; locked: boolean }[];
   /** The space bar's moods in order (`src/lib/spaceBarMoods.ts`); null: the default five. */
   spaceBarMoods: SpaceBarMoods | null;
+  /**
+   * The AI consent decision made in the app (`src/lib/aiConsent.ts`); null: never asked. The
+   * keyboard sends nothing to the AI unless the newest decision (this or its own) agreed to the
+   * current version.
+   */
+  aiConsent: AiConsentRecord | null;
   /** When this was written, in ms. */
   at: number;
 };
@@ -76,6 +86,7 @@ export function keyboardSettings(): KeyboardSettings {
     environment: __DEV__ ? 'development' : 'production',
     customMoods: getCustomMoods().map(({ id, name, mascot, face, locked }) => ({ id, name, mascot, face, locked })),
     spaceBarMoods: getSpaceBarMoods(),
+    aiConsent: getAiConsent(),
     at: Date.now(),
   };
 }
@@ -100,16 +111,23 @@ export function startKeyboardSync(): () => void {
   const stopLanguage = subscribeLanguage(shareSettingsWithKeyboard);
   const stopMoods = subscribeCustomMoods(shareSettingsWithKeyboard);
   const stopSpaceBar = subscribeSpaceBar(shareSettingsWithKeyboard);
-  // A space bar reordered in the keyboard first (adopting it shares the settings again).
-  if (!adoptSpaceBarIfNewer(readKeyboardSpaceBar())) shareSettingsWithKeyboard();
+  const stopConsent = subscribeAiConsent(shareSettingsWithKeyboard);
+  // What changed in the keyboard first: the space bar's order, the AI consent (adopting either
+  // shares the settings again).
+  const adoptFromKeyboard = () => {
+    const consent = adoptAiConsentIfNewer(readKeyboardAiConsent());
+    return adoptSpaceBarIfNewer(readKeyboardSpaceBar()) || consent;
+  };
+  if (!adoptFromKeyboard()) shareSettingsWithKeyboard();
   const appState = AppState.addEventListener('change', (state) => {
-    if (state === 'active' && !adoptSpaceBarIfNewer(readKeyboardSpaceBar())) shareSettingsWithKeyboard();
+    if (state === 'active' && !adoptFromKeyboard()) shareSettingsWithKeyboard();
   });
   return () => {
     stopAnswers();
     stopLanguage();
     stopMoods();
     stopSpaceBar();
+    stopConsent();
     appState.remove();
   };
 }
@@ -119,6 +137,18 @@ export function readKeyboardSpaceBar(): SpaceBarMoods | null {
   try {
     const json = bridge?.getKeyboardSpaceBar?.();
     return json ? (JSON.parse(json) as SpaceBarMoods) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The AI consent decision as last made in the keyboard, or null. */
+export function readKeyboardAiConsent(): AiConsentRecord | null {
+  try {
+    const json = bridge?.getKeyboardAiConsent?.();
+    if (!json) return null;
+    const r = JSON.parse(json) as AiConsentRecord;
+    return typeof r.given === 'boolean' && typeof r.version === 'number' && typeof r.at === 'number' ? r : null;
   } catch {
     return null;
   }

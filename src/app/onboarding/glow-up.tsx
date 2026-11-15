@@ -13,6 +13,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { getAnswers } from '@/components/onboarding/answers';
 import { OutgoingBubble, receive } from '@/components/onboarding/ChatParts';
 import { Mascot, mascotIn, mascotOut } from '@/components/onboarding/Mascot';
 import { nextExpression } from '@/components/onboarding/mascotExpressions';
@@ -26,6 +27,7 @@ import { GlassCard } from '@/components/onboarding/Surfaces';
 import { LIQUID_GLASS, useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { DIR, isRTL, useT } from '@/i18n';
+import { requestGlowUp, type MoodRewrites } from '@/lib/onboardingAi';
 import { Fonts, MoodColors, ONBOARDING_MOODS, tracking, useTheme } from '@/theme';
 
 const nextText = createShuffleBag();
@@ -38,7 +40,12 @@ const TYPE_MS = 22;
 const READ_MS = 2600;
 const READ_MS_PER_CHAR = 35;
 
-/** Screen 10 (glow-up version): pick a mood and watch the same text get rewritten. */
+/**
+ * Screen 10 (glow-up version): pick a mood and watch the same text get rewritten. AI consent comes
+ * later in onboarding, so on a first run these are the screen's own rewrites; when AI is already
+ * allowed (onboarding done again), the rewrites are written by the AI for this user (language, grammar, 18+); they take over at the
+ * next mood change once they arrive, and the screen's own rewrites cover the wait or a failure.
+ */
 export default function GlowUp() {
   const t = useTheme();
   const ob = useOB();
@@ -53,18 +60,32 @@ export default function GlowUp() {
   const [burst, setBurst] = useState(0);
   const [touched, setTouched] = useState(false);
   const current = useRef(0);
+  // The AI's rewrites once they arrive (`ready`), and whether they're in use yet (`on`).
+  const [ai, setAi] = useState<{ ready: MoodRewrites[] | null; on: boolean }>({ ready: null, on: false });
   const touch = useRef({ x: 0, page: 0 });
   const sel = useSharedValue(0);
   const spark = useSharedValue(0);
 
   const mood = ONBOARDING_MOODS[index];
-  const rewrite = item.rewrites[mood];
+  const aiRewrite = ai.on ? ai.ready?.[textIndex]?.[mood] : undefined;
+  const rewrite = aiRewrite ?? item.rewrites[mood];
+
+  useEffect(() => {
+    requestGlowUp(
+      texts.map((x) => x.text),
+      getAnswers(),
+    ).then((rewrites) => {
+      if (rewrites) setAi((state) => ({ ...state, ready: rewrites }));
+    });
+  }, [texts]);
   const chars = Array.from(rewrite);
 
   const select = (i: number) => {
     if (i === current.current) return;
     current.current = i;
     setIndex(i);
+    // Switch to the AI's rewrites only between moods, never halfway through one being typed.
+    setAi((state) => (state.ready && !state.on ? { ...state, on: true } : state));
     setFace(nextExpression(ONBOARDING_MOODS[i]));
     setTyped(reduceMotion ? Infinity : 0);
     setBurst((n) => n + 1);
@@ -192,7 +213,7 @@ export default function GlowUp() {
             </Animated.View>
           </View>
         </View>
-        <ReportLink style={{ alignSelf: 'flex-end', marginTop: ob.space.xs }} target={{ kind: 'rewrite', screen: 'onboarding/glow-up', mood, demo: true, content: `${item.text} → ${rewrite}` }} />
+        <ReportLink style={{ alignSelf: 'flex-end', marginTop: ob.space.xs }} target={{ kind: 'rewrite', screen: 'onboarding/glow-up', mood, demo: !aiRewrite, content: `${item.text} → ${rewrite}` }} />
       </GlassCard>
 
       {/* Mood bar: tap or slide */}

@@ -11,6 +11,8 @@ const ANSWERS_KEY = 'flittry.onboardingAnswers';
 const DONE_KEY = 'flittry.onboardingDone';
 const NEEDS_SYNC_KEY = 'flittry.onboardingNeedsSync';
 const LAST_SCREEN_KEY = 'flittry.onboardingLastScreen';
+/** The recap Flittry wrote with AI from the answers (`src/lib/onboardingAi.ts`); forgotten with them. */
+export const AI_RECAP_KEY = 'flittry.onboardingRecap';
 
 function load(): Answers {
   try {
@@ -62,6 +64,6 @@ export const getLastScreen = (): unknown => Settings.get(LAST_SCREEN_KEY);
 export function resetOnboarding() {
   setOnboardingDone(false);
   answers = EMPTY_ANSWERS;
-  Settings.set({ [ANSWERS_KEY]: JSON.stringify(answers) });
+  Settings.set({ [ANSWERS_KEY]: JSON.stringify(answers), [AI_RECAP_KEY]: '' });
   listeners.forEach((l) => l());
 }

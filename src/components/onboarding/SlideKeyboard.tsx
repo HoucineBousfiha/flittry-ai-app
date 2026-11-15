@@ -2,7 +2,7 @@ import { BlurView } from 'expo-blur';
 import { GlassView, type GlassViewProps } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { StyleSheet, Text, View, type GestureResponderEvent, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
@@ -66,6 +66,7 @@ export function SlideKeyboard({
   onHold,
   disabled,
   hint = true,
+  demo,
 }: {
   onPick: (mood: MoodId) => void;
   /** True while the finger is on the space bar. */
@@ -73,6 +74,11 @@ export function SlideKeyboard({
   disabled?: boolean;
   /** Whether the finger hint may show yet. */
   hint?: boolean;
+  /**
+   * Plays the gesture by itself (screen 4's story), touches off: a mood = a finger holds the space
+   * bar and slides to it; `null` = at rest. Leave undefined for the real, touchable keyboard.
+   */
+  demo?: MoodId | null;
 }) {
   const t = useTheme();
   const ob = useOB();
@@ -116,17 +122,38 @@ export function SlideKeyboard({
 
   const animate = (to: number, ms: number) => (reduceMotion ? to : withTiming(to, { duration: ms, easing: Easing.out(Easing.cubic) }));
 
+  // The story's own finger: press in the middle, then slide to the mood; let go when it's cleared.
+  const auto = demo !== undefined;
+  const demoIndex = demo ? ONBOARDING_MOODS.indexOf(demo) : -1;
+  useEffect(() => {
+    if (!auto) return;
+    if (demoIndex < 0) {
+      hold.set(animate(0, 220));
+      return;
+    }
+    hold.set(animate(1, 200));
+    sel.set(CENTER);
+    sel.set(reduceMotion ? demoIndex : withDelay(330, withTiming(demoIndex, { duration: 320, easing: Easing.inOut(Easing.cubic) })));
+    // `animate` only reads reduceMotion.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, demoIndex, hold, sel, reduceMotion]);
+  const shown = demoIndex >= 0 ? demoIndex : selected;
+  const demoFinger = useAnimatedStyle(() => ({
+    opacity: hold.value,
+    transform: [{ translateX: (sel.value - CENTER) * step * DIR }, { rotate: '-24deg' }, { scale: 1.08 - 0.16 * hold.value }],
+  }));
+
   const pick = (i: number) => {
     current.current = i;
     setSelected(i);
-    sel.value = animate(i, 140);
+    sel.set(animate(i, 140));
     onPick(ONBOARDING_MOODS[i]);
   };
   const onGrant = (e: GestureResponderEvent) => {
     startX.current = e.nativeEvent.pageX;
     setTouched(true);
     onHold?.(true);
-    hold.value = animate(1, 200);
+    hold.set(animate(1, 200));
     pick(CENTER);
   };
   const onMove = (e: GestureResponderEvent) => {
@@ -138,7 +165,7 @@ export function SlideKeyboard({
   };
   const onRelease = () => {
     onHold?.(false);
-    hold.value = animate(0, 220);
+    hold.set(animate(0, 220));
   };
 
   const blurProps = useAnimatedProps(() => ({ intensity: hold.value * 20 }));
@@ -200,8 +227,8 @@ export function SlideKeyboard({
       <View
         accessibilityRole="adjustable"
         accessibilityLabel={tr.keyboard.spaceHint}
-        onStartShouldSetResponder={() => !disabled}
-        onMoveShouldSetResponder={() => !disabled}
+        onStartShouldSetResponder={() => !disabled && !auto}
+        onMoveShouldSetResponder={() => !disabled && !auto}
         onResponderTerminationRequest={() => false}
         onResponderGrant={onGrant}
         onResponderMove={onMove}
@@ -223,7 +250,7 @@ export function SlideKeyboard({
 
       {/* Name of the selected mood, under the glass bar */}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, bottom: padV + keyH + ob.s(12), alignItems: 'center' }, activeStyle]}>
-        <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(20), color: t.ink }}>{tr.moods[ONBOARDING_MOODS[selected]]}</Text>
+        <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(20), color: t.ink }}>{tr.moods[ONBOARDING_MOODS[shown]]}</Text>
       </Animated.View>
 
       {/* The moods in one line, inside a Liquid Glass bar */}
@@ -261,7 +288,9 @@ export function SlideKeyboard({
       </Animated.View>
 
       {/* Hint: gone for good once the user touches the space bar */}
-      {!touched && !disabled && hint && <Finger left={spaceLeft + spaceW / 2 - ob.s(16)} bottom={padV + keyH - ob.s(68)} />}
+      {!auto && !touched && !disabled && hint && <Finger left={spaceLeft + spaceW / 2 - ob.s(16)} bottom={padV + keyH - ob.s(68)} />}
+      {/* The story's finger: the same one, following the mood it slides to */}
+      {auto && <FingerBody left={spaceLeft + spaceW / 2 - ob.s(16)} bottom={padV + keyH - ob.s(68)} style={demoFinger} />}
     </GlassCard>
   );
 }
@@ -324,6 +353,12 @@ function Finger({ left, bottom }: { left: number; bottom: number }) {
     transform: [{ translateX: x.value }, { translateY: y.value }, { rotate: '-24deg' }, { scale: press.value }],
   }));
 
+  return <FingerBody left={left} bottom={bottom} style={style} />;
+}
+
+/** The finger's look: a rounded fingertip with a lighter nail, glowing a little in Flittry's violet. */
+function FingerBody({ left, bottom, style }: { left: number; bottom: number; style: ComponentProps<typeof Animated.View>['style'] }) {
+  const ob = useOB();
   return (
     <Animated.View
       exiting={FadeOut.duration(120)}

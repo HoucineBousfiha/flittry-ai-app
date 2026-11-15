@@ -16,11 +16,16 @@ import { useOB } from '@/components/onboarding/tokens';
 import { Title, emphasize } from '@/components/onboarding/Typography';
 import { useT } from '@/i18n';
 import { emojiUri } from '@/lib/imagekit';
+import { fillName, useRecap } from '@/lib/onboardingAi';
 import { Fonts, useTheme } from '@/theme';
 
 const ROW_MS = 550;
 
-/** Screen 13 — Here's what we heard: reads the answers, then shows the recap. */
+/**
+ * Screen 13 — Here's what we heard: reads the answers, then shows the recap. With AI consent the
+ * recap is written by the AI from the answers (`useRecap`, up to 5 s, covered by the reading
+ * animation); otherwise, or when it fails or is late, the on-device text.
+ */
 export default function Heard() {
   const t = useTheme();
   const ob = useOB();
@@ -30,20 +35,27 @@ export default function Heard() {
   const compact = useWindowDimensions().height < 780;
   const answers = useAnswers();
   const { mood } = personaFor(answers);
-  const lines = recapLines(answers, tr);
-  const [shown, setShown] = useState(reduceMotion ? lines.length : 0);
+  const { waiting, recap } = useRecap(answers);
+  const local = recapLines(answers, tr);
+  const lines = recap ? (['chats', 'hardest', 'tricky', 'style'] as const).map((topic, i) => ({ emoji: local[i].emoji, text: recap.lines[topic] })) : local;
+  const headline = recap ? fillName(recap.headline, answers.name) : tr.heard.headlines[mood];
+  const [revealed, setRevealed] = useState(0);
+  // After waiting for the AI, the first line comes sooner: the user has already watched the dots.
+  const [waitedForAi] = useState(waiting);
+  // With Reduce Motion, everything at once as soon as the text is known.
+  const shown = reduceMotion && !waiting ? lines.length : revealed;
   const done = shown >= lines.length;
 
-  // Lines come in one by one, then the mascot is revealed.
+  // Lines come in one by one (once the AI has written them), then the mascot is revealed.
   useEffect(() => {
-    if (done) return;
+    if (done || waiting || reduceMotion) return;
     const timer = setTimeout(() => {
-      setShown((n) => n + 1);
+      setRevealed((n) => n + 1);
       if (shown + 1 >= lines.length) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       else Haptics.selectionAsync().catch(() => {});
-    }, shown === 0 ? 700 : ROW_MS);
+    }, shown === 0 ? (waitedForAi ? 250 : 700) : ROW_MS);
     return () => clearTimeout(timer);
-  }, [shown, done, lines.length]);
+  }, [shown, done, waiting, reduceMotion, waitedForAi, lines.length]);
 
   return (
     <OnboardingPage scroll={false} contentStyle={{ justifyContent: 'center' }} primary={{ label: done ? tr.common.continue : tr.heard.readingCta, locked: !done, onPress: () => goNext('/onboarding/heard') }}>
@@ -71,7 +83,7 @@ export default function Heard() {
           {done ? (
             <Animated.View entering={reduceMotion ? undefined : receive}>
               <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(16), lineHeight: ob.s(22), color: t.ink, textAlign: 'center' }}>
-                {emphasize(tr.heard.headlines[mood], { fontFamily: Fonts.bodyBold })}
+                {emphasize(headline, { fontFamily: Fonts.bodyBold })}
               </Text>
             </Animated.View>
           ) : (
@@ -124,7 +136,7 @@ export default function Heard() {
 
       {/* Report what Flittry concluded (kept in place while reading, so nothing jumps) */}
       <View style={{ height: ob.s(26), marginTop: ob.space.xs, alignItems: 'center', justifyContent: 'center' }}>
-        {done && <ReportLink target={{ kind: 'recap', screen: 'onboarding/heard', mood, demo: true, content: [tr.heard.headlines[mood], ...lines.map((l) => l.text)].join(' / ') }} />}
+        {done && <ReportLink target={{ kind: 'recap', screen: 'onboarding/heard', mood, demo: !recap, content: [headline, ...lines.map((l) => l.text)].join(' / ') }} />}
       </View>
     </OnboardingPage>
   );

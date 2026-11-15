@@ -1,39 +1,37 @@
-import { SymbolView } from 'expo-symbols';
+import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
-  FadeIn,
   FadeInDown,
-  FadeOut,
-  useAnimatedStyle,
+  SlideInRight,
+  SlideOutLeft,
   useReducedMotion,
-  useSharedValue,
-  withDelay,
-  withSequence,
-  withTiming,
-  type SharedValue,
 } from 'react-native-reanimated';
 
-import { DIR, isRTL, useT } from '@/i18n';
+import { useT } from '@/i18n';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
-import { Mascot } from './Mascot';
+import { SlideKeyboard } from './SlideKeyboard';
 import { useOB } from './tokens';
 
 /**
- * The story, step by step. The whole scene is one phone screen: a chat on top, the keyboard under it.
- *   BORING      Sam sends a text that's hard to answer; a gray keyboard answers a flat "ok.";
- *   WAKE        the keyboard shakes and becomes Flittry's;
- *   0 … 9       two steps per mood. Even: a finger holds the space bar, the moods come up, it slides
- *               to one and lets go. Odd: the chat cuts to another familiar look and the answer is
- *               written that mood's way;
- *   FINALE      the moods stay up: any of them, in any chat.
- * The mascots are shown in one place only: the mood picker over the keyboard (plus a small one
- * signing each answer).
+ * The story, step by step. The whole scene plays inside a phone: a chat on top, the keyboard under it.
+ *   START       a chat with Sam's text waiting (the one the user was stuck on, on the screen before);
+ *   0 … 9       two steps per mood. Even: the chat slides to another app's look, where Sam's text is
+ *               waiting; a finger holds the space bar, the moods come up, and it slides to one.
+ *               Odd: the answer is typed in the message field that mood's way, and sent;
+ *   FINALE      the last answer stays.
+ * Sam's text, the answers and the keyboard are the next screen's own, where the user does it for
+ * real. The mascots are shown in the keyboard's mood bar, and nowhere else.
+ */
+export const START = -1;
+/**
+ * The old opening steps (gray keyboard, then the keyboard waking), still used by the screen's
+ * timing (`src/app/onboarding/moods.tsx`). The scene no longer draws them: both show the START chat.
  */
 export const BORING = -2;
-export const WAKE = -1;
+export const WAKE = START;
 export const FINALE = ONBOARDING_MOODS.length * 2;
 /** True while the finger is picking a mood (the even steps). */
 export const isPicking = (step: number) => step >= 0 && step < FINALE && step % 2 === 0;
@@ -45,353 +43,341 @@ type Props = {
 };
 
 /**
- * The looks of the chat. `plain` is Flittry's own (theme colors). The three others recall the kinds
- * of chats people text in every day: green bubbles on a paper wall, gradient bubbles, and lines with
- * a colored bar. Their colors are fixed on purpose (one set per appearance): they stand for those
- * familiar chats, not for Flittry. No app's name or logo is shown.
+ * The looks of the chat. The three are drawn like
+ * the kinds of chats people text in every day, so the scene feels like their own phone: green
+ * bubbles on a paper wall with times and ticks; gradient bubbles on white with a camera in the
+ * field; and cards with a ME / name label. Their colors are fixed on purpose (one set per
+ * appearance): they stand for those familiar chats, not for Flittry. No app's name or logo is shown.
  */
-type Look = { kind: 'bubbles' | 'lines'; header: string; wall: string; text: string; muted: string; incoming: string; sent: string; sentText: string; sentGradient?: string };
-const LOOKS: Record<'green' | 'gradient' | 'lines', Record<'light' | 'dark', Look>> = {
+type LookId = 'green' | 'gradient' | 'cards';
+type Look = {
+  id: LookId;
+  header: string;
+  wall: string;
+  text: string;
+  muted: string;
+  incoming: string;
+  sent: string;
+  sentText: string;
+  sentGradient?: string;
+  /** Icons and links. */
+  tint: string;
+  bar: string;
+  field: string;
+  /** `cards`: the label colors. */
+  me?: string;
+  them?: string;
+};
+const LOOKS: Record<LookId, Record<'light' | 'dark', Look>> = {
   green: {
-    light: { kind: 'bubbles', header: '#FFFFFF', wall: '#EFE7DD', text: '#111B21', muted: '#667781', incoming: '#FFFFFF', sent: '#D9FDD3', sentText: '#111B21' },
-    dark: { kind: 'bubbles', header: '#1F2C33', wall: '#0B141A', text: '#E9EDEF', muted: '#8696A0', incoming: '#1F2C33', sent: '#005C4B', sentText: '#E9EDEF' },
+    light: { id: 'green', header: '#F6F6F6', wall: '#E5DDD5', text: '#111111', muted: '#8E8E93', incoming: '#FFFFFF', sent: '#DCF8C6', sentText: '#111111', tint: '#007AFF', bar: '#F6F6F6', field: '#FFFFFF' },
+    dark: { id: 'green', header: '#1F2C33', wall: '#0B141A', text: '#E9EDEF', muted: '#8696A0', incoming: '#1F2C33', sent: '#005C4B', sentText: '#E9EDEF', tint: '#53BDEB', bar: '#1F2C33', field: '#2A3942' },
   },
   gradient: {
-    light: { kind: 'bubbles', header: '#FFFFFF', wall: '#FFFFFF', text: '#101010', muted: '#737373', incoming: '#EFEFEF', sent: '#6B4CF6', sentText: '#FFFFFF', sentGradient: 'linear-gradient(135deg, #A033FF 0%, #3B6CF6 100%)' },
-    dark: { kind: 'bubbles', header: '#000000', wall: '#000000', text: '#F5F5F5', muted: '#A8A8A8', incoming: '#262626', sent: '#6B4CF6', sentText: '#FFFFFF', sentGradient: 'linear-gradient(135deg, #A033FF 0%, #3B6CF6 100%)' },
+    light: { id: 'gradient', header: '#FFFFFF', wall: '#FFFFFF', text: '#000000', muted: '#737373', incoming: '#EFEFEF', sent: '#7B3FF2', sentText: '#FFFFFF', sentGradient: 'linear-gradient(180deg, #8A3FFC 0%, #5B51F5 100%)', tint: '#3797F0', bar: '#FFFFFF', field: '#EFEFEF' },
+    dark: { id: 'gradient', header: '#000000', wall: '#000000', text: '#F5F5F5', muted: '#A8A8A8', incoming: '#262626', sent: '#7B3FF2', sentText: '#FFFFFF', sentGradient: 'linear-gradient(180deg, #8A3FFC 0%, #5B51F5 100%)', tint: '#3797F0', bar: '#000000', field: '#262626' },
   },
-  lines: {
-    light: { kind: 'lines', header: '#FFFFFF', wall: '#FFFFFF', text: '#16191C', muted: '#6E7378', incoming: '#0EADFF', sent: '#F23C57', sentText: '#16191C' },
-    dark: { kind: 'lines', header: '#121212', wall: '#121212', text: '#FFFFFF', muted: '#9BA0A5', incoming: '#0EADFF', sent: '#F23C57', sentText: '#FFFFFF' },
+  cards: {
+    light: { id: 'cards', header: '#F2F3F5', wall: '#F7F8FA', text: '#16191C', muted: '#9AA0A6', incoming: '#FFFFFF', sent: '#FFFFFF', sentText: '#16191C', tint: '#16191C', bar: '#F2F3F5', field: '#E6E8EB', me: '#E1425A', them: '#3CA9E8' },
+    dark: { id: 'cards', header: '#1A1A1A', wall: '#121212', text: '#FFFFFF', muted: '#8D9399', incoming: '#1E1E1E', sent: '#1E1E1E', sentText: '#FFFFFF', tint: '#FFFFFF', bar: '#1A1A1A', field: '#2A2A2A', me: '#F0566E', them: '#4DB5F0' },
   },
 };
 /** Which chat each mood answers in. */
-const CHAT_OF: Record<MoodId, keyof typeof LOOKS> = { sweet: 'green', playful: 'gradient', sassy: 'lines', chill: 'green', confident: 'gradient' };
+const CHAT_OF: Record<MoodId, LookId> = { sweet: 'green', playful: 'gradient', sassy: 'cards', chill: 'green', confident: 'gradient' };
+/** The phone's status bar: the chats' headers leave this much room above them. */
+const STATUS = 52;
+/** The time printed in the chats that show one. */
+const CLOCK = '21:50';
 
-/** The keyboard's measures (points on a 402 pt phone), shared by the keys, the finger and the picker. */
-const KB = { pad: 9, key: 27, gap: 6, side: 40, enter: 62 };
-const KB_HEIGHT = KB.pad * 2 + KB.key * 4 + KB.gap * 3;
-/** The sliding always starts on the middle mood (Sassy). */
-const MIDDLE = 2;
-
-/** Types `text` out letter by letter (whole at once when `instant`). */
-function useTyped(text: string, instant: boolean, ms = 22) {
+/** Types `text` out letter by letter once `active` (whole at once when `instant`). */
+function useTyped(text: string, active: boolean, instant: boolean, ms: number) {
   const letters = Array.from(text);
-  const [shown, setShown] = useState(instant ? letters.length : 0);
+  const [shown, setShown] = useState(0);
   useEffect(() => {
-    if (instant) return;
+    if (!active || instant) return;
     const timer = setInterval(() => setShown((n) => (n >= letters.length ? n : n + 1)), ms);
     return () => clearInterval(timer);
-    // One run per message: the message is remounted for each new text.
+    // `letters` is the same text for the life of the chat.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return { typed: letters.slice(0, shown).join(''), done: shown >= letters.length };
+  }, [active, instant, ms]);
+  const count = !active ? 0 : instant ? letters.length : shown;
+  return { typed: letters.slice(0, count).join(''), done: active && count >= letters.length };
 }
 
 /**
- * Screen 4's scene: a phone in the middle of a chat. First with a plain keyboard and a flat answer,
- * then with Flittry's: hold the space bar, slide to a mood, and the same answer is said its way.
+ * Screen 4's scene: the user's own phone, in the middle of a chat, with Flittry's keyboard: hold
+ * the space bar, slide to a mood, and the answer is
+ * written its way, in whichever app they text in.
  */
 export function MoodScene({ step, onPress }: Props) {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
   const reduceMotion = useReducedMotion();
+  const [box, setBox] = useState({ w: 0, h: 0 });
 
   const finale = step >= FINALE;
   const picking = isPicking(step);
-  // The mood whose answer is in the chat: while the finger picks the next one, still the one before.
-  const answered = step < 0 ? -1 : finale ? ONBOARDING_MOODS.length - 1 : picking ? (step >> 1) - 1 : step >> 1;
-  const mood: MoodId | undefined = ONBOARDING_MOODS[answered];
-  const target: MoodId | undefined = picking ? ONBOARDING_MOODS[step >> 1] : undefined;
+  // The chat on screen: the one of the mood being picked or answering (the first one from the start).
+  const turn = finale ? ONBOARDING_MOODS.length - 1 : Math.max(0, step >> 1);
+  const mood = ONBOARDING_MOODS[turn];
+  const look = LOOKS[CHAT_OF[mood]][t.scheme];
 
-  const plain: Look = { kind: 'bubbles', header: t.surfaceRaised, wall: t.surfacePage, text: t.ink, muted: t.inkMuted, incoming: t.surfaceRaised, sent: t.bubbleGrey, sentText: t.inkMuted };
-  const lookName = mood ? CHAT_OF[mood] : 'plain';
-  const look = mood ? LOOKS[CHAT_OF[mood]][t.scheme] : plain;
+  // The phone: as tall as the scene, and the whole screen inside it drawn at the keyboard's real
+  // size (the next screen's), then scaled down to fit, so nothing in it is laid out differently.
+  const bezel = ob.s(6);
+  // Close to a real phone's shape (about half as wide as it is tall), not a wide slab.
+  const phoneW = Math.min(box.w, box.h * 0.54);
+  const screenW = phoneW - bezel * 2;
+  const screenH = box.h - bezel * 2;
+  const bleed = ob.s(8);
+  const fullW = ob.content + bleed * 2;
+  const scale = screenW / fullW;
+  const fullH = screenH / scale;
+  const frame = t.scheme === 'dark' ? t.surfaceRaised : t.ink;
 
   return (
-    <Pressable style={{ flex: 1 }} onPress={onPress} accessible={false}>
-      <View style={{ flex: 1, borderRadius: ob.s(30), overflow: 'hidden', borderWidth: 1, borderColor: t.glassBorder, backgroundColor: t.surfaceRaised, boxShadow: t.glassShadow }}>
-        {/* The chat changes look with a cut, like switching apps. */}
-        <Animated.View key={lookName} entering={reduceMotion ? undefined : FadeIn.duration(260)} style={{ flex: 1, backgroundColor: look.wall }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(10), height: ob.s(52), paddingHorizontal: ob.s(14), backgroundColor: look.header, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: `${look.muted}55` }}>
-            <SymbolView name={isRTL ? 'chevron.right' : 'chevron.left'} size={ob.s(16)} weight="semibold" tintColor={look.text} />
-            <View>
-              <View style={{ width: ob.s(34), height: ob.s(34), borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundImage: t.primaryGradient }}>
-                <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(16), color: t.onPrimary }}>{tr.chat.initial}</Text>
+    <Pressable style={{ flex: 1, alignItems: 'center' }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} onPress={onPress} accessible={false}>
+      {box.h > 0 && (
+        <View style={{ width: phoneW, height: box.h, borderRadius: phoneW * 0.17, borderCurve: 'continuous', padding: bezel, backgroundColor: frame, boxShadow: '0 16px 36px rgba(40,20,120,0.26)' }}>
+          <View style={{ flex: 1, borderRadius: phoneW * 0.17 - bezel, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: look.wall }}>
+            {/* Centered, then scaled around its center: it lands exactly on the screen, in Arabic too. */}
+            <View style={{ position: 'absolute', left: (screenW - fullW) / 2, top: (screenH - fullH) / 2, width: fullW, height: fullH, transform: [{ scale }] }}>
+              <View style={{ flex: 1 }}>
+                {/* From one chat to the next the way apps change: the new one slides in. */}
+                <Animated.View
+                  key={turn}
+                  entering={reduceMotion || turn === 0 ? undefined : SlideInRight.duration(300).easing(Easing.out(Easing.cubic))}
+                  exiting={reduceMotion ? undefined : SlideOutLeft.duration(300).easing(Easing.out(Easing.cubic))}
+                  style={[StyleSheet.absoluteFill, { backgroundColor: look.wall }]}>
+                  <Chat
+                    look={look}
+                    answer={tr.aha.replies[mood]}
+                    // Typed once the mood is picked.
+                    writing={step >= 0 && !picking}
+                    instant={reduceMotion || finale}
+                  />
+                </Animated.View>
+                {/* The phone's own status bar stays put over the chats. */}
+                <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: ob.s(STATUS), paddingTop: ob.s(12), flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: ob.s(38), direction: 'ltr' }}>
+                  <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), lineHeight: ob.s(20), color: look.text }}>9:41</Text>
+                  <View style={{ position: 'absolute', left: '50%', marginLeft: -ob.s(52), top: ob.s(12) + (ob.s(STATUS - 12) - ob.s(30)) / 2, width: ob.s(104), height: ob.s(30), borderRadius: 999, backgroundColor: '#000' }} />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(5) }}>
+                    <Icon name="wifi" size={ob.s(14)} color={look.text} />
+                    <Icon name="battery.100" size={ob.s(17)} color={look.text} />
+                  </View>
+                </View>
               </View>
-              {/* Online */}
-              <View style={{ position: 'absolute', end: -1, bottom: -1, width: ob.s(11), height: ob.s(11), borderRadius: 999, backgroundColor: t.success, borderWidth: 2, borderColor: look.header }} />
+              <View style={{ paddingHorizontal: bleed, paddingBottom: ob.s(6), backgroundColor: t.surfacePage }}>
+                {/* The very keyboard of the next screen, where the user does it for real; here it plays by itself. */}
+                <View style={{ marginTop: ob.s(6) }}>
+                  <SlideKeyboard onPick={() => {}} demo={picking ? mood : null} />
+                </View>
+              </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), lineHeight: ob.s(19), color: look.text, textAlign: 'left' }}>{tr.chat.name}</Text>
-              <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(11.5), lineHeight: ob.s(15), color: look.muted, textAlign: 'left' }}>{tr.chat.online}</Text>
-            </View>
-            <SymbolView name="phone" size={ob.s(17)} tintColor={look.text} />
-            <SymbolView name="video" size={ob.s(19)} tintColor={look.text} />
           </View>
-
-          {/* The newest message sits just above the field, as in any chat. */}
-          <View style={{ flex: 1, justifyContent: 'flex-end', gap: ob.s(10), paddingHorizontal: ob.s(14), paddingVertical: ob.s(12) }}>
-            <Message side="them" look={look} text={tr.meetMoods.incoming} label={tr.chat.name} instant />
-            {mood ? (
-              <Animated.View key={mood} entering={reduceMotion ? undefined : FadeInDown.duration(240)}>
-                <Message side="me" look={look} text={tr.meetMoods.lines[mood]} label={tr.meetMoods.me} instant={reduceMotion} signedBy={mood} receipt={tr.chat.read} />
-              </Animated.View>
-            ) : (
-              <Message key="boring" side="me" look={plain} text={tr.meetMoods.boring} label={tr.meetMoods.me} instant={reduceMotion || step !== BORING} slow />
-            )}
-          </View>
-
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(8), paddingHorizontal: ob.s(12), paddingBottom: ob.s(10) }}>
-            <SymbolView name="plus.circle.fill" size={ob.s(26)} tintColor={look.muted} />
-            <View style={{ flex: 1, height: ob.s(36), borderRadius: 999, justifyContent: 'center', paddingHorizontal: ob.s(14), backgroundColor: look.kind === 'lines' ? look.wall : look.incoming, borderWidth: StyleSheet.hairlineWidth, borderColor: `${look.muted}88` }}>
-              <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(14.5), color: look.muted, textAlign: 'left' }}>{tr.chat.message}</Text>
-            </View>
-            <SymbolView name="arrow.up.circle.fill" size={ob.s(28)} tintColor={t.accent} />
-          </View>
-        </Animated.View>
-
-        <Keyboard alive={step >= WAKE} waking={step === WAKE} target={target} open={finale} label={!picking && mood ? tr.moods[mood] : undefined} still={reduceMotion} />
-      </View>
+        </View>
+      )}
     </Pressable>
   );
 }
 
-type MessageProps = {
-  side: 'me' | 'them';
-  look: Look;
-  text: string;
-  label: string;
-  instant: boolean;
-  slow?: boolean;
-  /** The mood that wrote it: a small mascot on the bubble's corner. */
-  signedBy?: MoodId;
-  /** Shown under the message once it's written ("Read"). */
-  receipt?: string;
-};
+type ChatProps = { look: Look; answer: string; writing: boolean; instant: boolean };
 
-/** One message, drawn the way the current chat draws them: a bubble, or a line with a colored bar. */
-function Message({ side, look, text, label, instant, slow, signedBy, receipt }: MessageProps) {
+/** One chat: Sam's text, then the user's answer typed in the field and sent. */
+function Chat({ look, answer, writing, instant }: ChatProps) {
   const ob = useOB();
-  // The plain answer starts a moment after Sam's text.
-  const { typed, done } = useTyped(slow ? `    ${text}` : text, instant, slow ? 190 : 22);
-  const me = side === 'me';
-  const font = { fontFamily: Fonts.bodySemi, fontSize: ob.s(15.5), lineHeight: ob.s(21) } as const;
-  const color = look.kind === 'lines' ? look.text : me ? look.sentText : look.text;
-  // The full text holds the size while the letters arrive.
-  const words = (
-    <View>
-      <Text style={[font, { color: 'transparent' }]}>{text}</Text>
-      <Text style={[font, StyleSheet.absoluteFill, { color }]}>{typed.trimStart()}</Text>
+  const tr = useT();
+  const [sentLate, setSentLate] = useState(false);
+  const { typed, done } = useTyped(answer, writing, instant, 16);
+  // A beat with the full text in the field, then it's sent.
+  useEffect(() => {
+    if (!done || instant) return;
+    const timer = setTimeout(() => setSentLate(true), 220);
+    return () => clearTimeout(timer);
+  }, [done, instant]);
+  const sent = instant ? writing : sentLate;
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Header look={look} />
+      {/* The newest message sits just above the field, as in any chat. */}
+      <View style={{ flex: 1, justifyContent: 'flex-end', gap: ob.s(look.id === 'cards' ? 8 : 6), paddingHorizontal: ob.s(look.id === 'cards' ? 10 : 12), paddingVertical: ob.s(10) }}>
+        <Message side="them" look={look} text={tr.chat.opening} />
+        {sent && (
+          <Animated.View entering={instant ? undefined : FadeInDown.duration(220)}>
+            <Message side="me" look={look} text={answer} />
+          </Animated.View>
+        )}
+      </View>
+      <Field look={look} draft={sent ? '' : typed} />
     </View>
   );
-  const sign = signedBy && <Mascot mood={signedBy} set="hero" size={ob.s(22)} glow={false} />;
+}
 
-  if (look.kind === 'lines') {
-    const bar = me ? look.sent : look.incoming;
+function Avatar({ size }: { size: number }) {
+  const t = useTheme();
+  const tr = useT();
+  return (
+    <View style={{ width: size, height: size, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundImage: t.primaryGradient }}>
+      <Text style={{ fontFamily: Fonts.displayBold, fontSize: size * 0.48, color: t.onPrimary }}>{tr.chat.initial}</Text>
+    </View>
+  );
+}
+
+const Icon = ({ name, size, color }: { name: SFSymbol; size: number; color: string }) => <SymbolView name={name} size={size} tintColor={color} style={{ width: size * 1.15, height: size * 1.15 }} />;
+
+/** The top of the chat, laid out the way that kind of chat lays it out. */
+function Header({ look }: { look: Look }) {
+  const ob = useOB();
+  const tr = useT();
+  const name = tr.chat.name;
+  const line = { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: `${look.muted}55` };
+  const bar = { flexDirection: 'row', alignItems: 'center', height: ob.s(46 + STATUS), paddingTop: ob.s(STATUS), paddingHorizontal: ob.s(12), backgroundColor: look.header } as const;
+
+  if (look.id === 'cards') {
     return (
-      <View style={{ alignSelf: 'stretch', borderStartWidth: 3, borderStartColor: bar, paddingStart: ob.s(10) }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(6) }}>
-          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(11), lineHeight: ob.s(16), color: bar, textTransform: 'uppercase' }}>{label}</Text>
-          {sign}
-        </View>
-        <View style={{ alignSelf: 'flex-start' }}>{words}</View>
+      <View style={[bar, { gap: ob.s(10) }]}>
+        <Avatar size={ob.s(34)} />
+        <Text style={{ flex: 1, fontFamily: Fonts.bodyBold, fontSize: ob.s(19), color: look.text, textAlign: 'left' }}>{name}</Text>
+        <Icon name="chevron.forward" size={ob.s(17)} color={look.text} />
       </View>
     );
   }
-  return (
-    <View style={{ alignSelf: me ? 'flex-end' : 'flex-start', maxWidth: '84%', alignItems: me ? 'flex-end' : 'flex-start' }}>
-      <View
-        style={[
-          { paddingHorizontal: ob.s(14), paddingVertical: ob.s(9), borderRadius: ob.s(20), backgroundColor: me ? look.sent : look.incoming },
-          me ? { borderBottomEndRadius: ob.s(6) } : { borderBottomStartRadius: ob.s(6) },
-          me && look.sentGradient ? { backgroundImage: look.sentGradient } : null,
-        ]}>
-        {words}
-        {sign && <View style={{ position: 'absolute', start: -ob.s(9), bottom: -ob.s(7) }}>{sign}</View>}
+  if (look.id === 'gradient') {
+    return (
+      <View style={[bar, line, { gap: ob.s(10) }]}>
+        <Icon name="chevron.backward" size={ob.s(17)} color={look.text} />
+        <Avatar size={ob.s(30)} />
+        <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(3) }}>
+            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(14.5), lineHeight: ob.s(18), color: look.text }}>{name}</Text>
+            <Icon name="chevron.forward" size={ob.s(9)} color={look.muted} />
+          </View>
+          <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(11), lineHeight: ob.s(14), color: look.muted, textAlign: 'left' }}>{name.toLowerCase()}</Text>
+        </View>
+        <Icon name="phone" size={ob.s(18)} color={look.text} />
+        <Icon name="video" size={ob.s(20)} color={look.text} />
       </View>
-      {receipt && done && (
-        <Animated.Text entering={FadeIn.duration(200)} style={{ marginTop: ob.s(3), fontFamily: Fonts.body, fontSize: ob.s(11), color: look.muted }}>
-          {receipt}
-        </Animated.Text>
+    );
+  }
+  // green: back, picture, name over "online", and its call buttons.
+  return (
+    <View style={[bar, line, { gap: ob.s(8) }]}>
+      <Icon name="chevron.backward" size={ob.s(18)} color={look.tint} />
+      <Avatar size={ob.s(32)} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), lineHeight: ob.s(19), color: look.text, textAlign: 'left' }}>{name}</Text>
+        <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(11.5), lineHeight: ob.s(14), color: look.muted, textAlign: 'left' }}>{tr.chat.online}</Text>
+      </View>
+      {look.id === 'green' && (
+        <>
+          <Icon name="video" size={ob.s(20)} color={look.tint} />
+          <Icon name="phone" size={ob.s(18)} color={look.tint} />
+        </>
       )}
     </View>
   );
 }
 
-type KeyboardProps = {
-  alive: boolean;
-  waking: boolean;
-  /** The mood the finger is going for (while it holds the space bar). */
-  target?: MoodId;
-  /** The picker stays up, all moods in color, no finger (the last picture). */
-  open: boolean;
-  /** The picked mood's name, on the space bar. */
-  label?: string;
-  still: boolean;
-};
-
-/**
- * The keyboard in two coats, one over the other: gray and flat, and Flittry's own. On Flittry's, a
- * finger holds the space bar, the moods come up above the keys, and it slides to one of them.
- */
-function Keyboard({ alive, waking, target, open, label, still }: KeyboardProps) {
-  const ob = useOB();
-  const t = useTheme();
-  const lit = useSharedValue(alive ? 1 : 0);
-  const shake = useSharedValue(0);
-  /** Where the finger is along the moods: 0 (first) … 4 (last). */
-  const at = useSharedValue(MIDDLE);
-  /** 0 → 1 as the finger presses down. */
-  const press = useSharedValue(0);
-  const goal = target ? ONBOARDING_MOODS.indexOf(target) : -1;
-
-  useEffect(() => {
-    lit.set(still ? (alive ? 1 : 0) : withTiming(alive ? 1 : 0, { duration: 520 }));
-  }, [alive, lit, still]);
-  useEffect(() => {
-    if (!waking || still) return;
-    shake.set(withSequence(...[-5, 5, -4, 4, -2, 2, 0].map((x) => withTiming(x, { duration: 55 }))));
-  }, [waking, shake, still]);
-  // Hold in the middle, then slide to the mood.
-  useEffect(() => {
-    if (goal < 0) {
-      press.set(still ? 0 : withTiming(0, { duration: 160 }));
-      return;
-    }
-    if (still) {
-      at.set(goal);
-      press.set(1);
-      return;
-    }
-    at.set(MIDDLE);
-    press.set(withTiming(1, { duration: 200 }));
-    at.set(withDelay(330, withTiming(goal, { duration: 430, easing: Easing.inOut(Easing.cubic) })));
-  }, [goal, at, press, still]);
-
-  const shell = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
-  const coat = useAnimatedStyle(() => ({ opacity: lit.value }));
-  const finger = ob.s(38);
-  // Along the space bar the finger travels less than the picker is wide, as on the real keyboard.
-  const travel = ob.s(30);
-  const touch = useAnimatedStyle(() => ({
-    opacity: press.value,
-    transform: [{ translateX: (at.value - MIDDLE) * travel * DIR }, { scale: 1.5 - 0.5 * press.value }],
-  }));
-  // The space bar isn't in the middle of the keyboard: the key after it is wider than the one before.
-  const spaceShift = ob.s((KB.side - KB.enter) / 2);
-
-  return (
-    <Animated.View style={shell}>
-      <Keys />
-      <Animated.View style={[StyleSheet.absoluteFill, coat]}>
-        <Keys live label={label} dim={goal >= 0} />
-      </Animated.View>
-      {(goal >= 0 || open) && <Picker at={at} open={open} />}
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          {
-            position: 'absolute',
-            left: '50%',
-            marginLeft: spaceShift - finger / 2,
-            bottom: ob.s(KB.pad) + ob.s(KB.key) / 2 - finger / 2,
-            width: finger,
-            height: finger,
-            borderRadius: finger / 2,
-            backgroundColor: t.glass,
-            borderWidth: 2,
-            borderColor: t.accent,
-            boxShadow: t.glassShadow,
-          },
-          touch,
-        ]}
-      />
-    </Animated.View>
-  );
-}
-
-/** The moods, in a glass bar floating over the keys: the one under the finger in color and bigger, the others gray. */
-function Picker({ at, open }: { at: SharedValue<number>; open: boolean }) {
-  const t = useTheme();
-  const ob = useOB();
-  const reduceMotion = useReducedMotion();
-  return (
-    <Animated.View
-      entering={reduceMotion ? undefined : FadeInDown.duration(200)}
-      exiting={reduceMotion ? undefined : FadeOut.duration(160)}
-      pointerEvents="none"
-      style={{ position: 'absolute', left: 0, right: 0, bottom: ob.s(KB_HEIGHT) - ob.s(KB.key) - ob.s(KB.pad) + ob.s(8), alignItems: 'center' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(12), paddingHorizontal: ob.s(16), paddingVertical: ob.s(9), borderRadius: 999, backgroundColor: t.surfaceRaised, borderWidth: 1, borderColor: t.glassBorder, boxShadow: t.glassShadow }}>
-        {ONBOARDING_MOODS.map((m, i) => (
-          <PickerMood key={m} mood={m} index={i} at={at} open={open} />
-        ))}
-      </View>
-    </Animated.View>
-  );
-}
-
-function PickerMood({ mood, index, at, open }: { mood: MoodId; index: number; at: SharedValue<number>; open: boolean }) {
-  const ob = useOB();
-  const size = ob.s(34);
-  // 1 right under the finger, 0 one mood away or more.
-  const lift = useAnimatedStyle(() => {
-    const on = open ? 0 : Math.max(0, 1 - Math.abs(at.value - index));
-    return { transform: [{ scale: 1 + 0.32 * on }, { translateY: -ob.s(5) * on }] };
-  });
-  const inColor = useAnimatedStyle(() => ({ opacity: open ? 1 : Math.max(0, 1 - Math.abs(at.value - index)) }));
-  return (
-    <Animated.View style={[{ width: size, height: size }, lift]}>
-      <Mascot mood={mood} set="hero" size={size} glow={false} gray />
-      <Animated.View style={[StyleSheet.absoluteFill, inColor]}>
-        <Mascot mood={mood} set="hero" size={size} glow={false} />
-      </Animated.View>
-    </Animated.View>
-  );
-}
-
-/** One coat of the keyboard. `live`: Flittry's; otherwise the gray one. */
-function Keys({ live, label, dim }: { live?: boolean; label?: string; /** The keys step back while the space bar is held. */ dim?: boolean }) {
-  const t = useTheme();
+/** One message, drawn the way that kind of chat draws them. */
+function Message({ side, look, text }: { side: 'me' | 'them'; look: Look; text: string }) {
   const ob = useOB();
   const tr = useT();
-  const shadow = live ? (t.scheme === 'dark' ? '0 1px 0 rgba(0,0,0,0.4)' : '0 1px 0 rgba(120,110,160,0.35)') : undefined;
-  const key = { height: ob.s(KB.key), borderRadius: ob.s(7), alignItems: 'center', justifyContent: 'center', backgroundColor: live ? t.key : t.keyDark, boxShadow: shadow } as const;
-  const letter = { fontFamily: Fonts.bodySemi, fontSize: ob.s(13), color: live ? t.ink : t.inkMuted, opacity: live ? 1 : 0.7 } as const;
-  const side = { ...key, width: ob.s(KB.side), backgroundColor: t.keyDark, opacity: live ? 1 : 0.7 } as const;
-  const faded = { opacity: dim ? 0.45 : 1 };
-  return (
-    <View style={{ padding: ob.s(KB.pad), gap: ob.s(KB.gap), backgroundColor: live ? t.bubbleGrey : t.bubbleGrey, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.divider }}>
-      {tr.keyboard.rows.map((row, r) => (
-        <View key={r} style={[{ flexDirection: 'row', gap: ob.s(5), paddingHorizontal: r === 1 ? ob.s(13) : 0 }, faded]}>
-          {r === 2 && <View style={side} />}
-          {Array.from(row).map((ch, i) => (
-            <View key={i} style={[key, { flex: 1 }]}>
-              <Text style={letter}>{ch}</Text>
+  const me = side === 'me';
+  const font = { fontFamily: Fonts.body, fontSize: ob.s(15.5), lineHeight: ob.s(21) } as const;
+
+  if (look.id === 'cards') {
+    // Cards from the leading edge, each under its sender's label.
+    return (
+      <View style={{ alignSelf: 'flex-start', maxWidth: '92%', paddingHorizontal: ob.s(11), paddingVertical: ob.s(8), borderRadius: ob.s(9), backgroundColor: look.incoming, boxShadow: '0 1px 3px rgba(0,0,0,0.12)' }}>
+        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(11), lineHeight: ob.s(15), letterSpacing: 0.4, color: me ? look.me : look.them, textTransform: 'uppercase', textAlign: 'left' }}>{me ? tr.meetMoods.me : tr.chat.name}</Text>
+        <Text style={[font, { fontSize: ob.s(16), color: look.text, textAlign: 'left' }]}>{text}</Text>
+      </View>
+    );
+  }
+  if (look.id === 'green') {
+    // Squarer bubbles; the time (and the two ticks on sent ones) at the end of the text.
+    return (
+      <View style={{ alignSelf: me ? 'flex-end' : 'flex-start', maxWidth: '84%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'flex-end', columnGap: ob.s(8), paddingHorizontal: ob.s(10), paddingVertical: ob.s(6), borderRadius: ob.s(9), backgroundColor: me ? look.sent : look.incoming, boxShadow: '0 1px 1px rgba(0,0,0,0.13)' }}>
+        <Text style={[font, { flexShrink: 1, color: me ? look.sentText : look.text }]}>{text}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(2) }}>
+          <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(10.5), color: look.muted }}>{CLOCK}</Text>
+          {me && (
+            <View style={{ flexDirection: 'row' }}>
+              <Icon name="checkmark" size={ob.s(8.5)} color={look.tint} />
+              <View style={{ marginStart: -ob.s(6) }}>
+                <Icon name="checkmark" size={ob.s(8.5)} color={look.tint} />
+              </View>
             </View>
-          ))}
-          {r === 2 && <View style={side} />}
-        </View>
-      ))}
-      <View style={{ flexDirection: 'row', gap: ob.s(5) }}>
-        <View style={[side, faded]}>
-          <Text style={[letter, { fontSize: ob.s(10.5) }]}>{tr.keyboard.numbers}</Text>
-        </View>
-        {/* The space bar: once a mood is picked, its name. */}
-        <View style={[key, { flex: 1 }]}>
-          {live && !!label && (
-            <Animated.Text key={label} entering={FadeIn.duration(200)} style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(12.5), color: t.inkMuted }}>
-              {label}
-            </Animated.Text>
           )}
         </View>
-        <View style={[side, { width: ob.s(KB.enter) }, faded]}>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={[letter, { fontSize: ob.s(10.5) }]}>
-            {tr.keyboard.return}
-          </Text>
+      </View>
+    );
+  }
+  // gradient: round bubbles, Sam's picture next to Sam's.
+  const bubble = (
+    <View
+      style={[
+        { flexShrink: 1, paddingHorizontal: ob.s(13), paddingVertical: ob.s(8), borderRadius: ob.s(20), backgroundColor: me ? look.sent : look.incoming },
+        me && look.sentGradient ? { backgroundImage: look.sentGradient } : null,
+      ]}>
+      <Text style={[font, { color: me ? look.sentText : look.text }]}>{text}</Text>
+    </View>
+  );
+  return (
+    <View style={{ alignSelf: me ? 'flex-end' : 'flex-start', maxWidth: '84%', flexDirection: 'row', alignItems: 'flex-end', gap: ob.s(6) }}>
+      {!me && look.id === 'gradient' && <Avatar size={ob.s(22)} />}
+      {bubble}
+    </View>
+  );
+}
+
+/** The message field, with that chat's own buttons around it. `draft`: what is being typed. */
+function Field({ look, draft }: { look: Look; draft: string }) {
+  const ob = useOB();
+  const tr = useT();
+  const words = (
+    <Text numberOfLines={1} style={{ flex: 1, fontFamily: Fonts.body, fontSize: ob.s(14.5), lineHeight: ob.s(20), color: draft ? look.text : look.muted, textAlign: 'left' }}>
+      {draft || tr.chat.message}
+    </Text>
+  );
+  const h = ob.s(36);
+  const row = { flexDirection: 'row', alignItems: 'center', gap: ob.s(9), paddingHorizontal: ob.s(10), paddingVertical: ob.s(7), backgroundColor: look.bar } as const;
+
+  if (look.id === 'gradient') {
+    return (
+      <View style={row}>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: ob.s(9), height: ob.s(40), borderRadius: 999, paddingStart: ob.s(5), paddingEnd: ob.s(12), backgroundColor: look.field }}>
+          <View style={{ width: ob.s(30), height: ob.s(30), borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: look.tint }}>
+            <Icon name="camera.fill" size={ob.s(14)} color="#FFFFFF" />
+          </View>
+          {words}
+          <Icon name="mic" size={ob.s(17)} color={look.text} />
+          <Icon name="photo" size={ob.s(17)} color={look.text} />
+          <Icon name="plus.circle" size={ob.s(18)} color={look.text} />
         </View>
       </View>
-    </View>
+    );
+  }
+  if (look.id === 'cards') {
+    return (
+      <View style={row}>
+        <View style={{ width: h, height: h, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: look.field }}>
+          <Icon name="camera.fill" size={ob.s(16)} color={look.muted} />
+        </View>
+        <View style={{ flex: 1, height: h, borderRadius: 999, flexDirection: 'row', alignItems: 'center', paddingHorizontal: ob.s(14), backgroundColor: look.field }}>{words}</View>
+        <Icon name="mic.fill" size={ob.s(18)} color={look.muted} />
+        <Icon name="face.smiling" size={ob.s(20)} color={look.muted} />
+      </View>
+    );
+  }
+  return (
+      <View style={row}>
+        <Icon name="plus" size={ob.s(20)} color={look.tint} />
+        <View style={{ flex: 1, height: ob.s(34), borderRadius: 999, flexDirection: 'row', alignItems: 'center', paddingHorizontal: ob.s(13), backgroundColor: look.field, borderWidth: StyleSheet.hairlineWidth, borderColor: `${look.muted}99` }}>{words}</View>
+        <Icon name="camera" size={ob.s(19)} color={look.tint} />
+        <Icon name="mic" size={ob.s(19)} color={look.tint} />
+      </View>
   );
 }

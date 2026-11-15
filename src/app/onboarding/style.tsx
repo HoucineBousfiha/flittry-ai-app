@@ -9,6 +9,7 @@ import { picksToStyle, styleToPicks } from '@/components/onboarding/recap';
 import { Segmented } from '@/components/onboarding/Segmented';
 import { getAnswers, saveAnswers } from '@/components/onboarding/answers';
 import { goNext } from '@/components/onboarding/steps';
+import { requestRecap } from '@/lib/onboardingAi';
 import { createShuffleBag } from '@/components/onboarding/shuffleBag';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
@@ -61,7 +62,15 @@ export default function Style() {
   };
 
   return (
-    <OnboardingPage primary={{ label: tr.common.continue, onPress: () => goNext('/onboarding/style') }}>
+    <OnboardingPage
+      primary={{
+        label: tr.common.continue,
+        onPress: () => {
+          // Only if AI is already allowed (onboarding done again): else AI consent, next, starts it.
+          requestRecap({ ...getAnswers(), style: picksToStyle(picks) });
+          goNext('/onboarding/style');
+        },
+      }}>
       <Title>{tr.style.title}</Title>
       <Subtitle style={{ marginTop: ob.space.xs }}>{tr.style.subtitle}</Subtitle>
 

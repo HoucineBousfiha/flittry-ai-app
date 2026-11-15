@@ -21,6 +21,24 @@ struct SharedSettings: Decodable {
     var customMoods: [SharedCustomMood]?
     /// The space bar's moods in order, as last set in the app (nil: the default five).
     var spaceBarMoods: SpaceBarList?
+    /// The AI consent decision made in the app (nil: never asked there).
+    var aiConsent: AiConsent?
+}
+
+/// Whether the user agreed that their message is sent to OpenAI (App Store 5.1.1(i), 5.1.2(i)).
+/// The app and the keyboard each keep their last decision; the newest wins. Nothing is sent to the
+/// AI unless it agreed to the current version. Same shape as `AiConsentRecord` in
+/// `src/lib/aiDisclosure.ts`.
+struct AiConsent: Codable, Equatable {
+    var given: Bool
+    var version: Int
+    /// When the user decided (ms).
+    var at: Double
+
+    /// Keep in step with `AI_CONSENT_VERSION` in `src/lib/aiDisclosure.ts`.
+    static let version = 1
+
+    var isValid: Bool { given && version == Self.version }
 }
 
 /// The space bar's moods (hold it and slide): up to 5 ids, "sweet"… or "custom:<id>", and when
@@ -69,6 +87,8 @@ enum SharedStore {
     private static let statusKey = "flittry.keyboardStatus"
     private static let tokenKey = "flittry.guestToken"
     private static let spaceBarKey = "flittry.spaceBarMoods"
+    /// The AI consent decision made in the keyboard (the app reads it: `getKeyboardAiConsent`).
+    private static let aiConsentKey = "flittry.aiConsentKeyboard"
 
     private static var defaults: UserDefaults? {
         guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) != nil else { return nil }
@@ -95,6 +115,23 @@ enum SharedStore {
         guard let data = try? JSONEncoder().encode(list), let json = String(data: data, encoding: .utf8) else { return }
         UserDefaults.standard.set(json, forKey: spaceBarKey)
         defaults?.set(json, forKey: spaceBarKey)
+    }
+
+    /// The newest AI consent decision: the app's (from its settings) or the keyboard's own (in the
+    /// App Group, or only in the keyboard's storage without Full Access).
+    static func aiConsent(app: AiConsent?) -> AiConsent? {
+        let own = [defaults?.string(forKey: aiConsentKey), UserDefaults.standard.string(forKey: aiConsentKey)]
+            .compactMap { $0?.data(using: .utf8) }
+            .compactMap { try? JSONDecoder().decode(AiConsent.self, from: $0) }
+        return (own + [app].compactMap { $0 }).max { $0.at < $1.at }
+    }
+
+    /// Saves a decision made in the keyboard; the app adopts it the next time it opens.
+    static func saveAiConsent(given: Bool) {
+        let consent = AiConsent(given: given, version: AiConsent.version, at: Date().timeIntervalSince1970 * 1000)
+        guard let data = try? JSONEncoder().encode(consent), let json = String(data: data, encoding: .utf8) else { return }
+        UserDefaults.standard.set(json, forKey: aiConsentKey)
+        defaults?.set(json, forKey: aiConsentKey)
     }
 
     /// Tells the app the keyboard opened, and whether it has Full Access (shown on the keyboard

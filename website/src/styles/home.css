@@ -1126,3 +1126,210 @@
     animation: none;
   }
 }
+
+/* ---------- Keyboard tools: one tile per tool behind the grid button ---------- */
+.tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tool {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 22px;
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+}
+.tool__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  color: var(--accent-text);
+  background: var(--surface-raised);
+  box-shadow: var(--key-rest);
+}
+.tool p {
+  color: var(--ink-muted);
+  font-size: 0.9688rem;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tool:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--glow-soft);
+  }
+}
+@media (max-width: 960px) {
+  .tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Translate: the words, and the panel drawn in HTML ---------- */
+.tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 64px);
+}
+.tr__copy {
+  display: grid;
+  gap: 14px;
+}
+.tr__points {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tr__points li {
+  display: grid;
+  gap: 2px;
+  padding-inline-start: 16px;
+  border-inline-start: 3px solid var(--violet);
+}
+.tr__points span {
+  color: var(--ink-muted);
+}
+.tr-ui {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  width: min(100%, 440px);
+  justify-self: center;
+}
+.tr-ui__langs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.tr-ui__pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 40px;
+  padding-inline: 6px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  box-shadow: var(--key-rest);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+.tr-ui__pill b {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--violet) 14%, transparent);
+  font-size: 0.6875rem;
+  font-weight: 900;
+}
+.tr-ui__pill i {
+  display: grid;
+  margin-inline-start: auto;
+  color: var(--accent-text);
+}
+.tr-ui__pill i svg,
+.tr-ui__btn i svg {
+  width: 16px;
+  height: 16px;
+}
+.tr-ui__arrow {
+  display: grid;
+  color: var(--ink-muted);
+}
+.tr-ui__arrow svg {
+  width: 18px;
+  height: 18px;
+}
+:dir(rtl) .tr-ui__arrow svg {
+  transform: scaleX(-1);
+}
+.tr-ui__card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 84px;
+  padding: 14px 14px 14px 16px;
+  border-radius: 18px;
+  background: var(--surface-raised);
+  box-shadow: var(--key-rest);
+}
+.tr-ui__card p {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+.tr-ui__spark {
+  color: var(--accent-text);
+}
+/* Copy, just done: green with a check. */
+.tr-ui__copy {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(#2fbf71, #1f9d57);
+  box-shadow: 0 4px 10px rgba(31, 157, 87, 0.35);
+}
+.tr-ui__copy svg {
+  width: 16px;
+  height: 16px;
+}
+.tr-ui__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.tr-ui__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding-inline: 10px;
+  border-radius: 14px;
+  background: var(--surface-raised);
+  box-shadow: var(--key-rest);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+.tr-ui__btn i {
+  display: grid;
+}
+.tr-ui__btn--main {
+  color: #fff;
+  background: linear-gradient(180deg, #7653f6, #5032da);
+  box-shadow: var(--key-rest-violet);
+}
+@media (max-width: 860px) {
+  .tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tool {
+    transition-duration: 0.01ms;
+  }
+}

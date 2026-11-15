@@ -91,6 +91,8 @@ export const fr: Strings = {
 
   stare: {
     drafts: ['euh… tu veux dire', 'haha on est juste bien', 'franchement je t’aime b', 'ok'],
+    headline: 'En panne de réponse ?',
+    headlineSub: 'Sam attend, et les bons mots ne viennent pas.',
     cta: 'Aïe, trop vrai',
     titleStart: 'On a tous',
     titleCircled: 'vécu ça.',
@@ -100,23 +102,13 @@ export const fr: Strings = {
   meetMoods: {
     title: 'Voici les Humeurs',
     narration: {
-      boring: 'Toi, qui réponds avec un clavier normal.',
       alive: 'Le clavier Flittry cache cinq humeurs.',
-      moods: 'Dans n’importe quel chat, chacune le dit à sa façon.',
+      moods: 'Maintiens espace, glisse vers une humeur. Dans tous tes chats.',
       finale: 'La même réponse. Cinq humeurs au choix.',
     },
     cta: 'Choisis une humeur. Flittry trouve les mots.',
-    learn: 'Voir comment ça marche',
     watching: 'Regarde ça…',
-    incoming: 'hé… il faut qu’on parle.',
-    boring: 'ok.',
-    lines: {
-      sweet: 'bien sûr 🥰 je suis là, dis-moi tout',
-      playful: 'aïe… je prévois des snacks ou un avocat ? 😜',
-      sassy: 'ok. c’est pour me dire que je suis au top ? 😏',
-      chill: 'ok, quand tu veux. je t’écoute 😌',
-      confident: 'Parlons. Appelle-moi à 20 h 😎',
-    },
+    boring: 'jsp.',
     me: 'Moi',
   },
 
@@ -124,11 +116,11 @@ export const fr: Strings = {
     title: 'À toi de jouer',
     subtitle: 'Maintiens la barre d’espace, glisse entre les humeurs, puis envoie.',
     replies: {
-      sweet: 'franchement ? ma personne préférée au monde 🥰🌸',
-      playful: 'un jeu à deux joueurs, évidemment 😜',
-      sassy: 'ça dépend… tu voudrais qu’on soit quoi ? 😏',
-      chill: 'rien ne presse. on est bien 😌',
-      confident: 'Tu me plais. J’aimerais voir où ça nous mène.',
+      sweet: 'franchement ? ma personne préférée 🥰 j’aimerais qu’on soit plus',
+      playful: 'deux personnes qui devraient arrêter de faire semblant 😜 dîner vendredi ?',
+      sassy: 'ça dépend… tu m’invites à sortir ? 😏',
+      chill: 'quelque chose de bien 😌 sans pression, on verra où ça mène',
+      confident: 'Tu me plais. Officialisons ça 😎',
     },
     samAnswer: '😳 ok, c’était très fort',
     holdSpace: 'Maintiens la barre d’espace',
@@ -498,6 +490,13 @@ export const fr: Strings = {
     tapClose: 'Touche n’importe où pour fermer',
   },
 
+  cards: {
+    title: 'Tes cartes Flittry',
+    subtitle: 'Faites à partir de tes réponses. Glisse pour voir les autres mascottes.',
+    share: 'Partager cette carte',
+    pageA11y: (mascot: string, index: number, count: number) => `Carte ${mascot}, ${index} sur ${count}`,
+  },
+
   card: {
     kickerYou: 'TON PROFIL',
     kicker: (name) => `PROFIL DE ${name.toUpperCase()}`,
@@ -544,6 +543,33 @@ export const fr: Strings = {
     learnMore: 'En savoir plus',
   },
 
+  aiConsent: {
+    title: 'Flittry écrit\navec l’IA',
+    subtitle: 'Avant ça, voici exactement ce qui est partagé, et avec qui.',
+    sentTitle: 'Ce qui est envoyé',
+    sent: 'Quand tu demandes une réponse, une réécriture ou une traduction : le message que tu colles ou écris pour Flittry, l’humeur choisie, et tes langues d’écriture, ton genre et ton style, pour que la réponse te ressemble. Pendant la configuration : tes réponses (à qui tu écris, ce qui est dur pour toi, ton style), pour décrire ta façon d’écrire.',
+    whoTitle: 'Qui le reçoit',
+    who: 'OpenAI, le service d’IA qui écrit les réponses de Flittry. Tout passe par le serveur de Flittry : OpenAI ne reçoit ni ton nom, ni ton e-mail, ni les infos de ton téléphone.',
+    neverTitle: 'Jamais envoyé',
+    never: 'Ce que tu tapes sur les touches, tes autres discussions, tes contacts, tes photos, ton nom ou ton e-mail.',
+    protectTitle: 'Comment c’est protégé',
+    protect: 'Jamais utilisé pour entraîner l’IA. Flittry n’enregistre pas tes messages. OpenAI peut les garder jusqu’à 30 jours pour des contrôles de sécurité, puis les supprime.',
+    choice: 'C’est ton choix. Tu peux le changer à tout moment dans Réglages → Confidentialité et données.',
+    agree: 'J’accepte',
+    notNow: 'Plus tard',
+    privacyPolicy: 'Politique de confidentialité',
+    sheetTitle: 'Laisser Flittry utiliser l’IA ?',
+    sheetSubtitle: 'Flittry écrit avec l’IA. Pour ça, ton message doit être envoyé. Rien n’est envoyé sans ton accord.',
+    settingsRow: 'Réponses IA',
+    allowed: 'Autorisé',
+    notAllowed: 'Désactivé',
+    settingsSubtitle: 'Les réponses, réécritures et traductions sont écrites avec l’IA : ton message doit donc être envoyé.',
+    allowedSince: (date: string) => `Autorisé le ${date}.`,
+    offNote: 'Désactivé : Flittry n’utilise pas l’IA et n’envoie pas tes messages. Le clavier tape toujours normalement.',
+    turnOff: 'Désactiver l’IA',
+    turnOn: 'Autoriser',
+  },
+
   keyboardCheck: {
     title: 'Vérifions que ça marche',
     samAnswer: 'ok, c’est officiel, tu gères 😳',
@@ -555,6 +581,10 @@ export const fr: Strings = {
     notAdded: 'Le clavier Flittry n’est pas encore ajouté',
     switchHint: 'Maintiens 🌐 et choisis Flittry',
     setUp: 'L’ajouter',
+    copy: 'Copier',
+    copied: 'Copié',
+    copyA11y: 'Copier le message de Sam',
+    pasteHint: 'Maintenant, touche Coller dans le clavier Flittry ✨',
   },
 
   review: {

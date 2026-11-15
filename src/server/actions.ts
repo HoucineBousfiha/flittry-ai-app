@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import { accountForClerkUser, userForTokenHash } from './auth';
 import { getDb } from './db';
 import type { CustomMoodInput } from './moods';
-import { assertAdultRules, type onboardingBody, type profilePatch } from './profile';
+import { assertAdultRules, newerAiConsent, type onboardingBody, type profilePatch } from './profile';
 import { customMoods, deviceTokens, notifications, onboardingAnswers, pushTokens, users } from './schema';
 
 /**
@@ -28,7 +28,7 @@ export async function saveOnboarding(userId: string, at: number, { profile, answ
   const db = getDb();
   const updated = await db
     .update(users)
-    .set({ ...profile, updatedAt: when })
+    .set({ ...profile, aiConsent: newerAiConsent(user.aiConsent, profile.aiConsent), updatedAt: when })
     .where(and(eq(users.id, userId), lte(users.updatedAt, when)))
     .returning({ id: users.id });
   await db
@@ -45,7 +45,7 @@ export async function updateProfile(userId: string, at: number, patch: z.output<
   const when = new Date(at);
   const updated = await getDb()
     .update(users)
-    .set({ ...patch, updatedAt: when })
+    .set({ ...patch, aiConsent: newerAiConsent(user.aiConsent, patch.aiConsent), updatedAt: when })
     .where(and(eq(users.id, userId), lte(users.updatedAt, when)))
     .returning({ id: users.id });
   return { applied: updated.length > 0 };

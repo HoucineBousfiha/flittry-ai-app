@@ -1,9 +1,10 @@
+import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { useNavigation } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
 import { TextLink } from '@/components/onboarding/Buttons';
 import { ChatHeader, IncomingBubble, OutgoingBubble, TypingDots, receive } from '@/components/onboarding/ChatParts';
@@ -20,6 +21,8 @@ import { Fonts, useTheme } from '@/theme';
  * Screen 17 — Keyboard check: the "so… what are we?" chat again, but this time the user really
  * types and sends a reply. A line under the title says whether they're typing with the Flittry
  * keyboard (seen when it opens with Full Access), or how to get it. Any reply unlocks Continue.
+ * A Copy button under Sam's message teaches the real pattern: copy the message, then tap Paste in
+ * the Flittry keyboard to get replies.
  */
 export default function KeyboardCheck() {
   const t = useTheme();
@@ -33,6 +36,7 @@ export default function KeyboardCheck() {
   const [sent, setSent] = useState<string | null>(null);
   const [samTyping, setSamTyping] = useState(false);
   const [answered, setAnswered] = useState(false);
+  const [copied, setCopied] = useState(false);
   const next = () => goNext('/onboarding/keyboard-check');
   const keyboard = useKeyboardStatus({ poll: !answered });
   const [openedAt] = useState(Date.now);
@@ -75,6 +79,12 @@ export default function KeyboardCheck() {
     Haptics.selectionAsync().catch(() => {});
   };
 
+  const copy = () => {
+    Clipboard.setStringAsync(tr.chat.opening).catch(() => {});
+    setCopied(true);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+
   const hasText = draft.trim().length > 0;
   const enter = reduceMotion ? undefined : receive;
   const label = answered ? tr.common.continue : sent ? tr.common.waitingSam : tr.keyboardCheck.sendToTest;
@@ -114,10 +124,34 @@ export default function KeyboardCheck() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           onContentSizeChange={() => chat.current?.scrollToEnd({ animated: !reduceMotion })}>
-          <View style={{ alignSelf: 'flex-start' }}>
-            <IncomingBubble />
-            <Text style={{ marginTop: ob.s(4), marginLeft: ob.s(4), fontFamily: Fonts.bodySemi, fontSize: ob.s(11), color: t.inkMuted }}>{tr.chat.readFirst}</Text>
+          {/* Sam's message, with Copy right beside it (like in a real chat: copy, then Paste in Flittry) */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(10) }}>
+            <View style={{ flexShrink: 1 }}>
+              <IncomingBubble />
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={tr.keyboardCheck.copyA11y}
+              accessibilityState={{ selected: copied }}
+              hitSlop={8}
+              onPress={copy}
+              style={({ pressed }) => ({
+                height: ob.s(30),
+                paddingHorizontal: ob.s(11),
+                borderRadius: 999,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: ob.s(5),
+                backgroundColor: t.row,
+                borderWidth: 1,
+                borderColor: t.glassBorder,
+                opacity: pressed ? 0.6 : 1,
+              })}>
+              <SymbolView name={copied ? 'checkmark' : 'doc.on.doc'} size={ob.s(12)} weight="semibold" tintColor={t.accent} />
+              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(12.5), color: t.accent }}>{copied ? tr.keyboardCheck.copied : tr.keyboardCheck.copy}</Text>
+            </Pressable>
           </View>
+          <Text style={{ marginTop: ob.s(4), marginLeft: ob.s(4), fontFamily: Fonts.bodySemi, fontSize: ob.s(11), color: t.inkMuted }}>{tr.chat.readFirst}</Text>
           {sent && (
             <Animated.View entering={enter} style={{ alignSelf: 'flex-end', maxWidth: '88%', marginTop: ob.s(6), transformOrigin: 'right bottom' }}>
               <OutgoingBubble text={sent} />
@@ -134,6 +168,16 @@ export default function KeyboardCheck() {
             </Animated.View>
           )}
         </ScrollView>
+
+        {/* After Copy: where to paste it */}
+        {copied && !sent && (
+          <Animated.Text
+            entering={reduceMotion ? undefined : FadeIn.duration(250)}
+            accessibilityLiveRegion="polite"
+            style={{ marginBottom: ob.s(8), fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.accent, textAlign: 'center' }}>
+            {tr.keyboardCheck.pasteHint}
+          </Animated.Text>
+        )}
 
         {/* Real reply field */}
         <View
@@ -160,6 +204,9 @@ export default function KeyboardCheck() {
             selectionColor={t.violetDeep}
             returnKeyType="send"
             submitBehavior="submit"
+            // No iOS AutoFill pill over the chat: this is a message, not a form.
+            textContentType="none"
+            autoComplete="off"
             accessibilityLabel={tr.keyboardCheck.replyA11y}
             style={{ flex: 1, marginRight: ob.s(8), paddingVertical: ob.s(10), fontFamily: Fonts.body, fontSize: ob.s(16), color: t.ink, textAlign: INPUT_ALIGN, letterSpacing: 0 }}
           />

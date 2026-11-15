@@ -1,9 +1,11 @@
 import { getCalendars } from 'expo-localization';
 import * as SecureStore from 'expo-secure-store';
 
+import { adoptAiConsentIfNewer, clearAiConsent, getAiConsent, subscribeAiConsent } from '@/lib/aiConsent';
+import type { AiConsentRecord } from '@/lib/aiDisclosure';
 import { clearCustomMoods } from '@/lib/customMoods';
 import { env } from '@/lib/env';
-import { getAnswers, markNeedsSync, markOnboardingSynced, needsOnboardingSync, resetOnboarding, saveAnswers, setOnboardingDone } from '@/components/onboarding/answers';
+import { getAnswers, isOnboardingDone, markNeedsSync, markOnboardingSynced, needsOnboardingSync, resetOnboarding, saveAnswers, setOnboardingDone } from '@/components/onboarding/answers';
 import { chosenMood, personaFor, type Answers } from '@/components/onboarding/recap';
 import { getLanguage } from '@/i18n';
 import type { Mood, MoodEmojiUse, MoodFormality, MoodLength, MoodTrait } from '@/lib/answerOptions';
@@ -80,6 +82,15 @@ function ensureGuest(): Promise<string> {
   return creatingGuest;
 }
 
+/**
+ * An AI request made while the user watches (the onboarding recap and glow-up). Creates the guest if
+ * needed. Throws on any failure or when `signal` aborts: the caller then shows its own text.
+ */
+export async function postAi<T>(path: string, body: unknown, signal: AbortSignal): Promise<T> {
+  const token = await ensureGuest();
+  return (await call(path, { method: 'POST', token, body: JSON.stringify(body), signal })) as T;
+}
+
 async function sendOnboarding(token: string) {
   const a = getAnswers();
   await call('/api/onboarding', {
@@ -97,6 +108,8 @@ async function sendOnboarding(token: string) {
         textingStyle: a.style,
         spiceLevel: a.spice,
         timeZone: getCalendars()[0]?.timeZone ?? null,
+        // The AI consent decision (null: never asked). The backend refuses AI requests without it.
+        aiConsent: getAiConsent(),
       },
       answers: { chats: a.chats, hardest: a.hardest, tricky: a.tricky ?? 'overthink', overthinking: a.overthinking },
     }),
@@ -143,6 +156,16 @@ export function scheduleSync() {
     markNeedsSync();
     syncWithBackend();
   }, 700);
+}
+
+/**
+ * Sends each AI consent decision (onboarding, the consent sheet, Settings, or adopted from the
+ * keyboard) to the backend. During onboarding it waits: finishing onboarding sends everything.
+ */
+export function startAiConsentSync() {
+  return subscribeAiConsent(() => {
+    if (isOnboardingDone()) scheduleSync();
+  });
 }
 
 /** A change made in Settings: saved on the device at once, then sent to the backend. */
@@ -239,6 +262,7 @@ export async function restoreAccount(clerkSessionToken: string): Promise<'restor
       defaultMood: Answers['mood'] | null;
       textingStyle: Answers['style'] | null;
       spiceLevel: Answers['spice'];
+      aiConsent?: AiConsentRecord | null;
     } | null;
     answers: { chats: Answers['chats']; hardest: Answers['hardest']; tricky: Answers['tricky']; overthinking: number | null } | null;
   };
@@ -263,6 +287,8 @@ export async function restoreAccount(clerkSessionToken: string): Promise<'restor
     tricky: answers.tricky,
     overthinking: answers.overthinking,
   });
+  // The account's AI consent, if newer than this phone's (a decision on another iPhone counts here too).
+  adoptAiConsentIfNewer(profile.aiConsent ?? null);
   setOnboardingDone(true);
   // Already on the account: nothing to send back.
   markOnboardingSynced();
@@ -307,6 +333,8 @@ export async function deleteAccount(clerkSessionToken?: string) {
   await deleteToken();
   resetOnboarding();
   clearCustomMoods();
+  // The data is gone: the next AI use asks again.
+  clearAiConsent();
   shareSettingsWithKeyboard();
   return true;
 }

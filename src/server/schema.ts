@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { boolean, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
+import type { AiConsentRecord } from '../lib/aiDisclosure';
 import type { TextingStyle } from '../lib/answerOptions';
 
 const timestamps = {
@@ -35,6 +36,12 @@ export const users = pgTable('users', {
   textingStyle: jsonb('texting_style').$type<TextingStyle>(),
   spiceLevel: text('spice_level').notNull().default('teasing'),
   timeZone: text('time_zone'),
+  /**
+   * The user's decision about sending their message to the AI provider (App Store 5.1.1(i)):
+   * agreed or not, to which disclosure version, when (device clock). Null: never asked. AI
+   * requests need `isAiConsentValid` (src/lib/aiDisclosure.ts).
+   */
+  aiConsent: jsonb('ai_consent').$type<AiConsentRecord>(),
   ...timestamps,
 });
 

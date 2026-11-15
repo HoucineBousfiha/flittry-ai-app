@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAnswers, resetOnboarding, useAnswers } from '@/components/onboarding/answers';
 import { Mascot } from '@/components/onboarding/Mascot';
 import { chosenMood } from '@/components/onboarding/recap';
+import { useAiConsentGate } from '@/components/aiConsent/AiConsent';
 import { Avatar } from '@/components/Avatar';
 import { Glass } from '@/components/Glass';
 import { MoodFace } from '@/components/moods/MoodFace';
@@ -208,12 +209,21 @@ function CircleButton({
   );
 }
 
-/** The message the user got, pasted or typed, to reply to in the picked mood. UI only until M5. */
+/**
+ * The message the user got, pasted or typed, to reply to in the picked mood. UI only until M5.
+ * Sending goes to OpenAI, so it asks for the AI consent first (App Store 5.1.1(i)).
+ */
 function ThoughtsInput() {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
   const [text, setText] = useState('');
+  const { requireAiConsent, sheet } = useAiConsentGate();
+  // M5: the reply request goes inside `requireAiConsent`; for now it only closes the keyboard.
+  const send = () => {
+    Keyboard.dismiss();
+    if (text.trim()) requireAiConsent(() => {});
+  };
   const height = ob.s(60);
   const button = height - ob.s(12);
   const hasText = text.trim().length > 0;
@@ -234,11 +244,11 @@ function ThoughtsInput() {
         placeholderTextColor={dark ? t.onPrimary : `${t.ink}A6`}
         selectionColor={t.accent}
         returnKeyType="send"
-        onSubmitEditing={Keyboard.dismiss}
+        onSubmitEditing={send}
         accessibilityLabel={tr.home.inputPlaceholder}
         style={{ flex: 1, marginHorizontal: ob.s(10), fontFamily: Fonts.bodySemi, fontSize: ob.s(17), color: t.ink, textAlign: INPUT_ALIGN, letterSpacing: 0 }}
       />
-      <Pressable accessibilityRole="button" accessibilityLabel={tr.home.send} disabled={!hasText} onPress={Keyboard.dismiss} hitSlop={6}>
+      <Pressable accessibilityRole="button" accessibilityLabel={tr.home.send} disabled={!hasText} onPress={send} hitSlop={6}>
         <Glass
           interactive
           tint={hasText ? t.violetDeep : undefined}
@@ -246,6 +256,7 @@ function ThoughtsInput() {
           <SymbolView name={isRTL ? 'arrow.left' : 'arrow.right'} size={ob.s(20)} weight="bold" tintColor={hasText ? t.onPrimary : iconColor} />
         </Glass>
       </Pressable>
+      {sheet}
     </Glass>
   );
 }

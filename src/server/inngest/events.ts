@@ -94,3 +94,13 @@ export const accountDeletionRequested = eventType('flittry/account.deletion-requ
  * scope "env"), so a sign-in that's still being joined and a deletion never run at the same time.
  */
 export const accountLock = (clerkUserId: string) => `account-${clerkUserId}`;
+
+/**
+ * Flittry wrote (or failed to write) onboarding text with AI: the recap and persona taglines, or the
+ * glow-up rewrites. Written by the route itself, since the user is watching the screen (exception
+ * agreed with Houcine, 2026-11-15); this run records it. Never the text or the answers.
+ * `outcome`: `written`, or the error code the app got (it then showed its own text).
+ */
+export const onboardingAiWritten = eventType('flittry/onboarding-ai.written', {
+  schema: z.object({ userId, kind: z.enum(['recap', 'glow-up']), outcome: z.string().min(1), ms: z.number().int().nonnegative() }),
+});

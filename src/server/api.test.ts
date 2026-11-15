@@ -5,7 +5,11 @@ import { POST as createGuest } from '@/app/api/guest+api';
 import { PUT as putOnboarding } from '@/app/api/onboarding+api';
 import { GET as getProfile, PATCH as patchProfile } from '@/app/api/profile+api';
 
+import { AI_CONSENT_VERSION } from '@/lib/aiDisclosure';
+
 import { saveOnboarding, updateProfile } from './actions';
+import { ApiError } from './http';
+import { assertAiConsent } from './profile';
 import { getDb } from './db';
 import { onboardingAnswers, users } from './schema';
 import { inngest, sent } from './testInngest';
@@ -186,5 +190,45 @@ describe('onboarding (save-onboarding function)', () => {
   it('refuses incomplete answers', async () => {
     const { token } = await newGuest();
     expect((await put(token, { profile: onboarding.profile, answers: { chats: [] } })).status).toBe(400);
+  });
+});
+
+describe('AI consent (App Store 5.1.1(i))', () => {
+  const put = (token: string, body: unknown) => putOnboarding(send('PUT', '/api/onboarding', token, body));
+  const agreed = (at: number) => ({ given: true, version: AI_CONSENT_VERSION, at });
+
+  it('is saved with the onboarding and returned with the profile', async () => {
+    const { token, userId } = await newGuest();
+    const consent = agreed(Date.now());
+    expect((await put(token, { ...onboarding, profile: { ...onboarding.profile, aiConsent: consent } })).status).toBe(202);
+    expect((await userRow(userId)).aiConsent).toEqual(consent);
+    expect(await (await getProfile(send('GET', '/api/profile', token))).json()).toMatchObject({ aiConsent: consent });
+  });
+
+  it('can be withdrawn from Settings', async () => {
+    const { token, userId } = await newGuest();
+    await patch(token, { aiConsent: agreed(1000) });
+    await patch(token, { aiConsent: { given: false, version: AI_CONSENT_VERSION, at: 2000 } });
+    expect((await userRow(userId)).aiConsent?.given).toBe(false);
+  });
+
+  it('is never erased by a phone that was not asked, nor undone by an older decision', async () => {
+    const { userId } = await newGuest();
+    await updateProfile(userId, Date.now(), { aiConsent: agreed(5000) });
+    await updateProfile(userId, Date.now() + 10, { aiConsent: null });
+    await updateProfile(userId, Date.now() + 20, { aiConsent: { given: false, version: AI_CONSENT_VERSION, at: 4000 } });
+    expect((await userRow(userId)).aiConsent).toEqual(agreed(5000));
+  });
+
+  it('refuses a malformed decision', async () => {
+    const { token } = await newGuest();
+    expect((await patch(token, { aiConsent: { given: 'yes', version: 1, at: 1 } })).status).toBe(400);
+  });
+
+  it('blocks AI requests without consent to the current disclosure', () => {
+    expect(() => assertAiConsent({ aiConsent: null })).toThrow(ApiError);
+    expect(() => assertAiConsent({ aiConsent: { given: false, version: AI_CONSENT_VERSION, at: 1 } })).toThrow(ApiError);
+    expect(() => assertAiConsent({ aiConsent: { given: true, version: AI_CONSENT_VERSION - 1, at: 1 } })).toThrow(ApiError);
+    expect(() => assertAiConsent({ aiConsent: agreed(1) })).not.toThrow();
   });
 });

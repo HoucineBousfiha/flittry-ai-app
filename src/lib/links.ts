@@ -22,9 +22,9 @@ export function webPageUrl(page: WebPage): string {
   return `${env.websiteUrl}${lang === 'en' ? '' : `/${lang}`}/${page}/`;
 }
 
-/** Opens a website page in the in-app browser (Safari view), so the user stays in Flittry. */
-export function openWebPage(page: WebPage) {
-  WebBrowser.openBrowserAsync(webPageUrl(page)).catch(() => {});
+/** Opens a website page in the in-app browser (Safari view), so the user stays in Flittry. `section`: a heading's id (e.g. `ai`). */
+export function openWebPage(page: WebPage, section?: string) {
+  WebBrowser.openBrowserAsync(webPageUrl(page) + (section ? `#${section}` : '')).catch(() => {});
 }
 
 /** "Contact us": the support email with the app version and language filled in, or the website's Contact page. */

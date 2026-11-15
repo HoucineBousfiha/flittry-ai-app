@@ -3,9 +3,12 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { memo } from 'react';
 import { Text, View, type ImageStyle } from 'react-native';
 
+import type { Strings } from '@/i18n/en';
 import { useT } from '@/i18n';
 import { emojiUri, ik, markUri, mascotUri, peekMascotUri } from '@/lib/imagekit';
-import { Fonts, tracking, type MoodId } from '@/theme';
+import { Fonts, ONBOARDING_MOODS, tracking, type MoodId } from '@/theme';
+
+import { personaFor, type Answers } from './recap';
 
 /**
  * The user's Flittry card (persona screen): a collectible made from their answers, in four styles
@@ -31,9 +34,44 @@ export type CardData = {
   mascotName: string;
   texts: string;
   hardest: string;
+  /** Written by the AI for this user (onboarding recap); else the mascot's own tagline. */
+  tagline?: string;
   /** 0–100. */
   stats: { label: string; value: number; icon: SymbolViewProps['name'] }[];
 };
+
+/** One mascot's card, made from the answers. */
+export function cardFor(a: Answers, m: MoodId, tr: Strings): CardData {
+  const c = tr.card;
+  return {
+    name: a.name,
+    mood: m,
+    persona: c.personas[personaFor(a).persona],
+    mascotName: tr.moods[m],
+    number: `#${String(Math.max(a.name.length, 1) * 137).padStart(3, '0')}`,
+    texts: c.list(a.style.vibe === 'chaotic' ? c.bold : c.sweet, a.style.length === 'short' ? c.short : c.long, a.style.emojis ? c.emojiHeavy : c.noEmojis),
+    hardest: a.hardest[0] ? tr.hardest.tiles[a.hardest[0]].label : '—',
+    stats: [
+      { label: c.flirt, value: a.hardest.includes('flirt') ? 38 : 88, icon: 'sparkle' },
+      { label: c.chaos, value: a.style.vibe === 'chaotic' ? 84 : 38, icon: 'bolt.fill' },
+      { label: c.emoji, value: a.style.emojis ? 81 : 20, icon: 'face.smiling' },
+      { label: c.replySpeed, value: a.tricky === 'ghost' ? 22 : a.tricky === 'fast' ? 98 : 60, icon: 'wifi' },
+    ],
+  };
+}
+
+/**
+ * A card per mascot. `ai`: what the AI wrote for this user with the recap (a personal persona title,
+ * a tagline per card), if anything; else the cards' own text.
+ */
+export function cardsFor(a: Answers, tr: Strings, ai?: { personaTitle?: string; taglines?: Record<MoodId, string> } | null): Record<MoodId, CardData> {
+  return Object.fromEntries(
+    ONBOARDING_MOODS.map((m) => {
+      const card = cardFor(a, m, tr);
+      return [m, { ...card, persona: ai?.personaTitle?.trim() || card.persona, tagline: ai?.taglines?.[m] }];
+    }),
+  ) as Record<MoodId, CardData>;
+}
 
 type Look = {
   accent: string;
@@ -380,7 +418,7 @@ export const PersonaCard = memo(function PersonaCard({
               {data.persona}
             </Text>
             <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: Fonts.bodySemi, fontSize: px(12), color: k.dark ? k.body : l.accent, textAlign: 'center' }}>
-              {words.tagline}
+              {data.tagline ?? words.tagline}
             </Text>
           </View>
 
