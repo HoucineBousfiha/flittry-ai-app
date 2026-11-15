@@ -132,6 +132,18 @@ export const guestCreations = pgTable(
   (table) => [primaryKey({ columns: [table.ipHash, table.day] })],
 );
 
+/**
+ * iPhones whose key Apple vouched for (App Attest): the real Flittry app on a real device. Only the
+ * device key's hash, App Attest's key id and public key (to check later signed requests), and when.
+ * No link to a user, like `device_usage`.
+ */
+export const attestedDevices = pgTable('attested_devices', {
+  deviceHash: text('device_hash').primaryKey(),
+  keyId: text('key_id').notNull(),
+  publicKey: text('public_key').notNull(),
+  attestedAt: timestamp('attested_at', { withTimezone: true }).notNull(),
+});
+
 export const subscriptions = pgTable('subscriptions', {
   userId: uuid('user_id')
     .primaryKey()

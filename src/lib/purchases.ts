@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 import Purchases, { type CustomerInfo, type PurchasesPackage } from 'react-native-purchases';
 
+import { attestDevice } from '@/lib/appAttest';
 import { fetchPlan } from '@/lib/backend';
 import { env } from '@/lib/env';
 import { startTrialReminder } from '@/lib/notifications';
@@ -115,6 +116,8 @@ export async function refreshPlan(fresh = false) {
 /** At launch: the plan now, and again each time the app comes back to the front. */
 export function startPlanSync() {
   refreshPlan();
+  // Proves to the server this is the real app on a real iPhone (once; free replies may need it).
+  attestDevice();
   const sub = AppState.addEventListener('change', (s) => {
     if (s === 'active') refreshPlan();
   });

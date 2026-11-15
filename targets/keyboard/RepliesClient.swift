@@ -183,6 +183,8 @@ enum RepliesClient {
         case "fair_use_reached": return .fairUse
         // The token is unknown to the server (account deleted, other database): the app makes a new one.
         case "unauthorized": return .needsApp
+        // The server wants this iPhone verified (App Attest): opening the app does it.
+        case "device_not_verified": return .needsApp
         default: return .failed
         }
     }
