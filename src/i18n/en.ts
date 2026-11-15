@@ -994,7 +994,7 @@ export const en = {
       send: { title: 'Tap one. Sent!', body: 'It goes straight into your chat.' },
       end: { title: 'That’s it!', body: 'Paste, pick a mood, send. Enjoy Flittry!' },
     },
-    settingsRow: 'See how Flittry works',
+    settingsRow: 'See how the Flittry keyboard works',
   },
   report: {
     link: 'Report',
