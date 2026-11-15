@@ -138,9 +138,16 @@ export const translationWritten = eventType('flittry/translation.written', {
 });
 
 /**
- * The keyboard's Shorten or Expand ran (or failed). Done by the route itself, since the user is
+ * The keyboard's Shorten, Expand or Rewrite ran (or failed). Done by the route itself, since the user is
  * watching (same reason as the replies); this run records it. Never the text.
  */
 export const textToolUsed = eventType('flittry/text-tool.used', {
-  schema: z.object({ userId, action: z.enum(['shorten', 'expand']), outcome: z.string().min(1), ms: z.number().int().nonnegative() }),
+  schema: z.object({
+    userId,
+    action: z.enum(['shorten', 'expand', 'rewrite']),
+    /** Rewrite's mood. */
+    mood: z.enum(MOODS).optional(),
+    outcome: z.string().min(1),
+    ms: z.number().int().nonnegative(),
+  }),
 });

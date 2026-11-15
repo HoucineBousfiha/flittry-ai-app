@@ -7,16 +7,23 @@ import { AI_CONSENT_VERSION } from '@/lib/aiDisclosure';
 
 import { ApiError } from './http';
 import { sent } from './testInngest';
+import { PATCH as patchProfile } from '@/app/api/profile+api';
+
 import { checkTextTool, textToolPromptInput } from './textTools';
 
 vi.mock('./db', () => import('./testDb'));
 vi.mock('./inngest/client', () => import('./testInngest'));
 
-const ai = vi.hoisted(() => ({ parse: vi.fn() }));
+const ai = vi.hoisted(() => ({
+  parse: vi.fn(),
+  moderate: vi.fn(async (_body: { input: string[] }) => ({ results: [{ flagged: false }] })),
+}));
 vi.mock('./openai', () => ({
   AI_MODEL: 'gpt-6-luna',
+  REPLIES_MODEL: 'gpt-6.1-terra',
   AI_REASONING: { effort: 'none' },
-  getOpenAI: () => ({ responses: { parse: ai.parse } }),
+  MODERATION_MODEL: 'omni-moderation-latest',
+  getOpenAI: () => ({ responses: { parse: ai.parse }, moderations: { create: ai.moderate } }),
 }));
 
 const send = (token: string | undefined, body: unknown) =>
@@ -39,6 +46,7 @@ const lastEvent = () => sent[sent.length - 1];
 
 beforeEach(() => {
   ai.parse.mockReset();
+  ai.moderate.mockClear();
 });
 
 describe('checks on the edit', () => {
@@ -111,9 +119,40 @@ describe('POST /api/text-tools', () => {
     expect(lastEvent().data).toMatchObject({ outcome: 'ai_unavailable' });
   });
 
-  it('refuses an unknown tool and an empty text', async () => {
+  it('rewrites in the mood with the replies model, moderated', async () => {
+    const { token, userId } = await newGuest();
+    ai.parse.mockResolvedValue(answer('fashionably late, as always 💅 10 min'));
+    const response = await postTextTool(send(token, body({ action: 'rewrite', mood: 'playful', text: 'sorry im late, there in 10' })));
+    expect(response.status).toBe(200);
+    expect(ai.parse.mock.calls[0][0].model).toBe('gpt-6.1-terra');
+    expect(JSON.parse(ai.parse.mock.calls[0][0].input)).toMatchObject({ mood: 'playful', isAdult: false });
+    expect(ai.moderate).toHaveBeenCalled();
+    expect(lastEvent().data).toMatchObject({ userId, action: 'rewrite', mood: 'playful', outcome: 'written' });
+  });
+
+  it('keeps Sassy for adults, and sends the spice only then', async () => {
+    const { token } = await newGuest();
+    const sassy = body({ action: 'rewrite', mood: 'sassy', spice: 'fire', text: 'sorry im late' });
+    expect((await postTextTool(send(token, sassy))).status).toBe(403);
+    await patchProfile(new Request('http://test/api/profile', { method: 'PATCH', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ isAdult: true }) }));
+    ai.parse.mockResolvedValue(answer('late, deal with it 💅'));
+    expect((await postTextTool(send(token, sassy))).status).toBe(200);
+    expect(JSON.parse(ai.parse.mock.calls[0][0].input)).toMatchObject({ mood: 'sassy', spice: 'fire', isAdult: true });
+  });
+
+  it('tries once more when moderation blocks a rewrite, then answers 422', async () => {
+    const { token } = await newGuest();
+    ai.parse.mockResolvedValue(answer('something flagged'));
+    ai.moderate.mockResolvedValueOnce({ results: [{ flagged: true }] }).mockResolvedValueOnce({ results: [{ flagged: true }] });
+    const response = await postTextTool(send(token, body({ action: 'rewrite', mood: 'sweet' })));
+    expect(response.status).toBe(422);
+    expect(JSON.parse(ai.parse.mock.calls[1][0].input).previous).toEqual(['something flagged']);
+  });
+
+  it('refuses Rewrite without a mood, an unknown tool and an empty text', async () => {
     const { token } = await newGuest();
     expect((await postTextTool(send(token, body({ action: 'rewrite' })))).status).toBe(400);
+    expect((await postTextTool(send(token, body({ action: 'summarize' })))).status).toBe(400);
     expect((await postTextTool(send(token, body({ text: ' ' })))).status).toBe(400);
   });
 });

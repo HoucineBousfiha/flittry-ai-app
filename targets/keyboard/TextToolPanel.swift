@@ -17,6 +17,7 @@ final class TextToolPanel: UIView {
     /// A short note over the keys ("Copied").
     var onNote: ((String) -> Void)?
     /// Asks for the edit; `previous` are the versions already shown. Call `done` on the main queue.
+    /// (Rewrite's mood is the keyboard's: it knows which one is on the space bar.)
     var onRun: ((KeyboardOption, [String], @escaping (Result<String, RepliesClient.Failure>) -> Void) -> Void)?
     /// A reason and the reported text; call the completion with whether it was sent.
     var onReport: ((ReportReason, String, @escaping (Bool) -> Void) -> Void)?
@@ -28,6 +29,8 @@ final class TextToolPanel: UIView {
     private var theme = KeyboardTheme.light
     private var isRTL = false
     private var replaces = true
+    /// Rewrite: the mood's name ("Sassy"), shown in the title.
+    private var moodName = ""
     private var result = ""
     private var shown: [String] = []
     /// Counts the edits asked for: only the latest answer is shown.
@@ -114,15 +117,17 @@ final class TextToolPanel: UIView {
 
     /// Opens on `action`. `replaces`: the text is the user's message in the app (replaced in
     /// place); false: it came from the paste field (typed in).
-    func show(action: KeyboardOption, replaces: Bool, strings: KeyboardStrings) {
+    func show(action: KeyboardOption, replaces: Bool, moodName: String = "", strings: KeyboardStrings) {
         self.action = action
+        self.moodName = moodName
         self.replaces = replaces
         self.strings = strings
         isRTL = strings.isRTL
         semanticContentAttribute = isRTL ? .forceRightToLeft : .forceLeftToRight
         title.textAlignment = isRTL ? .right : .left
-        icon.image = action.symbol
-        title.text = strings.optionNames[action]
+        icon.image = action.art ?? action.symbol
+        icon.contentMode = action.art == nil ? .center : .scaleAspectFit
+        title.text = heading
         close.accessibilityLabel = strings.backToKeys
         flag.accessibilityLabel = strings.report
         copy.accessibilityLabel = strings.copy
@@ -134,6 +139,11 @@ final class TextToolPanel: UIView {
         shown = []
         run()
         setNeedsLayout()
+    }
+
+    /// "Your message in Sassy" for Rewrite (it's about the user's own message), else the tool's name.
+    private var heading: String {
+        action == .rewrite ? strings.rewriteTitle(moodName) : strings.optionNames[action] ?? ""
     }
 
     func stop() {
@@ -158,7 +168,7 @@ final class TextToolPanel: UIView {
         pulse.autoreverses = true
         pulse.repeatCount = .infinity
         if !UIAccessibility.isReduceMotionEnabled { shimmer.layer.add(pulse, forKey: "pulse") }
-        let working = action == .shorten ? strings.shortening : strings.expanding
+        let working = action == .rewrite ? strings.rewriting(moodName) : action == .shorten ? strings.shortening : strings.expanding
         resultLabel.accessibilityLabel = working
         UIAccessibility.post(notification: .announcement, argument: working)
         let id = request
@@ -194,6 +204,8 @@ final class TextToolPanel: UIView {
         case .needsFullAccess: note = strings.toolNeedsFullAccess
         case .needsApp: note = strings.toolNeedsApp
         case .alreadyShort: note = strings.alreadyShort
+        case .adultOnly: note = strings.adultOnly
+        case .blocked: note = strings.repliesBlocked
         default: note = strings.toolFailed
         }
         UINotificationFeedbackGenerator().notificationOccurred(.warning)
@@ -201,8 +213,8 @@ final class TextToolPanel: UIView {
         resultLabel.accessibilityLabel = note
         resultLabel.textColor = theme.ink.withAlphaComponent(0.6)
         resultLabel.textAlignment = isRTL ? .right : .left
-        // Already short: trying again won't help.
-        again.isEnabled = failure != .alreadyShort
+        // Already short, or Sassy under 18: trying again won't help.
+        again.isEnabled = failure != .alreadyShort && failure != .adultOnly
         again.alpha = again.isEnabled ? 1 : 0.5
         UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.2) {
             self.shimmer.alpha = 0
@@ -263,7 +275,7 @@ final class TextToolPanel: UIView {
         guard reporting else { return }
         reporting = false
         setReportVisible(false)
-        title.text = strings.optionNames[action]
+        title.text = heading
         close.setImage(UIImage(systemName: "keyboard.chevron.compact.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)), for: .normal)
         close.accessibilityLabel = strings.backToKeys
     }

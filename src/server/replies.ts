@@ -96,7 +96,8 @@ export const REPLY_MAX = 240;
  * How a real person texts. The first thing the model reads, because "sounds like an AI" is the
  * failure users notice most.
  */
-const VOICE = `VOICE: THE MOST IMPORTANT PART
+/** Shared with Rewrite (`textTools.ts`), so a mood sounds the same everywhere. */
+export const VOICE = `VOICE: THE MOST IMPORTANT PART
 You ghostwrite texts for a real person, sent from their own phone. Write like the funniest, smoothest, most quick-witted friend they have, texting fast with their thumbs. If a reply could have been written by an assistant, a brand or a greeting card, throw it away.
 
 Mirror the other person. Match how they text: their slang, their length, their caps or no caps, their punctuation, their energy. "wyd" never gets "I'm currently relaxing at home". A one-line text gets a one-line answer. If they swear and the user is an adult, the replies can swear back.
@@ -159,7 +160,7 @@ THE GOAL OF EVERY REPLY: make the other person feel something (laugh, blush, wan
  * Each mood in depth: how it thinks, how it sounds, what it never does, and its emojis. The point
  * is that a reply read on its own makes the mood obvious.
  */
-const MOODS_GUIDE = `THE FIVE MOODS. Commit to the chosen one 100%. Someone reading the reply alone must be able to guess the mood. A reply that fits any mood is a failed reply.
+export const MOODS_GUIDE = `THE FIVE MOODS. Commit to the chosen one 100%. Someone reading the reply alone must be able to guess the mood. A reply that fits any mood is a failed reply.
 
 SWEET: soft, warm, openly into them, makes them feel special. Melting, a bit shy, cute words (aww, stoppp, ur so cute, my fav person). Never cold, sarcastic or dry. Emojis: 🥺 🥰 💗 🫶 ☺️ 🤍
 
@@ -370,7 +371,8 @@ export function isBlocked(result: ModerationResult, adult: boolean) {
   return Object.entries(result.categories).some(([name, on]) => on && !ADULT_ALLOWED.has(name));
 }
 
-async function assertSafe(texts: string[], adult: boolean) {
+/** Moderation of what Flittry wrote (also Rewrite's): 422 `ai_blocked` when stopped. */
+export async function assertSafe(texts: string[], adult: boolean) {
   let blocked: boolean;
   try {
     const result = await getOpenAI().moderations.create({ model: MODERATION_MODEL, input: texts }, { timeout: MODERATION_MS, maxRetries: 0 });

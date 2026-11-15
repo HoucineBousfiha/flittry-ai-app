@@ -386,13 +386,11 @@ final class KeyboardView: UIView {
                 if self.delegate?.keyboardView(self, openApp: "settings") != true {
                     self.toast.show(self.strings.openSettingsFailed)
                 }
-            case .shorten, .expand:
-                // The user's message (or the pasted one), made shorter or longer: needs text first.
+            case .shorten, .expand, .rewrite:
+                // The user's message (or the pasted one), made shorter, longer, or said in the
+                // space bar's mood (Rewrite): needs text first.
                 guard self.textToolSource() != nil else { self.toast.show(self.strings.toolNeedsText); return }
                 self.requireAiConsent { self.showTextTool(option) }
-            default:
-                // Rewrite sends the user's text to the AI too. UI only for now (inside the consent check).
-                self.requireAiConsent { self.toast.show(self.strings.comingSoon) }
             }
         }
         repliesPanel.onClose = { [weak self] in self?.showReplies(false) }
@@ -428,10 +426,14 @@ final class KeyboardView: UIView {
         textToolPanel.onNote = { [weak self] note in self?.toast.show(note) }
         textToolPanel.onRun = { [weak self] action, previous, done in
             guard let self, let source = self.textToolSourceText else { return }
+            // Rewrite speaks in the space bar's mood (a custom mood: the one it's built on, for now).
+            let mood = self.activeCustomMood?.base ?? Mood.allCases[self.currentMood]
             RepliesClient.textTool(
-                action == .shorten ? "shorten" : "expand",
+                action == .rewrite ? "rewrite" : action == .shorten ? "shorten" : "expand",
                 text: source,
                 previous: previous,
+                mood: action == .rewrite ? mood : nil,
+                spice: action == .rewrite && mood == .sassy ? self.sassySpice : nil,
                 consent: SharedStore.aiConsent(app: self.sharedSettings?.aiConsent),
                 gender: self.sharedSettings?.gender,
                 apiUrl: self.sharedSettings?.apiUrl,
@@ -455,7 +457,7 @@ final class KeyboardView: UIView {
             var report = ReportSender.Report(
                 reason: reason,
                 content: content,
-                mood: self.textToolPanel.action == .shorten ? "shorten" : "expand",
+                mood: self.textToolPanel.action == .rewrite ? "rewrite" : self.textToolPanel.action == .shorten ? "shorten" : "expand",
                 appLanguage: self.strings.code,
                 demo: false
             )
@@ -691,7 +693,9 @@ final class KeyboardView: UIView {
             textToolSourceText = source.text
             textToolReplaces = source.replaces
             textToolPanel.canCopy = hasFullAccess
-            textToolPanel.show(action: action, replaces: source.replaces, strings: strings)
+            let mood = activeCustomMood?.base ?? Mood.allCases[currentMood]
+            let moodName = activeCustomMood?.name ?? mood.name(in: sharedSettings?.appLanguage)
+            textToolPanel.show(action: action, replaces: source.replaces, moodName: moodName, strings: strings)
         } else {
             textToolPanel.stop()
             textToolSourceText = nil

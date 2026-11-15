@@ -1,10 +1,11 @@
 import { zodTextFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
 
-import { GENDERS } from '../lib/answerOptions';
+import { GENDERS, MOODS, SPICE_LEVELS } from '../lib/answerOptions';
 
 import { ApiError } from './http';
-import { AI_MODEL, AI_REASONING, getOpenAI } from './openai';
+import { AI_MODEL, AI_REASONING, REPLIES_MODEL, getOpenAI } from './openai';
+import { assertSafe, MOODS_GUIDE, VOICE } from './replies';
 
 /**
  * The keyboard's Shorten and Expand: the message the user is writing (or pasted), made shorter or
@@ -15,7 +16,7 @@ import { AI_MODEL, AI_REASONING, getOpenAI } from './openai';
  * something Flittry made up.
  */
 
-export const TEXT_TOOLS = ['shorten', 'expand'] as const;
+export const TEXT_TOOLS = ['shorten', 'expand', 'rewrite'] as const;
 export type TextTool = (typeof TEXT_TOOLS)[number];
 
 /** The longest text the tools take. */
@@ -32,9 +33,13 @@ export const textToolBody = z.strictObject({
   gender: z.enum(GENDERS).nullable().optional(),
   /** "Try again": the versions already shown, so the new one is different. */
   previous: z.array(z.string().max(4000)).max(5).optional(),
-});
+  /** Rewrite: the mood to say it in (the space bar's), and Sassy's spice. */
+  mood: z.enum(MOODS).optional(),
+  spice: z.enum(SPICE_LEVELS).optional(),
+}).refine((body) => body.action !== 'rewrite' || body.mood !== undefined, { path: ['mood'] });
 
-export type TextToolInput = z.infer<typeof textToolBody>;
+/** The body, plus what the server knows: whether the user is an adult (Rewrite's rules). */
+export type TextToolInput = z.infer<typeof textToolBody> & { isAdult?: boolean };
 
 const output = z.strictObject({ text: z.string() });
 
@@ -49,7 +54,44 @@ const SHARED = `You edit a text message the user wrote and is about to send. You
 - If "script" is given, write only in that script.
 Output (JSON): text: the edited message, and nothing else.`;
 
+/**
+ * Rewrite: the user's own message, said in a mood. The replies' voice and mood guide, so Sassy
+ * sounds the same in Rewrite as in the replies.
+ */
+const REWRITE_PROMPT = `You are Flittry, the texting sidekick inside a phone keyboard. The user typed a message they're about to send and picked a mood: you rewrite THEIR message in that mood. It's still their message, from them, to the same person, saying the same thing: only the way it's said changes.
+
+${VOICE}
+
+${MOODS_GUIDE}
+
+THE TASK: REWRITE IN THE MOOD
+- Keep the meaning, the intent and every fact (names, places, times, plans, numbers, links). Never answer the message, never add a new question or plan that changes what it says, never invent facts.
+- Say it fully in the mood ("mood"): someone reading it must guess the mood at once. The examples above are replies to messages; here you transform the user's own words with the same voice.
+- Same language, dialect and script as the original (Modern Standard Arabic stays Modern Standard Arabic, Darija stays Darija, Arabizi stays in Latin letters: use the script named in "script" when given). Never mix two dialects.
+- Grammar about the user follows their "gender" ("nonbinary" or null: avoid gendered forms about themself).
+- Make a visible difference: it must read clearly different from the original, with new wording and the mood's own moves and emojis, never the same text with one word swapped. Even Chill and Confident change it: Chill makes it relaxed and low-key ("no rush", "all good", lowercase, few words), Confident makes it direct and decisive.
+- Spell every word correctly (accents included): the user sends it as it is.
+- Length close to the original (a little shorter or longer is fine). A text message, not a speech.
+
+The same message rewritten in each mood (English examples of the right feel; in other languages write the natural local equivalent):
+"sorry i'm late, i'll be there in 10 min"
+- sweet: "so sorry for being late 🥺 there in 10, promise"
+- playful: "traffic is officially my nemesis 😭 eta 10 min"
+- sassy: "fashionably late, as always 💅 10 min"
+- chill: "running a bit behind, there in 10, no rush 😌"
+- confident: "Running 10 minutes behind. See you soon."
+"thanks for the gift, i loved it"
+- sweet: "thank u so much for the gift 🥺 i love it sm"
+- playful: "the gift?? obsessed. might frame it 😭"
+- sassy: "ok the gift? u clearly know my taste 😏"
+- chill: "thanks for the gift, really dig it 😌"
+- confident: "Thank you for the gift. You nailed it."
+- If "isAdult" is false: no swearing, no sexual hints. Adults: swearing only if the original swears or the mood and spice call for it. Sassy follows "spice" ("teasing": cheeky, light words; "bold": savage, can swear; "fire": no filter, filthy-minded, still never graphic). Never slurs, hate or threats.
+- If "previous" is given, those versions were already shown: write a different one.
+Output (JSON): text: their message rewritten, and nothing else.`;
+
 const PROMPTS: Record<TextTool, string> = {
+  rewrite: REWRITE_PROMPT,
   shorten: `${SHARED}
 
 TASK: SHORTEN. Make it clearly shorter, about half the length (never more than two thirds of it), so it reads quick and natural.
@@ -75,6 +117,7 @@ const latinOnly = (text: string) => LATIN_LETTER.test(text) && !ARABIC_LETTER.te
 export function textToolPromptInput(input: TextToolInput) {
   return JSON.stringify({
     gender: input.gender ?? null,
+    ...(input.action === 'rewrite' ? { mood: input.mood, isAdult: input.isAdult ?? false, ...(input.mood === 'sassy' && input.isAdult ? { spice: input.spice ?? 'teasing' } : {}) } : {}),
     text: input.text,
     // Small models drift into Arabic letters when they recognize Darija written in Latin letters.
     ...(latinOnly(input.text) ? { script: 'Latin letters only (digits allowed, as in Arabizi), no Arabic letters' } : {}),
@@ -102,7 +145,8 @@ async function write(input: TextToolInput): Promise<string> {
   try {
     response = await getOpenAI().responses.parse(
       {
-        model: AI_MODEL,
+        // Rewrite writes in a mood, like the replies: same model. Shorten and Expand: Luna.
+        model: input.action === 'rewrite' ? REPLIES_MODEL : AI_MODEL,
         reasoning: AI_REASONING,
         // Flittry never keeps what users write, and asks OpenAI not to either.
         store: false,
@@ -129,10 +173,20 @@ export async function runTextTool(input: TextToolInput): Promise<{ text: string 
   if (input.action === 'shorten' && length(input.text) < SHORTEN_MIN) {
     throw new ApiError(422, 'already_short', 'This message is already short.');
   }
+  const attempt = async (shown: string[]) => {
+    const text = await write({ ...input, previous: [...(input.previous ?? []), ...shown] });
+    // Rewrite makes new wording in a mood (Sassy can swear): moderated like the replies.
+    if (input.action === 'rewrite') await assertSafe([text], input.isAdult ?? false).catch((error) => {
+      throw Object.assign(error, { blockedText: text });
+    });
+    return { text };
+  };
   try {
-    return { text: await write(input) };
+    return await attempt([]);
   } catch (error) {
-    if (!(error instanceof ApiError) || error.code !== 'ai_unusable') throw error;
+    const retry = error instanceof ApiError && (error.code === 'ai_unusable' || error.code === 'ai_blocked');
+    if (!retry) throw error;
+    const blocked = (error as ApiError & { blockedText?: string }).blockedText;
+    return attempt(blocked ? [blocked] : []);
   }
-  return { text: await write(input) };
 }
