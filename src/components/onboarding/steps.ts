@@ -19,6 +19,10 @@ export const STEPS = [
   '/onboarding/left-on-read',
   '/onboarding/hardest',
   '/onboarding/style',
+  // Right before the screens Flittry writes with AI from the answers (the recap, the persona cards):
+  // what goes to OpenAI, and the user's OK (App Store 5.1.1(i)). Here the user has just answered
+  // everything, so it's clear what is sent. "Not now" keeps the on-device text.
+  '/onboarding/ai-consent',
   '/onboarding/heard',
   '/onboarding/persona',
   '/onboarding/keyboard-setup',
@@ -30,7 +34,7 @@ export const STEPS = [
   '/onboarding/paywall',
 ] as const satisfies readonly Href[];
 
-/** Screen 15 ("Your turn, for real") was dropped and the Flittry card was merged into the persona screen, and Flittry Squad was removed; age got its own screen after gender: 22 screens. */
+/** Screen 15 ("Your turn, for real") was dropped and the Flittry card was merged into the persona screen, and Flittry Squad was removed; age got its own screen after gender; the AI consent screen comes right after Texting style: 23 screens. */
 export const TOTAL_STEPS = STEPS.length;
 
 /** Screens without the progress bar (the paywall has its own close button). */
@@ -45,10 +49,11 @@ const VARIANTS: Record<string, Step> = {
   '/onboarding/glow-up': '/onboarding/left-on-read',
 };
 
-/** Goes to the screen after `current`. */
+/** Goes to the screen after `current` (the tricky-text answer picks the screen after Tricky texts). */
 export function goNext(current: Step | '/onboarding/overthinking' | '/onboarding/reply-too-fast' | '/onboarding/glow-up') {
   const next = STEPS[STEPS.indexOf(VARIANTS[current] ?? (current as Step)) + 1];
-  if (next) router.push(next);
+  const { tricky } = getAnswers();
+  if (next) router.push(next === '/onboarding/left-on-read' && tricky ? screenAfterTricky(tricky) : next);
 }
 
 /** The screen that follows the tricky-text answer. */

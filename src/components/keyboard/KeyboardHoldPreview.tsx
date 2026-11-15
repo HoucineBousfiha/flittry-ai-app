@@ -144,14 +144,14 @@ export function KeyboardHoldPreview({ items, onReorder, onRemove }: { items: Spa
           {/* A light blur, as in the keyboard: the keys stay faintly visible. */}
           <BlurView pointerEvents="none" intensity={dark ? 22 : 18} tint={dark ? 'dark' : 'light'} style={{ position: 'absolute', inset: 0 }} />
 
-          {/* The space bar, held: outlined and glowing, the mood's mascot faint at its end, the finger. */}
+          {/* The space bar, held: outlined and glowing, the mood's name in quiet gray in its middle, the finger. */}
           <View
             pointerEvents="none"
             style={[keyStyle(spaceX, spaceY, spaceW), { overflow: 'hidden', borderWidth: 1.5, borderColor: t.kbAccent, boxShadow: `0 0 ${7 * S}px ${t.kbAccent}` }]}>
             {litItem && (
-              <View style={{ position: 'absolute', right: -keyH * 0.12, top: keyH * 0.1, opacity: t.kbSpaceMascot }}>
-                <ItemArt item={litItem} size={keyH * 1.05} />
-              </View>
+              <Text numberOfLines={1} style={{ position: 'absolute', left: 30 * S, right: 30 * S, textAlign: 'center', fontFamily: Fonts.bodyBold, fontSize: 15 * S, color: t.kbInk, opacity: t.kbSpaceMood }}>
+                {itemName(litItem, tr)}
+              </Text>
             )}
             <SymbolView name="chevron.left" size={9 * S} weight="bold" tintColor={t.kbInk} style={{ position: 'absolute', left: 12 * S, opacity: 0.3 }} />
             <SymbolView name="chevron.right" size={9 * S} weight="bold" tintColor={t.kbInk} style={{ position: 'absolute', right: 12 * S, opacity: 0.3 }} />

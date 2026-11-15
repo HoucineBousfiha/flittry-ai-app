@@ -1,5 +1,17 @@
 import Foundation
 
+/// The keyboard's AI consent card. Same facts as the app's `aiConsent` text (src/i18n) and
+/// `src/lib/aiDisclosure.ts`: what is sent, to OpenAI, what never is, the user's choice.
+struct AiConsentText {
+    let title: String
+    let sent: String
+    let never: String
+    let protect: String
+    let change: String
+    let agree: String
+    let notNow: String
+}
+
 /// The keyboard's own text, in the app's language (from the shared settings), else the iPhone's
 /// language, else English. Same three languages as the app.
 struct KeyboardStrings {
@@ -77,6 +89,8 @@ struct KeyboardStrings {
     let moveLater: String
     let reportSent: String
     let reportFailed: String
+    /// The AI consent card (App Store 5.1.1(i)): shown before the first reply, rewrite or translation.
+    let aiConsent: AiConsentText
 
     var isRTL: Bool { code == "ar" }
 
@@ -168,7 +182,16 @@ struct KeyboardStrings {
         moveEarlier: "Move left",
         moveLater: "Move right",
         reportSent: "Thanks, we’ll look into it.",
-        reportFailed: "Couldn’t send. Check Full Access and your connection."
+        reportFailed: "Couldn’t send. Check Full Access and your connection.",
+        aiConsent: AiConsentText(
+            title: "Let Flittry use AI?",
+            sent: "To write it, Flittry sends the message you pasted, your mood, writing languages, gender and texting style to OpenAI, the AI service behind its replies, through Flittry’s server.",
+            never: "Never sent: what you type on the keys, your other chats, contacts, name or email.",
+            protect: "Not used to train AI. Flittry doesn’t save your messages; OpenAI may keep them up to 30 days for safety checks.",
+            change: "Change it anytime in the Flittry app: Settings → Privacy & data.",
+            agree: "I agree",
+            notNow: "Not now"
+        )
     )
 
     static let fr = KeyboardStrings(
@@ -235,7 +258,16 @@ struct KeyboardStrings {
         moveEarlier: "Déplacer à gauche",
         moveLater: "Déplacer à droite",
         reportSent: "Merci, on s’en occupe.",
-        reportFailed: "Échec de l’envoi. Vérifie l’accès complet et ta connexion."
+        reportFailed: "Échec de l’envoi. Vérifie l’accès complet et ta connexion.",
+        aiConsent: AiConsentText(
+            title: "Laisser Flittry utiliser l’IA ?",
+            sent: "Pour l’écrire, Flittry envoie le message collé, ton humeur, tes langues d’écriture, ton genre et ton style à OpenAI, le service d’IA derrière ses réponses, via le serveur de Flittry.",
+            never: "Jamais envoyé : ce que tu tapes sur les touches, tes autres discussions, tes contacts, ton nom ou ton e-mail.",
+            protect: "Jamais utilisé pour entraîner l’IA. Flittry n’enregistre pas tes messages ; OpenAI peut les garder jusqu’à 30 jours pour des contrôles de sécurité.",
+            change: "Tu peux changer d’avis dans l’app Flittry : Réglages → Confidentialité et données.",
+            agree: "J’accepte",
+            notNow: "Plus tard"
+        )
     )
 
     static let ar = KeyboardStrings(
@@ -302,6 +334,15 @@ struct KeyboardStrings {
         moveEarlier: "تحريك إلى اليمين",
         moveLater: "تحريك إلى اليسار",
         reportSent: "شكرًا، سنهتم بالأمر.",
-        reportFailed: "تعذّر الإرسال. تحقّق من الوصول الكامل ومن اتصالك."
+        reportFailed: "تعذّر الإرسال. تحقّق من الوصول الكامل ومن اتصالك.",
+        aiConsent: AiConsentText(
+            title: "السماح لـ Flittry باستخدام الذكاء الاصطناعي؟",
+            sent: "لكتابته، يرسل Flittry الرسالة التي لصقتها ومزاجك ولغات الكتابة والجنس وأسلوبك إلى OpenAI، خدمة الذكاء الاصطناعي وراء ردوده، عبر خادم Flittry.",
+            never: "لا يُرسَل أبدًا: ما تكتبه على المفاتيح، ومحادثاتك الأخرى، وجهات اتصالك، واسمك، وبريدك.",
+            protect: "لا يُستخدم لتدريب الذكاء الاصطناعي. لا يحفظ Flittry رسائلك؛ قد تحتفظ بها OpenAI حتى 30 يومًا لفحوص الأمان.",
+            change: "يمكنك تغيير ذلك في أي وقت من تطبيق Flittry: الإعدادات ← الخصوصية والبيانات.",
+            agree: "أوافق",
+            notNow: "ليس الآن"
+        )
     )
 }

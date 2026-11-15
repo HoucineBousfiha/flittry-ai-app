@@ -3,10 +3,24 @@ import OpenAI from "openai";
 import { required } from "./env";
 import { ensureSentry, Sentry } from "./sentry";
 
-ensureSentry();
+/**
+ * The model behind every AI feature (mood replies, rewrite, shorten, expand, translate, custom mood
+ * previews, the onboarding recap and glow-up). One constant, so it can be swapped (PLAN.md →
+ * Decisions → AI model). Fallback if Luna's replies feel flat: `gpt-6.1-terra` for mood replies.
+ */
+export const AI_MODEL = "gpt-6-luna";
+
+/** Thinking off: answers start at once, and it's the cheapest. */
+export const AI_REASONING = { effort: "none" } as const;
+
+/** Checks what the model wrote before the app shows it. */
+export const MODERATION_MODEL = "omni-moderation-latest";
+
+let client: OpenAI | undefined;
 
 /**
- * The only OpenAI client the backend should use.
+ * The only OpenAI client the backend should use, made on first use (so code that never calls the AI,
+ * like tests, doesn't need the key).
  *
  * Wrapped with Sentry so every call shows up in Sentry's AI Agents views with
  * model, token usage, latency and cost. Prompt and reply text are NOT recorded
@@ -15,7 +29,13 @@ ensureSentry();
  * Call `Sentry.setUser({ id })` in the request before AI calls so cost can be
  * broken down per user.
  */
-export const openai = Sentry.instrumentOpenAiClient(
-  new OpenAI({ apiKey: required("OPENAI_API_KEY") }),
-  { recordInputs: false, recordOutputs: false },
-);
+export function getOpenAI(): OpenAI {
+  if (!client) {
+    ensureSentry();
+    client = Sentry.instrumentOpenAiClient(new OpenAI({ apiKey: required("OPENAI_API_KEY") }), {
+      recordInputs: false,
+      recordOutputs: false,
+    });
+  }
+  return client;
+}

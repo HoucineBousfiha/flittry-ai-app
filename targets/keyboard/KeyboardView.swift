@@ -119,8 +119,13 @@ final class KeyboardView: UIView {
     /// The moods (the five and the user's own), in place of the keys too.
     private let moodsPanel = MoodsPanel()
     private(set) var showingMoods = false
-    /// A panel (replies, translate or moods) is in the keys' place.
-    private var keysCovered: Bool { showingReplies || showingTranslate || showingMoods }
+    /// The AI consent card (App Store 5.1.1(i)), in place of the keys before the first AI action.
+    private let consentPanel = ConsentPanel()
+    private(set) var showingConsent = false
+    /// The AI action waiting for the user's answer on the consent card.
+    private var pendingAI: (() -> Void)?
+    /// A panel (replies, translate, moods or the consent card) is in the keys' place.
+    private var keysCovered: Bool { showingReplies || showingTranslate || showingMoods || showingConsent }
     /// A short note in the middle of the keys ("Coming soon").
     private let toast = ToastView()
     private(set) var showingReplies = false
@@ -348,7 +353,7 @@ final class KeyboardView: UIView {
         }
         pasteBar.onGenerate = { [weak self] in
             self?.closeOptions()
-            self?.showReplies(true)
+            self?.requireAiConsent { self?.showReplies(true) }
         }
         pasteBar.onOptions = { [weak self] in self?.toggleOptions() }
         optionsPanel.onDismiss = { [weak self] in self?.closeOptions() }
@@ -357,7 +362,7 @@ final class KeyboardView: UIView {
             self.closeOptions()
             switch option {
             case .translate:
-                self.showTranslate(true)
+                self.requireAiConsent { self.showTranslate(true) }
             case .moods:
                 self.showMoods(true)
             case .settings:
@@ -366,8 +371,9 @@ final class KeyboardView: UIView {
                     self.toast.show(self.strings.openSettingsFailed)
                 }
             default:
-                // UI only for now: the tools come with M5.
-                self.toast.show(self.strings.comingSoon)
+                // Rewrite, Shorten, Expand send the user's text to the AI too. UI only for now:
+                // the tools come with M5 (inside the consent check).
+                self.requireAiConsent { self.toast.show(self.strings.comingSoon) }
             }
         }
         repliesPanel.onClose = { [weak self] in self?.showReplies(false) }
@@ -394,7 +400,7 @@ final class KeyboardView: UIView {
         translatePanel.onClose = { [weak self] in self?.showTranslate(false) }
         translatePanel.onNote = { [weak self] note in self?.toast.show(note) }
         // Reply: Flittry's replies to the message (they close Translate).
-        translatePanel.onReply = { [weak self] in self?.showReplies(true) }
+        translatePanel.onReply = { [weak self] in self?.requireAiConsent { self?.showReplies(true) } }
         // Report a translation: the same reasons and Sentry project as the replies.
         translatePanel.onReport = { [weak self] reason, content, done in
             guard let self else { return }
@@ -428,6 +434,15 @@ final class KeyboardView: UIView {
                 self.toast.show(self.strings.openSettingsFailed)
             }
         }
+        consentPanel.onDecide = { [weak self] agreed in
+            guard let self else { return }
+            self.haptics.impactOccurred(intensity: 0.6)
+            SharedStore.saveAiConsent(given: agreed)
+            let run = self.pendingAI
+            self.pendingAI = nil
+            self.showConsent(false)
+            if agreed { run?() }
+        }
         moodsPanel.onClose = { [weak self] in self?.showMoods(false) }
         moodsPanel.onSaveOrder = { [weak self] order in self?.saveSpaceBar(order) }
         moodsPanel.onLocked = { [weak self] reason in
@@ -454,12 +469,42 @@ final class KeyboardView: UIView {
         rebuild()
     }
 
+    /// Agreed (in the app or here) to the current AI disclosure: the AI may be used.
+    var hasAiConsent: Bool { SharedStore.aiConsent(app: sharedSettings?.aiConsent)?.isValid == true }
+
+    /// Every AI action goes through here: it runs at once with consent, else the consent card
+    /// shows first and the action runs only after "I agree" (App Store 5.1.1(i), 5.1.2(i)).
+    private func requireAiConsent(_ run: @escaping () -> Void) {
+        if hasAiConsent { run(); return }
+        pendingAI = run
+        showConsent(true)
+    }
+
+    /// Shows the AI consent card in place of the keys, or goes back to the keys.
+    private func showConsent(_ on: Bool) {
+        if on {
+            guard mode == .typing else { return }
+            if showingReplies { showReplies(false) }
+            if showingTranslate { showTranslate(false) }
+            if showingMoods { showMoods(false) }
+            if moodMode { stopMoodMode() }
+            cancelAccents()
+            popup.isHidden = true
+            consentPanel.show(strings: strings)
+        }
+        guard on != showingConsent else { return }
+        showingConsent = on
+        cover(with: consentPanel, on: on)
+        if on { UIAccessibility.post(notification: .screenChanged, argument: consentPanel) }
+    }
+
     /// Shows the moods in place of the keys, or goes back to the keys.
     private func showMoods(_ on: Bool) {
         if on {
             guard mode == .typing else { return }
             if showingReplies { showReplies(false) }
             if showingTranslate { showTranslate(false) }
+            if showingConsent { pendingAI = nil; showConsent(false) }
             if moodMode { stopMoodMode() }
             cancelAccents()
             popup.isHidden = true
@@ -497,7 +542,10 @@ final class KeyboardView: UIView {
             panel.transform = .identity
             self.keyViews.forEach { $0.alpha = self.keysCovered ? 0 : 1 }
         } completion: { _ in
-            panel.isHidden = panel === self.moodsPanel ? !self.showingMoods : panel === self.translatePanel ? !self.showingTranslate : !self.showingReplies
+            panel.isHidden = panel === self.moodsPanel ? !self.showingMoods
+                : panel === self.translatePanel ? !self.showingTranslate
+                : panel === self.consentPanel ? !self.showingConsent
+                : !self.showingReplies
             self.keyViews.forEach { $0.isHidden = self.mode == .emoji || self.keysCovered; $0.alpha = 1 }
         }
     }
@@ -657,11 +705,12 @@ final class KeyboardView: UIView {
         keyViews.forEach { addSubview($0); $0.isHidden = mode == .emoji }
         // Above the keys: the emoji search, the blur, the space bar again, the mood bar and its
         // name, the emoji keyboard (covers everything), then the popups.
-        [pasteBar, searchResults, searchBar, blur, moodBar, moodName, emojiPanel, repliesPanel, translatePanel, moodsPanel, optionsPanel, popup, accentsView, toast].forEach { addSubview($0) }
+        [pasteBar, searchResults, searchBar, blur, moodBar, moodName, emojiPanel, repliesPanel, translatePanel, moodsPanel, consentPanel, optionsPanel, popup, accentsView, toast].forEach { addSubview($0) }
         pasteBar.isHidden = mode != .typing
         repliesPanel.isHidden = !showingReplies
         translatePanel.isHidden = !showingTranslate
         moodsPanel.isHidden = !showingMoods
+        consentPanel.isHidden = !showingConsent
         keyViews.forEach { $0.isHidden = $0.isHidden || keysCovered }
         if let space = keys.firstIndex(of: .space) { insertSubview(keyViews[space], aboveSubview: blur) }
         touchKeys.removeAll()
@@ -718,6 +767,7 @@ final class KeyboardView: UIView {
         optionsPanel.apply(theme: theme)
         translatePanel.apply(theme: theme)
         moodsPanel.apply(theme: theme)
+        consentPanel.apply(theme: theme)
         toast.apply(theme: theme)
         accentsView.apply(theme: theme)
         moodBar.apply(theme: theme)
@@ -742,16 +792,17 @@ final class KeyboardView: UIView {
         updateSpaceMascot(animated: false)
     }
 
-    /// Shows the mood in use as a faint mascot behind the space bar (the one being picked while
-    /// sliding), so the user always knows which mood Flittry writes in.
+    /// Shows the mood in use as its name, quiet gray, in the middle of the space bar (the one
+    /// being picked while sliding), so the user always knows which mood Flittry writes in.
     private func updateSpaceMascot(animated: Bool) {
         guard let space = keys.firstIndex(of: .space) else { return }
         // While sliding: the mood under the finger; else the mood in use (maybe the user's own).
         let choice = moodMode && barChoices.indices.contains(moodBar.selected) ? barChoices[moodBar.selected] : moodChoice
-        let art = art(for: choice)
-        // A plain space bar while searching emojis, like Apple's.
-        keyViews[space].setMascot(mode == .typing ? art.image : nil, alpha: theme.spaceMascotAlpha, scale: art.scale, animated: animated)
-        keyViews[space].accessibilityValue = name(for: choice)
+        let moodName = name(for: choice)
+        // A plain space bar while searching emojis, like Apple's; the language flash wins too.
+        let shown = mode == .typing && spaceFlash == nil && !moodName.isEmpty
+        keyViews[space].setMoodName(shown ? moodName : nil, color: theme.ink.withAlphaComponent(theme.spaceMoodAlpha), animated: animated)
+        keyViews[space].accessibilityValue = moodName
     }
 
     private func accessibilityName(for kind: KeyKind) -> String {
@@ -780,6 +831,7 @@ final class KeyboardView: UIView {
         repliesPanel.frame = CGRect(x: 0, y: strip.bar, width: bounds.width, height: bounds.height - strip.bar - strip.bottom)
         translatePanel.frame = repliesPanel.frame
         moodsPanel.frame = repliesPanel.frame
+        consentPanel.frame = repliesPanel.frame
         optionsPanel.frame = CGRect(x: 0, y: strip.bar, width: bounds.width, height: bounds.height - strip.bar)
         toast.center = CGPoint(x: bounds.midX, y: strip.bar + (bounds.height - strip.bar) / 2)
         let m = metrics
@@ -1122,6 +1174,8 @@ final class KeyboardView: UIView {
         closeOptions()
         if showingTranslate { showTranslate(false) }
         if showingMoods { showMoods(false) }
+        // Leaving the letters: the AI action waiting on the card is dropped (nothing is sent).
+        if showingConsent { pendingAI = nil; showConsent(false) }
         let wasSearching = mode == .emojiSearch
         if moodMode { stopMoodMode() }
         mode = next
@@ -1304,12 +1358,8 @@ final class KeyView: UIView {
     private let arrow = SpaceArrowView()
     /// The soft raised fill and its shadow (SoftSurface.swift).
     private let surface = SoftBackground()
-    /// Space bar only: the chosen mood's mascot, faint, clipped to the key's rounded shape (a
-    /// separate view, so the key's own shadow isn't clipped).
-    private let mascotClip = UIView()
-    private let mascot = UIImageView()
-    /// A custom mood's face is drawn bigger so its ball matches a mascot's (MoodArt).
-    private var mascotScale: CGFloat = 1
+    /// Space bar only: the chosen mood's name, quiet gray, in the middle of the key.
+    private let moodLabel = UILabel()
     private var style = KeyStyle.letter(.light)
     private var accentColor = UIColor.purple
 
@@ -1341,29 +1391,26 @@ final class KeyView: UIView {
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.6
         icon.contentMode = .center
-        mascotClip.clipsToBounds = true
-        mascotClip.layer.cornerCurve = .continuous
-        mascotClip.isHidden = true
-        mascot.contentMode = .scaleAspectFit
-        mascotClip.addSubview(mascot)
-        [mascotClip, label, icon, arrow].forEach { addSubview($0) }
+        moodLabel.textAlignment = .center
+        moodLabel.font = .flittry(15, .semibold)
+        moodLabel.adjustsFontSizeToFitWidth = true
+        moodLabel.minimumScaleFactor = 0.7
+        moodLabel.lineBreakMode = .byTruncatingTail
+        moodLabel.isHidden = true
+        [moodLabel, label, icon, arrow].forEach { addSubview($0) }
     }
 
-    /// Sets the faint mascot behind the key (nil hides it). Animated: a quick cross-fade.
-    func setMascot(_ image: UIImage?, alpha: CGFloat, scale: CGFloat = 1, animated: Bool) {
-        mascotClip.isHidden = image == nil
-        mascot.alpha = alpha
-        if mascotScale != scale {
-            mascotScale = scale
-            setNeedsLayout()
-        }
-        guard mascot.image !== image else { return }
-        if animated, mascot.image != nil {
-            UIView.transition(with: mascot, duration: 0.18, options: [.transitionCrossDissolve, .beginFromCurrentState]) {
-                self.mascot.image = image
+    /// Sets the mood name in the middle of the key (nil hides it). Animated: a quick cross-fade.
+    func setMoodName(_ name: String?, color: UIColor, animated: Bool) {
+        moodLabel.textColor = color
+        moodLabel.isHidden = name == nil
+        guard moodLabel.text != name else { return }
+        if animated, moodLabel.text != nil, name != nil {
+            UIView.transition(with: moodLabel, duration: 0.18, options: [.transitionCrossDissolve, .beginFromCurrentState]) {
+                self.moodLabel.text = name
             }
         } else {
-            mascot.image = image
+            moodLabel.text = name
         }
     }
 
@@ -1415,7 +1462,6 @@ final class KeyView: UIView {
         surface.frame = bounds
         surface.cornerRadius = radius
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath
-        mascotClip.layer.cornerRadius = radius
         // Lowercase letters sit a little higher, as on Apple's keys.
         var labelFrame = bounds.insetBy(dx: 4, dy: 0)
         if !label.adjustsFontSizeToFitWidth {
@@ -1425,13 +1471,8 @@ final class KeyView: UIView {
         }
         label.frame = labelFrame.offsetBy(dx: 0, dy: label.font.pointSize > 24 ? -1.5 : 0)
         icon.frame = bounds
-        // Taller than the key and on its right side, slightly cut by the edge, so the mascot reads
-        // as a soft background and leaves the middle of the bar clear.
-        mascotClip.frame = bounds
-        let side = bounds.height * 1.5
-        let center = CGPoint(x: bounds.maxX - side * 0.88 + side / 2, y: bounds.midY + bounds.height * 0.14)
-        let drawn = side * mascotScale
-        mascot.frame = CGRect(x: center.x - drawn / 2, y: center.y - drawn / 2, width: drawn, height: drawn)
+        // Between the ‹ › arrows.
+        moodLabel.frame = bounds.insetBy(dx: 30, dy: 0)
         arrow.frame = CGRect(x: 10, y: bounds.midY - 6, width: bounds.width - 20, height: 12)
     }
 }

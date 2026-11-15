@@ -86,7 +86,7 @@ const light = {
   kbPrimaryTop: '#5A55EE',
   kbPrimaryBottom: '#4338CA',
   kbShadow: 'rgba(28,32,48,0.22)',
-  kbSpaceMascot: 0.1,
+  kbSpaceMood: 0.45,
   divider: 'rgba(122,77,240,0.12)',
   orbit: 'rgba(255,255,255,0.7)',
 };
@@ -142,7 +142,7 @@ const dark: Theme = {
   kbPrimaryTop: '#6366F1',
   kbPrimaryBottom: '#4F46E5',
   kbShadow: 'rgba(0,0,0,0.5)',
-  kbSpaceMascot: 0.12,
+  kbSpaceMood: 0.5,
   divider: 'rgba(203,178,249,0.14)',
   orbit: 'rgba(203,178,249,0.25)',
 };

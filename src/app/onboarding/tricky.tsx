@@ -1,10 +1,9 @@
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { getAnswers, saveAnswers } from '@/components/onboarding/answers';
-import { screenAfterTricky } from '@/components/onboarding/steps';
+import { goNext } from '@/components/onboarding/steps';
 import { OptionRow } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
@@ -20,9 +19,9 @@ export default function Tricky() {
   useEffect(() => {
     if (picked) saveAnswers({ tricky: picked });
   }, [picked]);
-  // Screen 10 depends on this answer.
+  // The next screen depends on this answer (`goNext`).
   const next = () => {
-    if (picked) router.push(screenAfterTricky(picked));
+    if (picked) goNext('/onboarding/tricky');
   };
 
   return (

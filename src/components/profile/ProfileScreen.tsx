@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
@@ -11,7 +11,7 @@ import { useAnswers } from '@/components/onboarding/answers';
 import { Screen } from '@/components/onboarding/Screen';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
-import { APP_VERSION, Card, PlusSection, Section } from '@/components/settings/SettingsScreen';
+import { APP_VERSION, Card, PlusSection, Row, Section } from '@/components/settings/SettingsScreen';
 import { isRTL, useLanguage, useT } from '@/i18n';
 import { useAccount, useDeleteAccount, useSignOut, type Account, type SignInMethod } from '@/lib/auth';
 import { Fonts, useTheme } from '@/theme';
@@ -46,6 +46,13 @@ export function ProfileScreen() {
       ) : (
         <ScrollView style={{ flex: 1, marginHorizontal: -ob.gutter }} contentContainerStyle={{ paddingHorizontal: ob.gutter, paddingTop: ob.space.lg, paddingBottom: ob.space.xxl }} showsVerticalScrollIndicator={false}>
           <IdentityCard account={account} onSignIn={() => setSignInOpen(true)} />
+          {/* The Flittry cards made from the onboarding answers, to see and share again. */}
+          <View style={{ marginTop: ob.space.lg }}>
+            <Card>
+              {/* Cast until the dev server adds the new route to the typed routes. */}
+              <Row icon="rectangle.stack.fill" label={tr.cards.title} onPress={() => router.push('/cards' as Href)} />
+            </Card>
+          </View>
           {/* The plan, Upgrade, Restore purchases and Manage subscription (same as in Settings). */}
           <PlusSection />
           {account.signedIn && <AccountSection account={account} />}
