@@ -1,39 +1,9 @@
 import UIKit
 
-/// Demo replies to the demo message ("so… what are we? 👀"), three per mood, in each app language.
-/// Replaced by the AI's replies in M5.
-enum DemoReplies {
-    static func replies(mood: Mood, language: String) -> [String] {
-        let table: [String: [Mood: [String]]] = [
-            "en": [
-                .sweet: ["honestly? my favorite person 🥰", "something really special, if you ask me 🌸", "whatever we are, I like it a lot 💗"],
-                .playful: ["a two-player game, obviously 😜", "partners in crime, duh 🤪", "depends, are you bringing snacks? 😜"],
-                .sassy: ["depends… what do you want us to be? 😏", "figure it out, you’re smart 😏", "more than friends, less than boring 💅"],
-                .chill: ["no labels needed, we’re good 😌", "let’s just see where it goes 😌", "us. that’s enough for me 😌"],
-                .confident: ["I like you. Let’s make it official 😎", "We’re something good, and I’m in 😎", "I know what I want: you 😎"],
-            ],
-            "fr": [
-                .sweet: ["franchement ? ma personne préférée 🥰", "quelque chose de vraiment spécial 🌸", "peu importe, j’adore ce qu’on est 💗"],
-                .playful: ["un jeu à deux joueurs, évidemment 😜", "complices, voyons 🤪", "ça dépend, tu ramènes le goûter ? 😜"],
-                .sassy: ["ça dépend… tu voudrais qu’on soit quoi ? 😏", "devine, je te laisse chercher 😏", "plus que des amis, moins qu’ennuyeux 💅"],
-                .chill: ["pas besoin d’étiquette, on est bien 😌", "on verra où ça nous mène 😌", "nous deux. ça me suffit 😌"],
-                .confident: ["Tu me plais. On officialise ? 😎", "On est bien ensemble, et j’y crois 😎", "Je sais ce que je veux : toi 😎"],
-            ],
-            "ar": [
-                .sweet: ["بصراحة؟ أحب شخص إلى قلبي 🥰", "شيء مميز جدًا، لو سألتني 🌸", "مهما كنا، أحب ما بيننا 💗"],
-                .playful: ["لعبة لشخصين، طبعًا 😜", "شريكان في المغامرة 🤪", "حسب، هل ستحضر الوجبات الخفيفة؟ 😜"],
-                .sassy: ["حسب… ماذا تريدنا أن نكون؟ 😏", "خمّن بنفسك 😏", "أكثر من أصدقاء، وأقل من الملل 💅"],
-                .chill: ["لا داعي للتسميات، نحن بخير 😌", "لنرَ إلى أين تأخذنا الأمور 😌", "نحن الاثنان. هذا يكفيني 😌"],
-                .confident: ["تعجبني. لنجعلها رسمية 😎", "بيننا شيء جميل، وأنا معك 😎", "أعرف ما أريد: أنت 😎"],
-            ],
-        ]
-        return table[language]?[mood] ?? table["en"]![mood]!
-    }
-}
-
 /// Takes the place of the keys while Flittry writes: first the mood's mascot "writing" over three
-/// shimmering cards, then the three replies, one after another. Tapping a reply types it; the
-/// keyboard button goes back to the keys.
+/// shimmering cards until the server answers (`RepliesClient`), then the three replies, one after
+/// another, or a short note with a button when it failed. Tapping a reply types it; the keyboard
+/// button goes back to the keys.
 ///
 /// Reporting (App Store rules for AI-written content): the flag in the header reports the replies on
 /// screen, a long press on one reports that reply. A grid of reasons takes the cards' place; picking
@@ -43,6 +13,8 @@ final class RepliesPanel: UIView {
     var onClose: (() -> Void)?
     /// A reason and the reported text; call the completion with whether it was sent.
     var onReport: ((ReportReason, String, @escaping (Bool) -> Void) -> Void)?
+    /// Sassy's spice picked in the header ("teasing", "bold", "fire").
+    var onSpice: ((String) -> Void)?
     var strings = KeyboardStrings.en { didSet { applyStrings() } }
 
     private let mascot = UIImageView()
@@ -50,7 +22,16 @@ final class RepliesPanel: UIView {
     private let close = SoftButton()
     private let flag = SoftButton()
     private let reasons = ReportReasonsView()
+    /// Sassy's spice levels, next to the flag (only while Sassy writes, for adults).
+    private let spice = SpiceControl()
     private var cards: [ReplyCard] = []
+    /// When writing failed: what happened, and a button (Try again, or another way out).
+    private let note = UILabel()
+    private let noteButton = SoftButton(cornerRadius: 16)
+    private var noteAction: (() -> Void)?
+    /// When the mascot started writing, so the replies never pop in before it has really "written".
+    private var writingSince = Date()
+    private var replies: [String] = []
     /// What's being reported while the reasons show, else nil.
     private var reporting: String?
     private var moodName = ""
@@ -61,7 +42,8 @@ final class RepliesPanel: UIView {
     private var isRTL = false
     private var mascotScale: CGFloat = 1
 
-    private static let thinkingTime: TimeInterval = 1.4
+    /// The shortest "writing" moment, even when the server answers faster.
+    private static let minimumWriting: TimeInterval = 0.9
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -78,7 +60,11 @@ final class RepliesPanel: UIView {
             guard let self else { return }
             self.startReport(self.cards.map(\.text).filter { !$0.isEmpty }.joined(separator: " / "))
         }, for: .touchUpInside)
-        [mascot, title, flag, close].forEach { addSubview($0) }
+        title.adjustsFontSizeToFitWidth = true
+        title.minimumScaleFactor = 0.6
+        spice.isHidden = true
+        spice.onPick = { [weak self] level in self?.onSpice?(level) }
+        [mascot, title, spice, flag, close].forEach { addSubview($0) }
         cards = (0..<3).map { _ in ReplyCard() }
         for card in cards {
             card.onTap = { [weak self, weak card] in
@@ -94,6 +80,20 @@ final class RepliesPanel: UIView {
         reasons.isHidden = true
         reasons.onPick = { [weak self] reason in self?.send(reason) }
         addSubview(reasons)
+        note.font = .flittry(16, .semibold)
+        note.numberOfLines = 3
+        note.textAlignment = .center
+        note.adjustsFontSizeToFitWidth = true
+        note.minimumScaleFactor = 0.8
+        noteButton.titleLabel?.font = .flittry(16, .bold)
+        noteButton.addAction(UIAction { [weak self] _ in
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            self?.noteAction?()
+        }, for: .touchUpInside)
+        [note, noteButton].forEach {
+            $0.isHidden = true
+            addSubview($0)
+        }
         applyStrings()
     }
 
@@ -111,9 +111,11 @@ final class RepliesPanel: UIView {
         close.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .bold)), for: .normal)
         close.accessibilityLabel = strings.reportCancel
         flag.isHidden = true
+        spice.isHidden = true
         reasons.reset()
         reasons.isHidden = false
         cards.forEach { $0.isHidden = true }
+        hideNote()
         UIAccessibility.post(notification: .screenChanged, argument: title)
     }
 
@@ -138,6 +140,7 @@ final class RepliesPanel: UIView {
         reasons.isHidden = true
         cards.forEach { $0.isHidden = false }
         flag.isHidden = !revealed
+        spice.isHidden = spice.level == nil
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -149,17 +152,24 @@ final class RepliesPanel: UIView {
         flag.style = .function(theme)
         cards.forEach { $0.apply(theme: theme) }
         reasons.apply(theme: theme)
+        spice.apply(theme: theme)
+        note.textColor = theme.ink
+        noteButton.style = .primary(theme)
+        noteButton.setTitleColor(theme.onPrimary, for: .normal)
     }
 
-    /// Starts over: the mascot writes for a moment, then the replies come in.
+    /// Starts over: the mascot writes over shimmering cards until `reveal` or `fail` is called.
     /// `art`: the mood's picture (a custom mood's face); nil: the Flittry mascot of `mood`.
-    func show(mood: Mood, art: MoodArt? = nil, moodName: String, writing: @escaping (String) -> String, replies: [String], rtl: Bool, closeLabel: String) {
+    func startWriting(mood: Mood, art: MoodArt? = nil, moodName: String, writing: @escaping (String) -> String, rtl: Bool, closeLabel: String) {
         isRTL = rtl
         self.moodName = moodName
         revealed = false
         reporting = nil
+        replies = []
+        writingSince = Date()
         reasons.isHidden = true
         flag.isHidden = true
+        hideNote()
         cards.forEach { $0.isHidden = false }
         reasons.isRTL = rtl
         semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
@@ -190,19 +200,70 @@ final class RepliesPanel: UIView {
             dots = (dots + 1) % 4
             self?.title.text = writing(moodName).trimmingCharacters(in: CharacterSet(charactersIn: "…")) + String(repeating: ".", count: dots)
         }
+        UIAccessibility.post(notification: .announcement, argument: writing(moodName))
+    }
 
-        revealTimer = Timer.scheduledTimer(withTimeInterval: Self.thinkingTime, repeats: false) { [weak self] _ in
+    /// The replies are in: they replace the shimmering cards, one after another.
+    func reveal(_ replies: [String]) {
+        afterWriting { [weak self] in
             guard let self else { return }
-            self.dotsTimer?.invalidate()
-            self.mascot.layer.removeAnimation(forKey: "bob")
-            self.title.text = moodName
+            self.replies = replies
             self.revealed = true
             self.flag.isHidden = false
             for (i, card) in self.cards.enumerated() {
+                card.isHidden = false
                 card.reveal(text: i < replies.count ? replies[i] : "", delay: 0.12 * Double(i))
             }
             UIAccessibility.post(notification: .layoutChanged, argument: self.cards.first)
         }
+    }
+
+    /// Writing failed: a short note in the cards' place, and one button (`action`).
+    func fail(_ message: String, button: String, action: @escaping () -> Void) {
+        afterWriting { [weak self] in
+            guard let self else { return }
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            self.cards.forEach { $0.isHidden = true }
+            self.note.text = message
+            self.noteButton.setTitle(button, for: .normal)
+            self.noteAction = action
+            self.note.isHidden = false
+            self.noteButton.isHidden = false
+            self.setNeedsLayout()
+            UIAccessibility.post(notification: .layoutChanged, argument: self.note)
+        }
+    }
+
+    /// Shows Sassy's spice chips with `level` selected, or hides them (nil: another mood, or under 18).
+    func setSpice(_ level: String?, names: [String: String], title: String) {
+        spice.names = names
+        spice.accessibilityLabel = title
+        spice.level = level
+        spice.isRTL = isRTL
+        spice.isHidden = level == nil || reporting != nil
+        setNeedsLayout()
+    }
+
+    /// The replies shown, for "Write new replies" (so the next ones are different).
+    var shownReplies: [String] { revealed ? replies : [] }
+
+    /// Ends the "writing" moment (never shorter than `minimumWriting`), then runs `then`.
+    private func afterWriting(_ then: @escaping () -> Void) {
+        revealTimer?.invalidate()
+        let wait = max(0, Self.minimumWriting - Date().timeIntervalSince(writingSince))
+        revealTimer = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) { [weak self] _ in
+            guard let self else { return }
+            self.dotsTimer?.invalidate()
+            self.mascot.layer.removeAnimation(forKey: "bob")
+            self.title.text = self.moodName
+            then()
+        }
+    }
+
+    private func hideNote() {
+        note.isHidden = true
+        noteButton.isHidden = true
+        noteAction = nil
     }
 
     /// Stops the animations (going back to the keys).
@@ -221,13 +282,18 @@ final class RepliesPanel: UIView {
         var mascotFrame = CGRect(x: side, y: 2, width: 30, height: 30)
         var closeFrame = CGRect(x: bounds.width - side - 30, y: 2, width: 30, height: 30)
         var flagFrame = CGRect(x: closeFrame.minX - 8 - 30, y: 2, width: 30, height: 30)
-        var titleFrame = CGRect(x: mascotFrame.maxX + 8, y: 2, width: flagFrame.minX - mascotFrame.maxX - 16, height: 30)
+        let spiceWidth = spice.level == nil ? 0 : spice.preferredWidth
+        var spiceFrame = CGRect(x: flagFrame.minX - 8 - spiceWidth, y: 2, width: spiceWidth, height: 30)
+        let titleEnd = spiceWidth > 0 ? spiceFrame.minX : flagFrame.minX
+        var titleFrame = CGRect(x: mascotFrame.maxX + 8, y: 2, width: max(0, titleEnd - mascotFrame.maxX - 16), height: 30)
         if isRTL {
             mascotFrame.origin.x = bounds.width - mascotFrame.maxX
             closeFrame.origin.x = bounds.width - closeFrame.maxX
             flagFrame.origin.x = bounds.width - flagFrame.maxX
+            spiceFrame.origin.x = bounds.width - spiceFrame.maxX
             titleFrame.origin.x = bounds.width - titleFrame.maxX
         }
+        spice.frame = spiceFrame
         // bounds + center: it bobs while "writing"; a face is drawn bigger (MoodArt).
         mascot.bounds = CGRect(x: 0, y: 0, width: mascotFrame.width * mascotScale, height: mascotFrame.height * mascotScale)
         mascot.center = CGPoint(x: mascotFrame.midX, y: mascotFrame.midY)
@@ -235,6 +301,10 @@ final class RepliesPanel: UIView {
         flag.frame = flagFrame
         title.frame = titleFrame
         reasons.frame = CGRect(x: side, y: header + 4, width: width, height: bounds.height - header - 6)
+        let buttonH: CGFloat = 44
+        let buttonW = min(width, max(160, noteButton.intrinsicContentSize.width + 48))
+        noteButton.frame = CGRect(x: (bounds.width - buttonW) / 2, y: bounds.height - buttonH - 14, width: buttonW, height: buttonH)
+        note.frame = CGRect(x: side + 12, y: header + 4, width: width - 24, height: noteButton.frame.minY - header - 12)
         let gap: CGFloat = 7
         let cardH = (bounds.height - header - 6 - gap * 2) / 3
         for (i, card) in cards.enumerated() {
@@ -451,5 +521,102 @@ final class ReportReasonsView: UIView {
         }
         status.frame = bounds.insetBy(dx: 12, dy: 0)
         spinner.center = CGPoint(x: bounds.midX, y: bounds.midY)
+    }
+}
+
+/// Sassy's three spice levels in one small pill, a heat scale anyone reads at a glance: 🌶️ (a
+/// little spice), 😈 (naughty), 🔥 (no filter). Kept gender-neutral. The picked one is filled and shows its
+/// name; tapping another picks it (the replies are written again at that spice).
+final class SpiceControl: UIView {
+    var onPick: ((String) -> Void)?
+    var names: [String: String] = [:] { didSet { update() } }
+    var level: String? { didSet { update() } }
+    var isRTL = false { didSet { setNeedsLayout() } }
+
+    private static let emojis = ["teasing": "🌶️", "bold": "😈", "fire": "🔥"]
+    private let track = SoftBackground()
+    private let selection = SoftBackground()
+    private var buttons: [(String, UIButton)] = []
+    private var theme = KeyboardTheme.light
+    private static let chip: CGFloat = 32
+    private static let pad: CGFloat = 2
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        track.cornerRadius = nil
+        track.showsShadow = false
+        selection.cornerRadius = nil
+        selection.shadowRadius = 1.5
+        addSubview(track)
+        addSubview(selection)
+        buttons = SpiceChoice.levels.map { id in
+            let button = UIButton(type: .custom)
+            button.titleLabel?.font = .flittry(13, .bold)
+            button.titleLabel?.lineBreakMode = .byClipping
+            button.addAction(UIAction { [weak self] _ in
+                guard let self, self.level != id else { return }
+                UISelectionFeedbackGenerator().selectionChanged()
+                self.level = id
+                self.onPick?(id)
+            }, for: .touchUpInside)
+            addSubview(button)
+            return (id, button)
+        }
+        isAccessibilityElement = false
+        update()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func apply(theme: KeyboardTheme) {
+        self.theme = theme
+        track.style = .function(theme)
+        selection.style = .primary(theme)
+        update()
+    }
+
+    private func title(for id: String) -> String {
+        let emoji = Self.emojis[id] ?? ""
+        guard id == level, let name = names[id] else { return emoji }
+        return "\(emoji) \(name)"
+    }
+
+    private func width(for id: String) -> CGFloat {
+        guard id == level else { return Self.chip }
+        let text = title(for: id) as NSString
+        return ceil(text.size(withAttributes: [.font: UIFont.flittry(13, .bold)]).width) + 20
+    }
+
+    /// The pill's width for the current pick.
+    var preferredWidth: CGFloat {
+        buttons.reduce(Self.pad * 2) { $0 + width(for: $1.0) }
+    }
+
+    private func update() {
+        for (id, button) in buttons {
+            button.setTitle(title(for: id), for: .normal)
+            button.setTitleColor(id == level ? theme.onPrimary : theme.ink, for: .normal)
+            button.accessibilityLabel = names[id]
+            button.accessibilityTraits = id == level ? [.button, .selected] : .button
+        }
+        selection.isHidden = level == nil
+        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.22, delay: 0, options: [.curveEaseOut]) {
+            self.layoutIfNeeded()
+        }
+        setNeedsLayout()
+        superview?.setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        track.frame = bounds
+        var x = Self.pad
+        let ordered = isRTL ? buttons.reversed() : buttons
+        for (id, button) in ordered {
+            let w = width(for: id)
+            button.frame = CGRect(x: x, y: Self.pad, width: w, height: bounds.height - Self.pad * 2)
+            if id == level { selection.frame = button.frame }
+            x += w
+        }
     }
 }

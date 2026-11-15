@@ -1,6 +1,7 @@
 import { eventType } from 'inngest';
 import { z } from 'zod';
 
+import { MOODS } from '../../lib/answerOptions';
 import { customMoodBody } from '../moods';
 import { onboardingBody, profilePatch } from '../profile';
 
@@ -103,4 +104,20 @@ export const accountLock = (clerkUserId: string) => `account-${clerkUserId}`;
  */
 export const onboardingAiWritten = eventType('flittry/onboarding-ai.written', {
   schema: z.object({ userId, kind: z.enum(['recap', 'glow-up']), outcome: z.string().min(1), ms: z.number().int().nonnegative() }),
+});
+
+/**
+ * Flittry wrote (or failed to write) the keyboard's three replies to a pasted message. Written by
+ * the route itself, since the user is watching the keyboard (same reason as the onboarding AI);
+ * this run records it. Never the message or the replies. `outcome`: `written`, or the error code
+ * the keyboard got. `again`: "Write new replies".
+ */
+export const repliesWritten = eventType('flittry/replies.written', {
+  schema: z.object({
+    userId,
+    mood: z.enum(MOODS),
+    again: z.boolean(),
+    outcome: z.string().min(1),
+    ms: z.number().int().nonnegative(),
+  }),
 });

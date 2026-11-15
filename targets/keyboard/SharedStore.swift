@@ -23,6 +23,19 @@ struct SharedSettings: Decodable {
     var spaceBarMoods: SpaceBarList?
     /// The AI consent decision made in the app (nil: never asked there).
     var aiConsent: AiConsent?
+    /// Flittry's server (the AI replies: `RepliesClient`). In development, the Mac's dev server.
+    var apiUrl: String?
+    /// When the spice level was last changed in the app (ms); the keyboard's own pick wins if newer.
+    var spiceAt: Double?
+}
+
+/// Sassy's spice level as picked in the keyboard (the chips in the replies header), and when (ms).
+/// The newest of this and the app's wins; the app adopts it when it opens (`readKeyboardSpice`).
+struct SpiceChoice: Codable, Equatable {
+    var level: String
+    var at: Double
+
+    static let levels = ["teasing", "bold", "fire"]
 }
 
 /// Whether the user agreed that their message is sent to OpenAI (App Store 5.1.1(i), 5.1.2(i)).
@@ -89,6 +102,8 @@ enum SharedStore {
     private static let spaceBarKey = "flittry.spaceBarMoods"
     /// The AI consent decision made in the keyboard (the app reads it: `getKeyboardAiConsent`).
     private static let aiConsentKey = "flittry.aiConsentKeyboard"
+    /// Sassy's spice picked in the keyboard (the app reads it: `getKeyboardSpice`).
+    private static let spiceKey = "flittry.spiceKeyboard"
 
     private static var defaults: UserDefaults? {
         guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) != nil else { return nil }
@@ -132,6 +147,22 @@ enum SharedStore {
         guard let data = try? JSONEncoder().encode(consent), let json = String(data: data, encoding: .utf8) else { return }
         UserDefaults.standard.set(json, forKey: aiConsentKey)
         defaults?.set(json, forKey: aiConsentKey)
+    }
+
+    /// The spice level picked in the keyboard: in the App Group, or only in its own storage
+    /// without Full Access.
+    static func keyboardSpice() -> SpiceChoice? {
+        let saved = [defaults?.string(forKey: spiceKey), UserDefaults.standard.string(forKey: spiceKey)]
+            .compactMap { $0?.data(using: .utf8) }
+            .compactMap { try? JSONDecoder().decode(SpiceChoice.self, from: $0) }
+        return saved.max { $0.at < $1.at }
+    }
+
+    static func saveSpice(_ level: String) {
+        let choice = SpiceChoice(level: level, at: Date().timeIntervalSince1970 * 1000)
+        guard let data = try? JSONEncoder().encode(choice), let json = String(data: data, encoding: .utf8) else { return }
+        UserDefaults.standard.set(json, forKey: spiceKey)
+        defaults?.set(json, forKey: spiceKey)
     }
 
     /// Tells the app the keyboard opened, and whether it has Full Access (shown on the keyboard

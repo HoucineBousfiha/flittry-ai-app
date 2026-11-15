@@ -2,13 +2,14 @@ import { requireOptionalNativeModule } from 'expo';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { getAnswers, isOnboardingDone, subscribeAnswers } from '@/components/onboarding/answers';
+import { getAnswers, getSpiceAt, isOnboardingDone, saveAnswers, subscribeAnswers } from '@/components/onboarding/answers';
 import { chosenMood } from '@/components/onboarding/recap';
 import { getLanguage, subscribeLanguage } from '@/i18n';
 import { adoptAiConsentIfNewer, getAiConsent, subscribeAiConsent } from '@/lib/aiConsent';
 import type { AiConsentRecord } from '@/lib/aiDisclosure';
 import { getCustomMoods, subscribeCustomMoods } from '@/lib/customMoods';
 import { adoptSpaceBarIfNewer, getSpaceBarMoods, subscribeSpaceBar, type SpaceBarMoods } from '@/lib/spaceBarMoods';
+import { SPICE_LEVELS, type SpiceLevel } from '@/lib/answerOptions';
 import { env } from '@/lib/env';
 
 /**
@@ -28,6 +29,8 @@ type NativeBridge = {
   getKeyboardSpaceBar?(): string | null;
   /** The AI consent decision made in the keyboard (JSON `AiConsentRecord`). Missing in older builds. */
   getKeyboardAiConsent?(): string | null;
+  /** Sassy's spice picked in the keyboard (JSON `{ level, at }`). Missing in older builds. */
+  getKeyboardSpice?(): string | null;
   getStatus(): { added: boolean; fullAccess?: boolean; lastOpenedAt?: number };
 };
 
@@ -66,6 +69,13 @@ export type KeyboardSettings = {
    * current version.
    */
   aiConsent: AiConsentRecord | null;
+  /**
+   * Flittry's server, where the keyboard asks for its AI replies (`targets/keyboard/RepliesClient.swift`).
+   * In development, the Mac's dev server; null until a production host is set.
+   */
+  apiUrl: string | null;
+  /** When the spice level last changed in the app (ms); the keyboard's own pick wins if newer. */
+  spiceAt: number;
   /** When this was written, in ms. */
   at: number;
 };
@@ -87,6 +97,8 @@ export function keyboardSettings(): KeyboardSettings {
     customMoods: getCustomMoods().map(({ id, name, mascot, face, locked }) => ({ id, name, mascot, face, locked })),
     spaceBarMoods: getSpaceBarMoods(),
     aiConsent: getAiConsent(),
+    apiUrl: env.apiUrl || null,
+    spiceAt: getSpiceAt(),
     at: Date.now(),
   };
 }
@@ -105,7 +117,7 @@ export function shareSettingsWithKeyboard(): boolean {
  * Keeps the keyboard's copy of the settings up to date: now, whenever an answer or the app language
  * changes, and on each return to the app. Returns a function that stops it.
  */
-export function startKeyboardSync(): () => void {
+export function startKeyboardSync({ onSpiceAdopted }: { onSpiceAdopted?: () => void } = {}): () => void {
   if (!bridge) return () => {};
   const stopAnswers = subscribeAnswers(shareSettingsWithKeyboard);
   const stopLanguage = subscribeLanguage(shareSettingsWithKeyboard);
@@ -116,7 +128,9 @@ export function startKeyboardSync(): () => void {
   // shares the settings again).
   const adoptFromKeyboard = () => {
     const consent = adoptAiConsentIfNewer(readKeyboardAiConsent());
-    return adoptSpaceBarIfNewer(readKeyboardSpaceBar()) || consent;
+    const spice = adoptKeyboardSpiceIfNewer();
+    if (spice) onSpiceAdopted?.();
+    return adoptSpaceBarIfNewer(readKeyboardSpaceBar()) || consent || spice;
   };
   if (!adoptFromKeyboard()) shareSettingsWithKeyboard();
   const appState = AppState.addEventListener('change', (state) => {
@@ -130,6 +144,31 @@ export function startKeyboardSync(): () => void {
     stopConsent();
     appState.remove();
   };
+}
+
+/**
+ * Takes Sassy's spice picked in the keyboard (the chips in its replies header) when it's newer than
+ * the app's, for an adult. True when it changed (the settings were shared again by the change).
+ */
+function adoptKeyboardSpiceIfNewer(): boolean {
+  const picked = readKeyboardSpice();
+  const a = getAnswers();
+  if (!picked || !a.adult || picked.at <= getSpiceAt()) return false;
+  if (picked.level === a.spice) return false;
+  saveAnswers({ spice: picked.level }, { spiceAt: picked.at });
+  return true;
+}
+
+/** Sassy's spice as last picked in the keyboard, or null. */
+export function readKeyboardSpice(): { level: SpiceLevel; at: number } | null {
+  try {
+    const json = bridge?.getKeyboardSpice?.();
+    if (!json) return null;
+    const r = JSON.parse(json) as { level: unknown; at: unknown };
+    return typeof r.at === 'number' && SPICE_LEVELS.includes(r.level as SpiceLevel) ? { level: r.level as SpiceLevel, at: r.at } : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The space bar's moods as last changed in the keyboard, or null. */

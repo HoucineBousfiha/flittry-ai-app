@@ -26,11 +26,23 @@ function load(): Answers {
 let answers = load();
 const listeners = new Set<() => void>();
 
-/** Saves what the user picked, on the device. */
-export function saveAnswers(patch: Partial<Answers>) {
+/** When the spice level last changed in the app (ms), so the keyboard's own pick wins only if newer. */
+const SPICE_AT_KEY = 'flittry.spiceAt';
+
+/**
+ * Saves what the user picked, on the device. `spiceAt`: when a spice change was made (default now;
+ * a pick adopted from the keyboard keeps the keyboard's time).
+ */
+export function saveAnswers(patch: Partial<Answers>, options: { spiceAt?: number } = {}) {
+  if (patch.spice !== undefined && patch.spice !== answers.spice) Settings.set({ [SPICE_AT_KEY]: options.spiceAt ?? Date.now() });
   answers = { ...answers, ...patch };
   Settings.set({ [ANSWERS_KEY]: JSON.stringify(answers) });
   listeners.forEach((l) => l());
+}
+
+export function getSpiceAt(): number {
+  const saved: unknown = Settings.get(SPICE_AT_KEY);
+  return typeof saved === 'number' ? saved : 0;
 }
 
 export const getAnswers = () => answers;
