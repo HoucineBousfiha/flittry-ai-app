@@ -10,11 +10,19 @@ import { serverEnv } from "./env";
  *
  * Privacy: no request bodies, cookies, IPs, or AI prompt/reply text are sent.
  */
-let started = false;
+/**
+ * Set on `globalThis`, not in this module: in development Expo bundles each API route on its own,
+ * so every route (and every reload of one) gets its own copy of this file, all in the same Node
+ * process. With a module-level flag each copy called `Sentry.init()` again, and every init adds
+ * process and HTTP listeners that are never removed: memory grew until the dev server died
+ * ("JavaScript heap out of memory", 2026-11-15).
+ */
+const STARTED = Symbol.for("flittry.sentry.started");
 
 export function ensureSentry() {
-  if (started) return;
-  started = true;
+  const process = globalThis as typeof globalThis & { [STARTED]?: boolean };
+  if (process[STARTED] || Sentry.isInitialized()) return;
+  process[STARTED] = true;
 
   const { SENTRY_DSN: dsn, SENTRY_ENVIRONMENT: environment } = serverEnv();
   Sentry.init({
