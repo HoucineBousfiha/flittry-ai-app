@@ -12,6 +12,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { HomeScreen } from '@/components/HomeScreen';
 import { PrimaryButton, TextLink } from '@/components/onboarding/Buttons';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
+import { PlusSuccess } from '@/components/PlusSuccess';
 import { GlassCard, Radio } from '@/components/onboarding/Surfaces';
 import { LIQUID_GLASS, useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
@@ -19,7 +20,7 @@ import { isArabicLaunch, useT } from '@/i18n';
 import { queueSaveOffer } from '@/lib/auth';
 import { finishOnboarding } from '@/lib/backend';
 import { openWebPage } from '@/lib/links';
-import { markUri, paywallBgUri } from '@/lib/imagekit';
+import { markUri, paywallBgUri, successArtUri, successBgUri } from '@/lib/imagekit';
 import { Fonts, useTheme } from '@/theme';
 import { paywallPrices, purchase, refreshPlan, restore, usePlan, type PlanId } from '@/lib/purchases';
 
@@ -54,6 +55,12 @@ export function Paywall({ inApp = false }: { inApp?: boolean }) {
   const prices = paywallPrices(packages);
   /** A purchase or restore is running: the buttons wait. */
   const [busy, setBusy] = useState(false);
+  /** Bought: "Subscription activated" shows over the paywall; its Continue closes it. */
+  const [activated, setActivated] = useState(false);
+  // Fetch the success screen's art now, so it shows at once after a purchase.
+  useEffect(() => {
+    Image.prefetch([successBgUri(), successArtUri('badge', 600), successArtUri('crown', 400), successArtUri('check', 240)]).catch(() => {});
+  }, []);
   // The plans (and their prices) load once RevenueCat is set up; ask again if they aren't there yet.
   useEffect(() => {
     if (!packages.yearly || !packages.weekly) refreshPlan();
@@ -97,7 +104,7 @@ export function Paywall({ inApp = false }: { inApp?: boolean }) {
     setBusy(false);
     if (result === 'done') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      close();
+      setActivated(true);
     } else if (result === 'failed') {
       Alert.alert(tr.paywall.failedTitle, tr.paywall.failedBody);
     } else if (result === 'unavailable') {
@@ -262,6 +269,7 @@ export function Paywall({ inApp = false }: { inApp?: boolean }) {
             {card('weekly', tr.paywall.weekly, tr.paywall.billedWeekly, prices.weekly, tr.paywall.perWeek)}
           </View>
         </OnboardingPage>
+        {activated && <PlusSuccess onContinue={close} />}
       </Animated.View>
     </View>
   );

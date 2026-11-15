@@ -710,6 +710,14 @@ export const en = {
     restoredBody: 'Your subscription is active on this phone.',
     nothingTitle: 'Nothing to restore',
     nothingBody: 'No active Flittry Plus was found for this Apple ID.',
+    successTitle: 'Subscription Activated!',
+    successBody: 'You’re now a Flittry Plus member.',
+    successFeatures: {
+      moods: (sassy: string) => `All 5 moods, ${sassy} included`,
+      replies: 'Unlimited AI replies',
+      tools: 'Rewrite, translate, shorten and expand',
+      create: 'Create your own moods',
+    },
   },
 
   tabs: { home: 'Home', settings: 'Settings' },

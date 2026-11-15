@@ -670,6 +670,14 @@ export const ar: Strings = {
     restoredBody: 'اشتراكك مفعّل على هذا الهاتف.',
     nothingTitle: 'لا شيء لاستعادته',
     nothingBody: 'لم يُعثر على اشتراك Flittry Plus نشط لحساب Apple هذا.',
+    successTitle: 'تم تفعيل الاشتراك!',
+    successBody: 'أصبحت الآن عضوًا في Flittry Plus.',
+    successFeatures: {
+      moods: (sassy) => `الأمزجة الخمسة كلها، مع ${sassy}`,
+      replies: 'ردود ذكاء اصطناعي بلا حدود',
+      tools: 'إعادة الصياغة والترجمة والاختصار والتوسيع',
+      create: 'أنشئ أمزجتك الخاصة',
+    },
   },
 
   tabs: { home: 'الرئيسية', settings: 'الإعدادات' },

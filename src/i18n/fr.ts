@@ -667,6 +667,14 @@ export const fr: Strings = {
     restoredBody: 'Ton abonnement est actif sur ce téléphone.',
     nothingTitle: 'Rien à restaurer',
     nothingBody: 'Aucun Flittry Plus actif n’a été trouvé pour cet identifiant Apple.',
+    successTitle: 'Abonnement activé !',
+    successBody: 'Tu es maintenant membre Flittry Plus.',
+    successFeatures: {
+      moods: (sassy) => `Les 5 humeurs, ${sassy} comprise`,
+      replies: 'Réponses IA illimitées',
+      tools: 'Réécrire, traduire, raccourcir et développer',
+      create: 'Crée tes propres humeurs',
+    },
   },
 
   tabs: { home: 'Accueil', settings: 'Réglages' },
