@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { useNavigation } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Keyboard, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
 import { TextLink } from '@/components/onboarding/Buttons';
@@ -23,6 +23,9 @@ import { Fonts, useTheme } from '@/theme';
  * keyboard (seen when it opens with Full Access), or how to get it. Any reply unlocks Continue.
  * A Copy button under Sam's message teaches the real pattern: copy the message, then tap Paste in
  * the Flittry keyboard to get replies.
+ *
+ * No Flittry logo here (Houcine, 2026-11-15): the keyboard is open the whole time, so the chat needs
+ * the room; the title also shrinks while the keyboard is up.
  */
 export default function KeyboardCheck() {
   const t = useTheme();
@@ -41,6 +44,16 @@ export default function KeyboardCheck() {
   const keyboard = useKeyboardStatus({ poll: !answered });
   const [openedAt] = useState(Date.now);
   const typingWithFlittry = keyboard.lastOpenedAt != null && keyboard.lastOpenedAt >= openedAt;
+  // The keyboard is up: a smaller title, so Sam's chat keeps its room.
+  const [keysUp, setKeysUp] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardWillShow', () => setKeysUp(true));
+    const hide = Keyboard.addListener('keyboardWillHide', () => setKeysUp(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   // Open the keyboard once the page has slid in.
   useEffect(() => {
@@ -92,12 +105,12 @@ export default function KeyboardCheck() {
   return (
     <OnboardingPage
       avoidKeyboard
-      header
+      header={false}
       scroll={false}
       contentStyle={{ paddingTop: ob.space.sm, paddingBottom: ob.space.sm }}
       onSkip={next}
       primary={{ label, locked: !answered, onPress: next }}>
-      <Title>{tr.keyboardCheck.title}</Title>
+      <Title style={keysUp ? { fontSize: ob.title.size * 0.72, lineHeight: ob.title.line * 0.72 } : undefined}>{tr.keyboardCheck.title}</Title>
 
       {/* Nothing when this build can't tell (no keyboard bridge). */}
       {keyboard.known &&
