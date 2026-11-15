@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Flittry Logo 3D</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,7 +20,7 @@
   p.hint { position:fixed; bottom:calc(16px + env(safe-area-inset-bottom, 0px)); left:0; right:0; text-align:center; margin:0; color:var(--muted); font-size:14px; }
 </style>
 <header><h1>Flittry</h1><div class="bar"><button id="spin">Pause</button><button id="theme">Dark</button><button id="reset">Front</button></div></header>
-<p class="hint">Drag to turn · scroll or pinch to zoom</p>
+<p class="hint">Drag to turn &middot; scroll or pinch to zoom</p>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -37,14 +38,15 @@ const GLB = "data:model/gltf-binary;base64,Z2xURgIAAAAkzx4A8I0BAEpTT057ImFzc2V0I
 const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 0.95;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.add(new THREE.HemisphereLight(0xffffff, 0xd9c6ff, 0.6));
+scene.environmentIntensity = 0.55;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd9c6ff, 0.35));
 const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(-4, 6, 8); scene.add(key);
 
 const camera = new THREE.PerspectiveCamera(32, innerWidth/innerHeight, 0.1, 200);
