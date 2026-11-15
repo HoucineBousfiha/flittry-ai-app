@@ -119,6 +119,10 @@ struct KeyboardStrings {
     let quotaReached: String
     let fairUseReached: String
     let getPlus: String
+    /// Where to go instead (a keyboard may not open apps, App Store 4.4.1).
+    let plusInApp: String
+    let createInApp: String
+    let settingsInApp: String
     /// Translate when it failed, without Full Access, or before the app was opened.
     let translateFailed: String
     /// Translate's language search (from the language list), and when nothing matches.
@@ -246,6 +250,9 @@ struct KeyboardStrings {
         quotaReached: "You used your free replies for today. Get Flittry Plus for more, or come back tomorrow.",
         fairUseReached: "You’ve reached today’s limit. It resets at midnight.",
         getPlus: "Get Flittry Plus",
+        plusInApp: "Open the Flittry app to get Flittry Plus 👑",
+        createInApp: "Create your own mood in the Flittry app ✨",
+        settingsInApp: "Your settings are in the Flittry app",
         translateFailed: "Couldn’t translate this time. Tap Translate again.",
         searchLanguage: "Search a language",
         noLanguage: "No language found",
@@ -352,6 +359,9 @@ struct KeyboardStrings {
         quotaReached: "Tu as utilisé tes réponses gratuites du jour. Passe à Flittry Plus pour en avoir plus, ou reviens demain.",
         fairUseReached: "Tu as atteint la limite du jour. Elle repart à zéro à minuit.",
         getPlus: "Passer à Flittry Plus",
+        plusInApp: "Ouvre l’app Flittry pour passer à Flittry Plus 👑",
+        createInApp: "Crée ta propre humeur dans l’app Flittry ✨",
+        settingsInApp: "Tes réglages sont dans l’app Flittry",
         translateFailed: "La traduction n’a pas marché. Touche Retraduire.",
         searchLanguage: "Chercher une langue",
         noLanguage: "Aucune langue trouvée",
@@ -458,6 +468,9 @@ struct KeyboardStrings {
         quotaReached: "استخدمت ردودك المجانية لهذا اليوم. اشترك في Flittry Plus للمزيد، أو عد غدًا.",
         fairUseReached: "وصلت إلى حدّ اليوم. يتجدّد عند منتصف الليل.",
         getPlus: "احصل على Flittry Plus",
+        plusInApp: "افتح تطبيق Flittry للحصول على Flittry Plus 👑",
+        createInApp: "أنشئ مزاجك الخاص في تطبيق Flittry ✨",
+        settingsInApp: "إعداداتك في تطبيق Flittry",
         translateFailed: "تعذّرت الترجمة هذه المرة. اضغط على «ترجم مجددًا».",
         searchLanguage: "ابحث عن لغة",
         noLanguage: "لم يتم العثور على لغة",

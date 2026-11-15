@@ -26,7 +26,6 @@ final class TranslatePanel: UIView {
     /// A reason and the reported translation; call the completion with whether it was sent.
     var onReport: ((ReportReason, String, @escaping (Bool) -> Void) -> Void)?
     /// "Something else": say more in the app's report sheet (with the translation).
-    var onReportMore: ((String) -> Void)?
     /// Copying needs Full Access (an iOS rule).
     var canCopy = false
     /// Asks for the translation: the text, its language if the user picked it (else nil: the
@@ -440,13 +439,6 @@ final class TranslatePanel: UIView {
 
     private func send(_ reason: ReportReason) {
         guard reporting else { return }
-        // Something else: the app's report sheet, where there's room to explain (and a screenshot).
-        if reason == .other {
-            let text = result
-            endReport()
-            onReportMore?(text)
-            return
-        }
         reasons.showStatus(nil)
         onReport?(reason, result) { [weak self] ok in
             guard let self, self.reporting else { return }

@@ -12,8 +12,6 @@ protocol KeyboardViewDelegate: AnyObject {
     func keyboardViewHeightDidChange(_ view: KeyboardView)
     /// The text just before the cursor (Korean syllables are rebuilt from it).
     func keyboardViewTextBefore(_ view: KeyboardView) -> String?
-    /// Opens a screen of the Flittry app (`flittryaiapp://<path>`); false if iOS didn't let it.
-    func keyboardView(_ view: KeyboardView, openApp path: String) -> Bool
     /// The message in the app's text field, as far as iOS lets a keyboard see it (Shorten, Expand).
     func keyboardViewMessage(_ view: KeyboardView) -> String
     /// Replaces that message with `text`.
@@ -388,10 +386,8 @@ final class KeyboardView: UIView {
             case .moods:
                 self.showMoods(true)
             case .settings:
-                // The app's Settings screen; if iOS won't open it, say where to go.
-                if self.delegate?.keyboardView(self, openApp: "settings") != true {
-                    self.toast.show(self.strings.openSettingsFailed)
-                }
+                // A keyboard may not open apps (App Store 4.4.1): say where the settings are.
+                self.toast.show(self.strings.settingsInApp)
             case .shorten, .expand, .rewrite:
                 // The user's message (or the pasted one), made shorter, longer, or said in the
                 // space bar's mood (Rewrite): needs text first.
@@ -517,24 +513,6 @@ final class KeyboardView: UIView {
             (report.from, report.to) = self.translatePanel.languagePair
             ReportSender.send(report, dsn: settings?.sentryDsn, environment: settings?.environment, done: done)
         }
-        // "Something else": the app's report sheet, on Home, with the translation and its languages.
-        translatePanel.onReportMore = { [weak self] text in
-            guard let self else { return }
-            let (from, to) = self.translatePanel.languagePair
-            // Each value fully encoded ("&", "=", "+" in a translation must not split the link).
-            var allowed = CharacterSet.urlQueryAllowed
-            allowed.remove(charactersIn: "&=+?#")
-            let query = [
-                ("report", "translation"),
-                ("content", String(text.prefix(500))),
-                ("from", from),
-                ("to", to),
-                ("mood", self.moodChoice.id),
-            ].map { "\($0.0)=\($0.1.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")" }.joined(separator: "&")
-            if self.delegate?.keyboardView(self, openApp: "home?\(query)") != true {
-                self.toast.show(self.strings.openSettingsFailed)
-            }
-        }
         consentPanel.onDecide = { [weak self] agreed in
             guard let self else { return }
             self.haptics.impactOccurred(intensity: 0.6)
@@ -559,11 +537,8 @@ final class KeyboardView: UIView {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.showMoods(false) }
         }
         moodsPanel.onCreate = { [weak self] in
-            guard let self else { return }
-            self.showMoods(false)
-            if self.delegate?.keyboardView(self, openApp: "mood/new") != true {
-                self.toast.show(self.strings.openSettingsFailed)
-            }
+            // A keyboard may not open apps (App Store 4.4.1): moods are created in the app.
+            self?.toast.show(self?.strings.createInApp ?? "")
         }
         applyPasteBarText()
         updateLanguages()
@@ -760,22 +735,21 @@ final class KeyboardView: UIView {
         }
     }
 
-    /// Flittry Plus's paywall in the app.
+    /// "Get Flittry Plus": a keyboard may not open apps (App Store 4.4.1), so it says where to get it.
     private func openPaywall() {
-        if delegate?.keyboardView(self, openApp: "paywall") != true { toast.show(strings.openSettingsFailed) }
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        toast.show(strings.plusInApp)
     }
 
     private func showRepliesFailure(_ failure: RepliesClient.Failure, message: String, mood: Mood, previous: [String]) {
         let s = strings
-        let openApp = { [weak self] in
-            guard let self else { return }
-            if self.delegate?.keyboardView(self, openApp: "settings") != true { self.toast.show(s.openSettingsFailed) }
-        }
+        // The note says what to do; the button only goes back (a keyboard may not open apps, App Store 4.4.1).
+        let backToKeys = { [weak self] in self?.showReplies(false) ?? () }
         switch failure {
         case .needsFullAccess:
-            repliesPanel.fail(s.repliesNeedFullAccess, button: s.openFlittry, action: openApp)
+            repliesPanel.fail(s.repliesNeedFullAccess, button: s.backToKeys, action: backToKeys)
         case .needsApp:
-            repliesPanel.fail(s.repliesNeedApp, button: s.openFlittry, action: openApp)
+            repliesPanel.fail(s.repliesNeedApp, button: s.backToKeys, action: backToKeys)
         case .blocked:
             repliesPanel.fail(s.repliesBlocked, button: s.pickMood) { [weak self] in self?.showMoods(true) }
         case .adultOnly:

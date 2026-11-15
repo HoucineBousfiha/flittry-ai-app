@@ -146,7 +146,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 - [ ] Per-mood reply cache in memory only; cleared on new message
 - [~] Failures: 10 s timeout, one auto retry on network/server errors, error note in the app language, Try again button. "Failures don't count" comes with the quota
 - [~] No Full Access → the replies, Translate and the tools say Full Access is needed (EN/FR/AR) with Open Flittry. Still to do: open the app's setup guide on a dedicated screen
-- [ ] Limit reached message (no button that opens the app, guideline 4.4.1); locked moods shown with a lock
+- [x] The keyboard never opens the app (App Store 4.4.1: a keyboard may only open Settings; the responder-chain workaround is removed, Houcine 2026-11-15). Settings tile, Create and Get Flittry Plus say where to go in the app (toast, EN/FR/AR; Get Flittry Plus keeps its purple-and-gold look); No Full Access / app never opened: the note explains, the button goes back to the keys; Translate's "Something else" report is sent from the keyboard. Locked moods shown with a lock
 - [~] Tests: 18+ gate, consent, moderation paths and retries, script and placeholder checks, the two genders and spice in the prompt, custom moods (owner only, deleted, flagged note, minor), translate, text tools (156 backend tests). Quotas, fair use, Plus gates, the RevenueCat webhook and `GET /api/plan` (13 tests in `plan.test.ts`, 179 in all)
 
 ## M6 — Main app
@@ -541,3 +541,4 @@ A static site, separate from the app: Astro + React, the hero drawn with Three.j
 - 2026-11-15 — "Subscription activated" screen after buying Flittry Plus (crown medal, unlocked features, Continue), before the paywall goes away; art cut from `design/paywell/assets-success.png` and uploaded to ImageKit.
 - 2026-11-15 — Weekly note: a banner without sound instead of iOS "passive" (which shows no banner at all, so it looked like nothing arrived; Houcine).
 - 2026-11-15 — "Subscription activated" screen also after Restore (paywall and Settings, route `/plus-activated`); one plain fade instead of the staggered pop-in animations (Houcine).
+- 2026-11-15 — Keyboard review safety (branch `feat/review-safety`): the keyboard no longer opens the Flittry app anywhere (4.4.1 and the private responder-chain call removed): Settings, Create mood and Get Flittry Plus show where to go instead; Open Flittry buttons became Back to the keyboard; Translate's "Something else" report is sent from the keyboard.
