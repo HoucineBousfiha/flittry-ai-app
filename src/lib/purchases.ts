@@ -6,7 +6,7 @@ import Purchases, { LOG_LEVEL, type CustomerInfo, type PurchasesPackage } from '
 import { attestDevice } from '@/lib/appAttest';
 import { fetchPlan } from '@/lib/backend';
 import { env } from '@/lib/env';
-import { startTrialReminder } from '@/lib/notifications';
+import { setTrialEnd } from '@/lib/notifications';
 import { PLUS_ENTITLEMENT, WEEKLY_PRICE, YEARLY_PRICE } from '@/lib/plans';
 import { Sentry } from '@/lib/sentry';
 
@@ -65,7 +65,11 @@ const enabled = () => Platform.OS === 'ios' && !!env.revenueCatKey;
 let customer: string | null = null;
 
 function onCustomerInfo(info: CustomerInfo) {
-  storePlus = !!info.entitlements.active[PLUS_ENTITLEMENT];
+  const plusInfo = info.entitlements.active[PLUS_ENTITLEMENT];
+  storePlus = !!plusInfo;
+  // The trial reminder follows the store: a trial that will renew gets one 48 hours before it ends;
+  // cancelled, converted or no trial, none (also right after a restore or on a new iPhone).
+  setTrialEnd(plusInfo?.periodType === 'TRIAL' && plusInfo.willRenew ? (plusInfo.expirationDateMillis ?? null) : null);
   set({ plus: storePlus || serverPlus, known: true });
 }
 
@@ -170,8 +174,6 @@ export async function purchase(plan: PlanId): Promise<'done' | 'cancelled' | 'un
   try {
     const { customerInfo } = await Purchases.purchasePackage(pkg);
     onCustomerInfo(customerInfo);
-    // The yearly plan starts with the free trial: remind the user on day 5.
-    if (plan === 'yearly' && customerInfo.entitlements.active[PLUS_ENTITLEMENT]?.periodType === 'TRIAL') startTrialReminder();
     refreshPlan(true);
     if (!storePlus) report('purchase', new Error('Purchase finished without the plus entitlement'));
     return storePlus ? 'done' : 'failed';

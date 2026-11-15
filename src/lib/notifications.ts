@@ -6,6 +6,7 @@ import { AppState, Linking, Settings } from 'react-native';
 
 import { isOnboardingDone } from '@/components/onboarding/answers';
 import { getStrings } from '@/i18n';
+import { trialReminderDate } from '@/lib/trialReminder';
 import { registerPushToken, unregisterPushToken } from '@/lib/backend';
 import { loadInbox, markRead } from '@/lib/inbox';
 
@@ -20,13 +21,16 @@ export type Permission = 'granted' | 'denied' | 'undetermined';
 
 /** The push token the backend knows about, so it's only sent again when it changes. */
 const SYNCED_TOKEN_KEY = 'flittry.pushTokenSynced';
-/** When the free trial started (set by the purchase flow, M8). */
-const TRIAL_KEY = 'flittry.trialStartedAt';
+/**
+ * When the free trial ends (ms), while it's active and set to renew. Kept in step with RevenueCat
+ * (`setTrialEnd`, from `src/lib/purchases.ts`), so it's right after a restore, on a new iPhone, and
+ * cleared once the trial is cancelled, converted or over.
+ */
+const TRIAL_END_KEY = 'flittry.trialEndsAt';
+/** Older builds saved the start; no longer used. */
+const OLD_TRIAL_KEY = 'flittry.trialStartedAt';
 
 const TRIAL_REMINDER_ID = 'trial-reminder';
-/** Day 5 of 7 (two days before the plan starts), at a friendly morning hour in the user's time zone. */
-const TRIAL_REMINDER_DAY = 5;
-const TRIAL_REMINDER_HOUR = 10;
 
 let permission: Permission = 'undetermined';
 const listeners = new Set<() => void>();
@@ -87,20 +91,13 @@ async function syncPushToken(on: boolean) {
   }
 }
 
-/** The date of the trial reminder: day 5 at 10:00, local time. */
-export function trialReminderDate(startedAt: Date) {
-  const date = new Date(startedAt);
-  date.setDate(date.getDate() + TRIAL_REMINDER_DAY - 1);
-  date.setHours(TRIAL_REMINDER_HOUR, 0, 0, 0);
-  return date;
-}
-
 /** Local reminders: rebuilt every time, so they follow the current language and time zone. */
 async function scheduleReminders(on: boolean) {
   await Notifications.cancelScheduledNotificationAsync(TRIAL_REMINDER_ID).catch(() => {});
-  const started = Settings.get(TRIAL_KEY);
-  if (!on || typeof started !== 'number') return;
-  const at = trialReminderDate(new Date(started));
+  const endsAt = Settings.get(TRIAL_END_KEY);
+  if (!on || typeof endsAt !== 'number' || endsAt <= 0) return;
+  // 48 hours before the trial ends, at a friendly hour (`src/lib/trialReminder.ts`).
+  const at = trialReminderDate(endsAt);
   if (at.getTime() <= Date.now()) return;
   const { title, body } = getStrings().push.trialReminder;
   await Notifications.scheduleNotificationAsync({
@@ -110,9 +107,15 @@ async function scheduleReminders(on: boolean) {
   });
 }
 
-/** Called by the purchase flow when the free trial starts (M8). */
-export function startTrialReminder(startedAt = new Date()) {
-  Settings.set({ [TRIAL_KEY]: startedAt.getTime() });
+/**
+ * The free trial as RevenueCat has it: when it ends (ms), or null when there's no trial to remind
+ * about (none, cancelled, converted, over). Reschedules only when it changed.
+ */
+export function setTrialEnd(endsAt: number | null) {
+  const saved = Settings.get(TRIAL_END_KEY);
+  const next = endsAt ?? 0;
+  if (saved === next && Settings.get(OLD_TRIAL_KEY) == null) return;
+  Settings.set({ [TRIAL_END_KEY]: next, [OLD_TRIAL_KEY]: null });
   return refreshNotifications();
 }
 
