@@ -129,6 +129,11 @@ final class KeyboardView: UIView {
     /// A short note in the middle of the keys ("Coming soon").
     private let toast = ToastView()
     private(set) var showingReplies = false
+    /// Counts the replies asked for: only the answer to the latest one is shown.
+    private var repliesRequest = 0
+    /// The message and mood of the replies on screen, and the replies shown before them (so
+    /// "Write new replies" never repeats one).
+    private var lastReplies: (message: String, mood: Mood, shown: [String])?
     /// Reading the clipboard needs Full Access (an iOS rule); set by the controller.
     var hasFullAccess = false
     /// The clipboard's changeCount when we last pasted (or saw it empty): a message already
@@ -377,15 +382,22 @@ final class KeyboardView: UIView {
             }
         }
         repliesPanel.onClose = { [weak self] in self?.showReplies(false) }
+        // A spice picked in the header: saved (the app adopts it), then Sassy writes again at it.
+        repliesPanel.onSpice = { [weak self] level in
+            guard let self, self.showingReplies else { return }
+            SharedStore.saveSpice(level)
+            self.lastReplies = nil
+            self.showReplies(true)
+        }
         repliesPanel.onReport = { [weak self] reason, content, done in
             guard let self else { return }
             let settings = self.sharedSettings
             let report = ReportSender.Report(
                 reason: reason,
                 content: content,
-                mood: Mood.allCases[self.currentMood].rawValue,
+                mood: self.moodChoice.id,
                 appLanguage: self.strings.code,
-                demo: true
+                demo: false
             )
             ReportSender.send(report, dsn: settings?.sentryDsn, environment: settings?.environment, done: done)
         }
@@ -467,6 +479,15 @@ final class KeyboardView: UIView {
         applyPasteBarText()
         updateLanguages()
         rebuild()
+    }
+
+    /// Sassy's spice for adults: the keyboard's own pick when it's newer than the app's, else the
+    /// app's. Nil under 18 (Sassy isn't offered, and the server ignores spice anyway).
+    private var sassySpice: String? {
+        guard sharedSettings?.adult ?? false else { return nil }
+        let app = sharedSettings?.spice.flatMap { SpiceChoice.levels.contains($0) ? $0 : nil } ?? "teasing"
+        guard let own = SharedStore.keyboardSpice(), SpiceChoice.levels.contains(own.level) else { return app }
+        return own.at > (sharedSettings?.spiceAt ?? 0) ? own.level : app
     }
 
     /// Agreed (in the app or here) to the current AI disclosure: the AI may be used.
@@ -585,6 +606,58 @@ final class KeyboardView: UIView {
         cover(with: translatePanel, on: on)
     }
 
+    /// Asks the server for the replies, then shows them (or what went wrong). An answer that comes
+    /// after the panel closed or after new replies were asked for is ignored.
+    private func writeReplies(message: String, mood: Mood, previous: [String]) {
+        repliesRequest += 1
+        let request = repliesRequest
+        let s = strings
+        RepliesClient.fetch(
+            .init(mood: mood, message: message, appLanguage: s.code, previous: previous, consent: SharedStore.aiConsent(app: sharedSettings?.aiConsent), spice: mood == .sassy ? sassySpice : nil, gender: sharedSettings?.gender),
+            apiUrl: sharedSettings?.apiUrl,
+            hasFullAccess: hasFullAccess
+        ) { [weak self] result in
+            guard let self, request == self.repliesRequest, self.showingReplies else { return }
+            switch result {
+            case .success(let replies):
+                self.repliesPanel.reveal(replies)
+            case .failure(let failure):
+                self.showRepliesFailure(failure, message: message, mood: mood, previous: previous)
+            }
+        }
+    }
+
+    private func showRepliesFailure(_ failure: RepliesClient.Failure, message: String, mood: Mood, previous: [String]) {
+        let s = strings
+        let openApp = { [weak self] in
+            guard let self else { return }
+            if self.delegate?.keyboardView(self, openApp: "settings") != true { self.toast.show(s.openSettingsFailed) }
+        }
+        switch failure {
+        case .needsFullAccess:
+            repliesPanel.fail(s.repliesNeedFullAccess, button: s.openFlittry, action: openApp)
+        case .needsApp:
+            repliesPanel.fail(s.repliesNeedApp, button: s.openFlittry, action: openApp)
+        case .blocked:
+            repliesPanel.fail(s.repliesBlocked, button: s.pickMood) { [weak self] in self?.showMoods(true) }
+        case .adultOnly:
+            repliesPanel.fail(s.adultOnly, button: s.pickMood) { [weak self] in self?.showMoods(true) }
+        case .needsConsent, .failed:
+            repliesPanel.fail(s.repliesFailed, button: s.tryAgain) { [weak self] in
+                guard let self, self.showingReplies else { return }
+                self.repliesPanel.startWriting(
+                    mood: mood,
+                    art: self.activeCustomMood.map(MoodArt.custom),
+                    moodName: self.activeCustomMood?.name ?? mood.name(in: self.sharedSettings?.appLanguage),
+                    writing: s.writing,
+                    rtl: s.isRTL,
+                    closeLabel: s.backToKeys
+                )
+                self.writeReplies(message: message, mood: mood, previous: previous)
+            }
+        }
+    }
+
     /// Shows the replies in place of the keys (Flittry "writes" in the mood picked on the space
     /// bar), or goes back to the keys.
     private func showReplies(_ on: Bool) {
@@ -596,22 +669,31 @@ final class KeyboardView: UIView {
             cancelAccents()
             popup.isHidden = true
             haptics.impactOccurred(intensity: 0.6)
-            // The mood in use: one of the five, or the user's own (demo replies of the mood it's
-            // built on, until M5 writes in its voice).
+            // The mood in use: one of the five, or the user's own (written in the voice of the
+            // mood it's built on, until custom moods get their own voice).
             let custom = activeCustomMood
             let mood = custom?.base ?? Mood.allCases[currentMood]
             let s = strings
+            // "Write new replies" on the same message and mood: the ones on screen are sent along
+            // so the new ones are different.
+            let message = pasteBar.message ?? s.demoMessage
+            let again = showingReplies && lastReplies?.message == message && lastReplies?.mood == mood
+            let previous = again ? (lastReplies?.shown ?? []) + repliesPanel.shownReplies : []
             repliesPanel.strings = s
-            repliesPanel.show(
+            repliesPanel.startWriting(
                 mood: mood,
                 art: custom.map(MoodArt.custom),
                 moodName: custom?.name ?? mood.name(in: sharedSettings?.appLanguage),
                 writing: s.writing,
-                replies: DemoReplies.replies(mood: mood, language: s.code),
                 rtl: s.isRTL,
                 closeLabel: s.backToKeys
             )
+            repliesPanel.setSpice(mood == .sassy ? sassySpice : nil, names: s.spiceLevels, title: s.spiceTitle)
+            lastReplies = (message, mood, previous)
+            writeReplies(message: message, mood: mood, previous: previous)
         } else {
+            repliesRequest += 1
+            lastReplies = nil
             repliesPanel.stop()
         }
         guard on != showingReplies else { return }

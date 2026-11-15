@@ -6,7 +6,7 @@ import { ApiError } from '../http';
 import { checkReceipts, notifyUser } from '../push';
 
 import { inngest } from './client';
-import { accountDeletionRequested, accountLinked, customMoodDeleted, customMoodSaved, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingAiWritten, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved } from './events';
+import { accountDeletionRequested, accountLinked, customMoodDeleted, customMoodSaved, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingAiWritten, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved, repliesWritten } from './events';
 
 /** One user's changes run one at a time, in the order they arrive. */
 const perUser = { key: 'event.data.userId', limit: 1 };
@@ -29,6 +29,15 @@ export const onGuestCreated = inngest.createFunction(
 /** Records AI text written during onboarding (by the route, while the user watches). Nothing to save. */
 export const onboardingAiWrittenFn = inngest.createFunction(
   { id: 'onboarding-ai-written', name: 'Onboarding AI written', triggers: [onboardingAiWritten] },
+  async ({ event }) => event.data,
+);
+
+/**
+ * Records the keyboard's replies (written by the route, while the user watches). Nothing to save
+ * yet; the daily quota (M5) will count successful ones here.
+ */
+export const repliesWrittenFn = inngest.createFunction(
+  { id: 'replies-written', name: 'Replies written', triggers: [repliesWritten] },
   async ({ event }) => event.data,
 );
 
@@ -206,6 +215,7 @@ export const deleteCustomMoodFn = inngest.createFunction(
 export const functions = [
   onGuestCreated,
   onboardingAiWrittenFn,
+  repliesWrittenFn,
   saveOnboardingFn,
   updateProfileFn,
   registerPushTokenFn,

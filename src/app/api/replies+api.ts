@@ -1,0 +1,42 @@
+import { newestAiConsent } from '@/lib/aiDisclosure';
+import { requireUser } from '@/server/auth';
+import { ApiError, readBody, route } from '@/server/http';
+import { inngest } from '@/server/inngest/client';
+import { repliesWritten } from '@/server/inngest/events';
+import { assertAiConsent } from '@/server/profile';
+import { assertMoodAllowed, repliesBody, writeReplies } from '@/server/replies';
+import { Sentry } from '@/server/sentry';
+
+/**
+ * The keyboard's three replies to a pasted message, in the mood picked on the space bar. The route
+ * writes them itself instead of queueing, because the user is watching the keyboard (same
+ * exception as the onboarding AI, see AGENTS.md); nothing is saved, and the `replies-written` run
+ * records each one (never the text).
+ *
+ * 403 `ai_consent_required` without consent (the keyboard's decision, sent with the request, or the
+ * saved one, whichever is newer); 403 `mood_adult_only` for Sassy without 18+; 422 `ai_blocked`
+ * when moderation stops the replies (the keyboard suggests another mood); 502 `ai_unavailable` /
+ * `ai_unusable` when the AI fails (the keyboard offers to try again).
+ */
+export const POST = route('/api/replies', async (request) => {
+  const user = await requireUser(request);
+  const input = await readBody(request, repliesBody);
+  assertAiConsent({ aiConsent: newestAiConsent(user.aiConsent, input.aiConsent) });
+  assertMoodAllowed(input.mood, user.isAdult);
+  Sentry.setUser({ id: user.id });
+
+  const started = Date.now();
+  const record = (outcome: string) =>
+    inngest
+      .send(repliesWritten.create({ userId: user.id, mood: input.mood, again: !!input.previous?.length, outcome, ms: Date.now() - started }))
+      .catch((error) => Sentry.captureException(error));
+  try {
+    const result = await writeReplies(input, user);
+    await record('written');
+    // Only the replies: the model's read of the situation stays on the server.
+    return Response.json({ replies: result.replies });
+  } catch (error) {
+    await record(error instanceof ApiError ? error.code : 'error');
+    throw error;
+  }
+});

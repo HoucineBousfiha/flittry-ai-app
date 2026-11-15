@@ -10,6 +10,13 @@ import { ensureSentry, Sentry } from "./sentry";
  */
 export const AI_MODEL = "gpt-6-luna";
 
+/**
+ * The keyboard's mood replies only: Luna's replies read too much like an AI (Houcine, 2026-11-15),
+ * so they use the fallback named in PLAN.md → Decisions → AI model (~10× Luna's price). Luna keeps
+ * everything else. Swap back here if the cost doesn't hold.
+ */
+export const REPLIES_MODEL = "gpt-6.1-terra";
+
 /** Thinking off: answers start at once, and it's the cheapest. */
 export const AI_REASONING = { effort: "none" } as const;
 

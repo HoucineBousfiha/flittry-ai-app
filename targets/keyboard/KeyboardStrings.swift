@@ -89,6 +89,19 @@ struct KeyboardStrings {
     let moveLater: String
     let reportSent: String
     let reportFailed: String
+    /// The replies panel when writing failed: what happened, and its button.
+    let repliesFailed: String
+    let tryAgain: String
+    /// Moderation stopped the replies: another mood may work.
+    let repliesBlocked: String
+    let pickMood: String
+    /// No Full Access (no network), or the app never opened (no server address or token yet).
+    let repliesNeedFullAccess: String
+    let repliesNeedApp: String
+    let openFlittry: String
+    /// Sassy's spice chips in the replies header (by level id), and what VoiceOver calls them.
+    let spiceLevels: [String: String]
+    let spiceTitle: String
     /// The AI consent card (App Store 5.1.1(i)): shown before the first reply, rewrite or translation.
     let aiConsent: AiConsentText
 
@@ -183,6 +196,15 @@ struct KeyboardStrings {
         moveLater: "Move right",
         reportSent: "Thanks, we’ll look into it.",
         reportFailed: "Couldn’t send. Check Full Access and your connection.",
+        repliesFailed: "Flittry couldn’t write this time. Check your connection and try again.",
+        tryAgain: "Try again",
+        repliesBlocked: "I can’t answer this one in this mood. Try another one?",
+        pickMood: "Pick a mood",
+        repliesNeedFullAccess: "To write replies, Flittry needs Full Access: Settings → General → Keyboard → Keyboards → Flittry.",
+        repliesNeedApp: "Open the Flittry app once so the keyboard can write replies.",
+        openFlittry: "Open Flittry",
+        spiceLevels: ["teasing": "Teasing", "bold": "Bold", "fire": "Fire"],
+        spiceTitle: "Spice level",
         aiConsent: AiConsentText(
             title: "Let Flittry use AI?",
             sent: "To write it, Flittry sends the message you pasted, your mood, writing languages, gender and texting style to OpenAI, the AI service behind its replies, through Flittry’s server.",
@@ -259,6 +281,15 @@ struct KeyboardStrings {
         moveLater: "Déplacer à droite",
         reportSent: "Merci, on s’en occupe.",
         reportFailed: "Échec de l’envoi. Vérifie l’accès complet et ta connexion.",
+        repliesFailed: "Flittry n’a pas pu écrire cette fois. Vérifie ta connexion et réessaie.",
+        tryAgain: "Réessayer",
+        repliesBlocked: "Je ne peux pas répondre à ça dans cette humeur. Tu en essaies une autre ?",
+        pickMood: "Choisir une humeur",
+        repliesNeedFullAccess: "Pour écrire des réponses, Flittry a besoin de l’accès complet : Réglages → Général → Clavier → Claviers → Flittry.",
+        repliesNeedApp: "Ouvre l’app Flittry une fois pour que le clavier puisse écrire des réponses.",
+        openFlittry: "Ouvrir Flittry",
+        spiceLevels: ["teasing": "Taquin", "bold": "Audacieux", "fire": "Feu"],
+        spiceTitle: "Niveau de piquant",
         aiConsent: AiConsentText(
             title: "Laisser Flittry utiliser l’IA ?",
             sent: "Pour l’écrire, Flittry envoie le message collé, ton humeur, tes langues d’écriture, ton genre et ton style à OpenAI, le service d’IA derrière ses réponses, via le serveur de Flittry.",
@@ -335,6 +366,15 @@ struct KeyboardStrings {
         moveLater: "تحريك إلى اليسار",
         reportSent: "شكرًا، سنهتم بالأمر.",
         reportFailed: "تعذّر الإرسال. تحقّق من الوصول الكامل ومن اتصالك.",
+        repliesFailed: "لم يتمكن Flittry من الكتابة هذه المرة. تحقّق من اتصالك وحاول مجددًا.",
+        tryAgain: "حاول مجددًا",
+        repliesBlocked: "لا أستطيع الرد على هذه الرسالة بهذا المزاج. هل تجرّب مزاجًا آخر؟",
+        pickMood: "اختر مزاجًا",
+        repliesNeedFullAccess: "ليكتب Flittry الردود، يحتاج إلى الوصول الكامل: الإعدادات ← عام ← لوحة المفاتيح ← لوحات المفاتيح ← Flittry.",
+        repliesNeedApp: "افتح تطبيق Flittry مرة واحدة لتتمكن لوحة المفاتيح من كتابة الردود.",
+        openFlittry: "افتح Flittry",
+        spiceLevels: ["teasing": "مداعب", "bold": "جريء", "fire": "نار"],
+        spiceTitle: "مستوى الجرأة",
         aiConsent: AiConsentText(
             title: "السماح لـ Flittry باستخدام الذكاء الاصطناعي؟",
             sent: "لكتابته، يرسل Flittry الرسالة التي لصقتها ومزاجك ولغات الكتابة والجنس وأسلوبك إلى OpenAI، خدمة الذكاء الاصطناعي وراء ردوده، عبر خادم Flittry.",
