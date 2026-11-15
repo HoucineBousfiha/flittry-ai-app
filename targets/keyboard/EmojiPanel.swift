@@ -465,8 +465,9 @@ final class EmojiSearchBarView: UIView {
         close.tintColor = theme.ink.withAlphaComponent(0.4)
     }
 
-    func set(query: String, strings: KeyboardStrings) {
-        placeholder = strings.searchEmoji
+    /// `placeholder`: what the empty field says (emoji search by default; Translate's language search).
+    func set(query: String, strings: KeyboardStrings, placeholder: String? = nil) {
+        self.placeholder = placeholder ?? strings.searchEmoji
         isRTL = strings.isRTL
         close.accessibilityLabel = strings.clear
         hasQuery = !query.isEmpty

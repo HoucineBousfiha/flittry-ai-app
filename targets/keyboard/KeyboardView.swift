@@ -40,6 +40,8 @@ enum KeyboardPage: Equatable {
 /// What the keyboard shows: the keys, the emoji keyboard, or the keys typing an emoji search.
 enum KeyboardMode {
     case typing, emoji, emojiSearch
+    /// Translate's language search: the keys type into a search field, matching languages above.
+    case languageSearch
 }
 
 private enum ShiftState {
@@ -103,7 +105,11 @@ final class KeyboardView: UIView {
     private let searchBar = EmojiSearchBarView()
     private let searchResults = EmojiResultsView()
     private var searchQuery = ""
-    var isSearching: Bool { mode == .emojiSearch }
+    /// A search field is open (emoji or language): the keys type into it and the keyboard is taller.
+    var isSearching: Bool { mode == .emojiSearch || mode == .languageSearch }
+    /// Translate's language search: its results row, and which pill it picks for.
+    private let languageResults = LanguageResultsView()
+    private var languageSearchSide = TranslatePanel.Side.to
     private var strings: KeyboardStrings { KeyboardStrings.current(appLanguage: sharedSettings?.appLanguage) }
 
     private var keys: [KeyKind] = []
@@ -307,7 +313,7 @@ final class KeyboardView: UIView {
         let landscape = bounds.width > 500
         var m = landscape ? Metrics.landscape : Metrics.portrait
         m.rows = keyRows
-        if mode == .emojiSearch { m.bar += Self.searchRow(landscape: landscape) }
+        if isSearching { m.bar += Self.searchRow(landscape: landscape) }
         return m
     }
 
@@ -422,11 +428,14 @@ final class KeyboardView: UIView {
             self.showReplies(false)
         }
         translatePanel.onClose = { [weak self] in self?.showTranslate(false) }
+        translatePanel.onSearch = { [weak self] side in self?.startLanguageSearch(side: side) }
+        languageResults.isHidden = true
+        languageResults.onPick = { [weak self] code in self?.endLanguageSearch(picking: code) }
         textToolPanel.onClose = { [weak self] in self?.showTextTool(nil) }
         textToolPanel.onNote = { [weak self] note in self?.toast.show(note) }
         textToolPanel.onRun = { [weak self] action, previous, done in
             guard let self, let source = self.textToolSourceText else { return }
-            // Rewrite speaks in the space bar's mood (a custom mood: the one it's built on, for now).
+            // Rewrite speaks in the space bar's mood (the user's own mood: in its own voice).
             let mood = self.activeCustomMood?.base ?? Mood.allCases[self.currentMood]
             RepliesClient.textTool(
                 action == .rewrite ? "rewrite" : action == .shorten ? "shorten" : "expand",
@@ -434,6 +443,7 @@ final class KeyboardView: UIView {
                 previous: previous,
                 mood: action == .rewrite ? mood : nil,
                 spice: action == .rewrite && mood == .sassy ? self.sassySpice : nil,
+                customMoodId: action == .rewrite ? self.activeCustomMood?.id : nil,
                 consent: SharedStore.aiConsent(app: self.sharedSettings?.aiConsent),
                 gender: self.sharedSettings?.gender,
                 apiUrl: self.sharedSettings?.apiUrl,
@@ -734,7 +744,7 @@ final class KeyboardView: UIView {
         let request = repliesRequest
         let s = strings
         RepliesClient.fetch(
-            .init(mood: mood, message: message, appLanguage: s.code, previous: previous, consent: SharedStore.aiConsent(app: sharedSettings?.aiConsent), spice: mood == .sassy ? sassySpice : nil, gender: sharedSettings?.gender, explainIn: repliesExplainIn),
+            .init(mood: mood, message: message, appLanguage: s.code, previous: previous, consent: SharedStore.aiConsent(app: sharedSettings?.aiConsent), spice: mood == .sassy ? sassySpice : nil, gender: sharedSettings?.gender, explainIn: repliesExplainIn, customMoodId: activeCustomMood?.id),
             apiUrl: sharedSettings?.apiUrl,
             hasFullAccess: hasFullAccess
         ) { [weak self] result in
@@ -791,8 +801,8 @@ final class KeyboardView: UIView {
             cancelAccents()
             popup.isHidden = true
             haptics.impactOccurred(intensity: 0.6)
-            // The mood in use: one of the five, or the user's own (written in the voice of the
-            // mood it's built on, until custom moods get their own voice).
+            // The mood in use: one of the five, or the user's own (the server writes in its own voice:
+            // its traits, length, emojis, tone and note; the mood it's built on is the fallback).
             let custom = activeCustomMood
             let mood = custom?.base ?? Mood.allCases[currentMood]
             let s = strings
@@ -910,7 +920,7 @@ final class KeyboardView: UIView {
         keyViews.forEach { addSubview($0); $0.isHidden = mode == .emoji }
         // Above the keys: the emoji search, the blur, the space bar again, the mood bar and its
         // name, the emoji keyboard (covers everything), then the popups.
-        [pasteBar, searchResults, searchBar, blur, moodBar, moodName, emojiPanel, repliesPanel, translatePanel, textToolPanel, moodsPanel, consentPanel, optionsPanel, popup, accentsView, toast].forEach { addSubview($0) }
+        [pasteBar, searchResults, languageResults, searchBar, blur, moodBar, moodName, emojiPanel, repliesPanel, translatePanel, textToolPanel, moodsPanel, consentPanel, optionsPanel, popup, accentsView, toast].forEach { addSubview($0) }
         pasteBar.isHidden = mode != .typing
         repliesPanel.isHidden = !showingReplies
         translatePanel.isHidden = !showingTranslate
@@ -933,7 +943,7 @@ final class KeyboardView: UIView {
         switch kind {
         case .character(let c): return characterText(c)
         case .language: return layout.label
-        case .returnKey: return mode == .emojiSearch || returnSymbol != nil ? nil : returnTitle
+        case .returnKey: return isSearching || returnSymbol != nil ? nil : returnTitle
         case .page(.letters): return "ABC"
         case .page(.numbers): return "123"
         case .page(.symbols): return "#+="
@@ -952,7 +962,7 @@ final class KeyboardView: UIView {
         case .delete: return "delete.left"
         case .globe: return "globe"
         case .emoji: return "face.smiling"
-        case .returnKey: return mode == .emojiSearch ? "checkmark" : returnSymbol
+        case .returnKey: return isSearching ? "checkmark" : returnSymbol
         default: return nil
         }
     }
@@ -982,6 +992,7 @@ final class KeyboardView: UIView {
         emojiPanel.theme = theme
         searchBar.apply(theme: theme)
         searchResults.apply(theme: theme)
+        languageResults.apply(theme: theme)
         for (i, kind) in keys.enumerated() {
             // The return key is always Flittry's indigo button (a ✓ while searching emojis).
             let prominent = kind == .returnKey
@@ -1019,7 +1030,7 @@ final class KeyboardView: UIView {
         case .shift: return "shift"
         case .delete: return "delete"
         case .space: return "space"
-        case .returnKey: return mode == .emojiSearch ? strings.done : returnTitle
+        case .returnKey: return isSearching ? strings.done : returnTitle
         case .page(let p): return p == .letters ? "letters" : p == .numbers ? "numbers" : "symbols"
         case .globe: return "next keyboard"
         case .emoji: return "emoji"
@@ -1043,11 +1054,12 @@ final class KeyboardView: UIView {
         optionsPanel.frame = CGRect(x: 0, y: strip.bar, width: bounds.width, height: bounds.height - strip.bar)
         toast.center = CGPoint(x: bounds.midX, y: strip.bar + (bounds.height - strip.bar) / 2)
         let m = metrics
-        if mode == .emojiSearch {
+        if isSearching {
             let sm = bounds.width > 500 ? SearchMetrics.landscape : SearchMetrics.portrait
             let inset = m.side + 5
             searchBar.frame = CGRect(x: inset, y: sm.fieldTop, width: bounds.width - inset * 2, height: sm.fieldHeight)
             searchResults.frame = CGRect(x: 0, y: sm.fieldTop + sm.fieldHeight + sm.gap, width: bounds.width, height: sm.resultsHeight)
+            languageResults.frame = searchResults.frame
         }
         let width = bounds.width
         let inner = width - m.side * 2
@@ -1244,7 +1256,7 @@ final class KeyboardView: UIView {
         case .character:
             type(title(for: kind) ?? "")
         case .space:
-            if mode == .emojiSearch {
+            if isSearching {
                 updateSearch(searchQuery + " ")
             } else {
                 hangul.reset()
@@ -1254,6 +1266,9 @@ final class KeyboardView: UIView {
         case .returnKey:
             if mode == .emojiSearch {
                 setMode(.emoji)
+            } else if mode == .languageSearch {
+                // Return picks the first match (none: back to Translate as it was).
+                endLanguageSearch(picking: matchingLanguages(searchQuery).first)
             } else {
                 hangul.reset()
                 delegate?.keyboardViewReturn(self)
@@ -1272,7 +1287,7 @@ final class KeyboardView: UIView {
     }
 
     private func type(_ text: String) {
-        if mode == .emojiSearch {
+        if isSearching {
             updateSearch(searchQuery + text)
         } else if layout.composesHangul, page == .letters, HangulComposer.isJamo(text) {
             // The syllable is only rebuilt if the cursor is still right after it.
@@ -1380,12 +1395,13 @@ final class KeyboardView: UIView {
     func setMode(_ next: KeyboardMode) {
         guard next != mode else { return }
         closeOptions()
-        if showingTranslate { showTranslate(false) }
+        // The language search comes from Translate and goes back to it: Translate stays as it is.
+        if showingTranslate, next != .languageSearch, mode != .languageSearch { showTranslate(false) }
         if showingTextTool { showTextTool(nil) }
         if showingMoods { showMoods(false) }
         // Leaving the letters: the AI action waiting on the card is dropped (nothing is sent).
         if showingConsent { pendingAI = nil; showConsent(false) }
-        let wasSearching = mode == .emojiSearch
+        let wasSearching = isSearching
         if moodMode { stopMoodMode() }
         mode = next
         popup.isHidden = true
@@ -1393,13 +1409,15 @@ final class KeyboardView: UIView {
         stopDeleteRepeat()
         emojiPanel.isHidden = next != .emoji
         pasteBar.isHidden = next != .typing
-        searchBar.isHidden = next != .emojiSearch
+        let searching = next == .emojiSearch || next == .languageSearch
+        searchBar.isHidden = !searching
         searchResults.isHidden = next != .emojiSearch
+        languageResults.isHidden = next != .languageSearch
         switch next {
         case .emoji:
             emojiPanel.strings = strings
             emojiPanel.prepare()
-        case .emojiSearch:
+        case .emojiSearch, .languageSearch:
             page = .letters
             shift = .off
             updateSearch("")
@@ -1408,21 +1426,54 @@ final class KeyboardView: UIView {
         case .typing:
             break
         }
-        if wasSearching, next != .emojiSearch { rebuild() }
+        if wasSearching, !searching { rebuild() }
         keyViews.forEach { $0.isHidden = next == .emoji }
-        if wasSearching != (next == .emojiSearch) { delegate?.keyboardViewHeightDidChange(self) }
+        if wasSearching != searching { delegate?.keyboardViewHeightDidChange(self) }
         applyTheme()
         setNeedsLayout()
+    }
+
+    /// Translate's 🔍: the panel steps aside (kept as it is), the keys come back and type into a
+    /// search field, matching languages above it.
+    private func startLanguageSearch(side: TranslatePanel.Side) {
+        guard showingTranslate else { return }
+        languageSearchSide = side
+        showingTranslate = false
+        translatePanel.isHidden = true
+        setMode(.languageSearch)
+        UIAccessibility.post(notification: .screenChanged, argument: searchBar)
+    }
+
+    /// Back to Translate as it was; with a language, it's picked for the side being chosen.
+    private func endLanguageSearch(picking code: String?) {
+        guard mode == .languageSearch else { return }
+        setMode(.typing)
+        showingTranslate = true
+        cover(with: translatePanel, on: true)
+        if let code { translatePanel.pickFromSearch(code, side: languageSearchSide) }
+    }
+
+    /// The languages matching the search, in the list's order (the user's own first).
+    private func matchingLanguages(_ query: String) -> [String] {
+        let app = strings.code
+        return translatePanel.orderedLanguages.filter { TranslatePanel.matches($0, query: query, appLanguage: app) }
     }
 
     /// When the keyboard is hidden: an emoji search doesn't stay open for the next text field.
     func endEmojiSearch() {
         if mode == .emojiSearch { setMode(.emoji) }
+        if mode == .languageSearch { endLanguageSearch(picking: nil) }
     }
 
     private func updateSearch(_ query: String) {
         searchQuery = query
         let strings = self.strings
+        if mode == .languageSearch {
+            searchBar.set(query: query, strings: strings, placeholder: strings.searchLanguage)
+            languageResults.isRTL = strings.isRTL
+            languageResults.show(matchingLanguages(query).map { ($0, translatePanel.displayName($0)) }, emptyText: strings.noLanguage)
+            return
+        }
         searchBar.set(query: query, strings: strings)
         let data = EmojiData.shared
         let showResults = { [weak self] in
@@ -1441,7 +1492,7 @@ final class KeyboardView: UIView {
 
     /// Delete: from the emoji search while searching, else from the text.
     private func deleteBackward(word: Bool) {
-        if mode == .emojiSearch {
+        if isSearching {
             guard !searchQuery.isEmpty else { return }
             var query = searchQuery
             if word {

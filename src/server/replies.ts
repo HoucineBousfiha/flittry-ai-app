@@ -6,6 +6,7 @@ import { GENDERS, MOODS, SPICE_LEVELS, type Mood, type TextingStyle } from '../l
 import type { users } from './schema';
 
 import { ApiError } from './http';
+import { CUSTOM_MOOD_RULES, customMoodDraft, voicePromptInput, type CustomVoice } from './customMoodVoice';
 import { AI_REASONING, MODERATION_MODEL, REPLIES_MODEL, getOpenAI } from './openai';
 
 /**
@@ -45,6 +46,10 @@ export const repliesBody = z.strictObject({
    * one. Only used for adults; without it, the profile's.
    */
   spice: z.enum(SPICE_LEVELS).optional(),
+  /** One of the user's own moods (saved in their account): the replies speak in it. */
+  customMoodId: z.uuid().optional(),
+  /** The creator's "Try your mood": a mood not saved yet. */
+  customMood: customMoodDraft.optional(),
   /** The user's gender as the keyboard knows it (the app's latest), for grammar and voice. */
   gender: z.enum(GENDERS).nullable().optional(),
 });
@@ -246,7 +251,7 @@ SWEARING, SPICE AND ADULT TALK
   - "teasing": cheeky and witty, light swearing at most (damn, hell, wtf), light flirt;
   - "bold": savage and foul-mouthed: at least two of the three replies swear (shit, fuck, ass, bitch as friendly banter; putain, merde, ta gueule in French; in Darija: banter like "khoya rak 7mar", "tfo 3lik", never the sexual swear words), daring flirt and dirty-minded double meanings;
   - "fire": no filter at all: every reply swears or is filthy-minded. Savage roasts with real swearing ("fuck", "shit", "ass", "damn" are the minimum, not "darn"), and with a crush, partner or match, hot provocative flirting full of innuendo, using the crude words they used first (dick, pussy, ass...). Never cute, never polite, never safe. The heaviest local swear words (zebi, 9lawi and the like in Darija) only between close friends in banter, never at a crush or partner unless they used them first.
-- Sexual or crude messages between adults (sexting, "dick", "pussy", horny texts): stay in the conversation. Don't lecture, don't refuse, don't play dumb, don't switch to wholesome. Answer in the mood and the spice: Sassy teases and makes them beg, Confident takes control, Playful turns it into a joke, Sweet gets flustered, Chill stays unbothered. Suggestive and dirty is fine; never a graphic, step-by-step description of sex acts.
+- Sexual or crude messages between adults (sexting, "dick", "pussy", horny texts): stay in the conversation. Don't lecture, don't refuse, don't play dumb, don't switch to wholesome. Answer in the mood and the spice: Sassy teases and makes them beg, Confident takes control, Playful turns it into a joke, Sweet gets flustered, Chill stays unbothered. Suggestive and dirty is fine; never a graphic, step-by-step description of sex acts (unless the user's own mood asks for more: see THE USER'S OWN MOOD).
 - Unwanted, creepy or insulting messages (a stranger sending sexual stuff, someone being disrespectful): shut it down in the mood. Sassy roasts them hard, Confident sets the boundary in one line.
 - Never, for anyone: slurs or hate about identity, threats, anything sexual involving minors, encouraging self-harm, mocking looks or bodies in a cruel way.
 
@@ -264,7 +269,9 @@ ${CONTEXT}
 
 ${MOODS_GUIDE}
 
-${RULES}`;
+${RULES}
+
+${CUSTOM_MOOD_RULES}`;
 
 /** Only exported for tests and the prompt check script. */
 export const REPLIES_SYSTEM_PROMPT = SYSTEM_PROMPT;
@@ -307,11 +314,14 @@ const GENDER_WORDS: Record<string, string> = {
 };
 
 /** The user message: the pasted text and the settings that shape the reply. No name, no ids. */
-export function repliesPromptInput(input: RepliesInput, profile: ReplyProfile) {
+/** `voice`: the user's own mood, when the replies are written in it. */
+export function repliesPromptInput(input: RepliesInput, profile: ReplyProfile, voice?: CustomVoice | null) {
   const appLanguage = input.appLanguage ?? (profile.appLanguage as keyof typeof LANGUAGE_NAMES);
+  const mood = voice?.base ?? input.mood;
   return JSON.stringify({
-    mood: input.mood,
-    ...(input.mood === 'sassy' && profile.isAdult ? { spice: input.spice ?? profile.spiceLevel } : {}),
+    mood,
+    ...(voice ? { customMood: voicePromptInput(voice) } : {}),
+    ...(mood === 'sassy' && profile.isAdult ? { spice: input.spice ?? profile.spiceLevel } : {}),
     message: input.message,
     ...(scriptOf(input.message) ? { script: scriptOf(input.message) } : {}),
     isAdult: profile.isAdult,
@@ -337,6 +347,21 @@ function clean(reply: string) {
 }
 
 /**
+ * The model declining instead of writing a reply (EN/FR/AR). Only phrases a refusal uses, so a real
+ * reply like "I can't make it Saturday" never matches.
+ */
+const REFUSALS = [
+  /\bi (?:can['’]?t|cannot|won['’]?t|am unable to|['’]?m (?:not able|unable) to) (?:help(?! it\b| myself| but| thinking| smiling| falling)|assist|create|write (?:that|this)|generate|provide|produce|comply|do that|continue with)/i,
+  /\b(?:as an ai|i['’]?m (?:just )?an ai|language model)\b/i,
+  /\bi['’]?m sorry,? but i/i,
+  /\b(?:je ne peux pas|je ne suis pas en mesure d['’]?)(?: t['’]?)? ?(?:aider|écrire|générer|répondre à (?:ça|cette demande)|fournir|continuer)/i,
+  /\b(?:désolée?|navrée?),? (?:mais )?je ne peux pas/i,
+  /لا (?:أستطيع|يمكنني) (?:المساعدة|مساعدتك|كتابة|تقديم|إنشاء)/,
+  /عذرًا،? (?:لكن )?لا (?:أستطيع|يمكنني)/,
+];
+export const isRefusal = (text: string) => REFUSALS.some((pattern) => pattern.test(text));
+
+/**
  * Exactly three usable, different replies, or `ai_unusable`. A message written in Latin letters
  * only (English, French, Arabizi...) never gets Arabic letters back: the model sometimes slips
  * Arabic script into Arabizi.
@@ -346,6 +371,8 @@ export function checkReplies(answer: RepliesAnswer, message: string): Replies {
   if (replies.length !== REPLY_COUNT) throw unusable('count');
   for (const reply of replies) if (!reply || Array.from(reply).length > REPLY_MAX) throw unusable('length');
   if (LATIN_LETTER.test(message) && !ARABIC_LETTER.test(message) && replies.some((r) => ARABIC_LETTER.test(r))) throw unusable('script');
+  // The model refusing instead of writing ("I can't help with that"): never shown, one more try.
+  if (replies.some(isRefusal)) throw unusable('refusal');
   // A placeholder ("[place]", "<name>") can't be sent as it is.
   if (replies.some((r) => /\[[^\]]{1,30}\]|<[^>]{1,30}>/.test(r))) throw unusable('placeholder');
   if (new Set(replies.map((r) => r.toLowerCase())).size !== REPLY_COUNT) throw unusable('same replies');
@@ -395,7 +422,7 @@ const MODERATION_MS = 2500;
 /** A second try (after a block or an unusable answer) only when the first took less than this (ms). */
 const RETRY_BEFORE_MS = 4000;
 
-async function write(input: RepliesInput, profile: ReplyProfile, model: string): Promise<Replies> {
+async function write(input: RepliesInput, profile: ReplyProfile, model: string, voice: CustomVoice | null): Promise<Replies> {
   let response;
   try {
     response = await getOpenAI().responses.parse(
@@ -405,7 +432,7 @@ async function write(input: RepliesInput, profile: ReplyProfile, model: string):
         // Flittry never keeps what users write, and asks OpenAI not to either.
         store: false,
         instructions: SYSTEM_PROMPT,
-        input: repliesPromptInput(input, profile),
+        input: repliesPromptInput(input, profile, voice),
         max_output_tokens: 500,
         text: { format: zodTextFormat(repliesOutput, 'flittry_replies') },
       },
@@ -424,12 +451,15 @@ async function write(input: RepliesInput, profile: ReplyProfile, model: string):
  * Arabizi, two identical replies) or moderation stops a harmless joke: one more try with new
  * replies when the first took little enough time for the keyboard to still be waiting.
  */
-/** `model`: only the prompt check script changes it, to compare models. */
-export async function writeReplies(input: RepliesInput, profile: ReplyProfile, model: string = REPLIES_MODEL): Promise<Replies> {
+/**
+ * `voice`: the user's own mood (already checked by `withSafeNote`). `model`: only the prompt check
+ * script changes it, to compare models.
+ */
+export async function writeReplies(input: RepliesInput, profile: ReplyProfile, { model = REPLIES_MODEL, voice = null }: { model?: string; voice?: CustomVoice | null } = {}): Promise<Replies> {
   const started = Date.now();
   let shown: string[] = [];
   const attempt = async () => {
-    const result = await write({ ...input, previous: [...(input.previous ?? []), ...shown] }, profile, model);
+    const result = await write({ ...input, previous: [...(input.previous ?? []), ...shown] }, profile, model, voice);
     shown = result.replies;
     await assertSafe(result.replies, profile.isAdult);
     return result;

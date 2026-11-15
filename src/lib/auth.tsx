@@ -5,7 +5,7 @@ import { useCallback, useEffect, type ReactNode } from 'react';
 import { PixelRatio, Settings } from 'react-native';
 
 import { getAnswers, NAME_MAX_LENGTH } from '@/components/onboarding/answers';
-import { deleteAccount, deleteMoodRemote, fetchMoods, linkAccount, restoreAccount, saveAndSync, saveMoodRemote, unlinkAccount, type RemoteMood } from '@/lib/backend';
+import { checkMoodRemote, deleteAccount, deleteMoodRemote, fetchMoods, linkAccount, restoreAccount, saveAndSync, saveMoodRemote, unlinkAccount, type MoodVerdict, type RemoteMood } from '@/lib/backend';
 import { clearCustomMoods, getCustomMood, getCustomMoods, setCustomMoods, type CustomMood } from '@/lib/customMoods';
 import { env } from '@/lib/env';
 
@@ -257,7 +257,16 @@ function useClerkMoodActions() {
     [save],
   );
 
-  return { save, remove, duplicate };
+  /** May this account create a mood with this name and description? Null when it can't tell (offline). */
+  const check = useCallback(
+    async (mood: { name: string; instructions: string | null }) => {
+      const session = await getToken().catch(() => null);
+      return session ? checkMoodRemote(session, mood) : null;
+    },
+    [getToken],
+  );
+
+  return { save, remove, duplicate, check };
 }
 
 const notSignedIn = async () => 'not_signed_in';
@@ -265,4 +274,5 @@ export const useMoodActions: () => {
   save: (input: MoodInput) => Promise<string | null>;
   remove: (id: string) => Promise<string | null>;
   duplicate: (id: string, name: string) => Promise<string | null>;
-} = AUTH_READY ? useClerkMoodActions : () => ({ save: notSignedIn, remove: notSignedIn, duplicate: notSignedIn });
+  check: (mood: { name: string; instructions: string | null }) => Promise<MoodVerdict | null>;
+} = AUTH_READY ? useClerkMoodActions : () => ({ save: notSignedIn, remove: notSignedIn, duplicate: notSignedIn, check: async () => null });

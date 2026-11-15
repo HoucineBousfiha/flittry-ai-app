@@ -413,6 +413,25 @@ export async function saveMoodRemote(clerkSessionToken: string, mood: Omit<Remot
   return moodWrite(clerkSessionToken, { method: 'POST', body: JSON.stringify(mood) });
 }
 
+/** Who may create a mood with this name and description (`/api/moods/check`); null when offline. */
+export type MoodVerdict = 'ok' | 'adult_only' | 'blocked';
+export async function checkMoodRemote(clerkSessionToken: string, mood: { name: string; instructions: string | null }): Promise<MoodVerdict | null> {
+  if (!env.apiUrl) return null;
+  try {
+    const response = await fetch(`${env.apiUrl}/api/moods/check`, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'X-Clerk-Session': clerkSessionToken },
+      body: JSON.stringify(mood),
+    });
+    if (!response.ok) return null;
+    const { verdict } = (await response.json()) as { verdict: MoodVerdict };
+    return verdict;
+  } catch {
+    return null;
+  }
+}
+
 /** Deletes a mood. Null once the backend has it, else the error code. */
 export async function deleteMoodRemote(clerkSessionToken: string, id: string) {
   return moodWrite(clerkSessionToken, { method: 'DELETE', body: JSON.stringify({ id }) });

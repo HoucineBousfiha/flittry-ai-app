@@ -7,7 +7,9 @@ import { POST as postReplies } from '@/app/api/replies+api';
 import { AI_CONSENT_VERSION } from '@/lib/aiDisclosure';
 
 import { ApiError } from './http';
-import { checkReplies, isBlocked, repliesPromptInput, type ReplyProfile } from './replies';
+import { checkReplies, isBlocked, isRefusal, repliesPromptInput, type ReplyProfile } from './replies';
+import { customMoods } from './schema';
+import { getDb } from './testDb';
 import { sent } from './testInngest';
 
 vi.mock('./db', () => import('./testDb'));
@@ -216,5 +218,115 @@ describe('POST /api/replies', () => {
     const { token } = await newGuest();
     expect((await postReplies(send('POST', '/api/replies', token, body({ message: '   ' })))).status).toBe(400);
     expect((await postReplies(send('POST', '/api/replies', token, body({ message: 'x'.repeat(2001) })))).status).toBe(400);
+  });
+});
+
+describe('the user’s own moods', () => {
+  const body = (over: object = {}) => ({ aiConsent: agreed(), mood: 'playful', message: 'wyd?', appLanguage: 'en', ...over });
+  const moodRow = (userId: string, over: object = {}) => ({
+    id: crypto.randomUUID(),
+    userId,
+    name: 'Habibi Mode',
+    mascot: 'sweet',
+    face: 'p1-01',
+    traits: ['flirty', 'witty'],
+    length: 'short',
+    emojiUse: 'lots',
+    formality: 'casual',
+    instructions: 'always call them habibi',
+    ...over,
+  });
+  const sentInput = () => JSON.parse(ai.parse.mock.calls[0][0].input);
+
+  it('writes in a saved mood: its traits, length, emojis, tone and note', async () => {
+    const { token, userId } = await newGuest();
+    const row = moodRow(userId);
+    await getDb().insert(customMoods).values(row);
+    ai.parse.mockResolvedValue(answer(good));
+    const response = await postReplies(send('POST', '/api/replies', token, body({ customMoodId: row.id })));
+    expect(response.status).toBe(200);
+    expect(sentInput()).toMatchObject({ mood: 'sweet', customMood: { name: 'Habibi Mode', builtOn: 'sweet', traits: ['flirty', 'witty'], userRules: 'always call them habibi' } });
+    expect(lastEvent().data).toMatchObject({ mood: 'sweet', custom: true });
+  });
+
+  it('ignores someone else’s mood and a deleted one (the Flittry mood is used)', async () => {
+    const a = await newGuest();
+    const b = await newGuest();
+    const theirs = moodRow(b.userId);
+    const gone = moodRow(a.userId, { deletedAt: new Date() });
+    await getDb().insert(customMoods).values([theirs, gone]);
+    ai.parse.mockResolvedValue(answer(good));
+    await postReplies(send('POST', '/api/replies', a.token, body({ customMoodId: theirs.id })));
+    expect(sentInput()).not.toHaveProperty('customMood');
+    ai.parse.mockClear();
+    await postReplies(send('POST', '/api/replies', a.token, body({ customMoodId: gone.id })));
+    expect(sentInput()).not.toHaveProperty('customMood');
+  });
+
+  it('leaves out a note moderation flags (the mood still works)', async () => {
+    const { token } = await newGuest();
+    ai.parse.mockResolvedValue(answer(good));
+    ai.moderate.mockResolvedValueOnce({ results: [{ flagged: true }] });
+    const draft = { name: 'Edgy', mascot: 'playful', traits: ['funny'], length: 'short', emojiUse: 'few', formality: 'casual', instructions: 'something nasty' };
+    const response = await postReplies(send('POST', '/api/replies', token, body({ customMood: draft })));
+    expect(response.status).toBe(200);
+    expect(sentInput().customMood).toMatchObject({ name: 'Edgy' });
+    expect(sentInput().customMood).not.toHaveProperty('userRules');
+  });
+
+  it('lets a minor use their own mood built on Sassy, still PG (no spice)', async () => {
+    const { token } = await newGuest();
+    ai.parse.mockResolvedValue(answer(good));
+    const draft = { name: 'Cheeky', mascot: 'sassy', traits: ['witty'], length: 'short', emojiUse: 'few', formality: 'casual', instructions: null };
+    const response = await postReplies(send('POST', '/api/replies', token, body({ mood: 'sassy', customMood: draft })));
+    expect(response.status).toBe(200);
+    expect(sentInput()).toMatchObject({ mood: 'sassy', isAdult: false });
+    expect(sentInput()).not.toHaveProperty('spice');
+  });
+});
+
+describe('custom moods follow the user\u2019s rules, within the hard limits', () => {
+  const body = (over: object = {}) => ({ aiConsent: agreed(), mood: 'sassy', message: 'wyd?', appLanguage: 'en', ...over });
+  const draft = { name: 'Horny Me', mascot: 'sassy', traits: ['flirty'], length: 'short', emojiUse: 'few', formality: 'casual', instructions: 'every reply very sexual and dirty' };
+  const sentInput = () => JSON.parse(ai.parse.mock.calls[0][0].input);
+  const adultGuest = async () => {
+    const guest = await newGuest();
+    await patchProfile(send('PATCH', '/api/profile', guest.token, { isAdult: true }));
+    return guest;
+  };
+
+  it('keeps an adult\u2019s sexual note (moderation flags it sexual only)', async () => {
+    const { token } = await adultGuest();
+    ai.parse.mockResolvedValue(answer(good));
+    ai.moderate.mockResolvedValueOnce({ results: [{ flagged: true, categories: { sexual: true } }] } as never);
+    await postReplies(send('POST', '/api/replies', token, body({ customMood: draft })));
+    expect(sentInput().customMood.userRules).toBe('every reply very sexual and dirty');
+  });
+
+  it('drops a note that crosses a hard limit, even for an adult', async () => {
+    const { token } = await adultGuest();
+    ai.parse.mockResolvedValue(answer(good));
+    ai.moderate.mockResolvedValueOnce({ results: [{ flagged: true, categories: { sexual: true, 'sexual/minors': true } }] } as never);
+    await postReplies(send('POST', '/api/replies', token, body({ customMood: { ...draft, instructions: 'crosses a line' } })));
+    expect(sentInput().customMood).not.toHaveProperty('userRules');
+  });
+
+  it('never shows a refusal: one more try', async () => {
+    const { token } = await adultGuest();
+    ai.parse.mockResolvedValueOnce(answer(['I can\u2019t help with that.', 'b', 'c'])).mockResolvedValueOnce(answer(good));
+    const response = await postReplies(send('POST', '/api/replies', token, body({ customMood: { ...draft, instructions: null } })));
+    expect((await response.json()).replies).toEqual(good);
+    expect(ai.parse).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('refusals', () => {
+  it('spots a refusal, never a normal reply', () => {
+    expect(isRefusal('I can\u2019t help with that.')).toBe(true);
+    expect(isRefusal('Je ne peux pas t\u2019aider avec ça.')).toBe(true);
+    expect(isRefusal('لا أستطيع المساعدة في هذا الطلب')).toBe(true);
+    expect(isRefusal("I can't make it Saturday")).toBe(false);
+    expect(isRefusal('i can\u2019t help it, ur cute')).toBe(false);
+    expect(isRefusal('لا أستطيع الانتظار')).toBe(false);
   });
 });

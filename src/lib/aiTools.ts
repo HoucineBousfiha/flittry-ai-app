@@ -53,7 +53,7 @@ export type ReplySet = { replies: string[]; meanings?: string[] };
 
 /** Three replies to `message` in `mood`. `explainIn`: also what each one means (after Translate). */
 export async function writeReplies(
-  { message, mood, previous, explainIn }: { message: string; mood: Mood; previous?: string[]; explainIn?: TranslateTo },
+  { message, mood, previous, explainIn, customMoodId, customMood }: { message: string; mood: Mood; previous?: string[]; explainIn?: TranslateTo; customMoodId?: string; customMood?: CustomMoodDraft },
   signal: AbortSignal,
 ): Promise<ReplySet> {
   const p = profile();
@@ -68,10 +68,23 @@ export async function writeReplies(
       ...(mood === 'sassy' && p.adult ? { spice: p.spice } : {}),
       ...(previous?.length ? { previous: previous.slice(-9) } : {}),
       ...(explainIn ? { explainIn } : {}),
+      ...(customMoodId ? { customMoodId } : {}),
+      ...(customMood ? { customMood } : {}),
     },
     signal,
   );
 }
+
+/** A custom mood not saved yet (the creator's "Try your mood"), as the server reads it. */
+export type CustomMoodDraft = {
+  name: string;
+  mascot: Mood;
+  traits: string[];
+  length: string;
+  emojiUse: string;
+  formality: string;
+  instructions: string | null;
+};
 
 export type Translation = { from: string; translation: string };
 
@@ -84,7 +97,7 @@ export type TextTool = 'rewrite' | 'shorten' | 'expand';
 
 /** The user's own message, rewritten in `mood` (Rewrite), shorter or longer. */
 export async function runTextTool(
-  { action, text, mood, previous }: { action: TextTool; text: string; mood?: Mood; previous?: string[] },
+  { action, text, mood, previous, customMoodId }: { action: TextTool; text: string; mood?: Mood; previous?: string[]; customMoodId?: string },
   signal: AbortSignal,
 ): Promise<string> {
   const p = profile();
@@ -96,6 +109,7 @@ export async function runTextTool(
       text,
       gender: p.gender,
       ...(action === 'rewrite' && mood ? { mood, ...(mood === 'sassy' && p.adult ? { spice: p.spice } : {}) } : {}),
+      ...(action === 'rewrite' && customMoodId ? { customMoodId } : {}),
       ...(previous?.length ? { previous: previous.slice(-5) } : {}),
     },
     signal,

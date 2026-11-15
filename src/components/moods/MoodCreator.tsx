@@ -1,11 +1,14 @@
 import * as Haptics from 'expo-haptics';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { Image } from 'expo-image';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
+import { hasAiConsent } from '@/lib/aiConsent';
+import { writeReplies } from '@/lib/aiTools';
+import { useAiConsentGate } from '@/components/aiConsent/AiConsent';
 import { SheetButton } from '@/components/auth/AuthSheet';
 import { useFieldStyle } from '@/components/auth/PasswordFields';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -23,6 +26,7 @@ import { ReportLink } from '@/components/report/ReportSheet';
 import { isRTL, useT } from '@/i18n';
 import { CUSTOM_MOOD_LIMITS, MOOD_EMOJI_USES, MOOD_FORMALITIES, MOOD_LENGTHS, MOOD_TRAITS, type Mood, type MoodTrait } from '@/lib/answerOptions';
 import { useAccount, useMoodActions } from '@/lib/auth';
+import { saveAndSync } from '@/lib/backend';
 import { getCustomMood, useCustomMoods } from '@/lib/customMoods';
 import { faceUri } from '@/lib/imagekit';
 import { getFace, suggestFaces, type FaceData, type MoodSignals } from '@/lib/moodFaces';
@@ -38,8 +42,8 @@ import { Fonts, useTheme, type MoodId } from '@/theme';
  * Last, "Try your mood": a sample conversation, then Save.
  *
  * `?id=` edits a saved mood. Needs an account: moods are saved for it (`/api/moods` → Inngest →
- * `custom_moods`). The preview uses sample replies; the AI preview, moderating the note and the
- * subscriber lock come with M5/M8.
+ * `custom_moods`). "Try your mood" is written by the AI from the draft (`/api/replies` with
+ * `customMood`; the note is moderated there). The subscriber lock comes with M8.
  */
 const STEPS = ['name', 'voice', 'notes', 'meet', 'try'] as const;
 /** `picking`: the slot reel landing on the face, between the note and Meet your mood (`meet`). */
@@ -109,6 +113,13 @@ export function MoodCreator() {
       : { name: '', mascot: fallback, face: null, pickedFace: false, traits: [], length: 0, emojis: 1, tone: 0, notes: '' },
   );
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+  /**
+   * Who may create this mood is checked once, at the end, before "Try your mood" (so a minor never
+   * sees a sexual preview): `checking` meanwhile, then the 18+ sheet if needed. Save checks again on
+   * the server (`adultGate: 'save'`), so the gate can't be skipped.
+   */
+  const [checking, setChecking] = useState(false);
+  const [adultGate, setAdultGate] = useState<'try' | 'save' | null>(null);
   const index = step === 'saved' ? STEPS.length : step === 'picking' ? STEPS.indexOf('meet') : STEPS.indexOf(step);
   const name = draft.name.trim();
 
@@ -129,6 +140,12 @@ export function MoodCreator() {
     setSaving(false);
     if (failure) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      // The server checks again: a sexual mood needs 18+, nothing past Flittry's limits is kept.
+      if (failure === 'mood_adult_only') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+        return setAdultGate('save');
+      }
+      if (failure === 'mood_blocked') return Alert.alert(s.blockedTitle, s.blockedBody);
       const message = failure === 'mood_limit' ? s.errorLimit(CUSTOM_MOOD_LIMITS.perAccount) : failure === 'adult_only' ? tr.home.moodLocked : failure === 'network' ? s.errorNetwork : s.errorGeneric;
       return Alert.alert(s.errorTitle, message);
     }
@@ -136,12 +153,39 @@ export function MoodCreator() {
     setStep('saved');
   };
 
-  const canContinue = (step !== 'name' || name.length > 0) && !saving;
+  const canContinue = (step !== 'name' || name.length > 0) && !saving && !checking;
+
+  /**
+   * Before "Try your mood": may this account create it? A mood meant for sexual texts (its name or
+   * description) needs 18+: the sheet offers to update the age; one past Flittry's limits can't be
+   * used. Offline: carry on (Save checks again, and a minor's preview stays clean anyway).
+   */
+  const checkThenTry = async () => {
+    setChecking(true);
+    const verdict = await moods.check({ name, instructions: draft.notes.trim() || null });
+    setChecking(false);
+    if (verdict === 'adult_only') {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      return setAdultGate('try');
+    }
+    if (verdict === 'blocked') {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      return Alert.alert(s.blockedTitle, s.blockedBody);
+    }
+    setStep('try');
+  };
+
   const next = () => {
     if (!canContinue) return;
     Haptics.selectionAsync().catch(() => {});
     if (step === 'try') return save();
     if (step === 'saved') return goBack();
+    if (STEPS[index + 1] === 'try') return void checkThenTry();
+    proceed();
+  };
+
+  /** To the next step (the description already checked). */
+  const proceed = () => {
     const upcoming = STEPS[index + 1];
     // Meet your mood: Flittry picks the face from everything entered (unless the user already chose
     // one), and the slot reel lands on it first. Try your mood comes last, with Save.
@@ -164,7 +208,7 @@ export function MoodCreator() {
     ]);
   };
 
-  const cta = step === 'try' ? s.save : step === 'saved' ? s.done : tr.common.continue;
+  const cta = checking ? s.checking : step === 'try' ? s.save : step === 'saved' ? s.done : tr.common.continue;
 
   // Your own moods belong to an account: signed out (or signed out meanwhile), back to Your moods.
   if (account.loaded && !account.signedIn && step !== 'saved') return <Redirect href="/moods" />;
@@ -212,7 +256,93 @@ export function MoodCreator() {
           <PrimaryButton label={saving ? s.saving : cta} locked={!canContinue} onPress={next} />
         </View>
       </KeyboardAvoidingView>
+      {adultGate && (
+        <AdultGateSheet
+          mood={{ name, instructions: draft.notes.trim() || null }}
+          onClose={() => setAdultGate(null)}
+          onEdit={() => {
+            // Back to the description (the name is one step further back).
+            setAdultGate(null);
+            setStep('notes');
+          }}
+          onAllowed={() => {
+            const from = adultGate;
+            setAdultGate(null);
+            if (from === 'save') void save();
+            else setStep('try');
+          }}
+        />
+      )}
     </Screen>
+  );
+}
+
+/**
+ * "This mood is for 18+": the description is sexual and the account isn't marked 18 or older. Yes
+ * saves the age the way Settings' switch does, waits until the server has it (the check asks again,
+ * a few times), then carries on where the user was, the draft kept. Or: change the description.
+ */
+function AdultGateSheet({
+  mood,
+  onClose,
+  onEdit,
+  onAllowed,
+}: {
+  mood: { name: string; instructions: string | null };
+  onClose: () => void;
+  onEdit: () => void;
+  onAllowed: () => void;
+}) {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  const s = tr.moodCreator;
+  const moods = useMoodActions();
+  const [status, setStatus] = useState<'ask' | 'waiting' | 'still'>('ask');
+
+  const confirm = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setStatus('waiting');
+    saveAndSync({ adult: true });
+    // The age reaches the server through the profile sync (a second or two): ask until it has it.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const verdict = await moods.check(mood);
+      if (verdict === 'ok') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        return onAllowed();
+      }
+      if (verdict === 'blocked') return onEdit();
+    }
+    setStatus('still');
+  };
+
+  return (
+    <BottomSheet visible onClose={onClose} closeLabel={tr.common.close}>
+      {(dismiss) => (
+        <View style={{ gap: ob.space.md, paddingBottom: ob.space.sm }}>
+          <View style={{ alignItems: 'center', gap: ob.space.sm }}>
+            <View style={{ width: ob.s(56), height: ob.s(56), borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: `${t.accent}1F` }}>
+              <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(18), color: t.accent }}>18+</Text>
+            </View>
+            <Text accessibilityRole="header" style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(22), color: t.ink, textAlign: 'center' }}>
+              {s.adultTitle}
+            </Text>
+            <Text style={{ fontFamily: Fonts.body, fontSize: ob.body.size, lineHeight: ob.body.line, color: t.inkMuted, textAlign: 'center' }}>
+              {status === 'still' ? s.adultStill : s.adultBody}
+            </Text>
+          </View>
+          {status === 'still' ? (
+            <PrimaryButton label={tr.common.close} onPress={dismiss} />
+          ) : (
+            <PrimaryButton label={status === 'waiting' ? s.adultWaiting : s.adultConfirm} locked={status === 'waiting'} onPress={() => void confirm()} />
+          )}
+          <Pressable accessibilityRole="button" onPress={onEdit} hitSlop={8} style={({ pressed }) => ({ alignSelf: 'center', paddingVertical: ob.s(6), opacity: pressed ? 0.6 : 1 })}>
+            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: t.accent }}>{s.adultEdit}</Text>
+          </Pressable>
+        </View>
+      )}
+    </BottomSheet>
   );
 }
 
@@ -432,7 +562,9 @@ function NotesStep({ draft, set }: StepProps) {
           selectionColor={t.violetDeep}
           accessibilityLabel={s.instructionsTitle}
           textAlignVertical="top"
-          style={[field, { height: ob.s(130), paddingTop: ob.s(14), paddingBottom: ob.s(28), marginTop: ob.space.sm }]}
+          // A real description (up to 500 characters): the field grows with it, then scrolls.
+          scrollEnabled
+          style={[field, { height: undefined, minHeight: ob.s(150), maxHeight: ob.s(260), paddingTop: ob.s(14), paddingBottom: ob.s(28), marginTop: ob.space.sm }]}
         />
         <Text style={{ position: 'absolute', bottom: ob.s(10), end: ob.s(16), fontFamily: Fonts.bodySemi, fontSize: ob.s(12), color: t.inkSoft }}>
           {draft.notes.length}/{NOTE_MAX}
@@ -541,14 +673,66 @@ function MeetStep(props: FaceProps) {
   );
 }
 
-/** Try your mood, the last step: the mood answering a sample message (sample replies until the AI), then Save. */
+/**
+ * Try your mood, the last step: the mood answering a sample message, written for real by Flittry's
+ * AI from the draft (traits, length, emojis, tone, note; not saved yet), then Save. Without AI
+ * consent, or when the AI fails, sample replies stand in, with a way to hear it for real.
+ */
 function TryStep({ draft }: { draft: Draft }) {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
   const s = tr.moodCreator;
-  const replies = s.previewReplies[draft.mascot];
   const name = draft.name.trim();
+  const samples = s.previewReplies[draft.mascot];
+  const { requireAiConsent, sheet } = useAiConsentGate();
+  /** null: not asked yet (sample replies); 'loading'; the AI's replies; or 'failed'. */
+  const [ai, setAi] = useState<string[] | 'loading' | 'failed' | null>(null);
+  const shown = useRef<string[]>([]);
+  const abort = useRef<AbortController | null>(null);
+
+  const write = () =>
+    requireAiConsent(async () => {
+      abort.current?.abort();
+      const controller = new AbortController();
+      abort.current = controller;
+      setAi('loading');
+      try {
+        const { replies } = await writeReplies(
+          {
+            message: s.sampleMessage,
+            mood: draft.mascot,
+            previous: shown.current,
+            customMood: {
+              name,
+              mascot: draft.mascot,
+              traits: draft.traits,
+              length: MOOD_LENGTHS[draft.length],
+              emojiUse: MOOD_EMOJI_USES[draft.emojis],
+              formality: MOOD_FORMALITIES[draft.tone],
+              instructions: draft.notes.trim() || null,
+            },
+          },
+          controller.signal,
+        );
+        if (controller.signal.aborted) return;
+        shown.current = [...shown.current, ...replies];
+        setAi(replies);
+      } catch {
+        if (!controller.signal.aborted) setAi('failed');
+      }
+    });
+
+  // With AI consent already given, the real replies start at once.
+  useEffect(() => {
+    if (hasAiConsent()) write();
+    return () => abort.current?.abort();
+    // Only when the step opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const real = Array.isArray(ai);
+  const replies = real ? ai : samples;
   return (
     <View style={{ gap: ob.space.md }}>
       <Title>{s.tryTitle}</Title>
@@ -564,16 +748,38 @@ function TryStep({ draft }: { draft: Draft }) {
         <View style={{ alignSelf: 'flex-start', marginTop: ob.space.xs }}>
           <IncomingBubble text={s.sampleMessage} />
         </View>
-        {replies.map((reply, i) => (
-          <Animated.View key={reply} entering={FadeIn.delay(200 + i * 220).duration(280)} style={{ alignSelf: 'flex-end', maxWidth: '88%' }}>
-            <OutgoingBubble text={reply} />
+        {ai === 'loading' ? (
+          <Animated.View entering={FadeIn.duration(200)} style={{ alignSelf: 'flex-end' }}>
+            <OutgoingBubble text={s.previewWriting(name)} />
           </Animated.View>
-        ))}
+        ) : (
+          replies.map((reply, i) => (
+            <Animated.View key={`${reply}-${i}`} entering={FadeIn.delay(150 + i * 200).duration(280)} style={{ alignSelf: 'flex-end', maxWidth: '88%' }}>
+              <OutgoingBubble text={reply} />
+            </Animated.View>
+          ))
+        )}
       </GlassCard>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: ob.space.sm, marginHorizontal: ob.s(4) }}>
-        <Text style={{ flex: 1, fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkSoft }}>{s.previewDemo}</Text>
-        <ReportLink target={{ kind: 'custom_mood', screen: 'mood/new', mood: draft.mascot, demo: true, content: `${name}: ${replies.join(' / ')}` }} />
+        <Text style={{ flex: 1, fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkSoft }}>
+          {real ? s.previewReal : ai === 'failed' ? s.previewFailed : ai === 'loading' ? '' : s.previewDemo}
+        </Text>
+        {ai !== 'loading' && <ReportLink target={{ kind: 'custom_mood', screen: 'mood/new', mood: draft.mascot, demo: !real, content: `${name}: ${replies.join(' / ')}` }} />}
       </View>
+      {ai !== 'loading' && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            Haptics.selectionAsync().catch(() => {});
+            write();
+          }}
+          hitSlop={8}
+          style={({ pressed }) => ({ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: ob.s(6), paddingVertical: ob.s(10), paddingHorizontal: ob.s(18), borderRadius: 999, borderWidth: 1.5, borderColor: t.rowSelectedBorder, opacity: pressed ? 0.6 : 1 })}>
+          <SymbolView name={real ? 'arrow.clockwise' : 'sparkles'} size={ob.s(15)} weight="semibold" tintColor={t.accent} />
+          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: t.accent }}>{real ? s.previewAgain : s.previewTryReal}</Text>
+        </Pressable>
+      )}
+      {sheet}
     </View>
   );
 }

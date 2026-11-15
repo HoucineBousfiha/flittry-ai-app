@@ -5,6 +5,7 @@ import { ApiError, readBody, route } from '@/server/http';
 import { inngest } from '@/server/inngest/client';
 import { textToolUsed } from '@/server/inngest/events';
 import { assertAiConsent } from '@/server/profile';
+import { savedVoice, withSafeNote } from '@/server/customMoodVoice';
 import { assertMoodAllowed } from '@/server/replies';
 import { Sentry } from '@/server/sentry';
 import { runTextTool, textToolBody } from '@/server/textTools';
@@ -24,8 +25,10 @@ export const POST = route('/api/text-tools', async (request) => {
   const user = await requireUser(request);
   const input = await readBody(request, textToolBody);
   assertAiConsent({ aiConsent: newestAiConsent(user.aiConsent, input.aiConsent) });
-  // Rewrite in Sassy: adults only, as everywhere.
-  if (input.action === 'rewrite' && input.mood) assertMoodAllowed(input.mood, user.isAdult);
+  // Rewrite in the user's own mood (its note moderated first), else a Flittry mood: Sassy for adults.
+  const found = input.action === 'rewrite' && input.customMoodId ? await savedVoice(user.id, input.customMoodId) : null;
+  const voice = found ? await withSafeNote(found, user.isAdult) : null;
+  if (input.action === 'rewrite' && input.mood && !voice) assertMoodAllowed(input.mood, user.isAdult);
   Sentry.setUser({ id: user.id });
 
   const started = Date.now();
@@ -36,7 +39,7 @@ export const POST = route('/api/text-tools', async (request) => {
   try {
     // The keyboard's gender when it sent one (the app's latest), else the saved one.
     const saved = GENDERS.find((g) => g === user.gender) ?? null;
-    const result = await runTextTool({ ...input, gender: input.gender !== undefined ? input.gender : saved, isAdult: user.isAdult });
+    const result = await runTextTool({ ...input, gender: input.gender !== undefined ? input.gender : saved, isAdult: user.isAdult, voice });
     await record('written');
     return Response.json(result);
   } catch (error) {

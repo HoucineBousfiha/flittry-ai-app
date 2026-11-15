@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { POST as createGuest } from '@/app/api/guest+api';
 import { POST as link } from '@/app/api/account/link+api';
 import { DELETE as deleteRoute, GET as listRoute, POST as saveRoute } from '@/app/api/moods+api';
+import { POST as checkRoute } from '@/app/api/moods/check+api';
 
 import { deleteCustomMood, saveCustomMood } from './actions';
 import { getDb } from './db';
@@ -14,6 +15,18 @@ import { customMoods, users } from './schema';
 import { sent } from './testInngest';
 
 vi.mock('./db', () => import('./testDb'));
+// Moderation: nothing flagged unless a test says otherwise.
+// Luna's read of the mood's intent: not sexual unless a test says otherwise.
+const ai = vi.hoisted(() => ({
+  moderate: vi.fn(async (_body: unknown) => ({ results: [{ flagged: false, categories: {} as Record<string, boolean> }] })),
+  parse: vi.fn(async (_body: unknown) => ({ output_parsed: { sexual: false } })),
+}));
+vi.mock('./openai', () => ({
+  AI_MODEL: 'gpt-6-luna',
+  AI_REASONING: { effort: 'none' },
+  MODERATION_MODEL: 'omni-moderation-latest',
+  getOpenAI: () => ({ moderations: { create: ai.moderate }, responses: { parse: ai.parse } }),
+}));
 vi.mock('./inngest/client', () => import('./testInngest'));
 // The Clerk session is "valid" when it's `clerk:<user id>`.
 vi.mock('./clerk', async (importOriginal) => {
@@ -122,7 +135,7 @@ describe('custom moods (/api/moods, save-custom-mood, delete-custom-mood)', () =
 
   it('checks every field', async () => {
     const { session } = await account();
-    for (const bad of [{ name: '' }, { name: 'x'.repeat(25) }, { traits: ['flirty', 'funny', 'bold', 'calm'] }, { traits: ['nope'] }, { instructions: 'x'.repeat(151) }, { mascot: 'unicorn' }, { face: 'p9-99' }]) {
+    for (const bad of [{ name: '' }, { name: 'x'.repeat(25) }, { traits: ['flirty', 'funny', 'bold', 'calm'] }, { traits: ['nope'] }, { instructions: 'x'.repeat(501) }, { mascot: 'unicorn' }, { face: 'p9-99' }]) {
       expect((await send('POST', session, mood(bad))).status).toBe(400);
     }
   });
@@ -145,5 +158,51 @@ describe('custom moods (/api/moods, save-custom-mood, delete-custom-mood)', () =
     const [row] = await getDb().select().from(users).where(eq(users.clerkUserId, clerkUserId));
     await getDb().delete(users).where(eq(users.id, row.id));
     expect(await getDb().select().from(customMoods).where(eq(customMoods.userId, row.id))).toEqual([]);
+  });
+});
+
+describe('who may create a mood (/api/moods/check, and saving)', () => {
+  const flag = (...categories: string[]) => ai.moderate.mockResolvedValueOnce({ results: [{ flagged: true, categories: Object.fromEntries(categories.map((c) => [c, true])) }] });
+  const check = async (session: string, body: { name: string; instructions: string | null }) =>
+    (await (await checkRoute(new Request('http://test/api/moods/check', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Clerk-Session': session }, body: JSON.stringify(body) }))).json()).verdict;
+  const horny = { name: 'Horny Me', instructions: 'every reply very sexual and dirty' };
+
+  it('a sexual mood is 18+ only: a minor is told so, and saving is refused', async () => {
+    const { session } = await account();
+    flag('sexual');
+    expect(await check(session, horny)).toBe('adult_only');
+    flag('sexual');
+    const response = await send('POST', session, mood(horny));
+    expect(response.status).toBe(403);
+    expect((await response.json()).error.code).toBe('mood_adult_only');
+  });
+
+  it('an adult may create it', async () => {
+    const { session } = await account(true);
+    flag('sexual');
+    expect(await check(session, horny)).toBe('ok');
+    flag('sexual');
+    expect((await send('POST', session, mood(horny))).status).toBe(202);
+  });
+
+  it('nothing that crosses a hard limit, for anyone', async () => {
+    const { session } = await account(true);
+    flag('sexual', 'sexual/minors');
+    expect(await check(session, { name: 'x', instructions: 'crosses a line' })).toBe('blocked');
+    flag('hate');
+    const response = await send('POST', session, mood({ instructions: 'crosses a line' }));
+    expect(response.status).toBe(422);
+    expect((await response.json()).error.code).toBe('mood_blocked');
+  });
+
+  it('the name alone is enough ("Horny Me": moderation lets it through, the intent check doesn\u2019t)', async () => {
+    const { session } = await account();
+    ai.parse.mockResolvedValueOnce({ output_parsed: { sexual: true } });
+    expect(await check(session, { name: 'Horny Me', instructions: null })).toBe('adult_only');
+  });
+
+  it('a clean mood is fine for everyone', async () => {
+    const { session } = await account();
+    expect(await check(session, { name: 'Office Pro', instructions: 'polite and direct' })).toBe('ok');
   });
 });
