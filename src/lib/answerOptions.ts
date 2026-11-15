@@ -28,7 +28,8 @@ export const MOOD_TRAITS = ['flirty', 'funny', 'sweet', 'witty', 'bold', 'calm',
 export const MOOD_LENGTHS = ['short', 'medium', 'long'] as const;
 export const MOOD_EMOJI_USES = ['none', 'few', 'lots'] as const;
 export const MOOD_FORMALITIES = ['casual', 'balanced', 'formal'] as const;
-export const CUSTOM_MOOD_LIMITS = { name: 24, traits: 3, note: 150, perAccount: 20 } as const;
+/** `note`: the user's own description of the mood (its rules for the AI), 500 characters. */
+export const CUSTOM_MOOD_LIMITS = { name: 24, traits: 3, note: 500, perAccount: 20 } as const;
 
 export type MoodTrait = (typeof MOOD_TRAITS)[number];
 export type MoodLength = (typeof MOOD_LENGTHS)[number];

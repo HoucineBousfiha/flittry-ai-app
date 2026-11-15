@@ -19,7 +19,9 @@ import { INPUT_ALIGN, getLanguage, useT } from '@/i18n';
 import { useActiveCustomMood } from '@/lib/activeMood';
 import { failureOf, runTextTool, translateChoices, translateText, writeReplies, TRANSLATE_TO, type ToolFailure, type TranslateTo } from '@/lib/aiTools';
 import { SPICE_LEVELS, type SpiceLevel } from '@/lib/answerOptions';
-import { useCustomMoods } from '@/lib/customMoods';
+import { useCustomMoods, type CustomMood } from '@/lib/customMoods';
+import { getFace } from '@/lib/moodFaces';
+import { MoodFace } from '@/components/moods/MoodFace';
 import type { ReportTarget } from '@/lib/reports';
 import { toolIconUri } from '@/lib/imagekit';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
@@ -66,6 +68,8 @@ export function WriteSheet({ initialText = '', initialMode = 'their', onClose }:
   const [text, setText] = useState(initialText);
   const [tool, setTool] = useState<Tool>(TOOLS[initialMode][0]);
   const [mood, setMood] = useState<MoodId>(homeMood);
+  /** One of the user's own moods (its id), when picked: the server writes in its voice; `mood` is its base. */
+  const [customId, setCustomId] = useState<string | null>(() => (customMoods.some((m) => m.id === activeCustom && !m.locked) ? activeCustom : null));
   // Translate's languages: the user's writing languages first, then all the others.
   const choices = translateChoices(answers.languages, getLanguage());
   // The target starts on the app language (their own), else their first writing language.
@@ -78,9 +82,9 @@ export function WriteSheet({ initialText = '', initialMode = 'their', onClose }:
   const abort = useRef<AbortController | null>(null);
   const { requireAiConsent, sheet } = useAiConsentGate();
 
-  const keyOf = (o: { tool: Tool; mood: MoodId; to: TranslateTo; explainIn?: TranslateTo; text: string }) =>
-    [o.tool, usesMood(o.tool) ? o.mood : '', o.tool === 'translate' ? o.to : '', o.tool === 'replies' ? (o.explainIn ?? '') : '', o.text.trim()].join('|');
-  const current = { tool, mood, to, explainIn, text };
+  const keyOf = (o: { tool: Tool; mood: MoodId; customId: string | null; to: TranslateTo; explainIn?: TranslateTo; text: string }) =>
+    [o.tool, usesMood(o.tool) ? (o.customId ?? o.mood) : '', o.tool === 'translate' ? o.to : '', o.tool === 'replies' ? (o.explainIn ?? '') : '', o.text.trim()].join('|');
+  const current = { tool, mood, customId, to, explainIn, text };
   const result = results[keyOf(current)];
 
   /** Runs a tool (`again`: new versions, different from the ones shown). Every value is passed in, never read from state. */
@@ -101,7 +105,7 @@ export function WriteSheet({ initialText = '', initialMode = 'their', onClose }:
       try {
         let done: Result;
         if (o.tool === 'replies') {
-          const set = await writeReplies({ message, mood: o.mood, previous: shown, explainIn: o.explainIn }, controller.signal);
+          const set = await writeReplies({ message, mood: o.mood, previous: shown, explainIn: o.explainIn, customMoodId: o.customId ?? undefined }, controller.signal);
           done = { status: 'done', items: set.replies, meanings: set.meanings, shown };
         } else if (o.tool === 'translate') {
           const { from, translation } = await translateText({ text: message, to: o.to }, controller.signal);
@@ -120,7 +124,7 @@ export function WriteSheet({ initialText = '', initialMode = 'their', onClose }:
           }
           done = { status: 'done', items: [translation], from, shown };
         } else {
-          const edited = await runTextTool({ action: o.tool, text: message, mood: o.mood, previous: shown }, controller.signal);
+          const edited = await runTextTool({ action: o.tool, text: message, mood: o.mood, previous: shown, customMoodId: o.customId ?? undefined }, controller.signal);
           done = { status: 'done', items: [edited], shown };
         }
         if (controller.signal.aborted) return;
@@ -147,6 +151,7 @@ export function WriteSheet({ initialText = '', initialMode = 'their', onClose }:
     const o = { ...current, ...next };
     if (next.tool) setTool(next.tool);
     if (next.mood) setMood(next.mood);
+    if ('customId' in next) setCustomId(next.customId ?? null);
     if (next.to) setTo(next.to);
     if ('explainIn' in next) setExplainIn(next.explainIn);
     Haptics.selectionAsync().catch(() => {});
@@ -215,8 +220,15 @@ export function WriteSheet({ initialText = '', initialMode = 'their', onClose }:
 
             {usesMood(tool) && (
               <Animated.View entering={FadeIn.duration(180)} style={{ marginTop: ob.s(14), gap: ob.s(10) }}>
-                <MoodRow mood={mood} adult={answers.adult} onPick={(m) => choose({ mood: m })} />
-                {mood === 'sassy' && answers.adult && <SpiceRow value={answers.spice} onPick={pickSpice} />}
+                <MoodRow
+                  mood={mood}
+                  customId={customId}
+                  custom={customMoods.filter((m) => !m.locked)}
+                  adult={answers.adult}
+                  onPick={(m) => choose({ mood: m, customId: null })}
+                  onPickCustom={(m) => choose({ mood: m.mascot as MoodId, customId: m.id })}
+                />
+                {mood === 'sassy' && !customId && answers.adult && <SpiceRow value={answers.spice} onPick={pickSpice} />}
               </Animated.View>
             )}
 
@@ -235,7 +247,7 @@ export function WriteSheet({ initialText = '', initialMode = 'their', onClose }:
             )}
 
             <View style={{ marginTop: ob.s(18) }}>
-              <ResultBody tool={tool} mood={mood} result={result} from={result?.status === 'done' ? result.from : undefined} />
+              <ResultBody tool={tool} mood={mood} moodName={customMoods.find((m) => m.id === customId)?.name} result={result} from={result?.status === 'done' ? result.from : undefined} />
             </View>
           </ScrollView>
 
@@ -476,36 +488,56 @@ function ToolChip({ tool, label, selected, onPress }: { tool: Tool; label: strin
 }
 
 /** The five moods, small (Sassy needs 18+). */
-function MoodRow({ mood, adult, onPick }: { mood: MoodId; adult: boolean; onPick: (mood: MoodId) => void }) {
+function MoodRow({
+  mood,
+  customId,
+  custom,
+  adult,
+  onPick,
+  onPickCustom,
+}: {
+  mood: MoodId;
+  customId: string | null;
+  custom: CustomMood[];
+  adult: boolean;
+  onPick: (mood: MoodId) => void;
+  onPickCustom: (mood: CustomMood) => void;
+}) {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
   const size = ob.s(44);
+  const cell = size + ob.s(18);
+  const bubble = (key: string, label: string, on: boolean, locked: boolean, art: React.ReactNode, onPress: () => void, ring?: string) => (
+    <Pressable
+      key={key}
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityHint={locked ? tr.home.moodLocked : undefined}
+      accessibilityState={{ selected: on, disabled: locked }}
+      disabled={locked}
+      onPress={() => !on && onPress()}
+      style={({ pressed }) => ({ width: custom.length ? cell : undefined, flex: custom.length ? undefined : 1, alignItems: 'center', transform: [{ scale: pressed ? 0.93 : 1 }] })}>
+      <View style={{ width: size, height: size, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: on ? (ring ?? t.accent) : 'transparent' }}>{art}</View>
+      <Text numberOfLines={1} style={{ maxWidth: cell, marginTop: ob.s(3), fontFamily: on ? Fonts.bodyBold : Fonts.bodySemi, fontSize: ob.s(11.5), color: on ? t.accent : t.inkMuted }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+  const five = ONBOARDING_MOODS.map((m) =>
+    bubble(m, tr.moods[m], !customId && m === mood, m === 'sassy' && !adult, <Mascot mood={m} set="hero" size={size - ob.s(8)} glow={false} gray={m === 'sassy' && !adult} />, () => onPick(m)),
+  );
+  // The user's own moods after the five (they scroll sideways when there are some).
+  const own = custom.map((m) =>
+    bubble(m.id, m.name, m.id === customId, false, <MoodFace face={m.face} mood={m.mascot} size={size - ob.s(8)} />, () => onPickCustom(m), getFace(m.face)?.color),
+  );
+  if (!custom.length) return <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>{five}</View>;
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      {ONBOARDING_MOODS.map((m) => {
-        const locked = m === 'sassy' && !adult;
-        const on = m === mood;
-        return (
-          <Pressable
-            key={m}
-            accessibilityRole="radio"
-            accessibilityLabel={tr.moods[m]}
-            accessibilityHint={locked ? tr.home.moodLocked : undefined}
-            accessibilityState={{ selected: on, disabled: locked }}
-            disabled={locked}
-            onPress={() => !on && onPick(m)}
-            style={({ pressed }) => ({ flex: 1, alignItems: 'center', transform: [{ scale: pressed ? 0.93 : 1 }] })}>
-            <View style={{ width: size, height: size, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: on ? t.accent : 'transparent' }}>
-              <Mascot mood={m} set="hero" size={size - ob.s(8)} glow={false} gray={locked} />
-            </View>
-            <Text numberOfLines={1} style={{ marginTop: ob.s(3), fontFamily: on ? Fonts.bodyBold : Fonts.bodySemi, fontSize: ob.s(11.5), color: on ? t.accent : t.inkMuted }}>
-              {tr.moods[m]}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -ob.gutter }} contentContainerStyle={{ paddingHorizontal: ob.gutter - ob.s(6), alignItems: 'flex-start' }}>
+      {five}
+      <View style={{ width: 1, height: size * 0.6, marginTop: size * 0.2, marginHorizontal: ob.s(4), backgroundColor: t.divider }} />
+      {own}
+    </ScrollView>
   );
 }
 
@@ -523,14 +555,15 @@ function SpiceRow({ value, onPick }: { value: SpiceLevel; onPick: (level: SpiceL
 }
 
 /** What the tool gave (its actions are in the footer): loading, the result, or what went wrong. */
-function ResultBody({ tool, mood, result, from }: { tool: Tool; mood: MoodId; result: Result | undefined; from?: string }) {
+/** `moodName`: the user's own mood's name, when it's the one writing. */
+function ResultBody({ tool, mood, moodName, result, from }: { tool: Tool; mood: MoodId; moodName?: string; result: Result | undefined; from?: string }) {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
   const s = tr.write;
   if (!result) return null;
   if (result.status === 'loading') {
-    const line = tool === 'translate' ? s.translating : usesMood(tool) ? s.writing(tr.moods[mood]) : s.working;
+    const line = tool === 'translate' ? s.translating : usesMood(tool) ? s.writing(moodName ?? tr.moods[mood]) : s.working;
     return (
       <View style={{ gap: ob.s(8) }}>
         <Label text={line} />

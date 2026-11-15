@@ -38,6 +38,8 @@ enum RepliesClient {
         var gender: String? = nil
         /// Opened from Translate: also ask what each reply means in this language ("en", "fr", "ar").
         var explainIn: String? = nil
+        /// One of the user's own moods (its id): the server writes in its voice (traits, note…).
+        var customMoodId: String? = nil
     }
 
     /// Three replies and, when asked (from Translate), what each one means in the user's language.
@@ -74,7 +76,8 @@ enum RepliesClient {
         if let spice = request.spice, request.mood == .sassy { body["spice"] = spice }
         if let gender = request.gender, genders.contains(gender) { body["gender"] = gender }
         if !request.previous.isEmpty { body["previous"] = Array(request.previous.suffix(9)) }
-        if let explainIn = request.explainIn, ["en", "fr", "ar"].contains(explainIn) { body["explainIn"] = explainIn }
+        if let explainIn = request.explainIn, TranslatePanel.languages.contains(explainIn) { body["explainIn"] = explainIn }
+        if let id = request.customMoodId, UUID(uuidString: id) != nil { body["customMoodId"] = id.lowercased() }
         post("/api/replies", body: body, apiUrl: apiUrl, hasFullAccess: hasFullAccess, as: RepliesAnswer.self, done: done) { answer in
             let replies = answer.replies.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
             let meanings = answer.meanings?.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -101,8 +104,9 @@ enum RepliesClient {
 
     /// Shorten, Expand or Rewrite the user's message ("shorten", "expand", "rewrite"). `previous`:
     /// versions already shown. `mood` / `spice`: Rewrite's (the space bar's mood, Sassy's spice).
-    static func textTool(_ action: String, text: String, previous: [String], mood: Mood? = nil, spice: String? = nil, consent: AiConsent?, gender: String?, apiUrl: String?, hasFullAccess: Bool, done: @escaping (Result<String, Failure>) -> Void) {
+    static func textTool(_ action: String, text: String, previous: [String], mood: Mood? = nil, spice: String? = nil, customMoodId: String? = nil, consent: AiConsent?, gender: String?, apiUrl: String?, hasFullAccess: Bool, done: @escaping (Result<String, Failure>) -> Void) {
         var body: [String: Any] = ["action": action, "text": String(text.prefix(2000)), "aiConsent": consentJSON(consent)]
+        if let id = customMoodId, UUID(uuidString: id) != nil, action == "rewrite" { body["customMoodId"] = id.lowercased() }
         if let mood { body["mood"] = mood.rawValue }
         if let spice, mood == .sassy { body["spice"] = spice }
         if !previous.isEmpty { body["previous"] = Array(previous.suffix(5)) }

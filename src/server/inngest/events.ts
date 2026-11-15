@@ -116,6 +116,8 @@ export const repliesWritten = eventType('flittry/replies.written', {
   schema: z.object({
     userId,
     mood: z.enum(MOODS),
+    /** Written in one of the user's own moods (`mood`: the one it's built on). */
+    custom: z.boolean().optional(),
     again: z.boolean(),
     outcome: z.string().min(1),
     ms: z.number().int().nonnegative(),

@@ -116,6 +116,9 @@ struct KeyboardStrings {
     let toolNeedsApp: String
     /// Translate when it failed, without Full Access, or before the app was opened.
     let translateFailed: String
+    /// Translate's language search (from the language list), and when nothing matches.
+    let searchLanguage: String
+    let noLanguage: String
     let translateNeedsFullAccess: String
     let translateNeedsApp: String
     /// Sassy's spice chips in the replies header (by level id), and what VoiceOver calls them.
@@ -235,6 +238,8 @@ struct KeyboardStrings {
         toolNeedsFullAccess: "This needs Full Access: Settings → General → Keyboard → Keyboards → Flittry.",
         toolNeedsApp: "Open the Flittry app once so the keyboard can do this.",
         translateFailed: "Couldn’t translate this time. Tap Translate again.",
+        searchLanguage: "Search a language",
+        noLanguage: "No language found",
         translateNeedsFullAccess: "Translate needs Full Access: Settings → General → Keyboard → Keyboards → Flittry.",
         translateNeedsApp: "Open the Flittry app once so the keyboard can translate.",
         spiceLevels: ["teasing": "Teasing", "bold": "Bold", "fire": "Fire"],
@@ -335,6 +340,8 @@ struct KeyboardStrings {
         toolNeedsFullAccess: "Il faut l’accès complet : Réglages → Général → Clavier → Claviers → Flittry.",
         toolNeedsApp: "Ouvre l’app Flittry une fois pour que le clavier puisse le faire.",
         translateFailed: "La traduction n’a pas marché. Touche Retraduire.",
+        searchLanguage: "Chercher une langue",
+        noLanguage: "Aucune langue trouvée",
         translateNeedsFullAccess: "Traduire demande l’accès complet : Réglages → Général → Clavier → Claviers → Flittry.",
         translateNeedsApp: "Ouvre l’app Flittry une fois pour que le clavier puisse traduire.",
         spiceLevels: ["teasing": "Taquin", "bold": "Audacieux", "fire": "Feu"],
@@ -435,6 +442,8 @@ struct KeyboardStrings {
         toolNeedsFullAccess: "يحتاج هذا إلى الوصول الكامل: الإعدادات ← عام ← لوحة المفاتيح ← لوحات المفاتيح ← Flittry.",
         toolNeedsApp: "افتح تطبيق Flittry مرة واحدة لتتمكن لوحة المفاتيح من ذلك.",
         translateFailed: "تعذّرت الترجمة هذه المرة. اضغط على «ترجم مجددًا».",
+        searchLanguage: "ابحث عن لغة",
+        noLanguage: "لم يتم العثور على لغة",
         translateNeedsFullAccess: "تحتاج الترجمة إلى الوصول الكامل: الإعدادات ← عام ← لوحة المفاتيح ← لوحات المفاتيح ← Flittry.",
         translateNeedsApp: "افتح تطبيق Flittry مرة واحدة لتتمكن لوحة المفاتيح من الترجمة.",
         spiceLevels: ["teasing": "مداعب", "bold": "جريء", "fire": "نار"],

@@ -5,7 +5,8 @@ import { GENDERS, MOODS, SPICE_LEVELS } from '../lib/answerOptions';
 
 import { ApiError } from './http';
 import { AI_MODEL, AI_REASONING, REPLIES_MODEL, getOpenAI } from './openai';
-import { assertSafe, MOODS_GUIDE, VOICE } from './replies';
+import { CUSTOM_MOOD_RULES, voicePromptInput, type CustomVoice } from './customMoodVoice';
+import { assertSafe, isRefusal, MOODS_GUIDE, VOICE } from './replies';
 
 /**
  * The keyboard's Shorten and Expand: the message the user is writing (or pasted), made shorter or
@@ -36,10 +37,12 @@ export const textToolBody = z.strictObject({
   /** Rewrite: the mood to say it in (the space bar's), and Sassy's spice. */
   mood: z.enum(MOODS).optional(),
   spice: z.enum(SPICE_LEVELS).optional(),
+  /** Rewrite in one of the user's own moods (saved in their account). */
+  customMoodId: z.uuid().optional(),
 }).refine((body) => body.action !== 'rewrite' || body.mood !== undefined, { path: ['mood'] });
 
-/** The body, plus what the server knows: whether the user is an adult (Rewrite's rules). */
-export type TextToolInput = z.infer<typeof textToolBody> & { isAdult?: boolean };
+/** The body, plus what the server knows: whether the user is an adult, and their own mood (Rewrite). */
+export type TextToolInput = z.infer<typeof textToolBody> & { isAdult?: boolean; voice?: CustomVoice | null };
 
 const output = z.strictObject({ text: z.string() });
 
@@ -88,7 +91,9 @@ The same message rewritten in each mood (English examples of the right feel; in 
 - confident: "Thank you for the gift. You nailed it."
 - If "isAdult" is false: no swearing, no sexual hints. Adults: swearing only if the original swears or the mood and spice call for it. Sassy follows "spice" ("teasing": cheeky, light words; "bold": savage, can swear; "fire": no filter, filthy-minded, still never graphic). Never slurs, hate or threats.
 - If "previous" is given, those versions were already shown: write a different one.
-Output (JSON): text: their message rewritten, and nothing else.`;
+Output (JSON): text: their message rewritten, and nothing else.
+
+${CUSTOM_MOOD_RULES}`;
 
 const PROMPTS: Record<TextTool, string> = {
   rewrite: REWRITE_PROMPT,
@@ -117,7 +122,14 @@ const latinOnly = (text: string) => LATIN_LETTER.test(text) && !ARABIC_LETTER.te
 export function textToolPromptInput(input: TextToolInput) {
   return JSON.stringify({
     gender: input.gender ?? null,
-    ...(input.action === 'rewrite' ? { mood: input.mood, isAdult: input.isAdult ?? false, ...(input.mood === 'sassy' && input.isAdult ? { spice: input.spice ?? 'teasing' } : {}) } : {}),
+    ...(input.action === 'rewrite'
+      ? {
+          mood: input.voice?.base ?? input.mood,
+          ...(input.voice ? { customMood: voicePromptInput(input.voice) } : {}),
+          isAdult: input.isAdult ?? false,
+          ...((input.voice?.base ?? input.mood) === 'sassy' && input.isAdult ? { spice: input.spice ?? 'teasing' } : {}),
+        }
+      : {}),
     text: input.text,
     // Small models drift into Arabic letters when they recognize Darija written in Latin letters.
     ...(latinOnly(input.text) ? { script: 'Latin letters only (digits allowed, as in Arabizi), no Arabic letters' } : {}),
@@ -132,6 +144,7 @@ const length = (text: string) => Array.from(text).length;
 export function checkTextTool(action: TextTool, original: string, edited: string): string {
   const text = edited.trim().replace(/^["“”«»]+|["“”«»]+$/g, '').trim();
   if (!text) throw unusable('empty');
+  if (isRefusal(text)) throw unusable('refusal');
   if (latinOnly(original) && ARABIC_LETTER.test(text)) throw unusable('script');
   if (action === 'shorten' && length(text) >= length(original)) throw unusable('not shorter');
   if (action === 'expand' && (length(text) <= length(original) || length(text) > length(original) * 4 + 300)) throw unusable('length');

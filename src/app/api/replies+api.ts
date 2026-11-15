@@ -4,6 +4,7 @@ import { ApiError, readBody, route } from '@/server/http';
 import { inngest } from '@/server/inngest/client';
 import { repliesWritten } from '@/server/inngest/events';
 import { assertAiConsent } from '@/server/profile';
+import { savedVoice, voiceFromDraft, withSafeNote } from '@/server/customMoodVoice';
 import { assertMoodAllowed, repliesBody, writeReplies } from '@/server/replies';
 import { Sentry } from '@/server/sentry';
 
@@ -22,16 +23,20 @@ export const POST = route('/api/replies', async (request) => {
   const user = await requireUser(request);
   const input = await readBody(request, repliesBody);
   assertAiConsent({ aiConsent: newestAiConsent(user.aiConsent, input.aiConsent) });
-  assertMoodAllowed(input.mood, user.isAdult);
+  // The user's own mood (saved, or the creator's draft): its note is moderated first. Its 18+ rules
+  // come from the profile, not its face, so the Sassy gate is only for Flittry's own Sassy.
+  const found = input.customMoodId ? await savedVoice(user.id, input.customMoodId) : input.customMood ? voiceFromDraft(input.customMood) : null;
+  const voice = found ? await withSafeNote(found, user.isAdult) : null;
+  if (!voice) assertMoodAllowed(input.mood, user.isAdult);
   Sentry.setUser({ id: user.id });
 
   const started = Date.now();
   const record = (outcome: string) =>
     inngest
-      .send(repliesWritten.create({ userId: user.id, mood: input.mood, again: !!input.previous?.length, outcome, ms: Date.now() - started }))
+      .send(repliesWritten.create({ userId: user.id, mood: voice?.base ?? input.mood, custom: !!voice, again: !!input.previous?.length, outcome, ms: Date.now() - started }))
       .catch((error) => Sentry.captureException(error));
   try {
-    const result = await writeReplies(input, user);
+    const result = await writeReplies(input, user, { voice });
     await record('written');
     // Only the replies: the model's read of the situation stays on the server.
     return Response.json({ replies: result.replies, ...(result.meanings ? { meanings: result.meanings } : {}) });

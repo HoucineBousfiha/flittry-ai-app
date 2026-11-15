@@ -74,7 +74,7 @@ for (const c of cases.filter((x) => !filter || x.name.includes(filter))) {
       const started = Date.now();
       try {
         const explainIn = process.env.EXPLAIN as 'en' | 'fr' | 'ar' | undefined;
-        const { replies, meanings, read } = await writeReplies({ aiConsent: null, mood, message: c.message, spice: c.spice, explainIn }, profile(c.profile), process.env.TRY_MODEL || undefined);
+        const { replies, meanings, read } = await writeReplies({ aiConsent: null, mood, message: c.message, spice: c.spice, explainIn }, profile(c.profile), { model: process.env.TRY_MODEL || undefined });
         const who = read ? ` they: ${read.theirGender} (${read.genderClue})` : '';
         const lines = replies.map((r, i) => (meanings ? `${r}   (${meanings[i]})` : r));
         console.log(`  [${mood}] (${Date.now() - started} ms)${who}\n    - ${lines.join('\n    - ')}`);

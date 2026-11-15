@@ -8,6 +8,7 @@ import { getDb } from '@/server/db';
 import { ApiError, readBody, route } from '@/server/http';
 import { customMoodDeleted, customMoodSaved } from '@/server/inngest/events';
 import { queue } from '@/server/inngest/queue';
+import { classifyMoodText } from '@/server/customMoodVoice';
 import { customMoodBody, publicCustomMood, withBaseVoice } from '@/server/moods';
 import { customMoods } from '@/server/schema';
 
@@ -39,6 +40,11 @@ export const POST = route('/api/moods', async (request) => {
     const count = await getDb().$count(customMoods, and(eq(customMoods.userId, account.id), isNull(customMoods.deletedAt)));
     if (count >= CUSTOM_MOOD_LIMITS.perAccount) throw new ApiError(409, 'mood_limit', `You can have up to ${CUSTOM_MOOD_LIMITS.perAccount} moods.`);
   }
+  // The creator checks first; saving checks again, so the gate can't be skipped: a sexual mood needs
+  // 18+, and nothing that crosses Flittry's hard limits is kept.
+  const verdict = await classifyMoodText(mood.name, mood.instructions);
+  if (verdict === 'blocked') throw new ApiError(422, 'mood_blocked', 'This mood’s description crosses Flittry’s limits.');
+  if (verdict === 'adult' && !account.isAdult) throw new ApiError(403, 'mood_adult_only', 'This mood is for users who confirmed they are 18 or older.');
   await queue(customMoodSaved.create({ clerkUserId, mood, at: Date.now() }));
   return Response.json({ queued: true }, { status: 202 });
 });

@@ -56,7 +56,11 @@ final class TranslatePanel: UIView {
     private var isRTL = false
     /// Which side the language list is choosing, while it shows.
     private var picking: Side?
-    private enum Side { case from, to }
+    /// Which pill the language list (or its search) is choosing for.
+    enum Side { case from, to }
+    /// The 🔍 in the language list: search with the keys (the keyboard runs it, `KeyboardView`).
+    var onSearch: ((Side) -> Void)?
+    private let searchButton = SoftButton(cornerRadius: 12)
 
     private let fromButton = LanguagePill()
     private let toButton = LanguagePill()
@@ -156,6 +160,15 @@ final class TranslatePanel: UIView {
         copySpinner.transform = CGAffineTransform(scaleX: 0.75, y: 0.75)
         copy.addSubview(copySpinner)
         [fromButton, direction, toButton, flag, close, card, sparkle, shimmer, resultLabel, reply, copy, listen, again, pickerTitle, reportTitle, reasons].forEach { addSubview($0) }
+        searchButton.setImage(UIImage(systemName: "magnifyingglass", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .bold)), for: .normal)
+        searchButton.titleLabel?.font = .flittry(13, .bold)
+        searchButton.isHidden = true
+        searchButton.addAction(UIAction { [weak self] _ in
+            guard let self, let side = self.picking else { return }
+            UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.5)
+            self.onSearch?(side)
+        }, for: .touchUpInside)
+        addSubview(searchButton)
         addSubview(pickerScroll)
         choices.forEach { pickerScroll.addSubview($0) }
     }
@@ -179,6 +192,9 @@ final class TranslatePanel: UIView {
         [listen, again].forEach { $0.style = .letter(theme) }
         if !copying { copy.style = .function(theme) }
         pickerTitle.textColor = theme.ink.withAlphaComponent(0.6)
+        searchButton.style = .letter(theme)
+        searchButton.tintColor = theme.accent
+        searchButton.setTitleColor(theme.accent, for: .normal)
         updateChoices()
     }
 
@@ -515,10 +531,39 @@ final class TranslatePanel: UIView {
         if picking == side { closePicker(); return }
         picking = side
         pickerTitle.text = side == .from ? strings.translateFrom : strings.translateTo
+        searchButton.setTitle(" " + strings.searchLanguage, for: .normal)
+        searchButton.accessibilityLabel = strings.searchLanguage
         updateChoices()
         updateLanguages()
         setPickerVisible(true)
     }
+
+    /// A language chosen in the search (the keys typed it): as if picked in the list for `side`.
+    func pickFromSearch(_ code: String, side: Side) {
+        picking = side
+        pick(code)
+    }
+
+    /// The languages in the list's order (the user's first), for the search's results.
+    var orderedLanguages: [String] { ordered }
+
+    /// The search: a language matches by its own name, its name in the app language, or its code;
+    /// case and accents ignored ("espanol" finds Español).
+    static func matches(_ code: String, query: String, appLanguage: String) -> Bool {
+        let fold = { (text: String) in text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
+        let q = fold(query.trimmingCharacters(in: .whitespaces))
+        guard !q.isEmpty else { return true }
+        let names = [
+            Locale(identifier: code).localizedString(forLanguageCode: code),
+            Locale(identifier: appLanguage).localizedString(forLanguageCode: code),
+            Locale(identifier: "en").localizedString(forLanguageCode: code),
+            code,
+        ].compactMap { $0 }
+        return names.contains { fold($0).contains(q) }
+    }
+
+    /// A language by its own name ("Español", "日本語"), for the search's chips.
+    func displayName(_ code: String) -> String { name(of: code) }
 
     private func pick(_ code: String) {
         guard let side = picking else { return }
@@ -552,6 +597,7 @@ final class TranslatePanel: UIView {
         let reduce = UIAccessibility.isReduceMotionEnabled
         let content: [UIView] = [card, sparkle, shimmer, resultLabel, reply, copy, listen, again]
         pickerTitle.isHidden = false
+        searchButton.isHidden = false
         pickerScroll.isHidden = false
         if on { pickerScroll.contentOffset = .zero }
         choices.forEach { $0.isHidden = false }
@@ -571,9 +617,11 @@ final class TranslatePanel: UIView {
                 self.choices.forEach { $0.alpha = 0 }
             }
             self.pickerTitle.alpha = on ? 1 : 0
+            self.searchButton.alpha = on ? 1 : 0
         } completion: { _ in
             if !on && self.picking == nil {
                 self.pickerTitle.isHidden = true
+                self.searchButton.isHidden = true
                 self.pickerScroll.isHidden = true
                 self.choices.forEach { $0.isHidden = true }
             }
@@ -680,7 +728,13 @@ final class TranslatePanel: UIView {
         reply.frame = replyFrame
         // The language list, in the result card's place.
         pickerTitle.textAlignment = isRTL ? .right : .left
-        pickerTitle.frame = CGRect(x: side + 4, y: cardY, width: width - 8, height: 20)
+        let searchW = min(width * 0.5, max(110, searchButton.intrinsicContentSize.width + 20))
+        pickerTitle.frame = CGRect(x: side + 4, y: cardY - 2, width: width - 8 - searchW - 8, height: 24)
+        searchButton.frame = CGRect(x: bounds.width - side - searchW, y: cardY - 4, width: searchW, height: 26)
+        if isRTL {
+            pickerTitle.frame.origin.x = bounds.width - pickerTitle.frame.maxX
+            searchButton.frame.origin.x = side
+        }
         let scrollY = cardY + 24
         pickerScroll.frame = CGRect(x: side, y: scrollY, width: width, height: bounds.height - scrollY - 6)
         let columns: CGFloat = 3
@@ -782,4 +836,83 @@ extension TranslatePanel: AVSpeechSynthesizerDelegate {
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
         DispatchQueue.main.async { self.setListening(false) }
     }
+}
+
+/// The language search's results, above the search field: a sideways row of chips (the user's
+/// languages first), or a short note when nothing matches. Tap one to pick it.
+final class LanguageResultsView: UIView {
+    var onPick: ((String) -> Void)?
+    private let scroll = UIScrollView()
+    private let empty = UILabel()
+    private var chips: [(String, SoftButton)] = []
+    private var theme = KeyboardTheme.light
+    var isRTL = false { didSet { setNeedsLayout() } }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        scroll.showsHorizontalScrollIndicator = false
+        scroll.alwaysBounceHorizontal = true
+        empty.font = .flittry(15, .semibold)
+        empty.textAlignment = .center
+        empty.isHidden = true
+        [scroll, empty].forEach { addSubview($0) }
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func apply(theme: KeyboardTheme) {
+        self.theme = theme
+        empty.textColor = theme.ink.withAlphaComponent(0.5)
+        chips.forEach { $0.1.style = .letter(theme) }
+    }
+
+    /// `items`: (code, name) in order. Empty: shows `emptyText`.
+    func show(_ items: [(String, String)], emptyText: String) {
+        chips.forEach { $0.1.removeFromSuperview() }
+        chips = items.map { code, name in
+            let chip = SoftButton(cornerRadius: 16)
+            chip.titleLabel?.font = .flittry(15, .semibold)
+            chip.setTitle(name, for: .normal)
+            chip.style = .letter(theme)
+            chip.accessibilityLabel = name
+            chip.addAction(UIAction { [weak self] _ in
+                UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.5)
+                self?.onPick?(code)
+            }, for: .touchUpInside)
+            scroll.addSubview(chip)
+            return (code, chip)
+        }
+        empty.text = emptyText
+        empty.isHidden = !items.isEmpty
+        resetOffset = true
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        scroll.frame = bounds
+        empty.frame = bounds
+        let pad: CGFloat = 10
+        let gap: CGFloat = 8
+        let h = min(36, bounds.height - 8)
+        var x = pad
+        let widths = chips.map { max(64, ceil($0.1.titleLabel?.intrinsicContentSize.width ?? 60) + 28) }
+        let total = widths.reduce(pad * 2) { $0 + $1 } + gap * CGFloat(max(0, chips.count - 1))
+        for (i, (_, chip)) in chips.enumerated() {
+            let w = widths[i]
+            // Right to left: the first chip on the right.
+            let originX = isRTL ? max(total, bounds.width) - x - w : x
+            chip.frame = CGRect(x: originX, y: (bounds.height - h) / 2, width: w, height: h)
+            x += w + gap
+        }
+        scroll.contentSize = CGSize(width: max(total, bounds.width), height: bounds.height)
+        if resetOffset {
+            resetOffset = false
+            // Start at the first chip: the left edge, or the right edge in Arabic.
+            scroll.contentOffset = CGPoint(x: isRTL ? max(0, total - bounds.width) : 0, y: 0)
+        }
+    }
+
+    /// Set by `show`: the next layout scrolls back to the first chip.
+    private var resetOffset = true
 }
