@@ -66,6 +66,8 @@ struct KeyboardStrings {
     let translateAgain: String
     let copy: String
     let listen: String
+    /// The Listen button while the translation is being read.
+    let stopListening: String
     let copied: String
     let copyNeedsAccess: String
     /// The Moods panel.
@@ -99,6 +101,10 @@ struct KeyboardStrings {
     let repliesNeedFullAccess: String
     let repliesNeedApp: String
     let openFlittry: String
+    /// Translate when it failed, without Full Access, or before the app was opened.
+    let translateFailed: String
+    let translateNeedsFullAccess: String
+    let translateNeedsApp: String
     /// Sassy's spice chips in the replies header (by level id), and what VoiceOver calls them.
     let spiceLevels: [String: String]
     let spiceTitle: String
@@ -176,6 +182,7 @@ struct KeyboardStrings {
         translateAgain: "Translate again",
         copy: "Copy",
         listen: "Listen",
+        stopListening: "Stop",
         copied: "Copied",
         copyNeedsAccess: "Turn on Full Access to copy",
         flittryMoods: "Flittry moods",
@@ -203,6 +210,9 @@ struct KeyboardStrings {
         repliesNeedFullAccess: "To write replies, Flittry needs Full Access: Settings → General → Keyboard → Keyboards → Flittry.",
         repliesNeedApp: "Open the Flittry app once so the keyboard can write replies.",
         openFlittry: "Open Flittry",
+        translateFailed: "Couldn’t translate this time. Tap Translate again.",
+        translateNeedsFullAccess: "Translate needs Full Access: Settings → General → Keyboard → Keyboards → Flittry.",
+        translateNeedsApp: "Open the Flittry app once so the keyboard can translate.",
         spiceLevels: ["teasing": "Teasing", "bold": "Bold", "fire": "Fire"],
         spiceTitle: "Spice level",
         aiConsent: AiConsentText(
@@ -261,6 +271,7 @@ struct KeyboardStrings {
         translateAgain: "Retraduire",
         copy: "Copier",
         listen: "Écouter",
+        stopListening: "Arrêter",
         copied: "Copié",
         copyNeedsAccess: "Active l’accès complet pour copier",
         flittryMoods: "Humeurs Flittry",
@@ -288,6 +299,9 @@ struct KeyboardStrings {
         repliesNeedFullAccess: "Pour écrire des réponses, Flittry a besoin de l’accès complet : Réglages → Général → Clavier → Claviers → Flittry.",
         repliesNeedApp: "Ouvre l’app Flittry une fois pour que le clavier puisse écrire des réponses.",
         openFlittry: "Ouvrir Flittry",
+        translateFailed: "La traduction n’a pas marché. Touche Retraduire.",
+        translateNeedsFullAccess: "Traduire demande l’accès complet : Réglages → Général → Clavier → Claviers → Flittry.",
+        translateNeedsApp: "Ouvre l’app Flittry une fois pour que le clavier puisse traduire.",
         spiceLevels: ["teasing": "Taquin", "bold": "Audacieux", "fire": "Feu"],
         spiceTitle: "Niveau de piquant",
         aiConsent: AiConsentText(
@@ -346,6 +360,7 @@ struct KeyboardStrings {
         translateAgain: "ترجم مجددًا",
         copy: "نسخ",
         listen: "استمع",
+        stopListening: "إيقاف",
         copied: "تم النسخ",
         copyNeedsAccess: "فعّل الوصول الكامل للنسخ",
         flittryMoods: "أمزجة Flittry",
@@ -373,6 +388,9 @@ struct KeyboardStrings {
         repliesNeedFullAccess: "ليكتب Flittry الردود، يحتاج إلى الوصول الكامل: الإعدادات ← عام ← لوحة المفاتيح ← لوحات المفاتيح ← Flittry.",
         repliesNeedApp: "افتح تطبيق Flittry مرة واحدة لتتمكن لوحة المفاتيح من كتابة الردود.",
         openFlittry: "افتح Flittry",
+        translateFailed: "تعذّرت الترجمة هذه المرة. اضغط على «ترجم مجددًا».",
+        translateNeedsFullAccess: "تحتاج الترجمة إلى الوصول الكامل: الإعدادات ← عام ← لوحة المفاتيح ← لوحات المفاتيح ← Flittry.",
+        translateNeedsApp: "افتح تطبيق Flittry مرة واحدة لتتمكن لوحة المفاتيح من الترجمة.",
         spiceLevels: ["teasing": "مداعب", "bold": "جريء", "fire": "نار"],
         spiceTitle: "مستوى الجرأة",
         aiConsent: AiConsentText(

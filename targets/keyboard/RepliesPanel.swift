@@ -203,8 +203,9 @@ final class RepliesPanel: UIView {
         UIAccessibility.post(notification: .announcement, argument: writing(moodName))
     }
 
-    /// The replies are in: they replace the shimmering cards, one after another.
-    func reveal(_ replies: [String]) {
+    /// The replies are in: they replace the shimmering cards, one after another. `meanings`: what
+    /// each one says in the user's language (replies opened from Translate), shown small under it.
+    func reveal(_ replies: [String], meanings: [String]? = nil) {
         afterWriting { [weak self] in
             guard let self else { return }
             self.replies = replies
@@ -212,7 +213,7 @@ final class RepliesPanel: UIView {
             self.flag.isHidden = false
             for (i, card) in self.cards.enumerated() {
                 card.isHidden = false
-                card.reveal(text: i < replies.count ? replies[i] : "", delay: 0.12 * Double(i))
+                card.reveal(text: i < replies.count ? replies[i] : "", meaning: meanings.flatMap { i < $0.count ? $0[i] : nil }, delay: 0.12 * Double(i))
             }
             UIAccessibility.post(notification: .layoutChanged, argument: self.cards.first)
         }
@@ -319,6 +320,8 @@ private final class ReplyCard: UIControl {
     var onLongPress: (() -> Void)?
     private(set) var text = ""
     private let label = UILabel()
+    /// What the reply means in the user's language (from Translate), small under it.
+    private let meaningLabel = UILabel()
     private let shimmer = UIView()
     /// The indigo "insert" button: the same as the return key, small.
     private let insertButton = SoftBackground()
@@ -338,11 +341,15 @@ private final class ReplyCard: UIControl {
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.85
         shimmer.layer.cornerRadius = 5
+        meaningLabel.font = .flittry(13, .medium)
+        meaningLabel.numberOfLines = 1
+        meaningLabel.adjustsFontSizeToFitWidth = true
+        meaningLabel.minimumScaleFactor = 0.8
         insertIcon.image = UIImage(systemName: "arrow.up", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .bold))
         insertIcon.contentMode = .center
         insertButton.shadowRadius = 2
         insertButton.shadowOffset = 1.5
-        [shimmer, label, insertButton, insertIcon].forEach {
+        [shimmer, label, meaningLabel, insertButton, insertIcon].forEach {
             $0.isUserInteractionEnabled = false
             addSubview($0)
         }
@@ -376,6 +383,7 @@ private final class ReplyCard: UIControl {
         self.theme = theme
         surface.style = .letter(theme)
         label.textColor = theme.ink
+        meaningLabel.textColor = theme.ink.withAlphaComponent(0.55)
         shimmer.backgroundColor = theme.ink.withAlphaComponent(0.12)
         insertButton.style = .primary(theme)
         insertIcon.tintColor = theme.onPrimary
@@ -386,6 +394,8 @@ private final class ReplyCard: UIControl {
         text = ""
         label.text = nil
         label.alpha = 0
+        meaningLabel.text = nil
+        meaningLabel.alpha = 0
         insertIcon.alpha = 0
         insertButton.alpha = 0
         isEnabled = false
@@ -403,16 +413,20 @@ private final class ReplyCard: UIControl {
         alpha = 1
     }
 
-    func reveal(text: String, delay: TimeInterval) {
+    func reveal(text: String, meaning: String? = nil, delay: TimeInterval) {
         self.text = text
         label.text = text
-        accessibilityLabel = text
+        meaningLabel.text = meaning
+        label.numberOfLines = meaning == nil ? 2 : 1
+        accessibilityLabel = meaning.map { "\(text). \($0)" } ?? text
+        setNeedsLayout()
         isEnabled = !text.isEmpty
         let reduce = UIAccessibility.isReduceMotionEnabled
         label.transform = reduce ? .identity : CGAffineTransform(translationX: 0, y: 6)
         UIView.animate(withDuration: reduce ? 0 : 0.28, delay: reduce ? 0 : delay, options: [.curveEaseOut]) {
             self.shimmer.alpha = 0
             self.label.alpha = 1
+            self.meaningLabel.alpha = 1
             self.label.transform = .identity
             self.insertIcon.alpha = 1
             self.insertButton.alpha = 1
@@ -436,7 +450,15 @@ private final class ReplyCard: UIControl {
         }
         insertIcon.frame = iconFrame
         insertButton.frame = iconFrame
-        label.frame = textFrame
+        if meaningLabel.text?.isEmpty == false {
+            // The reply on top, its meaning under it.
+            let meaningH: CGFloat = 16
+            label.frame = CGRect(x: textFrame.minX, y: max(2, bounds.midY - 20), width: textFrame.width, height: 22)
+            meaningLabel.frame = CGRect(x: textFrame.minX, y: label.frame.maxY, width: textFrame.width, height: meaningH)
+            meaningLabel.textAlignment = label.textAlignment
+        } else {
+            label.frame = textFrame
+        }
         shimmer.frame = shimmerFrame
     }
 }

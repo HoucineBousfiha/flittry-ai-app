@@ -34,7 +34,7 @@ export const POST = route('/api/replies', async (request) => {
     const result = await writeReplies(input, user);
     await record('written');
     // Only the replies: the model's read of the situation stays on the server.
-    return Response.json({ replies: result.replies });
+    return Response.json({ replies: result.replies, ...(result.meanings ? { meanings: result.meanings } : {}) });
   } catch (error) {
     await record(error instanceof ApiError ? error.code : 'error');
     throw error;

@@ -134,6 +134,8 @@ final class KeyboardView: UIView {
     /// The message and mood of the replies on screen, and the replies shown before them (so
     /// "Write new replies" never repeats one).
     private var lastReplies: (message: String, mood: Mood, shown: [String])?
+    /// Replies opened from Translate: the user's language, so each reply comes with its meaning.
+    private var repliesExplainIn: String?
     /// Reading the clipboard needs Full Access (an iOS rule); set by the controller.
     var hasFullAccess = false
     /// The clipboard's changeCount when we last pasted (or saw it empty): a message already
@@ -357,6 +359,8 @@ final class KeyboardView: UIView {
             if self.showingTranslate { self.refreshTranslate() }
         }
         pasteBar.onGenerate = { [weak self] in
+            // A fresh start from the paste field: no meanings (new replies from the panel keep them).
+            if self?.showingReplies == false { self?.repliesExplainIn = nil }
             self?.closeOptions()
             self?.requireAiConsent { self?.showReplies(true) }
         }
@@ -410,9 +414,32 @@ final class KeyboardView: UIView {
             self.showReplies(false)
         }
         translatePanel.onClose = { [weak self] in self?.showTranslate(false) }
+        // The translation itself, from Flittry's server (inside the consent check, like the replies).
+        translatePanel.onTranslate = { [weak self] text, from, to, done in
+            guard let self else { return }
+            RepliesClient.translate(
+                text,
+                from: from,
+                to: to,
+                consent: SharedStore.aiConsent(app: self.sharedSettings?.aiConsent),
+                gender: self.sharedSettings?.gender,
+                apiUrl: self.sharedSettings?.apiUrl,
+                hasFullAccess: self.hasFullAccess,
+                done: done
+            )
+        }
         translatePanel.onNote = { [weak self] note in self?.toast.show(note) }
         // Reply: Flittry's replies to the message (they close Translate).
-        translatePanel.onReply = { [weak self] in self?.requireAiConsent { self?.showReplies(true) } }
+        translatePanel.onReply = { [weak self] in
+            guard let self else { return }
+            // The replies stay in the message's language (they go back to the sender), each with
+            // what it means in the language the user translated into.
+            let into = self.translatePanel.languagePair.1
+            self.requireAiConsent {
+                self.repliesExplainIn = into
+                self.showReplies(true)
+            }
+        }
         // Report a translation: the same reasons and Sentry project as the replies.
         translatePanel.onReport = { [weak self] reason, content, done in
             guard let self else { return }
@@ -422,7 +449,7 @@ final class KeyboardView: UIView {
                 content: content,
                 mood: self.moodChoice.id,
                 appLanguage: self.strings.code,
-                demo: true
+                demo: false
             )
             report.kind = .translation
             (report.from, report.to) = self.translatePanel.languagePair
@@ -613,14 +640,14 @@ final class KeyboardView: UIView {
         let request = repliesRequest
         let s = strings
         RepliesClient.fetch(
-            .init(mood: mood, message: message, appLanguage: s.code, previous: previous, consent: SharedStore.aiConsent(app: sharedSettings?.aiConsent), spice: mood == .sassy ? sassySpice : nil, gender: sharedSettings?.gender),
+            .init(mood: mood, message: message, appLanguage: s.code, previous: previous, consent: SharedStore.aiConsent(app: sharedSettings?.aiConsent), spice: mood == .sassy ? sassySpice : nil, gender: sharedSettings?.gender, explainIn: repliesExplainIn),
             apiUrl: sharedSettings?.apiUrl,
             hasFullAccess: hasFullAccess
         ) { [weak self] result in
             guard let self, request == self.repliesRequest, self.showingReplies else { return }
             switch result {
-            case .success(let replies):
-                self.repliesPanel.reveal(replies)
+            case .success(let set):
+                self.repliesPanel.reveal(set.replies, meanings: set.meanings)
             case .failure(let failure):
                 self.showRepliesFailure(failure, message: message, mood: mood, previous: previous)
             }
@@ -694,6 +721,7 @@ final class KeyboardView: UIView {
         } else {
             repliesRequest += 1
             lastReplies = nil
+            repliesExplainIn = nil
             repliesPanel.stop()
         }
         guard on != showingReplies else { return }

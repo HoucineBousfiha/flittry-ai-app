@@ -121,3 +121,18 @@ export const repliesWritten = eventType('flittry/replies.written', {
     ms: z.number().int().nonnegative(),
   }),
 });
+
+/**
+ * Flittry translated (or failed to translate) a pasted message in the keyboard. Done by the route
+ * itself, since the user is watching (same reason as the replies); this run records it. Never the
+ * text. `outcome`: `written`, or the error code the keyboard got.
+ */
+export const translationWritten = eventType('flittry/translation.written', {
+  schema: z.object({
+    userId,
+    from: z.string().min(1),
+    to: z.enum(['en', 'fr', 'ar']),
+    outcome: z.string().min(1),
+    ms: z.number().int().nonnegative(),
+  }),
+});

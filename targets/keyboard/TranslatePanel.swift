@@ -12,8 +12,9 @@ import UIKit
 ///
 /// The message's language is detected on the iPhone (the "from" pill; both pills can be changed
 /// if it's wrong). Reply opens Flittry's replies to that message. With nothing pasted, the card
-/// asks for a message. UI only for now: the translation is the demo message in the target
-/// language (the real one comes with M5, Plus only). Listen (iOS's voice) and Copy already work.
+/// asks for a message. The translation comes from Flittry's server (`onTranslate`), literal, with
+/// the message's language as the server read it (it corrects the "from" pill unless the user
+/// picked it). Listen (iOS's voice) and Copy work on the result.
 final class TranslatePanel: UIView {
     /// Opens Flittry's replies to the message.
     var onReply: (() -> Void)?
@@ -26,6 +27,9 @@ final class TranslatePanel: UIView {
     var onReportMore: ((String) -> Void)?
     /// Copying needs Full Access (an iOS rule).
     var canCopy = false
+    /// Asks for the translation: the text, its language if the user picked it (else nil: the
+    /// server finds it), and the target. Call `done` on the main queue.
+    var onTranslate: ((String, String?, String, @escaping (Result<RepliesClient.Translation, RepliesClient.Failure>) -> Void) -> Void)?
 
     static let languages = ["en", "fr", "ar"]
 
@@ -35,6 +39,10 @@ final class TranslatePanel: UIView {
     private var from = "en"
     private var to = "fr"
     private var result = ""
+    /// The user picked the message's language in the "from" pill: the server keeps it.
+    private var fromPicked = false
+    /// Counts the translations asked for: only the latest answer is shown.
+    private var request = 0
     private var theme = KeyboardTheme.light
     private var isRTL = false
     /// Which side the language list is choosing, while it shows.
@@ -118,6 +126,7 @@ final class TranslatePanel: UIView {
         hold.minimumPressDuration = 0.5
         resultLabel.addGestureRecognizer(hold)
         listen.addAction(UIAction { [weak self] _ in self?.speakResult() }, for: .touchUpInside)
+        speech.delegate = self
         reply.addAction(UIAction { [weak self] _ in self?.onReply?() }, for: .touchUpInside)
         copy.addAction(UIAction { [weak self] _ in self?.copyResult() }, for: .touchUpInside)
         again.addAction(UIAction { [weak self] _ in self?.translate() }, for: .touchUpInside)
@@ -166,6 +175,7 @@ final class TranslatePanel: UIView {
         source = text
         self.from = from
         self.to = to
+        fromPicked = false
         close.accessibilityLabel = strings.backToKeys
         flag.accessibilityLabel = strings.report
         reasons.setReasons(strings.reportReasons)
@@ -232,6 +242,7 @@ final class TranslatePanel: UIView {
     }
 
     func stop() {
+        request += 1
         endReport()
         if copying {
             copyRun += 1
@@ -276,24 +287,67 @@ final class TranslatePanel: UIView {
         pulse.repeatCount = .infinity
         if !UIAccessibility.isReduceMotionEnabled { shimmer.layer.add(pulse, forKey: "pulse") }
         resultLabel.accessibilityLabel = strings.translating
-        // Demo: the sample message in the target language (M5 asks the backend).
-        let text = KeyboardStrings.forCode(to).demoMessage
-        revealTimer = Timer.scheduledTimer(withTimeInterval: 0.9, repeats: false) { [weak self] _ in
-            guard let self else { return }
-            self.result = text
-            self.resultLabel.text = text
-            self.resultLabel.accessibilityLabel = text
-            self.resultLabel.textAlignment = KeyboardStrings.forCode(self.to).isRTL ? .right : .left
-            self.setActionsEnabled(true)
-            let reduce = UIAccessibility.isReduceMotionEnabled
-            self.resultLabel.transform = reduce ? .identity : CGAffineTransform(translationX: 0, y: 6)
-            UIView.animate(withDuration: reduce ? 0 : 0.28, delay: 0, options: [.curveEaseOut]) {
-                self.shimmer.alpha = 0
-                self.resultLabel.alpha = 1
-                self.resultLabel.transform = .identity
-            } completion: { _ in self.shimmer.layer.removeAllAnimations() }
-            UIAccessibility.post(notification: .announcement, argument: text)
+        guard let text = source else { return }
+        let id = request
+        onTranslate?(text, fromPicked ? from : nil, to) { [weak self] answer in
+            guard let self, id == self.request else { return }
+            switch answer {
+            case .success(let translation):
+                // The server read the message's language: show it (unless the user picked it). If
+                // it's the target itself, translate into another language instead.
+                if !self.fromPicked, let detected = translation.from, detected != self.from {
+                    self.from = detected
+                    self.updateLanguages()
+                    if detected == self.to {
+                        self.to = Self.languages.first { $0 != detected && $0 == self.strings.code } ?? Self.languages.first { $0 != detected } ?? "en"
+                        self.updateLanguages()
+                        self.translate()
+                        return
+                    }
+                }
+                self.showResult(translation.text)
+            case .failure(let failure):
+                self.showFailure(failure)
+            }
         }
+    }
+
+    /// The translation replaces the shimmer.
+    private func showResult(_ text: String) {
+        result = text
+        resultLabel.text = text
+        resultLabel.textColor = theme.ink
+        resultLabel.accessibilityLabel = text
+        resultLabel.textAlignment = KeyboardStrings.forCode(to).isRTL ? .right : .left
+        setActionsEnabled(true)
+        let reduce = UIAccessibility.isReduceMotionEnabled
+        resultLabel.transform = reduce ? .identity : CGAffineTransform(translationX: 0, y: 6)
+        UIView.animate(withDuration: reduce ? 0 : 0.28, delay: 0, options: [.curveEaseOut]) {
+            self.shimmer.alpha = 0
+            self.resultLabel.alpha = 1
+            self.resultLabel.transform = .identity
+        } completion: { _ in self.shimmer.layer.removeAllAnimations() }
+        UIAccessibility.post(notification: .announcement, argument: text)
+    }
+
+    /// What went wrong, in the card; "Translate again" stays on.
+    private func showFailure(_ failure: RepliesClient.Failure) {
+        let note: String
+        switch failure {
+        case .needsFullAccess: note = strings.translateNeedsFullAccess
+        case .needsApp: note = strings.translateNeedsApp
+        default: note = strings.translateFailed
+        }
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        resultLabel.text = note
+        resultLabel.accessibilityLabel = note
+        resultLabel.textColor = theme.ink.withAlphaComponent(0.6)
+        resultLabel.textAlignment = isRTL ? .right : .left
+        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.2) {
+            self.shimmer.alpha = 0
+            self.resultLabel.alpha = 1
+        } completion: { _ in self.shimmer.layer.removeAllAnimations() }
+        UIAccessibility.post(notification: .announcement, argument: note)
     }
 
     private func setActionsEnabled(_ on: Bool) {
@@ -400,12 +454,39 @@ final class TranslatePanel: UIView {
         copy.setImage(UIImage(systemName: "doc.on.doc", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)), for: .normal)
     }
 
+    /// Reads the translation aloud with iOS's voice (no network), or stops it. It plays even with
+    /// the mute switch on, and lowers other audio meanwhile.
     private func speakResult() {
         guard !result.isEmpty else { return }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.5)
         if speech.isSpeaking { speech.stopSpeaking(at: .immediate); return }
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+        try? session.setActive(true)
         let utterance = AVSpeechUtterance(string: result)
-        utterance.voice = AVSpeechSynthesisVoice(language: ["en": "en-US", "fr": "fr-FR", "ar": "ar-SA"][to] ?? to)
+        utterance.voice = Self.bestVoice(for: to)
         speech.speak(utterance)
+        setListening(true)
+    }
+
+    /// The best voice installed for the language: premium, then enhanced, then the default one.
+    private static func bestVoice(for code: String) -> AVSpeechSynthesisVoice? {
+        let region = ["en": "en-US", "fr": "fr-FR", "ar": "ar-SA"][code] ?? code
+        let voices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(code) }
+        func rank(_ v: AVSpeechSynthesisVoice) -> Int {
+            let quality: Int
+            if #available(iOS 16.0, *), v.quality == .premium { quality = 2 } else { quality = v.quality == .enhanced ? 1 : 0 }
+            return quality * 2 + (v.language == region ? 1 : 0)
+        }
+        return voices.max { rank($0) < rank($1) } ?? AVSpeechSynthesisVoice(language: region)
+    }
+
+    /// Listen ↔ Stop on the button while the voice reads.
+    private func setListening(_ on: Bool) {
+        let symbol = on ? "stop.fill" : "speaker.wave.2"
+        listen.setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)), for: .normal)
+        listen.setTitle(" " + (on ? strings.stopListening : strings.listen), for: .normal)
+        if !on { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
     }
 
     // MARK: Language list
@@ -427,8 +508,12 @@ final class TranslatePanel: UIView {
         case .from:
             if code == to { to = from }
             from = code
+            fromPicked = true
         case .to:
-            if code == from { from = to }
+            if code == from {
+                from = to
+                fromPicked = true
+            }
             to = code
         }
         closePicker()
@@ -650,5 +735,15 @@ private final class LanguagePill: UIControl {
         badge.frame = badgeFrame
         chevron.frame = chevronFrame
         name.frame = nameFrame
+    }
+}
+
+extension TranslatePanel: AVSpeechSynthesizerDelegate {
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        DispatchQueue.main.async { self.setListening(false) }
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        DispatchQueue.main.async { self.setListening(false) }
     }
 }

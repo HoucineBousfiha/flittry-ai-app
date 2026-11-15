@@ -1,7 +1,7 @@
 import Foundation
 
 /// Asks Flittry's server for the three replies to a pasted message (`POST /api/replies`,
-/// `src/app/api/replies+api.ts`). The server calls the AI; the keyboard only sends the message, the
+/// `src/app/api/replies+api.ts`) and for Translate (`POST /api/translate`). The server calls the AI; the keyboard only sends the message, the
 /// mood and its own consent decision, with the guest token the app shares through the Keychain.
 ///
 /// It needs the network, so Full Access (an iOS rule), and the app opened once (for the server's
@@ -34,6 +34,14 @@ enum RepliesClient {
         /// The user's gender from the app ("woman", "man", "nonbinary", "none"), so the replies speak
         /// as them even before the server has their profile. Nil: not known here.
         var gender: String? = nil
+        /// Opened from Translate: also ask what each reply means in this language ("en", "fr", "ar").
+        var explainIn: String? = nil
+    }
+
+    /// Three replies and, when asked (from Translate), what each one means in the user's language.
+    struct ReplySet {
+        let replies: [String]
+        let meanings: [String]?
     }
 
     private static let genders: Set<String> = ["woman", "man", "nonbinary", "none"]
@@ -54,39 +62,74 @@ enum RepliesClient {
     /// Calls `done` on the main queue with the replies or why there are none. One automatic retry
     /// when the network or the server fails (never after an answer like "blocked"). The caller
     /// ignores answers it no longer wants (the panel closed, or new replies were asked for).
-    static func fetch(_ request: Request, apiUrl: String?, hasFullAccess: Bool, done: @escaping (Result<[String], Failure>) -> Void) {
-        let finish = { (result: Result<[String], Failure>) in DispatchQueue.main.async { done(result) } }
-        guard hasFullAccess else { finish(.failure(.needsFullAccess)); return }
-        guard let apiUrl, !apiUrl.isEmpty, let url = URL(string: apiUrl.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/api/replies"),
-              let token = SharedStore.guestToken() else {
-            finish(.failure(.needsApp))
-            return
-        }
-
-        var urlRequest = URLRequest(url: url)
-        urlRequest.httpMethod = "POST"
-        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+    static func fetch(_ request: Request, apiUrl: String?, hasFullAccess: Bool, done: @escaping (Result<ReplySet, Failure>) -> Void) {
         var body: [String: Any] = [
             "mood": request.mood.rawValue,
             "message": String(request.message.prefix(2000)),
             "appLanguage": request.appLanguage,
-            "aiConsent": request.consent.map { ["given": $0.given, "version": $0.version, "at": Int($0.at)] as [String: Any] } ?? NSNull(),
+            "aiConsent": consentJSON(request.consent),
         ]
         if let spice = request.spice, request.mood == .sassy { body["spice"] = spice }
         if let gender = request.gender, genders.contains(gender) { body["gender"] = gender }
         if !request.previous.isEmpty { body["previous"] = Array(request.previous.suffix(9)) }
-        urlRequest.httpBody = try? JSONSerialization.data(withJSONObject: body)
-
-        send(urlRequest, retriesLeft: 1, finish: finish)
+        if let explainIn = request.explainIn, ["en", "fr", "ar"].contains(explainIn) { body["explainIn"] = explainIn }
+        post("/api/replies", body: body, apiUrl: apiUrl, hasFullAccess: hasFullAccess, as: RepliesAnswer.self, done: done) { answer in
+            let replies = answer.replies.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            let meanings = answer.meanings?.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            return replies.isEmpty ? nil : ReplySet(replies: replies, meanings: meanings?.count == replies.count ? meanings : nil)
+        }
     }
 
-    private static func send(_ request: URLRequest, retriesLeft: Int, finish: @escaping (Result<[String], Failure>) -> Void) {
+    /// Translate: the pasted text in `to`, and the text's own language as the server read it.
+    struct Translation {
+        let text: String
+        let from: String?
+    }
+
+    /// `from`: only when the user picked the message's language (else the server finds it).
+    static func translate(_ text: String, from: String?, to: String, consent: AiConsent?, gender: String?, apiUrl: String?, hasFullAccess: Bool, done: @escaping (Result<Translation, Failure>) -> Void) {
+        var body: [String: Any] = ["text": String(text.prefix(2000)), "to": to, "aiConsent": consentJSON(consent)]
+        if let from { body["from"] = from }
+        if let gender, genders.contains(gender) { body["gender"] = gender }
+        post("/api/translate", body: body, apiUrl: apiUrl, hasFullAccess: hasFullAccess, as: TranslationAnswer.self, done: done) { answer in
+            let text = answer.translation.trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty ? nil : Translation(text: text, from: answer.from == "und" ? nil : answer.from)
+        }
+    }
+
+    private static func consentJSON(_ consent: AiConsent?) -> Any {
+        consent.map { ["given": $0.given, "version": $0.version, "at": Int($0.at)] as [String: Any] } ?? NSNull()
+    }
+
+    /// POSTs `body` to Flittry's server with the guest token, decodes the answer as `T` and turns it
+    /// into the value (`nil`: unusable). `done` runs on the main queue.
+    private static func post<T: Decodable, Value>(_ path: String, body: [String: Any], apiUrl: String?, hasFullAccess: Bool, as type: T.Type, done: @escaping (Result<Value, Failure>) -> Void, value: @escaping (T) -> Value?) {
+        let finish = { (result: Result<Value, Failure>) in DispatchQueue.main.async { done(result) } }
+        guard hasFullAccess else { finish(.failure(.needsFullAccess)); return }
+        guard let apiUrl, !apiUrl.isEmpty, let url = URL(string: apiUrl.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + path),
+              let token = SharedStore.guestToken() else {
+            finish(.failure(.needsApp))
+            return
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        send(request, retriesLeft: 1, finish: finish) { data, status in
+            if status == 200, let answer = try? JSONDecoder().decode(T.self, from: data) {
+                return value(answer).map { .success($0) } ?? .failure(.failed)
+            }
+            return .failure(failure(from: data))
+        }
+    }
+
+    private static func send<Value>(_ request: URLRequest, retriesLeft: Int, finish: @escaping (Result<Value, Failure>) -> Void, parse: @escaping (Data, Int) -> Result<Value, Failure>) {
         let task = session.dataTask(with: request) { data, response, _ in
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            let result = parse(data: data, status: status)
+            let result: Result<Value, Failure> = data.map { parse($0, status) } ?? .failure(.failed)
             if case .failure(.failed) = result, retriesLeft > 0 {
-                send(request, retriesLeft: retriesLeft - 1, finish: finish)
+                send(request, retriesLeft: retriesLeft - 1, finish: finish, parse: parse)
                 return
             }
             finish(result)
@@ -94,25 +137,21 @@ enum RepliesClient {
         task.resume()
     }
 
-    private struct Answer: Decodable { let replies: [String] }
+    private struct RepliesAnswer: Decodable { let replies: [String]; let meanings: [String]? }
+    private struct TranslationAnswer: Decodable { let from: String; let translation: String }
     private struct ErrorAnswer: Decodable {
         struct Body: Decodable { let code: String }
         let error: Body
     }
 
-    private static func parse(data: Data?, status: Int) -> Result<[String], Failure> {
-        guard let data else { return .failure(.failed) }
-        if status == 200, let answer = try? JSONDecoder().decode(Answer.self, from: data) {
-            let replies = answer.replies.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
-            return replies.isEmpty ? .failure(.failed) : .success(replies)
-        }
+    private static func failure(from data: Data) -> Failure {
         switch (try? JSONDecoder().decode(ErrorAnswer.self, from: data))?.error.code {
-        case "ai_blocked": return .failure(.blocked)
-        case "mood_adult_only": return .failure(.adultOnly)
-        case "ai_consent_required": return .failure(.needsConsent)
+        case "ai_blocked": return .blocked
+        case "mood_adult_only": return .adultOnly
+        case "ai_consent_required": return .needsConsent
         // The token is unknown to the server (account deleted, other database): the app makes a new one.
-        case "unauthorized": return .failure(.needsApp)
-        default: return .failure(.failed)
+        case "unauthorized": return .needsApp
+        default: return .failed
         }
     }
 }
