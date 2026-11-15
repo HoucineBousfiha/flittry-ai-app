@@ -44,11 +44,12 @@ export function Paywall({ inApp = false }: { inApp?: boolean }) {
   const tr = useT();
   /** Free tier vs Plus (product recap): a string is shown as is, true is a check, false a cross. */
   const compare: { label: string; free: string | boolean; plus: string | boolean }[] = [
-    { label: tr.paywall.moods, free: '3', plus: tr.paywall.allFive },
+    // What Plus adds (Houcine, 2026-11-15): all 5 moods stay free (Sassy 18+ only), shown last.
     { label: tr.paywall.replies, free: tr.paywall.threeADay, plus: tr.paywall.unlimited },
-    { label: tr.paywall.sassy(tr.moods.sassy), free: false, plus: true },
+    { label: tr.paywall.translate, free: false, plus: true },
     { label: tr.paywall.rewrite, free: false, plus: true },
     { label: tr.paywall.create, free: false, plus: true },
+    { label: tr.paywall.moods, free: true, plus: true },
   ];
   const [plan, setPlan] = useState<Plan>('yearly');
   const { packages } = usePlan();

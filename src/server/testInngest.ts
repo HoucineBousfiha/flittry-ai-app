@@ -27,6 +27,7 @@ const run: Record<string, (d: any) => Promise<unknown>> = {
   'flittry/text-tool.used': async (d) => (d.outcome === 'written' && d.day ? actions.countUse(d.userId, d.day, d.device) : null),
   // The real function asks RevenueCat; tests set Plus in the database themselves (`testPlus`).
   'flittry/subscription.changed': async () => ({ applied: true }),
+  'flittry/onboarding-ai.written': async (d) => (d.day ? actions.countOnboardingAiCall(d.userId, d.day, d.device) : null),
   'flittry/device.attested': (d) => actions.saveAttestedDevice(d.deviceHash, d.keyId, d.publicKey, d.at),
   'flittry/account.unlinked': (d) => actions.unlinkDevice(d.tokenHash),
   // The real function deletes the Clerk account first; tests only cover our database.

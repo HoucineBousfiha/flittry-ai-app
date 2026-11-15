@@ -71,7 +71,12 @@ beforeEach(() => {
 describe('the free plan', () => {
   it(`gets ${FREE_REPLIES_PER_DAY} replies a day, then 402 quota_reached (without asking the AI)`, async () => {
     const { token, userId } = await newGuest();
-    for (let i = 0; i < FREE_REPLIES_PER_DAY; i++) expect((await reply(token)).status).toBe(200);
+    for (let i = 0; i < FREE_REPLIES_PER_DAY; i++) {
+      const response = await reply(token);
+      expect(response.status).toBe(200);
+      // Each answer says how many free replies are left today: 2, 1, 0.
+      expect((await response.json()).left).toBe(FREE_REPLIES_PER_DAY - 1 - i);
+    }
     expect(await usage(userId)).toBe(FREE_REPLIES_PER_DAY);
     ai.parse.mockClear();
     const response = await reply(token);
@@ -140,7 +145,9 @@ describe('Flittry Plus', () => {
     const { token, userId } = await newGuest();
     await givePlus(userId);
     await setUsage(userId, PLUS_DAILY_CAP - 1);
-    expect((await reply(token)).status).toBe(200);
+    const ok = await reply(token);
+    expect(ok.status).toBe(200);
+    expect((await ok.json()).left).toBeUndefined();
     const response = await reply(token);
     expect(response.status).toBe(429);
     expect(await code(response)).toBe('fair_use_reached');

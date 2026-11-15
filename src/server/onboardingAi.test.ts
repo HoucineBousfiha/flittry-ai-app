@@ -97,6 +97,23 @@ describe('checks on what the AI wrote', () => {
 });
 
 describe('POST /api/onboarding/recap', () => {
+  it('at most 10 a day per user and per iPhone, then 429 without asking the AI', async () => {
+    const { token } = await newGuest();
+    const iphone = crypto.randomUUID();
+    const call = (t: string, device: string) =>
+      postRecap(new Request('http://test/api/onboarding/recap', { method: 'POST', headers: { Authorization: `Bearer ${t}`, 'X-Flittry-Device': device }, body: JSON.stringify({ ...answers, aiConsent: agreed() }) }));
+    ai.parse.mockResolvedValue({ output_parsed: recap });
+    for (let i = 0; i < 10; i++) expect((await call(token, iphone)).status).toBe(200);
+    ai.parse.mockClear();
+    const refused = await call(token, iphone);
+    expect(refused.status).toBe(429);
+    expect((await refused.json()).error.code).toBe('too_many_requests');
+    expect(ai.parse).not.toHaveBeenCalled();
+    // A new guest on the same iPhone is refused too; another iPhone with a new guest is fine.
+    expect((await call((await newGuest()).token, iphone)).status).toBe(429);
+    expect((await call((await newGuest()).token, crypto.randomUUID())).status).toBe(200);
+  });
+
   it('sends nothing to the AI without consent', async () => {
     const { token } = await newGuest();
     const response = await postRecap(send('POST', '/api/onboarding/recap', token, { ...answers, aiConsent: null }));

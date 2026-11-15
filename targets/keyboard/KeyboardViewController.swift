@@ -216,24 +216,4 @@ extension KeyboardViewController: KeyboardViewDelegate {
     func keyboardViewHeightDidChange(_ view: KeyboardView) {
         heightConstraint?.constant = KeyboardView.height(landscape: isLandscape, searching: view.isSearching, rows: view.keyRows)
     }
-
-    /// iOS gives keyboards no API to open an app, and `UIApplication.shared` can't be used in an
-    /// extension. Like other keyboards, we find the UIApplication in the responder chain and call
-    /// its `open(_:options:completionHandler:)` by selector. The app routes the link
-    /// (`src/app/+native-intent.tsx`).
-    func keyboardView(_ view: KeyboardView, openApp path: String) -> Bool {
-        guard let url = URL(string: "flittryaiapp://\(path)") else { return false }
-        let selector = NSSelectorFromString("openURL:options:completionHandler:")
-        var responder: UIResponder? = self
-        while let current = responder {
-            if let app = current as? UIApplication, app.responds(to: selector) {
-                typealias Open = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, AnyObject?) -> Void
-                let open = unsafeBitCast(app.method(for: selector), to: Open.self)
-                open(app, selector, url as NSURL, NSDictionary(), nil)
-                return true
-            }
-            responder = current.next
-        }
-        return false
-    }
 }

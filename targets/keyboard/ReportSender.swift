@@ -11,7 +11,7 @@ enum ReportReason: String, CaseIterable {
 
     /// The replies' list.
     static let replyReasons: [ReportReason] = [.offensive, .sexual, .harassment, .harmful, .wrong, .other]
-    /// Translate's list, about the translation itself; "other" opens the app to say more.
+    /// Translate's list, about the translation itself ("other" is sent from the keyboard like the rest).
     static let translationReasons: [ReportReason] = [.wrongMeaning, .wrongLanguage, .unnatural, .offensive, .other]
 
     /// English, in the report itself, so every report reads the same in Sentry.

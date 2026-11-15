@@ -34,7 +34,7 @@ export const POST = route('/api/replies', async (request) => {
   const voice = found ? await withSafeNote(found, user.isAdult) : null;
   if (!voice) assertMoodAllowed(input.mood, user.isAdult);
   const device = deviceOf(request);
-  const { day } = await requirePlan(user, input.customMoodId || input.customMood ? 'plus' : 'reply', device);
+  const { day, freeLeft } = await requirePlan(user, input.customMoodId || input.customMood ? 'plus' : 'reply', device);
   Sentry.setUser({ id: user.id });
 
   const started = Date.now();
@@ -46,7 +46,8 @@ export const POST = route('/api/replies', async (request) => {
     const result = await writeReplies(input, user, { voice });
     await record('written');
     // Only the replies: the model's read of the situation stays on the server.
-    return Response.json({ replies: result.replies, ...(result.meanings ? { meanings: result.meanings } : {}) });
+    // `left`: free replies left today (free plan only), so the keyboard and the app can say so.
+    return Response.json({ replies: result.replies, ...(result.meanings ? { meanings: result.meanings } : {}), ...(freeLeft !== null ? { left: freeLeft } : {}) });
   } catch (error) {
     await record(error instanceof ApiError ? error.code : 'error');
     throw error;

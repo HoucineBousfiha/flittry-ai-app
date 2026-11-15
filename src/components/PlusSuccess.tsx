@@ -31,7 +31,7 @@ export function PlusSuccess({ onContinue }: { onContinue: () => void }) {
   const insets = useSafeAreaInsets();
 
   const features: { icon: SFSymbol; label: string }[] = [
-    { icon: 'face.smiling', label: tr.paywall.successFeatures.moods(tr.moods.sassy) },
+    { icon: 'globe', label: tr.paywall.successFeatures.translate },
     { icon: 'infinity', label: tr.paywall.successFeatures.replies },
     { icon: 'wand.and.stars', label: tr.paywall.successFeatures.tools },
     { icon: 'paintbrush.pointed.fill', label: tr.paywall.successFeatures.create },
