@@ -101,6 +101,16 @@ struct KeyboardStrings {
     let repliesNeedFullAccess: String
     let repliesNeedApp: String
     let openFlittry: String
+    /// Shorten and Expand.
+    let shortening: String
+    let expanding: String
+    let replaceMessage: String
+    let useText: String
+    let alreadyShort: String
+    let toolFailed: String
+    let toolNeedsText: String
+    let toolNeedsFullAccess: String
+    let toolNeedsApp: String
     /// Translate when it failed, without Full Access, or before the app was opened.
     let translateFailed: String
     let translateNeedsFullAccess: String
@@ -210,6 +220,15 @@ struct KeyboardStrings {
         repliesNeedFullAccess: "To write replies, Flittry needs Full Access: Settings → General → Keyboard → Keyboards → Flittry.",
         repliesNeedApp: "Open the Flittry app once so the keyboard can write replies.",
         openFlittry: "Open Flittry",
+        shortening: "Shortening…",
+        expanding: "Expanding…",
+        replaceMessage: "Replace my message",
+        useText: "Type it in",
+        alreadyShort: "This one is already short and sweet.",
+        toolFailed: "Couldn’t do it this time. Tap Try again.",
+        toolNeedsText: "Type or paste a message first",
+        toolNeedsFullAccess: "This needs Full Access: Settings → General → Keyboard → Keyboards → Flittry.",
+        toolNeedsApp: "Open the Flittry app once so the keyboard can do this.",
         translateFailed: "Couldn’t translate this time. Tap Translate again.",
         translateNeedsFullAccess: "Translate needs Full Access: Settings → General → Keyboard → Keyboards → Flittry.",
         translateNeedsApp: "Open the Flittry app once so the keyboard can translate.",
@@ -299,6 +318,15 @@ struct KeyboardStrings {
         repliesNeedFullAccess: "Pour écrire des réponses, Flittry a besoin de l’accès complet : Réglages → Général → Clavier → Claviers → Flittry.",
         repliesNeedApp: "Ouvre l’app Flittry une fois pour que le clavier puisse écrire des réponses.",
         openFlittry: "Ouvrir Flittry",
+        shortening: "Raccourcissement…",
+        expanding: "Développement…",
+        replaceMessage: "Remplacer mon message",
+        useText: "L’écrire",
+        alreadyShort: "Ce message est déjà bien court.",
+        toolFailed: "Ça n’a pas marché cette fois. Touche Réessayer.",
+        toolNeedsText: "Écris ou colle d’abord un message",
+        toolNeedsFullAccess: "Il faut l’accès complet : Réglages → Général → Clavier → Claviers → Flittry.",
+        toolNeedsApp: "Ouvre l’app Flittry une fois pour que le clavier puisse le faire.",
         translateFailed: "La traduction n’a pas marché. Touche Retraduire.",
         translateNeedsFullAccess: "Traduire demande l’accès complet : Réglages → Général → Clavier → Claviers → Flittry.",
         translateNeedsApp: "Ouvre l’app Flittry une fois pour que le clavier puisse traduire.",
@@ -388,6 +416,15 @@ struct KeyboardStrings {
         repliesNeedFullAccess: "ليكتب Flittry الردود، يحتاج إلى الوصول الكامل: الإعدادات ← عام ← لوحة المفاتيح ← لوحات المفاتيح ← Flittry.",
         repliesNeedApp: "افتح تطبيق Flittry مرة واحدة لتتمكن لوحة المفاتيح من كتابة الردود.",
         openFlittry: "افتح Flittry",
+        shortening: "جارٍ الاختصار…",
+        expanding: "جارٍ التوسيع…",
+        replaceMessage: "استبدل رسالتي",
+        useText: "اكتبها",
+        alreadyShort: "هذه الرسالة قصيرة أصلًا.",
+        toolFailed: "تعذّر ذلك هذه المرة. اضغط «حاول مجددًا».",
+        toolNeedsText: "اكتب رسالة أو الصقها أولًا",
+        toolNeedsFullAccess: "يحتاج هذا إلى الوصول الكامل: الإعدادات ← عام ← لوحة المفاتيح ← لوحات المفاتيح ← Flittry.",
+        toolNeedsApp: "افتح تطبيق Flittry مرة واحدة لتتمكن لوحة المفاتيح من ذلك.",
         translateFailed: "تعذّرت الترجمة هذه المرة. اضغط على «ترجم مجددًا».",
         translateNeedsFullAccess: "تحتاج الترجمة إلى الوصول الكامل: الإعدادات ← عام ← لوحة المفاتيح ← لوحات المفاتيح ← Flittry.",
         translateNeedsApp: "افتح تطبيق Flittry مرة واحدة لتتمكن لوحة المفاتيح من الترجمة.",

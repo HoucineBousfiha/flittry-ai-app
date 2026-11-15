@@ -6,7 +6,7 @@ import { ApiError } from '../http';
 import { checkReceipts, notifyUser } from '../push';
 
 import { inngest } from './client';
-import { accountDeletionRequested, accountLinked, customMoodDeleted, customMoodSaved, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingAiWritten, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved, repliesWritten, translationWritten } from './events';
+import { accountDeletionRequested, accountLinked, customMoodDeleted, customMoodSaved, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingAiWritten, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved, repliesWritten, textToolUsed, translationWritten } from './events';
 
 /** One user's changes run one at a time, in the order they arrive. */
 const perUser = { key: 'event.data.userId', limit: 1 };
@@ -44,6 +44,12 @@ export const repliesWrittenFn = inngest.createFunction(
 /** Records the keyboard's translations (done by the route, while the user watches). Nothing to save. */
 export const translationWrittenFn = inngest.createFunction(
   { id: 'translation-written', name: 'Translation written', triggers: [translationWritten] },
+  async ({ event }) => event.data,
+);
+
+/** Records the keyboard's Shorten / Expand (done by the route, while the user watches). Nothing to save. */
+export const textToolUsedFn = inngest.createFunction(
+  { id: 'text-tool-used', name: 'Text tool used', triggers: [textToolUsed] },
   async ({ event }) => event.data,
 );
 
@@ -223,6 +229,7 @@ export const functions = [
   onboardingAiWrittenFn,
   repliesWrittenFn,
   translationWrittenFn,
+  textToolUsedFn,
   saveOnboardingFn,
   updateProfileFn,
   registerPushTokenFn,
