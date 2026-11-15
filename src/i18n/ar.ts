@@ -953,7 +953,7 @@ export const ar: Strings = {
       send: { title: 'المس واحدًا. أُرسل!', body: 'يذهب مباشرة إلى محادثتك.' },
       end: { title: 'هذا كل شيء!', body: 'الصق، اختر مزاجًا، أرسل. استمتع!' },
     },
-    settingsRow: 'شاهد كيف يعمل التطبيق',
+    settingsRow: 'شاهد كيف تعمل لوحة مفاتيح Flittry',
   },
   report: {
     link: 'إبلاغ',

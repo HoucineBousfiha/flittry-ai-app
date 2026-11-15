@@ -950,7 +950,7 @@ export const fr: Strings = {
       send: { title: 'Touches-en une. Envoyé !', body: 'Elle part direct dans ta discussion.' },
       end: { title: 'C’est tout !', body: 'Colle, choisis une humeur, envoie. Profite de Flittry !' },
     },
-    settingsRow: 'Voir comment marche Flittry',
+    settingsRow: 'Voir comment marche le clavier Flittry',
   },
   report: {
     link: 'Signaler',

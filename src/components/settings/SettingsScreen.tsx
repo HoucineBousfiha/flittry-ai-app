@@ -4,8 +4,8 @@ import * as Haptics from 'expo-haptics';
 import { router, type Href } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useState, type ReactNode } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import { AiConsentSettingsSheet, useAiConsentLabel } from '@/components/aiConsent/AiConsent';
 import { Avatar } from '@/components/Avatar';
@@ -41,15 +41,23 @@ const RESTART_DELAY_MS = 450;
 type SheetId = 'appLanguage' | 'writing' | 'gender' | 'ai';
 
 /** Appearance, languages, mood, and the answers that shape replies (name, gender, texting style). Saved at once; the backend follows. */
+/** How far the background reaches past each side, so the tab slide (56 pt) never shows an edge. */
+const BG_BLEED = 64;
+
 export function SettingsScreen() {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
-  const insets = useSafeAreaInsets();
   const a = useAnswers();
   const appLanguage = useLanguage();
   const notifications = useNotifications();
   const [sheet, setSheet] = useState<SheetId | null>(null);
+  const { width, height } = useWindowDimensions();
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y;
+  });
+  const backgroundStyle = useAnimatedStyle(() => ({ transform: [{ translateY: scrollY.value }] }));
   const crashReports = useCrashReports();
   const [name, setName] = useState(a.name);
   // A name changed elsewhere (filled in from the account at sign-in) shows here too.
@@ -95,15 +103,26 @@ export function SettingsScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.surfacePage }}>
-      <Image source={{ uri: backgroundUri('soft', t.scheme) }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+    <View collapsable={false} style={{ flex: 1, backgroundColor: t.surfacePage }}>
+      {/* The ScrollView is the screen's first child: tapping the Settings tab while it's open scrolls
+          back to the top (iOS only finds it there). The background lives inside it (see below). */}
       <TabSlide>
-        <ScrollView
+        <Animated.ScrollView
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           contentInsetAdjustmentBehavior="automatic"
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingTop: insets.top + ob.space.md, paddingHorizontal: ob.gutter, paddingBottom: ob.s(72), gap: ob.space.xs }}>
+          // The automatic inset already clears the status bar: no safe-area padding on top of it
+          // (it was counted twice, a big gap above the title).
+          contentContainerStyle={{ paddingTop: ob.space.sm, paddingHorizontal: ob.gutter, paddingBottom: ob.s(72), gap: ob.space.xs }}>
+          {/* The background, first inside the ScrollView and moved with the scroll on the UI thread,
+              so it looks fixed. Outside it, it would be the screen's first child and scroll-to-top
+              would stop working. Wider than the screen, so the tab slide never shows an edge. */}
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: -ob.gutter - BG_BLEED, width: width + BG_BLEED * 2, height }, backgroundStyle]}>
+            <Image source={{ uri: backgroundUri('soft', t.scheme) }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+          </Animated.View>
           <Title align="left">{s.title}</Title>
 
           <AccountCard />
@@ -245,7 +264,7 @@ export function SettingsScreen() {
           <Text style={{ marginTop: ob.space.xxl, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkSoft, textAlign: 'center' }}>
             {s.version(APP_VERSION)}
           </Text>
-        </ScrollView>
+        </Animated.ScrollView>
       </TabSlide>
 
       <Sheet title={s.appLanguage} visible={sheet === 'appLanguage'} onClose={() => setSheet(null)}>
@@ -421,12 +440,20 @@ export function Row({
       onPress={onPress}
       style={({ pressed }) => ({ height: ob.s(52), flexDirection: 'row', alignItems: 'center', gap: ob.space.md, opacity: pressed ? 0.6 : 1, borderTopWidth: divider ? 1 : 0, borderTopColor: t.divider })}>
       {icon && <IconTile icon={icon} danger={danger} />}
-      <Text numberOfLines={1} style={[label(ob, t), { flexShrink: 0, maxWidth: icon ? '55%' : '62%' }, danger && { color: t.danger }]}>
+      {/* With a value, the label keeps to its share so the value shows; without one, it takes the
+          whole row and shrinks a little before it would cut ("See how the Flittry keyboard works"). */}
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit={!value}
+        minimumFontScale={0.8}
+        style={[label(ob, t), value ? { flexShrink: 0, maxWidth: icon ? '55%' : '62%' } : { flex: 1 }, danger && { color: t.danger }]}>
         {text}
       </Text>
-      <Text numberOfLines={1} style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size + 1, color: t.inkMuted, textAlign: 'right' }}>
-        {value}
-      </Text>
+      {value ? (
+        <Text numberOfLines={1} style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: ob.caption.size + 1, color: t.inkMuted, textAlign: 'right' }}>
+          {value}
+        </Text>
+      ) : null}
       {external ? (
         <SymbolView name={isRTL ? 'arrow.up.left' : 'arrow.up.right'} size={ob.s(12)} weight="semibold" tintColor={t.inkSoft} />
       ) : (
