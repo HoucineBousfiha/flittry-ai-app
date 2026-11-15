@@ -53,12 +53,12 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 - [ ] Mascot "selected" and "asleep" images per mood (Houcine will generate them later)
 - [x] AI text in onboarding vs consent: AI consent sits right after Texting style, before the recap, so the user has just answered and sees what is sent (Houcine, 2026-11-15; first put after Tricky texts, moved because it broke the tricky → follow-up screen flow). The recap and persona cards use AI; the glow-up only when AI was already allowed; "Not now" keeps the on-device text
 - [x] Onboarding AI and the Inngest rule: the routes call Luna directly and return the text, and the `onboarding-ai-written` run records it (no text); third exception, agreed by Houcine 2026-11-15
-- [ ] "You're all set" says "Your 7-day free trial starts today", but the PDF says that screen must not claim the trial has started (it only starts on the paywall). Keep or go back to "Your 7 free days are ready"? (before M8)
+- [x] "You're all set" no longer says the trial has started (it starts on the paywall): "Your 7 free days are ready, with full access to Flittry Plus." (Houcine, 2026-11-15; EN/FR/AR)
 - [x] Terms of use and Privacy policy URLs for the paywall links (the website's pages, in the app language)
-- [ ] Paywall button: "Start free trial", while the two screens before it say "Try for $0.00". Keep both?
+- [x] Paywall button: keep both, "Try for $0.00" on the two screens before and "Start free trial" on the paywall (Houcine, 2026-11-15)
 - [ ] Mood names in French (Tendre, Espiègle, Rebelle, Cool, Confiant) and Arabic (لطيف, مرح, جريء, هادئ, واثق): keep them, or use the English names as brand names? (`moods` in `src/i18n/fr.ts` and `ar.ts`)
 - [ ] Native-speaker read of the French and Arabic text before TestFlight
-- [ ] Inngest exception for the AI the user watches (replies, translate, text tools: the route calls the AI, a run records it): proposed in `AGENTS.md`, waiting for Houcine's OK
+- [x] Inngest exception for the AI the user watches (replies, Translate, text tools, the custom-mood check: the route calls the AI, a run records it): agreed by Houcine, 2026-11-15 (`AGENTS.md`)
 - [x] Replies fair-use cap now that they use Terra: **50/day** (Houcine, 2026-11-15)
 - [x] Prices: Weekly $0.99, Yearly $19.99, Terra for everyone (Houcine, 2026-11-15)
 - [ ] Flittry's social accounts (Instagram, TikTok, X) for Settings → Follow Flittry (`EXPO_PUBLIC_INSTAGRAM_URL`, `_TIKTOK_URL`, `_X_URL`; the row is hidden until one is set)
@@ -545,3 +545,4 @@ A static site, separate from the app: Astro + React, the hero drawn with Three.j
 - 2026-11-15 — Onboarding AI rate limit: the recap and glow-up routes allow 10 calls a day per user and per iPhone (a script with a guest token can't loop them). 1 new test (203).
 - 2026-11-15 — Paywall table matches what Plus really adds (Houcine: all 5 moods stay free): AI replies 3 a day / unlimited, Translate, Rewrite-Shorten-Expand, Create your own moods, All 5 moods ✓/✓; title "Do more with Plus". Same fix in the success screen perks, the Plus card pitch, the trial reminder and "You're all set" (EN/FR/AR).
 - 2026-11-15 — Free replies left shown after each free reply, in the keyboard (toast) and the Write sheet ("2 free replies left today", "That was your last free reply for today"; EN/FR/AR, Arabic dual and plural). Plus users see nothing. 203 tests.
+- 2026-11-15 — Open questions closed (Houcine): "You're all set" says "Your 7 free days are ready" (the trial starts on the paywall); both paywall button wordings kept; the Inngest exception for the AI the user watches agreed (AGENTS.md).

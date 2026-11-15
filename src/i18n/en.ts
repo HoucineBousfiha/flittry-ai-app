@@ -657,7 +657,7 @@ export const en = {
     titleName: (name: string) => `You’re all set, ${name}!`,
     title: 'You’re all set!',
     subtitle: 'Let’s make it fun together ✨',
-    trial: 'Your 7-day free trial starts today, with\nfull access to Flittry Plus.',
+    trial: 'Your 7 free days are ready, with\nfull access to Flittry Plus.',
     keyboard: 'Keyboard set up',
     finishLater: 'Finish later',
     defaultMood: (mood: string) => `Your default mood: ${mood}`,

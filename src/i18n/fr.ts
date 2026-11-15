@@ -614,7 +614,7 @@ export const fr: Strings = {
     titleName: (name) => `Tout est prêt, ${name} !`,
     title: 'Tout est prêt !',
     subtitle: 'Amusons-nous ensemble ✨',
-    trial: 'Ton essai gratuit de 7 jours commence\naujourd’hui, avec tout Flittry Plus.',
+    trial: 'Tes 7 jours gratuits t’attendent,\navec tout Flittry Plus.',
     keyboard: 'Clavier configuré',
     finishLater: 'Terminer plus tard',
     defaultMood: (mood) => `Ton humeur par défaut : ${mood}`,
