@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
-import Purchases, { type CustomerInfo, type PurchasesPackage } from 'react-native-purchases';
+import Purchases, { LOG_LEVEL, type CustomerInfo, type PurchasesPackage } from 'react-native-purchases';
 
 import { attestDevice } from '@/lib/appAttest';
 import { fetchPlan } from '@/lib/backend';
@@ -79,11 +79,27 @@ async function loadPackages() {
   }
 }
 
+/**
+ * RevenueCat's own logs: warnings and errors only (its DEBUG lines flood the console), and a
+ * cancelled purchase isn't an error: the SDK logs it as one, which showed a red error in
+ * development each time someone closed the store sheet.
+ */
+function quietLogs() {
+  Purchases.setLogLevel(LOG_LEVEL.WARN).catch(() => {});
+  Purchases.setLogHandler((level, message) => {
+    if (level === LOG_LEVEL.ERROR && /cancel/i.test(message)) return console.log(`[RevenueCat] ${message}`);
+    if (level === LOG_LEVEL.ERROR) return console.error(`[RevenueCat] ${message}`);
+    if (level === LOG_LEVEL.WARN) return console.warn(`[RevenueCat] ${message}`);
+    console.log(`[RevenueCat] ${message}`);
+  });
+}
+
 /** Logs RevenueCat in as this Flittry user (configures it the first time). */
 async function identify(userId: string) {
   if (!enabled() || customer === userId) return;
   try {
     if (!customer) {
+      quietLogs();
       Purchases.configure({ apiKey: env.revenueCatKey, appUserID: userId });
       Purchases.addCustomerInfoUpdateListener(onCustomerInfo);
       customer = userId;

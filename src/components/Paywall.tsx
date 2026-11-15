@@ -70,7 +70,8 @@ export function Paywall({ inApp = false }: { inApp?: boolean }) {
   const slide = useSharedValue(0);
   const slideStyle = useAnimatedStyle(() => ({ transform: [{ translateY: slide.value }] }));
   const goHome = () => {
-    if (inApp) return router.back();
+    // Opened straight from the keyboard (`flittryaiapp://paywall`) there's nothing behind it: Home.
+    if (inApp) return router.canGoBack() ? router.back() : router.replace('/home');
     finishOnboarding();
     // Home then offers, once, to sign in and save the account.
     queueSaveOffer();
