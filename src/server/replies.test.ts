@@ -38,7 +38,7 @@ async function newGuest() {
 
 const agreed = (at = Date.now()) => ({ given: true, version: AI_CONSENT_VERSION, at });
 const R = { from: 'crush', theirGender: 'unknown' as const, genderClue: 'none', moment: 'testing', subtext: 'wants reassurance', goal: 'flirt back' };
-const answer = (replies: string[]) => ({ output_parsed: { read: R, language: 'casual English', replies } });
+const answer = (replies: string[], meanings: string[] = []) => ({ output_parsed: { read: R, language: 'casual English', replies, meanings } });
 const good = ['took you long enough to ask 😏', 'you tell me, you’re the one asking 💅', 'more than friends, less than boring 😌'];
 
 const profile: ReplyProfile = {
@@ -59,23 +59,23 @@ beforeEach(() => {
 
 describe('checks on the replies', () => {
   it('accepts three different replies, without the quotes the model sometimes adds', () => {
-    expect(checkReplies({ read: R, language: '', replies: ['"hey you"', ...good.slice(1)] }, 'hi').replies[0]).toBe('hey you');
+    expect(checkReplies({ read: R, language: '', meanings: [], replies: ['"hey you"', ...good.slice(1)] }, 'hi').replies[0]).toBe('hey you');
   });
 
   it('refuses the wrong count, the same reply twice, and a reply that is too long', () => {
-    expect(() => checkReplies({ read: R, language: '', replies: good.slice(0, 2) }, 'hi')).toThrow(ApiError);
-    expect(() => checkReplies({ read: R, language: '', replies: [good[0], good[0].toUpperCase(), good[2]] }, 'hi')).toThrow(ApiError);
-    expect(() => checkReplies({ read: R, language: '', replies: [...good.slice(0, 2), 'x'.repeat(300)] }, 'hi')).toThrow(ApiError);
+    expect(() => checkReplies({ read: R, language: '', meanings: [], replies: good.slice(0, 2) }, 'hi')).toThrow(ApiError);
+    expect(() => checkReplies({ read: R, language: '', meanings: [], replies: [good[0], good[0].toUpperCase(), good[2]] }, 'hi')).toThrow(ApiError);
+    expect(() => checkReplies({ read: R, language: '', meanings: [], replies: [...good.slice(0, 2), 'x'.repeat(300)] }, 'hi')).toThrow(ApiError);
   });
 
   it('refuses a placeholder the user would have to fill in', () => {
-    expect(() => checkReplies({ read: R, language: '', replies: ['that was [place] 😌', ...good.slice(1)] }, 'where was that?')).toThrow(ApiError);
+    expect(() => checkReplies({ read: R, language: '', meanings: [], replies: ['that was [place] 😌', ...good.slice(1)] }, 'where was that?')).toThrow(ApiError);
   });
 
   it('refuses Arabic letters in replies to a message in Latin letters (Arabizi)', () => {
     const replies = ['mzyan, w nta? 😏', 'ana mzyan بزاف', 'labas 3lik'];
-    expect(() => checkReplies({ read: R, language: '', replies }, 'wach nta mzyan?')).toThrow(ApiError);
-    expect(checkReplies({ read: R, language: '', replies: ['مزيان', 'لاباس', 'بخير'] }, 'واش نتا مزيان؟').replies).toHaveLength(3);
+    expect(() => checkReplies({ read: R, language: '', meanings: [], replies }, 'wach nta mzyan?')).toThrow(ApiError);
+    expect(checkReplies({ read: R, language: '', meanings: [], replies: ['مزيان', 'لاباس', 'بخير'] }, 'واش نتا مزيان؟').replies).toHaveLength(3);
   });
 
   it('lets adults have swearing and dirty-minded Sassy, but blocks threats, hate and anything with minors', () => {
@@ -155,6 +155,22 @@ describe('POST /api/replies', () => {
     expect(lastEvent()).toMatchObject({ name: 'flittry/replies.written', data: { userId, mood: 'playful', again: false, outcome: 'written' } });
     expect(JSON.stringify(lastEvent().data)).not.toContain('what are we');
     expect(JSON.stringify(lastEvent().data)).not.toContain('boring');
+  });
+
+  it('adds what each reply means when opened from Translate', async () => {
+    const { token } = await newGuest();
+    const meanings = ['a', 'b', 'c'];
+    ai.parse.mockResolvedValue(answer(good, meanings));
+    const response = await postReplies(send('POST', '/api/replies', token, body({ explainIn: 'fr' })));
+    expect(await response.json()).toEqual({ replies: good, meanings });
+    expect(JSON.parse(ai.parse.mock.calls[0][0].input).explainIn).toBe('French');
+  });
+
+  it('leaves the meanings out when they are not one per reply', async () => {
+    const { token } = await newGuest();
+    ai.parse.mockResolvedValue(answer(good, ['only one']));
+    const response = await postReplies(send('POST', '/api/replies', token, body({ explainIn: 'fr' })));
+    expect(await response.json()).toEqual({ replies: good });
   });
 
   it('lets an adult use Sassy', async () => {

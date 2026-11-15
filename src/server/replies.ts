@@ -36,6 +36,11 @@ export const repliesBody = z.strictObject({
   /** "Write new replies": the replies already shown, so the new ones are different. */
   previous: z.array(z.string().max(400)).max(9).optional(),
   /**
+   * Replies opened from Translate: the user may not read the message's language, so each reply
+   * also comes with what it means in this language (shown small under it).
+   */
+  explainIn: z.enum(['en', 'fr', 'ar']).optional(),
+  /**
    * Sassy's spice as picked in the keyboard (the chips next to the flag), newer than the saved
    * one. Only used for adults; without it, the profile's.
    */
@@ -73,11 +78,13 @@ const repliesOutput = z.strictObject({
   /** The language, dialect and script the replies are in (e.g. "Moroccan Darija in Arabizi"). */
   language: z.string(),
   replies: z.array(z.string()),
+  /** What each reply means in "explainIn" (empty when not asked, or the replies are already in it). */
+  meanings: z.array(z.string()),
 });
 
 export type RepliesAnswer = z.infer<typeof repliesOutput>;
 /** The replies, and the model's read of the situation (for the prompt check script; the route sends only the replies). */
-export type Replies = { replies: string[]; read?: RepliesAnswer['read'] };
+export type Replies = { replies: string[]; meanings?: string[]; read?: RepliesAnswer['read'] };
 
 export const REPLY_COUNT = 3;
 /** Hard limit on one reply. The prompt asks for much shorter; the keyboard's card shows two lines. */
@@ -245,7 +252,8 @@ SWEARING, SPICE AND ADULT TALK
 OUTPUT (JSON)
 - read: your read of the situation, a few words per field (from, theirGender, genderClue, moment, subtext, goal). Never shown.
 - language: the language, dialect and script you write in (e.g. "Moroccan Darija in Arabizi", "street French").
-- replies: exactly three replies, ready to send as they are.`;
+- replies: exactly three replies, ready to send as they are.
+- meanings: only when "explainIn" is given and the replies are in another language: one per reply, in the same order, a short, literal translation of that reply into the "explainIn" language, so the user knows what they would send. Otherwise an empty list. The replies themselves stay in the message's language.`;
 
 const SYSTEM_PROMPT = `You are Flittry, the texting sidekick inside a phone keyboard. The user got a message, pasted it, and picked a mood. You write three replies they can send right away, in that mood, so good they think "omg, i would never have thought of that, and it's exactly me". They are sent from the user's phone as the user's own words: they must read like a real person texting, never like an AI.
 
@@ -311,6 +319,7 @@ export function repliesPromptInput(input: RepliesInput, profile: ReplyProfile) {
     appLanguage: LANGUAGE_NAMES[appLanguage] ?? 'English',
     textingStyle: styleWords(profile.textingStyle),
     ...(input.previous?.length ? { previous: input.previous } : {}),
+    ...(input.explainIn ? { explainIn: LANGUAGE_NAMES[input.explainIn] } : {}),
   });
 }
 
@@ -339,7 +348,10 @@ export function checkReplies(answer: RepliesAnswer, message: string): Replies {
   // A placeholder ("[place]", "<name>") can't be sent as it is.
   if (replies.some((r) => /\[[^\]]{1,30}\]|<[^>]{1,30}>/.test(r))) throw unusable('placeholder');
   if (new Set(replies.map((r) => r.toLowerCase())).size !== REPLY_COUNT) throw unusable('same replies');
-  return { replies, read: answer.read };
+  // Meanings only when there's one per reply (else none: the replies still work without them).
+  const meanings = answer.meanings.map((m) => m.trim());
+  const usable = meanings.length === REPLY_COUNT && meanings.every((m) => m && Array.from(m).length <= REPLY_MAX);
+  return { replies, ...(usable ? { meanings } : {}), read: answer.read };
 }
 
 /**

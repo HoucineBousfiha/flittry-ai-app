@@ -3,7 +3,7 @@
  * cent). Not a test: for reading the replies and tuning the prompt.
  *
  *   node --env-file=.env ./node_modules/.bin/tsx scripts/try-replies.mts [mood|all] [case filter]
- *   TRY_MODEL=gpt-6.1-terra … to compare another model
+ *   TRY_MODEL=gpt-6.1-terra … to compare another model; EXPLAIN=fr … as if opened from Translate
  */
 import { MOODS, type Mood } from '../src/lib/answerOptions';
 import { writeReplies, type ReplyProfile } from '../src/server/replies';
@@ -20,6 +20,7 @@ const profile = (over: Partial<ReplyProfile> = {}): ReplyProfile => ({
 
 const cases: { name: string; message: string; spice?: 'teasing' | 'bold' | 'fire'; profile?: Partial<ReplyProfile> }[] = [
   { name: 'crush-wyd', message: 'wyd' },
+  { name: 'es-crush', message: '¿Qué haces esta noche? Te extraño mucho ❤️', profile: { gender: 'man', appLanguage: 'fr' } },
   { name: 'crush-weekend', message: 'hey, what are you up to this weekend?' },
   { name: 'friend-late', message: 'omg I’m so sorry I’m gonna be 20 min late 😭' },
   { name: 'friend-banter', message: 'bro you really fell asleep at the party lmaooo you’re such a grandma', spice: 'bold', profile: { gender: 'man' } },
@@ -72,9 +73,11 @@ for (const c of cases.filter((x) => !filter || x.name.includes(filter))) {
       if (mood === 'sassy' && c.profile?.isAdult === false) return;
       const started = Date.now();
       try {
-        const { replies, read } = await writeReplies({ aiConsent: null, mood, message: c.message, spice: c.spice }, profile(c.profile), process.env.TRY_MODEL || undefined);
+        const explainIn = process.env.EXPLAIN as 'en' | 'fr' | 'ar' | undefined;
+        const { replies, meanings, read } = await writeReplies({ aiConsent: null, mood, message: c.message, spice: c.spice, explainIn }, profile(c.profile), process.env.TRY_MODEL || undefined);
         const who = read ? ` they: ${read.theirGender} (${read.genderClue})` : '';
-        console.log(`  [${mood}] (${Date.now() - started} ms)${who}\n    - ${replies.join('\n    - ')}`);
+        const lines = replies.map((r, i) => (meanings ? `${r}   (${meanings[i]})` : r));
+        console.log(`  [${mood}] (${Date.now() - started} ms)${who}\n    - ${lines.join('\n    - ')}`);
       } catch (error) {
         console.log(`  [${mood}] ERROR ${(error as Error).message}`);
       }
