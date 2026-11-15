@@ -42,6 +42,14 @@ const files = [
   // "You're all set" mascots with crown and thumbs up, cut by scripts/clean-hero.py
   ...['sweet', 'playful', 'sassy', 'chill', 'confident'].map((m) => [`design/mascots/all-set-screen/cut/${m}.png`, '/flittry/mascots/all-set', `${m}.png`]),
   ['design/paywell/lastversion.png', '/flittry/onboarding', 'paywall-bg-3.png'],
+  // "Subscription activated" screen: its background, and the crown, medal, check and stars cut from
+  // design/paywell/assets-success.png by scripts/cut-marks.py (the check: a circle cut from the medal)
+  ['design/paywell/success-screen.png', '/flittry/paywall', 'success-bg.png'],
+  ...['crown', 'badge', 'check', 'star-gold', 'star-gold-small', 'star-purple', 'sparkle-white', 'sparkle-purple', 'sparkle-gold'].map((n) => [
+    `design/paywell/cut/success-${n}.png`,
+    '/flittry/paywall',
+    `success-${n}.png`,
+  ]),
   // Custom-mood faces: 96 mascots, cut by scripts/cut-perso-mascots.py (catalog: src/lib/moodFaces.data.ts)
   ...[1, 2, 3, 4].flatMap((sheet) =>
     Array.from({ length: 24 }, (_, i) => {

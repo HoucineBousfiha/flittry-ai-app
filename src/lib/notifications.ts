@@ -189,6 +189,41 @@ export async function sendTestNotification() {
   });
 }
 
+/** Every notification Flittry can send, for the development preview list (Settings, dev builds only). */
+export const PREVIEW_NOTIFICATIONS = [
+  'trialReminder',
+  'keyboardSetup1',
+  'keyboardSetup2',
+  'comeback',
+  'weekly',
+  'billingIssue',
+  'plusEnding',
+] as const;
+export type PreviewNotification = (typeof PREVIEW_NOTIFICATIONS)[number];
+
+let weeklyPreview = 0;
+
+/**
+ * Development only: shows one of Flittry's notifications in 5 seconds (time to lock the phone or go
+ * to the home screen), with its real text in the app language and the same delivery as the real
+ * one. The weekly note goes through its lines one by one.
+ */
+export async function previewNotification(kind: PreviewNotification) {
+  if (!__DEV__) return;
+  const p = getStrings().push;
+  const text =
+    kind === 'keyboardSetup1' ? p.keyboardSetup[0]
+    : kind === 'keyboardSetup2' ? p.keyboardSetup[1]
+    : kind === 'weekly' ? p.weekly[weeklyPreview++ % p.weekly.length]
+    : p[kind];
+  const url = kind === 'comeback' || kind === 'weekly' ? '/home' : '/settings';
+  const interruptionLevel = kind === 'weekly' ? 'passive' : kind === 'trialReminder' ? 'timeSensitive' : 'active';
+  await Notifications.scheduleNotificationAsync({
+    content: { title: text.title, body: text.body, data: { url }, interruptionLevel },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5 },
+  });
+}
+
 export function useNotifications() {
   const current = useSyncExternalStore(
     (l) => {

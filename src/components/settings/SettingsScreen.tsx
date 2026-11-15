@@ -27,7 +27,7 @@ import { saveAndSync, scheduleSync } from '@/lib/backend';
 import { usePlan } from '@/lib/purchases';
 import { SOCIAL_LINKS, settingsActions } from '@/lib/settingsActions';
 import { setCrashReports, useCrashReports } from '@/lib/crashReports';
-import { openNotificationSettings, sendTestNotification, useNotifications } from '@/lib/notifications';
+import { openNotificationSettings, PREVIEW_NOTIFICATIONS, previewNotification, sendTestNotification, useNotifications } from '@/lib/notifications';
 import { TextLink } from '@/components/onboarding/Buttons';
 import { backgroundUri } from '@/lib/imagekit';
 import { useKeyboardStatus } from '@/lib/keyboard';
@@ -141,6 +141,15 @@ export function SettingsScreen() {
             </Card>
             <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.notificationsHint}</Text>
             {__DEV__ && notifications.on && <TextLink label="Send a test notification (dev)" onPress={sendTestNotification} style={{ alignSelf: 'flex-start', marginTop: ob.space.xs }} />}
+            {/* Development only: each of Flittry's notifications, shown 5 seconds after the tap. Not translated (never in a release build). */}
+            {__DEV__ && notifications.on && (
+              <View style={{ marginTop: ob.space.sm, gap: ob.s(2) }}>
+                <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.caption.size, color: t.inkMuted }}>Preview notifications (dev, in 5 s)</Text>
+                {PREVIEW_NOTIFICATIONS.map((kind) => (
+                  <TextLink key={kind} label={`• ${kind}`} onPress={() => previewNotification(kind)} style={{ alignSelf: 'flex-start', paddingVertical: ob.s(4) }} />
+                ))}
+              </View>
+            )}
           </Section>
 
           <Section title={s.language}>
