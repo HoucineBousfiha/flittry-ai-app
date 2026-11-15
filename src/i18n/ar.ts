@@ -617,7 +617,7 @@ export const ar: Strings = {
     titleName: (name) => `كل شيء جاهز يا ${name}!`,
     title: 'كل شيء جاهز!',
     subtitle: 'لنجعلها ممتعة معًا ✨',
-    trial: 'تبدأ تجربتك المجانية لمدة 7 أيام اليوم،\nمع وصول كامل إلى Flittry Plus.',
+    trial: 'أيامك المجانية السبعة جاهزة،\nمع وصول كامل إلى Flittry Plus.',
     keyboard: 'إعداد لوحة المفاتيح',
     finishLater: 'أكمل لاحقًا',
     defaultMood: (mood) => `مزاجك الافتراضي: ${mood}`,
