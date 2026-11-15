@@ -11,6 +11,11 @@ const schema = z.object({
   /** Optional: only if "enhanced push security" is turned on in the Expo project. */
   EXPO_ACCESS_TOKEN: optional,
   SENTRY_DSN: optional,
+  /** RevenueCat (Flittry Plus): a V2 secret key that can read customers, and the project id. */
+  REVENUECAT_SECRET_API_KEY: optional,
+  REVENUECAT_PROJECT_ID: optional,
+  /** The Authorization header RevenueCat's webhook sends (Integrations → Webhooks). */
+  REVENUECAT_WEBHOOK_AUTH: optional,
   SENTRY_ENVIRONMENT: z.preprocess((value) => value || undefined, z.string().default('development')),
 });
 

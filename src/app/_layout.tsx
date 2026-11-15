@@ -22,6 +22,7 @@ import { startKeyboardSync } from '@/lib/keyboard';
 import { useNotificationSetup } from '@/lib/notifications';
 import { NO_SWIPE_BACK } from '@/lib/noSwipeBack';
 import { AuthProvider } from '@/lib/auth';
+import { startPlanSync } from '@/lib/purchases';
 import { initSentry, Sentry } from '@/lib/sentry';
 
 initSentry();
@@ -50,6 +51,8 @@ function RootLayout() {
   }, []);
   // The AI consent (Apple 5.1.1(i)): each decision reaches the backend, which checks it.
   useEffect(() => startAiConsentSync(), []);
+  // Flittry Plus: the plan, and RevenueCat logged in as this user (again each time the app comes back).
+  useEffect(() => startPlanSync(), []);
   // The settings the Flittry keyboard reads (languages, default mood, 18+…), kept up to date.
   // A spice picked in the keyboard goes to the backend too.
   useEffect(() => startKeyboardSync({ onSpiceAdopted: scheduleSync }), []);
@@ -66,6 +69,8 @@ function RootLayout() {
           <Stack.Screen name="onboarding" />
           {/* No animation here: the paywall has already slid away, with Home under it. */}
           <Stack.Screen name="(tabs)" options={{ animation: 'none' }} />
+          {/* Flittry Plus from inside the app (Settings, a locked tool, the keyboard). */}
+          <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         </Stack>
       )}
       {/* Animated splash on top of the app; fades out when the video ends (cold start only). */}

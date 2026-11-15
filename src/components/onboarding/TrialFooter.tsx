@@ -6,6 +6,7 @@ import { Fonts, useTheme } from '@/theme';
 
 import { PrimaryButton } from './Buttons';
 import { useOB } from './tokens';
+import { YEARLY_PRICE } from '@/lib/plans';
 
 /** Footer for the trial screens: "No payment due now", the button, and the yearly price. */
 export function TrialFooter({ onPress, label }: { onPress: () => void; label: string }) {
@@ -19,7 +20,7 @@ export function TrialFooter({ onPress, label }: { onPress: () => void; label: st
         <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.caption.size + 0.5, color: t.accent }}>{tr.trial.noPayment}</Text>
       </View>
       <PrimaryButton label={label} onPress={onPress} />
-      <Text style={{ marginTop: ob.space.sm, fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted, textAlign: 'center' }}>{tr.trial.yearlyPrice('$29.99')}</Text>
+      <Text style={{ marginTop: ob.space.sm, fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted, textAlign: 'center' }}>{tr.trial.yearlyPrice('$' + YEARLY_PRICE)}</Text>
     </View>
   );
 }

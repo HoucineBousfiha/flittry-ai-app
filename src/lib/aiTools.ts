@@ -13,7 +13,7 @@ import type { Mood } from '@/lib/answerOptions';
  */
 
 /** Why a tool gave nothing: the server's code, simplified for the screen. */
-export type ToolFailure = 'blocked' | 'adultOnly' | 'alreadyShort' | 'consent' | 'failed';
+export type ToolFailure = 'blocked' | 'adultOnly' | 'alreadyShort' | 'consent' | 'plus' | 'quota' | 'fairUse' | 'failed';
 
 export function failureOf(error: unknown): ToolFailure {
   if (!(error instanceof BackendError)) return 'failed';
@@ -26,6 +26,13 @@ export function failureOf(error: unknown): ToolFailure {
       return 'alreadyShort';
     case 'ai_consent_required':
       return 'consent';
+    // Flittry Plus (src/server/plan.ts): a Plus tool, the free day's replies used, Plus's daily cap.
+    case 'plus_required':
+      return 'plus';
+    case 'quota_reached':
+      return 'quota';
+    case 'fair_use_reached':
+      return 'fairUse';
     default:
       return 'failed';
   }

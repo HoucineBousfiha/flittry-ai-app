@@ -13,6 +13,7 @@ import { getDb } from './db';
 import type { CustomMoodInput } from './moods';
 import { customMoods, users } from './schema';
 import { sent } from './testInngest';
+import { givePlus } from './testPlus';
 
 vi.mock('./db', () => import('./testDb'));
 // Moderation: nothing flagged unless a test says otherwise.
@@ -40,12 +41,13 @@ vi.mock('./clerk', async (importOriginal) => {
 });
 
 let n = 0;
-/** A signed-in account (a guest that signed in), optionally 18+. */
-async function account(adult = false) {
+/** A signed-in account (a guest that signed in) with Flittry Plus, optionally 18+. */
+async function account(adult = false, plus = true) {
   const clerkUserId = `user_moods_${++n}`;
   const { token, userId } = (await (await createGuest(new Request('http://test/api/guest', { method: 'POST' }))).json()) as { token: string; userId: string };
   await link(new Request('http://test/api/account/link', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'X-Clerk-Session': `clerk:${clerkUserId}` } }));
   if (adult) await getDb().update(users).set({ isAdult: true }).where(eq(users.id, userId));
+  if (plus) await givePlus(userId);
   return { clerkUserId, session: `clerk:${clerkUserId}` };
 }
 
@@ -150,6 +152,14 @@ describe('custom moods (/api/moods, save-custom-mood, delete-custom-mood)', () =
     }
     expect((await send('POST', session, mood())).status).toBe(409);
     expect((await send('POST', session, { ...made[0], name: 'Edited' })).status).toBe(202);
+  });
+
+  it('needs Flittry Plus to create or edit, never to delete', async () => {
+    const { session } = await account(false, false);
+    const response = await send('POST', session, mood());
+    expect(response.status).toBe(402);
+    expect((await response.json()).error.code).toBe('plus_required');
+    expect((await send('DELETE', session, { id: randomUUID() })).status).toBe(202);
   });
 
   it("goes away with the account (its rows are deleted with the user's)", async () => {

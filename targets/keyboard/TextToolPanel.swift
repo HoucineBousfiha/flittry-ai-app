@@ -14,6 +14,8 @@ final class TextToolPanel: UIView {
     /// The edited text: replace the user's message with it (or type it in).
     var onUse: ((String) -> Void)?
     var onClose: (() -> Void)?
+    /// Opens the paywall in the app (`flittryaiapp://paywall`).
+    var onGetPlus: (() -> Void)?
     /// A short note over the keys ("Copied").
     var onNote: ((String) -> Void)?
     /// Asks for the edit; `previous` are the versions already shown. Call `done` on the main queue.
@@ -87,7 +89,10 @@ final class TextToolPanel: UIView {
             button.titleLabel?.adjustsFontSizeToFitWidth = true
             button.titleLabel?.minimumScaleFactor = 0.75
         }
-        again.addAction(UIAction { [weak self] _ in self?.run() }, for: .touchUpInside)
+        again.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            if !self.offersPlus { self.run() }
+        }, for: .touchUpInside)
         use.addAction(UIAction { [weak self] _ in
             guard let self, !self.result.isEmpty else { return }
             self.onUse?(self.result)
@@ -112,6 +117,7 @@ final class TextToolPanel: UIView {
         shimmer.backgroundColor = theme.ink.withAlphaComponent(0.12)
         again.style = .letter(theme)
         use.style = .primary(theme)
+        plusGate.apply(theme: theme, title: strings.getPlus, rowHeight: again.bounds.height)
         reasons.apply(theme: theme)
     }
 
@@ -156,6 +162,7 @@ final class TextToolPanel: UIView {
 
     private func run() {
         stop()
+        setOffersPlus(false)
         if !result.isEmpty { shown.append(result) }
         result = ""
         setActions(false)
@@ -198,6 +205,21 @@ final class TextToolPanel: UIView {
         UIAccessibility.post(notification: .announcement, argument: text)
     }
 
+    /// After a Flittry Plus refusal (a Plus tool, or the free replies used up), the bottom button
+    /// becomes "Get Flittry Plus" and opens the paywall in the app; any new run puts it back.
+    private var offersPlus = false
+    private let plusGate = PlusGate()
+    private func setOffersPlus(_ on: Bool) {
+        offersPlus = on
+        if on, plusGate.superview == nil {
+            addSubview(plusGate)
+            plusGate.onTap = { [weak self] in self?.onGetPlus?() }
+        }
+        plusGate.apply(theme: theme, title: strings.getPlus, rowHeight: again.bounds.height)
+        plusGate.isHidden = !on
+        setNeedsLayout()
+    }
+
     private func showFailure(_ failure: RepliesClient.Failure) {
         let note: String
         switch failure {
@@ -206,6 +228,9 @@ final class TextToolPanel: UIView {
         case .alreadyShort: note = strings.alreadyShort
         case .adultOnly: note = strings.adultOnly
         case .blocked: note = strings.repliesBlocked
+        case .needsPlus: note = strings.plusNeeded
+        case .quotaReached: note = strings.quotaReached
+        case .fairUse: note = strings.fairUseReached
         default: note = strings.toolFailed
         }
         UINotificationFeedbackGenerator().notificationOccurred(.warning)
@@ -213,8 +238,10 @@ final class TextToolPanel: UIView {
         resultLabel.accessibilityLabel = note
         resultLabel.textColor = theme.ink.withAlphaComponent(0.6)
         resultLabel.textAlignment = isRTL ? .right : .left
-        // Already short, or Sassy under 18: trying again won't help.
-        again.isEnabled = failure != .alreadyShort && failure != .adultOnly
+        // Already short, Sassy under 18, or a Plus limit: trying again won't help. A Plus tool or the
+        // free replies used up: the button opens the paywall instead.
+        setOffersPlus(failure == .needsPlus || failure == .quotaReached)
+        again.isEnabled = !offersPlus && ![.alreadyShort, .adultOnly, .fairUse].contains(failure)
         again.alpha = again.isEnabled ? 1 : 0.5
         UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.2) {
             self.shimmer.alpha = 0
@@ -325,6 +352,8 @@ final class TextToolPanel: UIView {
         copy.frame = copyFrame
         again.frame = againFrame
         use.frame = useFrame
+        // Over both button rows, a little wider so their edges blur too.
+        plusGate.frame = againFrame.union(useFrame).insetBy(dx: -2, dy: -2)
         reasons.frame = CGRect(x: side, y: header + 6, width: width, height: bounds.height - header - 12)
     }
 }

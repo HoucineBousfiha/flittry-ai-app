@@ -1,4 +1,5 @@
 import { getCalendars } from 'expo-localization';
+import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 
 import { adoptAiConsentIfNewer, clearAiConsent, getAiConsent, subscribeAiConsent } from '@/lib/aiConsent';
@@ -47,6 +48,43 @@ async function saveToken(token: string) {
   await SecureStore.setItemAsync(TOKEN_KEY, token, KEYCHAIN);
 }
 
+const DEVICE_KEY = 'flittry.deviceKey';
+let deviceKeyLoad: Promise<string | null> | null = null;
+
+/**
+ * This iPhone's key: a random id made once, in the shared Keychain (the keyboard sends it too).
+ * The server counts the free replies per iPhone with it (a hash), so "Delete my data", a sign-out or
+ * a reinstall (iOS keeps Keychain items) doesn't give 3 new free replies. It is never deleted and
+ * points to no one: it isn't the user's id and is never stored with their data.
+ */
+function deviceKey(): Promise<string | null> {
+  deviceKeyLoad ??= (async () => {
+    const options = SHARED_KEYCHAIN ?? KEYCHAIN;
+    try {
+      const saved = await SecureStore.getItemAsync(DEVICE_KEY, options);
+      if (saved) return saved;
+      const made = Crypto.randomUUID();
+      await SecureStore.setItemAsync(DEVICE_KEY, made, options);
+      return made;
+    } catch {
+      // This build has no App Group entitlement: the app's own Keychain.
+      try {
+        const saved = await SecureStore.getItemAsync(DEVICE_KEY, KEYCHAIN);
+        if (saved) return saved;
+        const made = Crypto.randomUUID();
+        await SecureStore.setItemAsync(DEVICE_KEY, made, KEYCHAIN);
+        return made;
+      } catch {
+        return null;
+      }
+    }
+  })().then((key) => {
+    if (!key) deviceKeyLoad = null;
+    return key;
+  });
+  return deviceKeyLoad;
+}
+
 /** Without an access group, iOS deletes the token from every group the app can use. */
 const deleteToken = () => SecureStore.deleteItemAsync(TOKEN_KEY, KEYCHAIN);
 
@@ -66,11 +104,12 @@ export class BackendError extends Error {
 async function call(path: string, init: RequestInit & { token?: string; clerk?: string } = {}) {
   if (!env.apiUrl) throw new Error('No API URL');
   const { token, clerk, ...rest } = init;
+  const device = await deviceKey();
   const response = await fetch(`${env.apiUrl}${path}`, {
     ...rest,
     // Always the live answer: iOS may otherwise reuse a cached GET (an old inbox, for example).
     cache: 'no-store',
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(clerk ? { 'X-Clerk-Session': clerk } : {}) },
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(clerk ? { 'X-Clerk-Session': clerk } : {}), ...(device ? { 'X-Flittry-Device': device } : {}) },
   });
   if (response.status === 401) throw new UnauthorizedError();
   if (!response.ok) {
@@ -106,6 +145,21 @@ function ensureGuest(): Promise<string> {
 export async function postAi<T>(path: string, body: unknown, signal: AbortSignal): Promise<T> {
   const token = await ensureGuest();
   return (await call(path, { method: 'POST', token, body: JSON.stringify(body), signal })) as T;
+}
+
+/** The user's plan today, from `GET /api/plan` (their id, Plus, uses left). */
+export type RemotePlan = { userId: string; plus: boolean; used: number; limit: number; left: number };
+
+/**
+ * The plan as the backend has it. `refresh`: ask RevenueCat at once (after a purchase or a restore).
+ * Null when the backend can't be reached.
+ */
+export async function fetchPlan(refresh = false): Promise<RemotePlan | null> {
+  try {
+    return (await call(`/api/plan${refresh ? '?refresh=1' : ''}`, { token: await ensureGuest() })) as RemotePlan;
+  } catch {
+    return null;
+  }
 }
 
 async function sendOnboarding(token: string) {

@@ -174,8 +174,14 @@ enum SharedStore {
 
     /// The guest token the app saved in the shared Keychain group (expo-secure-store's layout:
     /// service `app:no-auth`, account and generic = the key). Nil without Full Access.
-    static func guestToken() -> String? {
-        let key = Data(tokenKey.utf8)
+    static func guestToken() -> String? { keychainValue(tokenKey) }
+
+    /// This iPhone's key (`flittry.deviceKey`, made by the app): the server counts the free replies
+    /// per iPhone with it, so deleting one's data doesn't reset them. Nil until the app made it.
+    static func deviceKey() -> String? { keychainValue("flittry.deviceKey") }
+
+    private static func keychainValue(_ name: String) -> String? {
+        let key = Data(name.utf8)
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: "app:no-auth",

@@ -114,6 +114,11 @@ struct KeyboardStrings {
     let toolNeedsText: String
     let toolNeedsFullAccess: String
     let toolNeedsApp: String
+    /// Flittry Plus: a Plus tool, the free day's replies used, Plus's daily cap, and the button to the paywall.
+    let plusNeeded: String
+    let quotaReached: String
+    let fairUseReached: String
+    let getPlus: String
     /// Translate when it failed, without Full Access, or before the app was opened.
     let translateFailed: String
     /// Translate's language search (from the language list), and when nothing matches.
@@ -237,6 +242,10 @@ struct KeyboardStrings {
         toolNeedsText: "Type or paste a message first",
         toolNeedsFullAccess: "This needs Full Access: Settings → General → Keyboard → Keyboards → Flittry.",
         toolNeedsApp: "Open the Flittry app once so the keyboard can do this.",
+        plusNeeded: "This is part of Flittry Plus.",
+        quotaReached: "You used your free replies for today. Get Flittry Plus for more, or come back tomorrow.",
+        fairUseReached: "You’ve reached today’s limit. It resets at midnight.",
+        getPlus: "Get Flittry Plus",
         translateFailed: "Couldn’t translate this time. Tap Translate again.",
         searchLanguage: "Search a language",
         noLanguage: "No language found",
@@ -339,6 +348,10 @@ struct KeyboardStrings {
         toolNeedsText: "Écris ou colle d’abord un message",
         toolNeedsFullAccess: "Il faut l’accès complet : Réglages → Général → Clavier → Claviers → Flittry.",
         toolNeedsApp: "Ouvre l’app Flittry une fois pour que le clavier puisse le faire.",
+        plusNeeded: "Ça fait partie de Flittry Plus.",
+        quotaReached: "Tu as utilisé tes réponses gratuites du jour. Passe à Flittry Plus pour en avoir plus, ou reviens demain.",
+        fairUseReached: "Tu as atteint la limite du jour. Elle repart à zéro à minuit.",
+        getPlus: "Passer à Flittry Plus",
         translateFailed: "La traduction n’a pas marché. Touche Retraduire.",
         searchLanguage: "Chercher une langue",
         noLanguage: "Aucune langue trouvée",
@@ -441,6 +454,10 @@ struct KeyboardStrings {
         toolNeedsText: "اكتب رسالة أو الصقها أولًا",
         toolNeedsFullAccess: "يحتاج هذا إلى الوصول الكامل: الإعدادات ← عام ← لوحة المفاتيح ← لوحات المفاتيح ← Flittry.",
         toolNeedsApp: "افتح تطبيق Flittry مرة واحدة لتتمكن لوحة المفاتيح من ذلك.",
+        plusNeeded: "هذه الميزة ضمن Flittry Plus.",
+        quotaReached: "استخدمت ردودك المجانية لهذا اليوم. اشترك في Flittry Plus للمزيد، أو عد غدًا.",
+        fairUseReached: "وصلت إلى حدّ اليوم. يتجدّد عند منتصف الليل.",
+        getPlus: "احصل على Flittry Plus",
         translateFailed: "تعذّرت الترجمة هذه المرة. اضغط على «ترجم مجددًا».",
         searchLanguage: "ابحث عن لغة",
         noLanguage: "لم يتم العثور على لغة",

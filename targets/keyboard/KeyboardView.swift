@@ -432,6 +432,8 @@ final class KeyboardView: UIView {
         languageResults.isHidden = true
         languageResults.onPick = { [weak self] code in self?.endLanguageSearch(picking: code) }
         textToolPanel.onClose = { [weak self] in self?.showTextTool(nil) }
+        textToolPanel.onGetPlus = { [weak self] in self?.openPaywall() }
+        translatePanel.onGetPlus = { [weak self] in self?.openPaywall() }
         textToolPanel.onNote = { [weak self] note in self?.toast.show(note) }
         textToolPanel.onRun = { [weak self] action, previous, done in
             guard let self, let source = self.textToolSourceText else { return }
@@ -758,6 +760,11 @@ final class KeyboardView: UIView {
         }
     }
 
+    /// Flittry Plus's paywall in the app.
+    private func openPaywall() {
+        if delegate?.keyboardView(self, openApp: "paywall") != true { toast.show(strings.openSettingsFailed) }
+    }
+
     private func showRepliesFailure(_ failure: RepliesClient.Failure, message: String, mood: Mood, previous: [String]) {
         let s = strings
         let openApp = { [weak self] in
@@ -773,6 +780,11 @@ final class KeyboardView: UIView {
             repliesPanel.fail(s.repliesBlocked, button: s.pickMood) { [weak self] in self?.showMoods(true) }
         case .adultOnly:
             repliesPanel.fail(s.adultOnly, button: s.pickMood) { [weak self] in self?.showMoods(true) }
+        case .needsPlus, .quotaReached:
+            // The paywall in the app (`flittryaiapp://paywall`).
+            repliesPanel.fail(failure == .needsPlus ? s.plusNeeded : s.quotaReached, button: s.getPlus, plus: true) { [weak self] in self?.openPaywall() }
+        case .fairUse:
+            repliesPanel.fail(s.fairUseReached, button: s.backToKeys) { [weak self] in self?.showReplies(false) }
         case .needsConsent, .failed, .alreadyShort:
             repliesPanel.fail(s.repliesFailed, button: s.tryAgain) { [weak self] in
                 guard let self, self.showingReplies else { return }

@@ -101,6 +101,22 @@ export const dailyUsage = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.day] })],
 );
 
+/**
+ * Free uses per iPhone and day, so deleting one's data (a new guest) or reinstalling doesn't give 3
+ * new free replies. Only a hash of the device's random key (kept in its Keychain, never sent to
+ * anyone else), the day and a count: nothing that points to a person, so it stays when a user's data
+ * is deleted (no link to `users`). Rows older than two days are removed as new ones are counted.
+ */
+export const deviceUsage = pgTable(
+  'device_usage',
+  {
+    deviceHash: text('device_hash').notNull(),
+    day: date('day').notNull(),
+    count: integer('count').notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.deviceHash, table.day] })],
+);
+
 export const subscriptions = pgTable('subscriptions', {
   userId: uuid('user_id')
     .primaryKey()

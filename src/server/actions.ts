@@ -1,11 +1,12 @@
-import { and, desc, eq, isNotNull, isNull, lte, ne, or } from 'drizzle-orm';
+import { and, desc, eq, sql, isNotNull, isNull, lte, ne, or } from 'drizzle-orm';
 import type { z } from 'zod';
 
 import { accountForClerkUser, userForTokenHash } from './auth';
 import { getDb } from './db';
 import type { CustomMoodInput } from './moods';
 import { assertAdultRules, newerAiConsent, type onboardingBody, type profilePatch } from './profile';
-import { customMoods, deviceTokens, notifications, onboardingAnswers, pushTokens, users } from './schema';
+import { fetchPlus } from './revenuecat';
+import { customMoods, dailyUsage, deviceTokens, deviceUsage, notifications, onboardingAnswers, pushTokens, subscriptions, users } from './schema';
 
 /**
  * The work behind each action, run inside Inngest functions (`inngest/functions.ts`).
@@ -299,4 +300,44 @@ export async function listCustomMoods(userId: string) {
     .from(customMoods)
     .where(and(eq(customMoods.userId, userId), isNull(customMoods.deletedAt)))
     .orderBy(desc(customMoods.createdAt));
+}
+
+/**
+ * Counts one successful AI use on the user's day (the daily quota), and on the iPhone's (`deviceHash`:
+ * so a new guest on the same phone doesn't get 3 new free replies). Run once per use (Inngest step).
+ * The iPhone's count is kept even if the user is gone (it points to no one); its days older than two
+ * days are removed here.
+ */
+export async function countUse(userId: string, day: string, deviceHash?: string | null) {
+  const db = getDb();
+  if (deviceHash) {
+    await db
+      .insert(deviceUsage)
+      .values({ deviceHash, day, count: 1 })
+      .onConflictDoUpdate({ target: [deviceUsage.deviceHash, deviceUsage.day], set: { count: sql`${deviceUsage.count} + 1` } });
+    await db.delete(deviceUsage).where(and(eq(deviceUsage.deviceHash, deviceHash), sql`${deviceUsage.day} < ${day}::date - 2`));
+  }
+  if (!(await currentUser(userId))) return { applied: false, reason: 'no_user' };
+  await db
+    .insert(dailyUsage)
+    .values({ userId, day, count: 1 })
+    .onConflictDoUpdate({ target: [dailyUsage.userId, dailyUsage.day], set: { count: sql`${dailyUsage.count} + 1` } });
+  return { applied: true };
+}
+
+/**
+ * Saves the user's Flittry Plus as RevenueCat has it now (the `sync-subscription` function). Asking
+ * RevenueCat each time makes it safe to repeat and to run late: the newest answer is always saved.
+ */
+export async function syncSubscription(userId: string, plus = fetchPlus) {
+  if (!(await currentUser(userId))) return { applied: false, reason: 'no_user' };
+  const state = await plus(userId);
+  const values = {
+    status: state.active ? state.status : 'expired',
+    productId: state.productId,
+    expiresAt: state.expiresAt ? new Date(state.expiresAt) : null,
+    updatedAt: new Date(),
+  };
+  await getDb().insert(subscriptions).values({ userId, ...values }).onConflictDoUpdate({ target: subscriptions.userId, set: values });
+  return { applied: true, active: state.active, status: values.status, productId: state.productId };
 }

@@ -1,12 +1,13 @@
 import { NonRetriableError } from 'inngest';
 
-import { deleteAccount, deleteClerkUser, deleteCustomMood, saveCustomMood, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
+import { countUse, syncSubscription, deleteAccount, deleteClerkUser, deleteCustomMood, saveCustomMood, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
 import { clerk, profileOf } from '../clerk';
 import { ApiError } from '../http';
 import { checkReceipts, notifyUser } from '../push';
+import { ensureSentry, Sentry } from '../sentry';
 
 import { inngest } from './client';
-import { accountDeletionRequested, accountLinked, customMoodDeleted, customMoodSaved, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingAiWritten, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved, repliesWritten, textToolUsed, translationWritten } from './events';
+import { accountDeletionRequested, accountLinked, customMoodDeleted, customMoodSaved, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingAiWritten, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved, repliesWritten, subscriptionChanged, textToolUsed, translationWritten } from './events';
 
 /** One user's changes run one at a time, in the order they arrive. */
 const perUser = { key: 'event.data.userId', limit: 1 };
@@ -32,25 +33,46 @@ export const onboardingAiWrittenFn = inngest.createFunction(
   async ({ event }) => event.data,
 );
 
-/**
- * Records the keyboard's replies (written by the route, while the user watches). Nothing to save
- * yet; the daily quota (M5) will count successful ones here.
- */
+/** A successful AI use counts on the user's day (the daily quota); a failed one doesn't. */
+async function countIfWritten(step: { run: (id: string, fn: () => Promise<unknown>) => Promise<unknown> }, data: { userId: string; outcome: string; day?: string; device?: string }) {
+  if (data.outcome !== 'written' || !data.day) return data;
+  const day = data.day;
+  return { ...data, counted: await step.run('count-use', () => countUse(data.userId, day, data.device)) };
+}
+
+/** Records the replies (written by the route, while the user watches) and counts a successful one. */
 export const repliesWrittenFn = inngest.createFunction(
   { id: 'replies-written', name: 'Replies written', triggers: [repliesWritten] },
-  async ({ event }) => event.data,
+  async ({ event, step }) => countIfWritten(step, event.data),
 );
 
-/** Records the keyboard's translations (done by the route, while the user watches). Nothing to save. */
+/** Records a translation (done by the route, while the user watches) and counts a successful one. */
 export const translationWrittenFn = inngest.createFunction(
   { id: 'translation-written', name: 'Translation written', triggers: [translationWritten] },
-  async ({ event }) => event.data,
+  async ({ event, step }) => countIfWritten(step, event.data),
 );
 
-/** Records the keyboard's Shorten / Expand (done by the route, while the user watches). Nothing to save. */
+/** Records Shorten / Expand / Rewrite (done by the route, while the user watches) and counts a successful one. */
 export const textToolUsedFn = inngest.createFunction(
   { id: 'text-tool-used', name: 'Text tool used', triggers: [textToolUsed] },
-  async ({ event }) => event.data,
+  async ({ event, step }) => countIfWritten(step, event.data),
+);
+
+/** Saves the user's Flittry Plus as RevenueCat has it now (after its webhook, or a purchase in the app). */
+export const syncSubscriptionFn = inngest.createFunction(
+  { id: 'sync-subscription', name: 'Sync subscription', triggers: [subscriptionChanged], concurrency: perUser },
+  async ({ event, step }) =>
+    step.run('save-revenuecat-state', async () => {
+      try {
+        return await syncSubscription(event.data.userId);
+      } catch (error) {
+        // Inngest retries it; Sentry shows payment sync problems next to the routes' (the Inngest
+        // route doesn't start Sentry by itself).
+        ensureSentry();
+        Sentry.captureException(error, { tags: { area: 'payments', step: 'sync-subscription' } });
+        throw error;
+      }
+    }),
 );
 
 export const saveOnboardingFn = inngest.createFunction(
@@ -225,6 +247,7 @@ export const deleteCustomMoodFn = inngest.createFunction(
 
 /** Every function, served at /api/inngest. A new function must be added here. */
 export const functions = [
+  syncSubscriptionFn,
   onGuestCreated,
   onboardingAiWrittenFn,
   repliesWrittenFn,

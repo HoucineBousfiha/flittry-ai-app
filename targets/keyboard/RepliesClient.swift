@@ -20,6 +20,12 @@ enum RepliesClient {
         case needsConsent
         /// Shorten on a message that's already short.
         case alreadyShort
+        /// A Flittry Plus feature (Translate, the tools, the user's own moods) on the free plan.
+        case needsPlus
+        /// The free plan's replies for today are used up.
+        case quotaReached
+        /// Plus's daily fair-use cap is reached.
+        case fairUse
         /// Offline, too slow, or the AI failed: try again.
         case failed
     }
@@ -135,6 +141,7 @@ enum RepliesClient {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        if let device = SharedStore.deviceKey() { request.setValue(device, forHTTPHeaderField: "X-Flittry-Device") }
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
         send(request, retriesLeft: 1, finish: finish) { data, status in
             if status == 200, let answer = try? JSONDecoder().decode(T.self, from: data) {
@@ -171,6 +178,9 @@ enum RepliesClient {
         case "mood_adult_only": return .adultOnly
         case "ai_consent_required": return .needsConsent
         case "already_short": return .alreadyShort
+        case "plus_required": return .needsPlus
+        case "quota_reached": return .quotaReached
+        case "fair_use_reached": return .fairUse
         // The token is unknown to the server (account deleted, other database): the app makes a new one.
         case "unauthorized": return .needsApp
         default: return .failed

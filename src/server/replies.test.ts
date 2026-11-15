@@ -11,6 +11,7 @@ import { checkReplies, isBlocked, isRefusal, repliesPromptInput, type ReplyProfi
 import { customMoods } from './schema';
 import { getDb } from './testDb';
 import { sent } from './testInngest';
+import { givePlus } from './testPlus';
 
 vi.mock('./db', () => import('./testDb'));
 vi.mock('./inngest/client', () => import('./testInngest'));
@@ -34,8 +35,11 @@ const send = (method: string, path: string, token?: string, body?: unknown) =>
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
+/** A guest with Flittry Plus (own moods are a Plus feature; the free plan is tested in plan.test.ts). */
 async function newGuest() {
-  return (await (await createGuest(send('POST', '/api/guest'))).json()) as { token: string; userId: string };
+  const guest = (await (await createGuest(send('POST', '/api/guest'))).json()) as { token: string; userId: string };
+  await givePlus(guest.userId);
+  return guest;
 }
 
 const agreed = (at = Date.now()) => ({ given: true, version: AI_CONSENT_VERSION, at });

@@ -19,6 +19,8 @@ final class TranslatePanel: UIView {
     /// Opens Flittry's replies to the message.
     var onReply: (() -> Void)?
     var onClose: (() -> Void)?
+    /// Opens the paywall in the app (`flittryaiapp://paywall`).
+    var onGetPlus: (() -> Void)?
     /// A short note to show ("Copied").
     var onNote: ((String) -> Void)?
     /// A reason and the reported translation; call the completion with whether it was sent.
@@ -150,7 +152,10 @@ final class TranslatePanel: UIView {
         speech.delegate = self
         reply.addAction(UIAction { [weak self] _ in self?.onReply?() }, for: .touchUpInside)
         copy.addAction(UIAction { [weak self] _ in self?.copyResult() }, for: .touchUpInside)
-        again.addAction(UIAction { [weak self] _ in self?.translate() }, for: .touchUpInside)
+        again.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            if !self.offersPlus { self.translate() }
+        }, for: .touchUpInside)
         for (i, choice) in choices.enumerated() {
             choice.addAction(UIAction { [weak self] _ in self?.pick(Self.languages[i]) }, for: .touchUpInside)
         }
@@ -190,6 +195,7 @@ final class TranslatePanel: UIView {
         shimmer.backgroundColor = theme.ink.withAlphaComponent(0.12)
         reply.style = .primary(theme)
         [listen, again].forEach { $0.style = .letter(theme) }
+        plusGate.apply(theme: theme, title: strings.getPlus, rowHeight: again.bounds.height)
         if !copying { copy.style = .function(theme) }
         pickerTitle.textColor = theme.ink.withAlphaComponent(0.6)
         searchButton.style = .letter(theme)
@@ -294,6 +300,7 @@ final class TranslatePanel: UIView {
 
     private func translate() {
         stop()
+        setOffersPlus(false)
         result = ""
         guard source != nil else {
             // Nothing pasted yet: the card says what to do; nothing to act on.
@@ -365,14 +372,36 @@ final class TranslatePanel: UIView {
         UIAccessibility.post(notification: .announcement, argument: text)
     }
 
-    /// What went wrong, in the card; "Translate again" stays on.
+    /// After a Flittry Plus refusal (a Plus tool, or the free replies used up), the bottom button
+    /// becomes "Get Flittry Plus" and opens the paywall in the app; any new run puts it back.
+    private var offersPlus = false
+    private let plusGate = PlusGate()
+    private func setOffersPlus(_ on: Bool) {
+        offersPlus = on
+        if on, plusGate.superview == nil {
+            addSubview(plusGate)
+            plusGate.onTap = { [weak self] in self?.onGetPlus?() }
+        }
+        plusGate.apply(theme: theme, title: strings.getPlus, rowHeight: again.bounds.height)
+        plusGate.isHidden = !on
+        // Under the gate nothing can be pressed (Translate again would only be refused again).
+        again.isEnabled = !on
+        again.alpha = on ? 0.5 : 1
+        setNeedsLayout()
+    }
+
+    /// What went wrong, in the card; "Translate again" stays on ("Get Flittry Plus" after a Plus refusal).
     private func showFailure(_ failure: RepliesClient.Failure) {
         let note: String
         switch failure {
         case .needsFullAccess: note = strings.translateNeedsFullAccess
         case .needsApp: note = strings.translateNeedsApp
+        case .needsPlus: note = strings.plusNeeded
+        case .fairUse: note = strings.fairUseReached
         default: note = strings.translateFailed
         }
+        // Translate is a Plus feature: the button opens the paywall instead of translating again.
+        setOffersPlus(failure == .needsPlus || failure == .quotaReached)
         UINotificationFeedbackGenerator().notificationOccurred(.warning)
         resultLabel.text = note
         resultLabel.accessibilityLabel = note
@@ -726,6 +755,8 @@ final class TranslatePanel: UIView {
         listen.frame = actionFrames[0]
         again.frame = actionFrames[1]
         reply.frame = replyFrame
+        // Over both button rows, a little wider so their edges blur too.
+        plusGate.frame = actionFrames[0].union(actionFrames[1]).union(replyFrame).insetBy(dx: -2, dy: -2)
         // The language list, in the result card's place.
         pickerTitle.textAlignment = isRTL ? .right : .left
         let searchW = min(width * 0.5, max(110, searchButton.intrinsicContentSize.width + 20))

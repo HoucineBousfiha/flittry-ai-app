@@ -7,6 +7,7 @@ import { AI_CONSENT_VERSION } from '@/lib/aiDisclosure';
 
 import { ApiError } from './http';
 import { sent } from './testInngest';
+import { givePlus } from './testPlus';
 import { PATCH as patchProfile } from '@/app/api/profile+api';
 
 import { checkTextTool, textToolPromptInput } from './textTools';
@@ -33,9 +34,12 @@ const send = (token: string | undefined, body: unknown) =>
     body: JSON.stringify(body),
   });
 
+/** A guest with Flittry Plus (the tools are Plus features; the free plan is tested in plan.test.ts). */
 async function newGuest() {
   const response = await createGuest(new Request('http://test/api/guest', { method: 'POST' }));
-  return (await response.json()) as { token: string; userId: string };
+  const guest = (await response.json()) as { token: string; userId: string };
+  await givePlus(guest.userId);
+  return guest;
 }
 
 const long = 'hey so i just wanted to say sorry about yesterday, i was stressed with work';
