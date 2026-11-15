@@ -181,3 +181,9 @@ export const subscriptionChanged = eventType('flittry/subscription.changed', {
 export const deviceAttested = eventType('flittry/device.attested', {
   schema: z.object({ deviceHash: z.string().length(64), keyId: z.string().min(1), publicKey: z.string().min(1), at }),
 });
+
+/**
+ * The user turned off Plus's renewal (RevenueCat's CANCELLATION). The `plus-ending-reminder` run
+ * waits until 2 days before `endsAt`, checks Plus is still set to end, and sends the reminder.
+ */
+export const plusCancelled = eventType('flittry/plus.cancelled', { schema: z.object({ userId, endsAt: z.number().int().positive() }) });

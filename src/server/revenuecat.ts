@@ -11,9 +11,11 @@ export type PlusState = {
   productId: string | null;
   /** `trialing`, `active`, `expired`… (RevenueCat's subscription status), else `none`. */
   status: string;
+  /** It renews at the end of the period (false once the user cancelled). Null when unknown. */
+  willRenew: boolean | null;
 };
 
-const NONE: PlusState = { active: false, expiresAt: null, productId: null, status: 'none' };
+const NONE: PlusState = { active: false, expiresAt: null, productId: null, status: 'none', willRenew: null };
 
 /** Whether the server can ask RevenueCat (a V2 secret key and the project id in `.env`). */
 export function revenueCatReady() {
@@ -62,18 +64,20 @@ export async function fetchPlus(userId: string): Promise<PlusState> {
   // Which plan, and whether it's the trial: best effort (Plus is known either way).
   let productId: string | null = null;
   let status = 'active';
+  let willRenew: boolean | null = null;
   try {
     const subs = await get(`/customers/${customer}/subscriptions?limit=20`);
-    const current = (subs.body?.items as { gives_access: boolean; status: string; product_id: string; current_period_ends_at: number | null }[] | undefined)
+    const current = (subs.body?.items as { gives_access: boolean; status: string; product_id: string; current_period_ends_at: number | null; auto_renewal_status?: string }[] | undefined)
       ?.filter((s) => s.gives_access)
       .sort((a, b) => (b.current_period_ends_at ?? 0) - (a.current_period_ends_at ?? 0))[0];
     if (current) {
       status = current.status;
+      willRenew = current.auto_renewal_status ? current.auto_renewal_status === 'will_renew' || current.auto_renewal_status === 'will_change_product' : null;
       const product = await get(`/products/${encodeURIComponent(current.product_id)}`);
       productId = product.body?.store_identifier ?? null;
     }
   } catch {
     // Unknown plan: still Plus.
   }
-  return { active: true, expiresAt: plus.expires_at ?? null, productId, status };
+  return { active: true, expiresAt: plus.expires_at ?? null, productId, status, willRenew };
 }

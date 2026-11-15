@@ -6,6 +6,8 @@ import { AppState, Linking, Settings } from 'react-native';
 
 import { isOnboardingDone } from '@/components/onboarding/answers';
 import { getStrings } from '@/i18n';
+import { getKeyboardStatus } from '@/lib/keyboard';
+import { ALL_NUDGE_IDS, planNudges } from '@/lib/nudges';
 import { trialReminderDate } from '@/lib/trialReminder';
 import { registerPushToken, unregisterPushToken } from '@/lib/backend';
 import { loadInbox, markRead } from '@/lib/inbox';
@@ -32,6 +34,33 @@ const OLD_TRIAL_KEY = 'flittry.trialStartedAt';
 
 const TRIAL_REMINDER_ID = 'trial-reminder';
 
+/** Settings → Notifications → Tips & reminders (the weekly note, the comeback, the keyboard nudge). On by default. */
+const TIPS_KEY = 'flittry.tips';
+/** The last time the app came to the front, and when onboarding was finished (for the reminders). */
+const LAST_ACTIVE_KEY = 'flittry.lastActiveAt';
+const ONBOARDING_DONE_AT_KEY = 'flittry.onboardingDoneAt';
+
+let tips = Settings.get(TIPS_KEY) !== 0;
+const tipsListeners = new Set<() => void>();
+
+/** Tips & reminders on or off; takes effect at once (the planned ones are cleared or rebuilt). */
+export function setTips(on: boolean) {
+  tips = on;
+  Settings.set({ [TIPS_KEY]: on ? 1 : 0 });
+  tipsListeners.forEach((l) => l());
+  refreshNotifications();
+}
+
+export function useTips(): boolean {
+  return useSyncExternalStore(
+    (l) => {
+      tipsListeners.add(l);
+      return () => tipsListeners.delete(l);
+    },
+    () => tips,
+  );
+}
+
 let permission: Permission = 'undetermined';
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((l) => l());
@@ -57,6 +86,9 @@ export function refreshNotifications() {
 }
 
 async function reconcile() {
+  // Each run happens when the app opens or comes back: that's a use (the comeback waits 10 days from it).
+  Settings.set({ [LAST_ACTIVE_KEY]: Date.now() });
+  if (isOnboardingDone() && typeof Settings.get(ONBOARDING_DONE_AT_KEY) !== 'number') Settings.set({ [ONBOARDING_DONE_AT_KEY]: Date.now() });
   permission = toPermission(await Notifications.getPermissionsAsync());
   changed();
   const on = permission === 'granted';
@@ -91,20 +123,48 @@ async function syncPushToken(on: boolean) {
   }
 }
 
-/** Local reminders: rebuilt every time, so they follow the current language and time zone. */
+/** Local reminders: rebuilt every time, so they follow the current language, time zone and use. */
 async function scheduleReminders(on: boolean) {
-  await Notifications.cancelScheduledNotificationAsync(TRIAL_REMINDER_ID).catch(() => {});
+  await Promise.all([TRIAL_REMINDER_ID, ...ALL_NUDGE_IDS].map((id) => Notifications.cancelScheduledNotificationAsync(id).catch(() => {})));
+  if (!on) return;
+  const strings = getStrings().push;
+  const at = (date: number | Date) => ({ type: Notifications.SchedulableTriggerInputTypes.DATE, date }) as const;
+
+  // The trial reminder: 48 hours before the trial ends, at a friendly hour (`src/lib/trialReminder.ts`).
   const endsAt = Settings.get(TRIAL_END_KEY);
-  if (!on || typeof endsAt !== 'number' || endsAt <= 0) return;
-  // 48 hours before the trial ends, at a friendly hour (`src/lib/trialReminder.ts`).
-  const at = trialReminderDate(endsAt);
-  if (at.getTime() <= Date.now()) return;
-  const { title, body } = getStrings().push.trialReminder;
-  await Notifications.scheduleNotificationAsync({
-    identifier: TRIAL_REMINDER_ID,
-    content: { title, body, data: { url: '/settings' }, interruptionLevel: 'timeSensitive' },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at },
+  let trialAt: number | null = null;
+  if (typeof endsAt === 'number' && endsAt > 0 && trialReminderDate(endsAt).getTime() > Date.now()) {
+    trialAt = trialReminderDate(endsAt).getTime();
+    await Notifications.scheduleNotificationAsync({
+      identifier: TRIAL_REMINDER_ID,
+      content: { ...strings.trialReminder, data: { url: '/settings' }, interruptionLevel: 'timeSensitive' },
+      trigger: at(trialAt),
+    });
+  }
+
+  // Tips & reminders (`src/lib/nudges.ts`): the keyboard nudge, the comeback, the weekly note.
+  if (!tips) return;
+  const keyboard = getKeyboardStatus();
+  const lastActive = Math.max(Number(Settings.get(LAST_ACTIVE_KEY)) || Date.now(), keyboard.lastOpenedAt ?? 0);
+  const doneAt = Settings.get(ONBOARDING_DONE_AT_KEY);
+  const nudges = planNudges({
+    now: Date.now(),
+    onboardingDoneAt: typeof doneAt === 'number' ? doneAt : null,
+    keyboardReady: keyboard.known ? keyboard.added && keyboard.fullAccess === true : null,
+    lastActiveAt: lastActive,
+    trialReminderAt: trialAt,
+    weeklyLines: strings.weekly.length,
   });
+  // The weekly note is quiet (passive: no sound, the screen stays off, it waits in the list); the
+  // keyboard nudge and the comeback show like any notification.
+  for (const nudge of nudges) {
+    const text = nudge.kind === 'keyboard' ? strings.keyboardSetup[nudge.index] : nudge.kind === 'comeback' ? strings.comeback : strings.weekly[nudge.index];
+    await Notifications.scheduleNotificationAsync({
+      identifier: nudge.id,
+      content: { title: text.title, body: text.body, data: { url: nudge.kind === 'keyboard' ? '/settings' : '/home' }, interruptionLevel: nudge.kind === 'weekly' ? 'passive' : 'active' },
+      trigger: at(nudge.at),
+    });
+  }
 }
 
 /**
