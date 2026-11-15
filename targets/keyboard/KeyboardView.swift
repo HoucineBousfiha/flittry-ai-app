@@ -729,6 +729,10 @@ final class KeyboardView: UIView {
             switch result {
             case .success(let set):
                 self.repliesPanel.reveal(set.replies, meanings: set.meanings)
+                // Free plan: how many free replies are left today, once the replies are in.
+                if let left = set.left {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.toast.show(self?.strings.freeRepliesLeft(left) ?? "") }
+                }
             case .failure(let failure):
                 self.showRepliesFailure(failure, message: message, mood: mood, previous: previous)
             }

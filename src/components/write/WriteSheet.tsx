@@ -47,7 +47,7 @@ const usesMood = (tool: Tool) => tool === 'replies' || tool === 'rewrite';
 
 type Result =
   | { status: 'loading' }
-  | { status: 'done'; items: string[]; meanings?: string[]; from?: string; shown: string[] }
+  | { status: 'done'; items: string[]; meanings?: string[]; from?: string; shown: string[]; left?: number }
   | { status: 'error'; failure: ToolFailure | 'empty' };
 
 const isArabicScript = (text: string) => /[؀-ۿ]/.test(text.slice(0, 40));
@@ -107,7 +107,7 @@ export function WriteSheet({ initialText = '', initialMode = 'their', onClose }:
         let done: Result;
         if (o.tool === 'replies') {
           const set = await writeReplies({ message, mood: o.mood, previous: shown, explainIn: o.explainIn, customMoodId: o.customId ?? undefined }, controller.signal);
-          done = { status: 'done', items: set.replies, meanings: set.meanings, shown };
+          done = { status: 'done', items: set.replies, meanings: set.meanings, shown, left: set.left };
         } else if (o.tool === 'translate') {
           const { from, translation } = await translateText({ text: message, to: o.to }, controller.signal);
           // Already in the target (an English message, English app): translate into the user's next
@@ -597,6 +597,10 @@ function ResultBody({ tool, mood, moodName, result, from }: { tool: Tool; mood: 
             <CopyCard text={reply} meaning={result.meanings?.[i]} />
           </Animated.View>
         ))}
+        {/* Free plan: how many free replies are left today. */}
+        {result.left !== undefined && (
+          <Text style={{ marginTop: ob.s(2), fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted, textAlign: 'center' }}>{s.freeLeft(result.left)}</Text>
+        )}
       </View>
     );
   }

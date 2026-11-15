@@ -1116,6 +1116,7 @@ export const fr: Strings = {
       quota: 'Tu as utilisé tes réponses gratuites du jour. Passe à Flittry Plus pour en avoir plus, ou reviens demain.',
       fairUse: 'Tu as atteint la limite du jour. Elle repart à zéro à minuit.',
     },
+    freeLeft: (left) => (left === 0 ? 'C’était ta dernière réponse gratuite du jour' : left === 1 ? 'Encore 1 réponse gratuite aujourd’hui' : `Encore ${left} réponses gratuites aujourd’hui`),
     getPlus: 'Passer à Flittry Plus',
   },
   privacyInfo: {

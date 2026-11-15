@@ -142,5 +142,6 @@ export async function requirePlan(user: { id: string; timeZone: string | null },
   // Plus's fair use is per account (a purchase follows the account, not the iPhone).
   if (plus) used = await usedToday(user.id, day);
   if (plus && used >= PLUS_DAILY_CAP) throw new ApiError(429, 'fair_use_reached', "You've reached today's limit. It resets at midnight.");
-  return { day, plus };
+  // Free replies left after this one (shown in the keyboard and the app); none to show for Plus.
+  return { day, plus, freeLeft: plus ? null : Math.max(0, FREE_REPLIES_PER_DAY - used - 1) };
 }

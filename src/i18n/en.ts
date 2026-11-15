@@ -1162,6 +1162,7 @@ export const en = {
       quota: 'You used your free replies for today. Get Flittry Plus for more, or come back tomorrow.',
       fairUse: 'You’ve reached today’s limit. It resets at midnight.',
     },
+    freeLeft: (left: number) => (left === 0 ? 'That was your last free reply for today' : left === 1 ? '1 free reply left today' : `${left} free replies left today`),
     getPlus: 'Get Flittry Plus',
   },
   /** Settings → How Flittry uses your data: the privacy promises, in plain words. */

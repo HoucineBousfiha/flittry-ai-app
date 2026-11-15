@@ -61,7 +61,8 @@ function profile() {
   return { aiConsent: getAiConsent(), gender: a.gender, adult: a.adult, spice: a.spice };
 }
 
-export type ReplySet = { replies: string[]; meanings?: string[] };
+/** `left`: free replies left today (free plan only). */
+export type ReplySet = { replies: string[]; meanings?: string[]; left?: number };
 
 /** Three replies to `message` in `mood`. `explainIn`: also what each one means (after Translate). */
 export async function writeReplies(

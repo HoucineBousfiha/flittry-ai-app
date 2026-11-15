@@ -52,6 +52,8 @@ enum RepliesClient {
     struct ReplySet {
         let replies: [String]
         let meanings: [String]?
+        /// Free replies left today (free plan only; nil with Plus).
+        var left: Int? = nil
     }
 
     private static let genders: Set<String> = ["woman", "man", "nonbinary", "none"]
@@ -87,7 +89,7 @@ enum RepliesClient {
         post("/api/replies", body: body, apiUrl: apiUrl, hasFullAccess: hasFullAccess, as: RepliesAnswer.self, done: done) { answer in
             let replies = answer.replies.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
             let meanings = answer.meanings?.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            return replies.isEmpty ? nil : ReplySet(replies: replies, meanings: meanings?.count == replies.count ? meanings : nil)
+            return replies.isEmpty ? nil : ReplySet(replies: replies, meanings: meanings?.count == replies.count ? meanings : nil, left: answer.left)
         }
     }
 
@@ -164,7 +166,7 @@ enum RepliesClient {
         task.resume()
     }
 
-    private struct RepliesAnswer: Decodable { let replies: [String]; let meanings: [String]? }
+    private struct RepliesAnswer: Decodable { let replies: [String]; let meanings: [String]?; let left: Int? }
     private struct TranslationAnswer: Decodable { let from: String; let translation: String }
     private struct TextToolAnswer: Decodable { let text: String }
     private struct ErrorAnswer: Decodable {
