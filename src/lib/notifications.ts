@@ -132,13 +132,13 @@ async function scheduleReminders(on: boolean) {
     trialReminderAt: trialAt,
     weeklyLines: strings.weekly.length,
   });
-  // The weekly note is quiet (passive: no sound, the screen stays off, it waits in the list); the
-  // keyboard nudge and the comeback show like any notification.
+  // All show as a banner. The weekly note is the gentle one: no sound (iOS "passive" would hide the
+  // banner entirely, so it looked like nothing arrived).
   for (const nudge of nudges) {
     const text = nudge.kind === 'keyboard' ? strings.keyboardSetup[nudge.index] : nudge.kind === 'comeback' ? strings.comeback : strings.weekly[nudge.index];
     await Notifications.scheduleNotificationAsync({
       identifier: nudge.id,
-      content: { title: text.title, body: text.body, data: { url: nudge.kind === 'keyboard' ? '/settings' : '/home' }, interruptionLevel: nudge.kind === 'weekly' ? 'passive' : 'active' },
+      content: { title: text.title, body: text.body, data: { url: nudge.kind === 'keyboard' ? '/settings' : '/home' }, interruptionLevel: 'active', sound: nudge.kind !== 'weekly' },
       trigger: at(nudge.at),
     });
   }
@@ -217,9 +217,9 @@ export async function previewNotification(kind: PreviewNotification) {
     : kind === 'weekly' ? p.weekly[weeklyPreview++ % p.weekly.length]
     : p[kind];
   const url = kind === 'comeback' || kind === 'weekly' ? '/home' : '/settings';
-  const interruptionLevel = kind === 'weekly' ? 'passive' : kind === 'trialReminder' ? 'timeSensitive' : 'active';
+  const interruptionLevel = kind === 'trialReminder' ? 'timeSensitive' : 'active';
   await Notifications.scheduleNotificationAsync({
-    content: { title: text.title, body: text.body, data: { url }, interruptionLevel },
+    content: { title: text.title, body: text.body, data: { url }, interruptionLevel, sound: kind !== 'weekly' },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5 },
   });
 }
