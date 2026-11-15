@@ -15,7 +15,7 @@ import { getPlan, manageSubscription, restore } from '@/lib/purchases';
 async function restorePurchases() {
   const s = getStrings().paywall;
   const result = await restore();
-  if (result === 'restored') Alert.alert(s.restoredTitle, s.restoredBody);
+  if (result === 'restored') router.push('/plus-activated');
   else if (result === 'nothing') Alert.alert(s.nothingTitle, s.nothingBody);
   else Alert.alert(s.failedTitle, s.unavailableBody);
 }

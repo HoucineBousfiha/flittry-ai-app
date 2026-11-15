@@ -663,10 +663,16 @@ export const fr: Strings = {
     failedTitle: 'Achat non effectué',
     failedBody: 'Rien n’a été débité. Réessaie.',
     unavailableBody: 'Impossible de joindre Flittry Plus pour le moment. Vérifie ta connexion et réessaie.',
-    restoredTitle: 'Flittry Plus est de retour',
-    restoredBody: 'Ton abonnement est actif sur ce téléphone.',
     nothingTitle: 'Rien à restaurer',
     nothingBody: 'Aucun Flittry Plus actif n’a été trouvé pour cet identifiant Apple.',
+    successTitle: 'Abonnement activé !',
+    successBody: 'Tu es maintenant membre Flittry Plus.',
+    successFeatures: {
+      moods: (sassy) => `Les 5 humeurs, ${sassy} comprise`,
+      replies: 'Réponses IA illimitées',
+      tools: 'Réécrire, traduire, raccourcir et développer',
+      create: 'Crée tes propres humeurs',
+    },
   },
 
   tabs: { home: 'Accueil', settings: 'Réglages' },
@@ -732,6 +738,23 @@ export const fr: Strings = {
 
   push: {
     trialReminder: { title: 'Ton essai gratuit se termine dans 2 jours ⏰', body: 'Rebelle ici. Garde toutes les humeurs, ou annule avant le renouvellement. À toi de voir 😏' },
+    keyboardSetup: [
+      { title: 'Plus qu’une étape ⌨️', body: 'Ajoute le clavier Flittry pour avoir tes réponses là où tu écris. 30 secondes, promis.' },
+      { title: 'Flittry est meilleur sur ton clavier ✨', body: 'Active le clavier et l’Accès complet dans Réglages : tes réponses sont à un geste.' },
+    ],
+    comeback: { title: 'Un message sans réponse ? 💭', body: 'Flittry est toujours là. Colle-le et choisis une humeur.' },
+    weekly: [
+      { title: 'Laissé en vu ? 👀', body: 'Colle le message dans Flittry, on te trouve la réplique parfaite.' },
+      { title: 'Tes humeurs s’ennuient de toi 🥺', body: 'Elles s’échauffent déjà. Tu écris à quelqu’un aujourd’hui ?' },
+      { title: 'C’est le week-end ☀️', body: 'Plans, drague, « tu fais quoi »… Flittry est prêt.' },
+      { title: 'Tu cogites sur une réponse ? 🤯', body: 'Laisse Flittry écrire le premier jet. La gloire, c’est pour toi.' },
+      { title: 'Astuce 💡', body: 'Maintiens la barre d’espace et glisse pour changer d’humeur d’un geste.' },
+      { title: 'Quelqu’un mérite un joli message 💌', body: 'Fais-lui plaisir. Flittry t’aide à trouver les mots.' },
+      { title: 'Vu sans réponse, ce n’est pas la fin 😌', body: 'Une bonne relance peut sauver la conversation. On essaie ?' },
+      { title: 'Tu écris dans une autre langue ? 🌍', body: 'Flittry parle 22 langues, et écrit comme quelqu’un du coin.' },
+    ],
+    billingIssue: { title: 'Ton paiement n’est pas passé 💳', body: 'Mets à jour ton paiement dans l’App Store pour garder Flittry Plus.' },
+    plusEnding: { title: 'Ton Flittry Plus se termine dans 2 jours', body: 'Tes humeurs perso seront verrouillées, pas supprimées. Tu peux garder Plus quand tu veux dans Réglages.' },
     test: { title: 'Test Flittry 💜', body: 'Les notifications marchent. À bientôt !' },
   },
 

@@ -71,6 +71,8 @@ function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ animation: 'none' }} />
           {/* Flittry Plus from inside the app (Settings, a locked tool, the keyboard). */}
           <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+          {/* "Subscription activated" after Settings → Restore purchases (it fades in by itself). */}
+          <Stack.Screen name="plus-activated" options={{ presentation: 'fullScreenModal', animation: 'none' }} />
         </Stack>
       )}
       {/* Animated splash on top of the app; fades out when the video ends (cold start only). */}

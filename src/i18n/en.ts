@@ -706,10 +706,16 @@ export const en = {
     failedTitle: 'Purchase not completed',
     failedBody: 'Nothing was charged. Please try again.',
     unavailableBody: 'Flittry Plus can’t be reached right now. Check your connection and try again.',
-    restoredTitle: 'Flittry Plus is back',
-    restoredBody: 'Your subscription is active on this phone.',
     nothingTitle: 'Nothing to restore',
     nothingBody: 'No active Flittry Plus was found for this Apple ID.',
+    successTitle: 'Subscription Activated!',
+    successBody: 'You’re now a Flittry Plus member.',
+    successFeatures: {
+      moods: (sassy: string) => `All 5 moods, ${sassy} included`,
+      replies: 'Unlimited AI replies',
+      tools: 'Rewrite, translate, shorten and expand',
+      create: 'Create your own moods',
+    },
   },
 
   tabs: { home: 'Home', settings: 'Settings' },
@@ -775,6 +781,24 @@ export const en = {
 
   push: {
     trialReminder: { title: 'Your free trial ends in 2 days ⏰', body: 'Sassy here. Keep every mood, or cancel before it renews. Your call 😏' },
+    keyboardSetup: [
+      { title: 'One step left ⌨️', body: 'Add the Flittry keyboard to get replies right where you text. It takes 30 seconds.' },
+      { title: 'Flittry works best on your keyboard ✨', body: 'Turn on the keyboard and Full Access in Settings, and your replies are one tap away.' },
+    ],
+    comeback: { title: 'Got a text you don’t know how to answer? 💭', body: 'Flittry’s still here. Paste it in and pick a mood.' },
+    /** Saturdays, one at a time (they rotate). Light, never Sassy: fine for everyone. */
+    weekly: [
+      { title: 'Left on read? 👀', body: 'Paste it in Flittry. We’ll find the perfect comeback.' },
+      { title: 'Your moods miss you 🥺', body: 'They’re already warming up. Texting someone today?' },
+      { title: 'Weekend texting season ☀️', body: 'Plans, flirts, “wyd”… Flittry’s warmed up and ready.' },
+      { title: 'Overthinking a reply? 🤯', body: 'Let Flittry write the first draft. You keep the glory.' },
+      { title: 'Quick tip 💡', body: 'Hold the space bar and slide to switch moods in one move.' },
+      { title: 'Someone deserves a good text 💌', body: 'Make their day. Flittry will help you say it right.' },
+      { title: 'Left on read isn’t the end 😌', body: 'A clever follow-up can save the chat. Want one?' },
+      { title: 'Texting in another language? 🌍', body: 'Flittry speaks 22 languages, and texts like a local.' },
+    ],
+    billingIssue: { title: 'Your payment didn’t go through 💳', body: 'Update your payment in the App Store to keep Flittry Plus.' },
+    plusEnding: { title: 'Your Flittry Plus ends in 2 days', body: 'Your own moods will be locked, not deleted. You can keep Plus anytime in Settings.' },
     test: { title: 'Flittry test 💜', body: 'Notifications work. See you soon!' },
   },
 

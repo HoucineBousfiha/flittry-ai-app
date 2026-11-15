@@ -2,7 +2,8 @@ import { timingSafeEqual } from 'node:crypto';
 
 import { serverEnv } from '@/server/env';
 import { ApiError, route } from '@/server/http';
-import { subscriptionChanged } from '@/server/inngest/events';
+import { notificationRequested, plusCancelled, subscriptionChanged } from '@/server/inngest/events';
+import { billingIssueContent } from '@/server/plusNotices';
 import { queue } from '@/server/inngest/queue';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,6 +22,8 @@ type RevenueCatEvent = {
   aliases?: string[];
   transferred_from?: string[];
   transferred_to?: string[];
+  /** When access ends (ms): on CANCELLATION, the end of the paid or trial period. */
+  expiration_at_ms?: number | null;
 };
 
 /**
@@ -28,6 +31,8 @@ type RevenueCatEvent = {
  * `REVENUECAT_WEBHOOK_AUTH`). Any event (purchase, renewal, cancellation, expiry, transfer…) hands a
  * `subscription.changed` to Inngest for each Flittry user it names; the `sync-subscription` run asks
  * RevenueCat for the current state and saves it. RevenueCat's event id makes a repeat run once.
+ * BILLING_ISSUE also tells the user at once ("Your payment didn't go through"); CANCELLATION starts
+ * the "Plus ends in 2 days" reminder.
  * Answers 200 (RevenueCat retries anything else).
  */
 export const POST = route('/api/webhooks/revenuecat', async (request) => {
@@ -47,6 +52,14 @@ export const POST = route('/api/webhooks/revenuecat', async (request) => {
   const at = Date.now();
   for (const userId of users) {
     await queue({ ...subscriptionChanged.create({ userId, at, source: 'webhook' }), ...(event.id ? { id: `rc-${event.id}-${userId}` } : {}) });
+  }
+  // The notices go to the subscriber (the purchase's own user).
+  const owner = [event.app_user_id, event.original_app_user_id].find((id): id is string => typeof id === 'string' && UUID.test(id));
+  if (owner && event.type === 'BILLING_ISSUE') {
+    await queue({ ...notificationRequested.create({ userId: owner, content: billingIssueContent, url: '/settings' }), ...(event.id ? { id: `rc-billing-${event.id}` } : {}) });
+  }
+  if (owner && event.type === 'CANCELLATION' && event.expiration_at_ms && event.expiration_at_ms > at) {
+    await queue({ ...plusCancelled.create({ userId: owner, endsAt: event.expiration_at_ms }), ...(event.id ? { id: `rc-cancel-${event.id}` } : {}) });
   }
   return Response.json({ received: true, users: users.size });
 });

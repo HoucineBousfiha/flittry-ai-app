@@ -4,10 +4,11 @@ import { countUse, saveAttestedDevice, syncSubscription, deleteAccount, deleteCl
 import { clerk, profileOf } from '../clerk';
 import { ApiError } from '../http';
 import { checkReceipts, notifyUser } from '../push';
+import { plusEndingContent, plusEndingReminderAt, plusStillEnding, userTimeZone } from '../plusNotices';
 import { ensureSentry, Sentry } from '../sentry';
 
 import { inngest } from './client';
-import { accountDeletionRequested, accountLinked, customMoodDeleted, customMoodSaved, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingAiWritten, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved, deviceAttested, repliesWritten, subscriptionChanged, textToolUsed, translationWritten } from './events';
+import { accountDeletionRequested, accountLinked, customMoodDeleted, customMoodSaved, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingAiWritten, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved, deviceAttested, plusCancelled, repliesWritten, subscriptionChanged, textToolUsed, translationWritten } from './events';
 
 /** One user's changes run one at a time, in the order they arrive. */
 const perUser = { key: 'event.data.userId', limit: 1 };
@@ -56,6 +57,25 @@ export const translationWrittenFn = inngest.createFunction(
 export const textToolUsedFn = inngest.createFunction(
   { id: 'text-tool-used', name: 'Text tool used', triggers: [textToolUsed] },
   async ({ event, step }) => countIfWritten(step, event.data),
+);
+
+/**
+ * "Your Flittry Plus ends in 2 days": after a cancellation, waits until 2 days before Plus ends (at a
+ * friendly hour in the user's time zone), checks with RevenueCat that it's still set to end, then
+ * sends it (inbox and push, in the user's language). A cancellation that's undone sends nothing.
+ */
+export const plusEndingReminderFn = inngest.createFunction(
+  { id: 'plus-ending-reminder', name: 'Plus ending reminder', triggers: [plusCancelled], concurrency: perUser },
+  async ({ event, step }) => {
+    const { userId, endsAt } = event.data;
+    const remindAt = await step.run('when', async () => plusEndingReminderAt(endsAt, await userTimeZone(userId)));
+    if (remindAt <= Date.now()) return { sent: false, reason: 'too_late' };
+    await step.sleepUntil('until-2-days-before', new Date(remindAt));
+    const ending = await step.run('still-ending', () => plusStillEnding(userId));
+    if (!ending) return { sent: false, reason: 'renews_again' };
+    await step.sendEvent('send', notificationRequested.create({ userId, content: plusEndingContent, url: '/settings' }));
+    return { sent: true };
+  },
 );
 
 /** Saves an iPhone Apple vouched for (App Attest, checked by `POST /api/attest`). */
@@ -256,6 +276,7 @@ export const deleteCustomMoodFn = inngest.createFunction(
 
 /** Every function, served at /api/inngest. A new function must be added here. */
 export const functions = [
+  plusEndingReminderFn,
   deviceAttestedFn,
   syncSubscriptionFn,
   onGuestCreated,

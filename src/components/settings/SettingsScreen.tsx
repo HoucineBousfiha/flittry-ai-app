@@ -27,7 +27,7 @@ import { saveAndSync, scheduleSync } from '@/lib/backend';
 import { usePlan } from '@/lib/purchases';
 import { SOCIAL_LINKS, settingsActions } from '@/lib/settingsActions';
 import { setCrashReports, useCrashReports } from '@/lib/crashReports';
-import { openNotificationSettings, sendTestNotification, useNotifications } from '@/lib/notifications';
+import { openNotificationSettings, PREVIEW_NOTIFICATIONS, previewNotification, sendTestNotification, useNotifications, type PreviewNotification } from '@/lib/notifications';
 import { TextLink } from '@/components/onboarding/Buttons';
 import { backgroundUri } from '@/lib/imagekit';
 import { useKeyboardStatus } from '@/lib/keyboard';
@@ -141,6 +141,17 @@ export function SettingsScreen() {
             </Card>
             <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.notificationsHint}</Text>
             {__DEV__ && notifications.on && <TextLink label="Send a test notification (dev)" onPress={sendTestNotification} style={{ alignSelf: 'flex-start', marginTop: ob.space.xs }} />}
+            {/* Development only: each of Flittry's notifications, shown 5 seconds after the tap. Not translated (never in a release build). */}
+            {__DEV__ && notifications.on && (
+              <View style={{ marginTop: ob.space.md }}>
+                <Text style={{ marginBottom: ob.space.xs, marginHorizontal: ob.s(4), fontFamily: Fonts.bodyBold, fontSize: ob.caption.size, color: t.inkMuted }}>Preview notifications (dev) · shows 5 s after the tap</Text>
+                <Card>
+                  {PREVIEW_NOTIFICATIONS.map((kind, i) => (
+                    <Row key={kind} icon={PREVIEW_ICONS[kind]} label={PREVIEW_LABELS[kind]} divider={i > 0} onPress={() => previewNotification(kind)} />
+                  ))}
+                </Card>
+              </View>
+            )}
           </Section>
 
           <Section title={s.language}>
@@ -328,6 +339,26 @@ function AccountCard() {
     </Section>
   );
 }
+
+/** Development-only notification previews: readable names and icons (never in a release build, so not translated). */
+const PREVIEW_LABELS: Record<PreviewNotification, string> = {
+  trialReminder: 'Trial ends in 2 days',
+  keyboardSetup1: 'Keyboard not set up (day 1)',
+  keyboardSetup2: 'Keyboard not set up (day 3)',
+  comeback: 'Comeback (10 days away)',
+  weekly: 'Weekly note (next line)',
+  billingIssue: 'Payment didn’t go through',
+  plusEnding: 'Plus ends in 2 days',
+};
+const PREVIEW_ICONS: Record<PreviewNotification, SFSymbol> = {
+  trialReminder: 'clock.fill',
+  keyboardSetup1: 'keyboard.fill',
+  keyboardSetup2: 'keyboard.fill',
+  comeback: 'bubble.left.fill',
+  weekly: 'sun.max.fill',
+  billingIssue: 'creditcard.fill',
+  plusEnding: 'hourglass',
+};
 
 /** Flittry Plus: the plan and Upgrade, then Restore purchases (an Apple requirement) and Manage subscription. */
 export function PlusSection() {

@@ -14,6 +14,7 @@ import { FREE_REPLIES_PER_DAY, PLUS_DAILY_CAP } from '@/lib/plans';
 
 import { syncSubscription } from './actions';
 import { localDay } from './plan';
+import { plusEndingReminderAt, plusStillEnding } from './plusNotices';
 import { dailyUsage, deviceUsage, subscriptions, users } from './schema';
 import { getDb } from './testDb';
 import { sent } from './testInngest';
@@ -128,7 +129,7 @@ describe('the free plan', () => {
     const { token, userId } = await newGuest();
     await setUsage(userId, FREE_REPLIES_PER_DAY);
     rc.ready.mockReturnValue(true);
-    rc.fetchPlus.mockResolvedValue({ active: true, expiresAt: Date.now() + 86_400_000, productId: 'flittry_plus_weekly', status: 'active' });
+    rc.fetchPlus.mockResolvedValue({ active: true, expiresAt: Date.now() + 86_400_000, productId: 'flittry_plus_weekly', status: 'active', willRenew: true });
     expect((await reply(token)).status).toBe(200);
     expect(sent.some((e) => e.name === 'flittry/subscription.changed' && e.data.userId === userId)).toBe(true);
   });
@@ -155,11 +156,11 @@ describe('Flittry Plus', () => {
   it('sync-subscription saves what RevenueCat says, and an expiry after it', async () => {
     const { userId } = await newGuest();
     const expiresAt = Date.now() + 7 * 86_400_000;
-    await syncSubscription(userId, async () => ({ active: true, expiresAt, productId: 'flittry_plus_yearly', status: 'trialing' }));
+    await syncSubscription(userId, async () => ({ active: true, expiresAt, productId: 'flittry_plus_yearly', status: 'trialing', willRenew: true }));
     expect((await getDb().select().from(subscriptions).where(eq(subscriptions.userId, userId)))[0]).toMatchObject({ status: 'trialing', productId: 'flittry_plus_yearly' });
-    await syncSubscription(userId, async () => ({ active: false, expiresAt: null, productId: null, status: 'none' }));
+    await syncSubscription(userId, async () => ({ active: false, expiresAt: null, productId: null, status: 'none', willRenew: null }));
     expect((await getDb().select().from(subscriptions).where(eq(subscriptions.userId, userId)))[0].status).toBe('expired');
-    expect(await syncSubscription(crypto.randomUUID(), async () => ({ active: true, expiresAt: null, productId: null, status: 'active' }))).toMatchObject({ applied: false });
+    expect(await syncSubscription(crypto.randomUUID(), async () => ({ active: true, expiresAt: null, productId: null, status: 'active', willRenew: true }))).toMatchObject({ applied: false });
   });
 });
 
@@ -174,7 +175,7 @@ describe('GET /api/plan', () => {
   it('?refresh=1 asks RevenueCat at once and queues the save', async () => {
     const { token, userId } = await newGuest();
     rc.ready.mockReturnValue(true);
-    rc.fetchPlus.mockResolvedValue({ active: true, expiresAt: null, productId: 'flittry_plus_yearly', status: 'trialing' });
+    rc.fetchPlus.mockResolvedValue({ active: true, expiresAt: null, productId: 'flittry_plus_yearly', status: 'trialing', willRenew: true });
     const plan = await (await getPlan(new Request('http://test/api/plan?refresh=1', { headers: { Authorization: `Bearer ${token}` } }))).json();
     expect(plan).toMatchObject({ plus: true, limit: PLUS_DAILY_CAP });
     expect(sent.at(-1)).toMatchObject({ name: 'flittry/subscription.changed', data: { userId, source: 'app' } });
@@ -201,6 +202,49 @@ describe('RevenueCat webhook', () => {
     const queued = sent.slice(before);
     expect(queued.map((e) => e.data.userId).sort()).toEqual([a, b].sort());
     expect(queued.every((e) => e.name === 'flittry/subscription.changed' && e.data.source === 'webhook')).toBe(true);
+  });
+});
+
+describe('Plus notices (RevenueCat webhook)', () => {
+  const hook = (event: unknown) =>
+    postWebhook(new Request('http://test/api/webhooks/revenuecat', { method: 'POST', headers: { Authorization: 'Bearer hook-secret' }, body: JSON.stringify({ api_version: '1.0', event }) }));
+
+  it('a billing problem tells the subscriber at once, in their language, once per event', async () => {
+    const user = crypto.randomUUID();
+    const before = sent.length;
+    expect((await hook({ id: 'bill-1', type: 'BILLING_ISSUE', app_user_id: user })).status).toBe(200);
+    const notice = sent.slice(before).find((e) => e.name === 'flittry/notification.requested');
+    expect(notice).toMatchObject({ id: 'rc-billing-bill-1', data: { userId: user, url: '/settings' } });
+    expect(Object.keys((notice!.data as { content: object }).content).sort()).toEqual(['ar', 'en', 'fr']);
+  });
+
+  it('a cancellation starts the "ends in 2 days" reminder (not when access already ended)', async () => {
+    const user = crypto.randomUUID();
+    const endsAt = Date.now() + 6 * 86_400_000;
+    let before = sent.length;
+    await hook({ id: 'cancel-1', type: 'CANCELLATION', app_user_id: user, expiration_at_ms: endsAt });
+    expect(sent.slice(before).find((e) => e.name === 'flittry/plus.cancelled')).toMatchObject({ data: { userId: user, endsAt } });
+    before = sent.length;
+    await hook({ id: 'cancel-2', type: 'CANCELLATION', app_user_id: user, expiration_at_ms: Date.now() - 1000 });
+    expect(sent.slice(before).some((e) => e.name === 'flittry/plus.cancelled')).toBe(false);
+  });
+
+  it('is sent 48 hours before the end, moved earlier to a friendly hour in the user’s time zone', () => {
+    const endsAt = Date.UTC(2026, 10, 22, 15, 0);
+    expect(plusEndingReminderAt(endsAt, 'UTC')).toBe(Date.UTC(2026, 10, 20, 15, 0));
+    // 03:00 in Tokyo → 19:00 the evening before (Tokyo is UTC+9).
+    expect(plusEndingReminderAt(Date.UTC(2026, 10, 21, 18, 0), 'Asia/Tokyo')).toBe(Date.UTC(2026, 10, 19, 10, 0));
+    for (let h = 0; h < 24; h++) {
+      const end = Date.UTC(2026, 10, 22, h, 30);
+      expect(end - plusEndingReminderAt(end, 'Europe/Paris')).toBeGreaterThanOrEqual(48 * 3_600_000);
+    }
+  });
+
+  it('only if Plus is still set to end (renewal turned back on: nothing)', async () => {
+    const state = { active: true, expiresAt: Date.now() + 86_400_000, productId: 'flittry_plus_yearly', status: 'active' };
+    expect(await plusStillEnding('u', async () => ({ ...state, willRenew: false }))).toBe(true);
+    expect(await plusStillEnding('u', async () => ({ ...state, willRenew: true }))).toBe(false);
+    expect(await plusStillEnding('u', async () => ({ ...state, active: false, willRenew: false }))).toBe(false);
   });
 });
 

@@ -6,6 +6,9 @@ import { AppState, Linking, Settings } from 'react-native';
 
 import { isOnboardingDone } from '@/components/onboarding/answers';
 import { getStrings } from '@/i18n';
+import { getKeyboardStatus } from '@/lib/keyboard';
+import { ALL_NUDGE_IDS, planNudges } from '@/lib/nudges';
+import { trialReminderDate } from '@/lib/trialReminder';
 import { registerPushToken, unregisterPushToken } from '@/lib/backend';
 import { loadInbox, markRead } from '@/lib/inbox';
 
@@ -20,13 +23,20 @@ export type Permission = 'granted' | 'denied' | 'undetermined';
 
 /** The push token the backend knows about, so it's only sent again when it changes. */
 const SYNCED_TOKEN_KEY = 'flittry.pushTokenSynced';
-/** When the free trial started (set by the purchase flow, M8). */
-const TRIAL_KEY = 'flittry.trialStartedAt';
+/**
+ * When the free trial ends (ms), while it's active and set to renew. Kept in step with RevenueCat
+ * (`setTrialEnd`, from `src/lib/purchases.ts`), so it's right after a restore, on a new iPhone, and
+ * cleared once the trial is cancelled, converted or over.
+ */
+const TRIAL_END_KEY = 'flittry.trialEndsAt';
+/** Older builds saved the start; no longer used. */
+const OLD_TRIAL_KEY = 'flittry.trialStartedAt';
 
 const TRIAL_REMINDER_ID = 'trial-reminder';
-/** Day 5 of 7 (two days before the plan starts), at a friendly morning hour in the user's time zone. */
-const TRIAL_REMINDER_DAY = 5;
-const TRIAL_REMINDER_HOUR = 10;
+
+/** The last time the app came to the front, and when onboarding was finished (for the reminders). */
+const LAST_ACTIVE_KEY = 'flittry.lastActiveAt';
+const ONBOARDING_DONE_AT_KEY = 'flittry.onboardingDoneAt';
 
 let permission: Permission = 'undetermined';
 const listeners = new Set<() => void>();
@@ -53,6 +63,9 @@ export function refreshNotifications() {
 }
 
 async function reconcile() {
+  // Each run happens when the app opens or comes back: that's a use (the comeback waits 10 days from it).
+  Settings.set({ [LAST_ACTIVE_KEY]: Date.now() });
+  if (isOnboardingDone() && typeof Settings.get(ONBOARDING_DONE_AT_KEY) !== 'number') Settings.set({ [ONBOARDING_DONE_AT_KEY]: Date.now() });
   permission = toPermission(await Notifications.getPermissionsAsync());
   changed();
   const on = permission === 'granted';
@@ -87,32 +100,59 @@ async function syncPushToken(on: boolean) {
   }
 }
 
-/** The date of the trial reminder: day 5 at 10:00, local time. */
-export function trialReminderDate(startedAt: Date) {
-  const date = new Date(startedAt);
-  date.setDate(date.getDate() + TRIAL_REMINDER_DAY - 1);
-  date.setHours(TRIAL_REMINDER_HOUR, 0, 0, 0);
-  return date;
-}
-
-/** Local reminders: rebuilt every time, so they follow the current language and time zone. */
+/** Local reminders: rebuilt every time, so they follow the current language, time zone and use. */
 async function scheduleReminders(on: boolean) {
-  await Notifications.cancelScheduledNotificationAsync(TRIAL_REMINDER_ID).catch(() => {});
-  const started = Settings.get(TRIAL_KEY);
-  if (!on || typeof started !== 'number') return;
-  const at = trialReminderDate(new Date(started));
-  if (at.getTime() <= Date.now()) return;
-  const { title, body } = getStrings().push.trialReminder;
-  await Notifications.scheduleNotificationAsync({
-    identifier: TRIAL_REMINDER_ID,
-    content: { title, body, data: { url: '/settings' }, interruptionLevel: 'timeSensitive' },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at },
+  await Promise.all([TRIAL_REMINDER_ID, ...ALL_NUDGE_IDS].map((id) => Notifications.cancelScheduledNotificationAsync(id).catch(() => {})));
+  if (!on) return;
+  const strings = getStrings().push;
+  const at = (date: number | Date) => ({ type: Notifications.SchedulableTriggerInputTypes.DATE, date }) as const;
+
+  // The trial reminder: 48 hours before the trial ends, at a friendly hour (`src/lib/trialReminder.ts`).
+  const endsAt = Settings.get(TRIAL_END_KEY);
+  let trialAt: number | null = null;
+  if (typeof endsAt === 'number' && endsAt > 0 && trialReminderDate(endsAt).getTime() > Date.now()) {
+    trialAt = trialReminderDate(endsAt).getTime();
+    await Notifications.scheduleNotificationAsync({
+      identifier: TRIAL_REMINDER_ID,
+      content: { ...strings.trialReminder, data: { url: '/settings' }, interruptionLevel: 'timeSensitive' },
+      trigger: at(trialAt),
+    });
+  }
+
+  // The gentle reminders (`src/lib/nudges.ts`): the keyboard nudge, the comeback, the weekly note.
+  // No separate switch: they follow the notifications permission (asked in onboarding; iOS Settings).
+  const keyboard = getKeyboardStatus();
+  const lastActive = Math.max(Number(Settings.get(LAST_ACTIVE_KEY)) || Date.now(), keyboard.lastOpenedAt ?? 0);
+  const doneAt = Settings.get(ONBOARDING_DONE_AT_KEY);
+  const nudges = planNudges({
+    now: Date.now(),
+    onboardingDoneAt: typeof doneAt === 'number' ? doneAt : null,
+    keyboardReady: keyboard.known ? keyboard.added && keyboard.fullAccess === true : null,
+    lastActiveAt: lastActive,
+    trialReminderAt: trialAt,
+    weeklyLines: strings.weekly.length,
   });
+  // All show as a banner. The weekly note is the gentle one: no sound (iOS "passive" would hide the
+  // banner entirely, so it looked like nothing arrived).
+  for (const nudge of nudges) {
+    const text = nudge.kind === 'keyboard' ? strings.keyboardSetup[nudge.index] : nudge.kind === 'comeback' ? strings.comeback : strings.weekly[nudge.index];
+    await Notifications.scheduleNotificationAsync({
+      identifier: nudge.id,
+      content: { title: text.title, body: text.body, data: { url: nudge.kind === 'keyboard' ? '/settings' : '/home' }, interruptionLevel: 'active', sound: nudge.kind !== 'weekly' },
+      trigger: at(nudge.at),
+    });
+  }
 }
 
-/** Called by the purchase flow when the free trial starts (M8). */
-export function startTrialReminder(startedAt = new Date()) {
-  Settings.set({ [TRIAL_KEY]: startedAt.getTime() });
+/**
+ * The free trial as RevenueCat has it: when it ends (ms), or null when there's no trial to remind
+ * about (none, cancelled, converted, over). Reschedules only when it changed.
+ */
+export function setTrialEnd(endsAt: number | null) {
+  const saved = Settings.get(TRIAL_END_KEY);
+  const next = endsAt ?? 0;
+  if (saved === next && Settings.get(OLD_TRIAL_KEY) == null) return;
+  Settings.set({ [TRIAL_END_KEY]: next, [OLD_TRIAL_KEY]: null });
   return refreshNotifications();
 }
 
@@ -146,6 +186,41 @@ export async function sendTestNotification() {
   await Notifications.scheduleNotificationAsync({
     content: { title, body, data: { url: '/settings' } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 3 },
+  });
+}
+
+/** Every notification Flittry can send, for the development preview list (Settings, dev builds only). */
+export const PREVIEW_NOTIFICATIONS = [
+  'trialReminder',
+  'keyboardSetup1',
+  'keyboardSetup2',
+  'comeback',
+  'weekly',
+  'billingIssue',
+  'plusEnding',
+] as const;
+export type PreviewNotification = (typeof PREVIEW_NOTIFICATIONS)[number];
+
+let weeklyPreview = 0;
+
+/**
+ * Development only: shows one of Flittry's notifications in 5 seconds (time to lock the phone or go
+ * to the home screen), with its real text in the app language and the same delivery as the real
+ * one. The weekly note goes through its lines one by one.
+ */
+export async function previewNotification(kind: PreviewNotification) {
+  if (!__DEV__) return;
+  const p = getStrings().push;
+  const text =
+    kind === 'keyboardSetup1' ? p.keyboardSetup[0]
+    : kind === 'keyboardSetup2' ? p.keyboardSetup[1]
+    : kind === 'weekly' ? p.weekly[weeklyPreview++ % p.weekly.length]
+    : p[kind];
+  const url = kind === 'comeback' || kind === 'weekly' ? '/home' : '/settings';
+  const interruptionLevel = kind === 'trialReminder' ? 'timeSensitive' : 'active';
+  await Notifications.scheduleNotificationAsync({
+    content: { title: text.title, body: text.body, data: { url }, interruptionLevel, sound: kind !== 'weekly' },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5 },
   });
 }
 
