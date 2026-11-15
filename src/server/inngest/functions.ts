@@ -1,6 +1,6 @@
 import { NonRetriableError } from 'inngest';
 
-import { countUse, saveAttestedDevice, syncSubscription, deleteAccount, deleteClerkUser, deleteCustomMood, saveCustomMood, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
+import { countOnboardingAiCall, countUse, saveAttestedDevice, syncSubscription, deleteAccount, deleteClerkUser, deleteCustomMood, saveCustomMood, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
 import { clerk, profileOf } from '../clerk';
 import { ApiError } from '../http';
 import { checkReceipts, notifyUser } from '../push';
@@ -28,10 +28,14 @@ export const onGuestCreated = inngest.createFunction(
   async ({ event }) => ({ userId: event.data.userId }),
 );
 
-/** Records AI text written during onboarding (by the route, while the user watches). Nothing to save. */
+/** Records AI text written during onboarding (by the route, while the user watches), and counts the call for its daily limit. */
 export const onboardingAiWrittenFn = inngest.createFunction(
   { id: 'onboarding-ai-written', name: 'Onboarding AI written', triggers: [onboardingAiWritten] },
-  async ({ event }) => event.data,
+  async ({ event, step }) => {
+    const { userId, day, device } = event.data;
+    if (!day) return event.data;
+    return { ...event.data, counted: await step.run('count-call', () => countOnboardingAiCall(userId, day, device)) };
+  },
 );
 
 /** A successful AI use counts on the user's day (the daily quota); a failed one doesn't. */

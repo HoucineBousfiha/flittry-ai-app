@@ -6,7 +6,7 @@ import { getDb } from './db';
 import type { CustomMoodInput } from './moods';
 import { assertAdultRules, newerAiConsent, type onboardingBody, type profilePatch } from './profile';
 import { fetchPlus } from './revenuecat';
-import { attestedDevices, customMoods, dailyUsage, deviceTokens, deviceUsage, notifications, onboardingAnswers, pushTokens, subscriptions, users } from './schema';
+import { attestedDevices, customMoods, onboardingAiCalls, dailyUsage, deviceTokens, deviceUsage, notifications, onboardingAnswers, pushTokens, subscriptions, users } from './schema';
 
 /**
  * The work behind each action, run inside Inngest functions (`inngest/functions.ts`).
@@ -355,4 +355,20 @@ export async function saveAttestedDevice(deviceHash: string, keyId: string, publ
     .onConflictDoUpdate({ target: attestedDevices.deviceHash, set: values, setWhere: sql`${attestedDevices.attestedAt} <= ${when}` })
     .returning({ deviceHash: attestedDevices.deviceHash });
   return { applied: saved.length > 0 };
+}
+
+/**
+ * Counts one onboarding AI call (recap or glow-up) for the user and the iPhone on this day, the
+ * limit's count (`ONBOARDING_AI_PER_DAY`). Days older than two are removed. Run once per call (Inngest step).
+ */
+export async function countOnboardingAiCall(userId: string, day: string, deviceHash?: string | null) {
+  const db = getDb();
+  for (const key of [`u:${userId}`, ...(deviceHash ? [`d:${deviceHash}`] : [])]) {
+    await db
+      .insert(onboardingAiCalls)
+      .values({ key, day, count: 1 })
+      .onConflictDoUpdate({ target: [onboardingAiCalls.key, onboardingAiCalls.day], set: { count: sql`${onboardingAiCalls.count} + 1` } });
+    await db.delete(onboardingAiCalls).where(and(eq(onboardingAiCalls.key, key), sql`${onboardingAiCalls.day} < ${day}::date - 2`));
+  }
+  return { applied: true };
 }

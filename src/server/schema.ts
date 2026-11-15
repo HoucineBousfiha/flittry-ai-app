@@ -144,6 +144,21 @@ export const attestedDevices = pgTable('attested_devices', {
   attestedAt: timestamp('attested_at', { withTimezone: true }).notNull(),
 });
 
+/**
+ * Onboarding AI calls (the recap and the glow-up) per user and per iPhone and day, so a script with a
+ * guest token can't call them in a loop. `key`: `u:<user id>` or `d:<device key hash>`. Rows older
+ * than two days are removed as new ones are counted.
+ */
+export const onboardingAiCalls = pgTable(
+  'onboarding_ai_calls',
+  {
+    key: text('key').notNull(),
+    day: date('day').notNull(),
+    count: integer('count').notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.key, table.day] })],
+);
+
 export const subscriptions = pgTable('subscriptions', {
   userId: uuid('user_id')
     .primaryKey()

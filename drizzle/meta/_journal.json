@@ -64,6 +64,13 @@
       "when": 1794768742394,
       "tag": "0008_fancy_imperial_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794777946231,
+      "tag": "0009_bored_mantis",
+      "breakpoints": true
     }
   ]
 }
