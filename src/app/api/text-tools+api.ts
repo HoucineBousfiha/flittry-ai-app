@@ -5,11 +5,14 @@ import { ApiError, readBody, route } from '@/server/http';
 import { inngest } from '@/server/inngest/client';
 import { textToolUsed } from '@/server/inngest/events';
 import { assertAiConsent } from '@/server/profile';
+import { assertMoodAllowed } from '@/server/replies';
 import { Sentry } from '@/server/sentry';
 import { runTextTool, textToolBody } from '@/server/textTools';
 
 /**
- * The keyboard's Shorten and Expand: the user's message, made shorter or longer in their own voice.
+ * The keyboard's Shorten, Expand and Rewrite: the user's message, made shorter or longer in their
+ * own voice, or said in their mood (Rewrite; 403 `mood_adult_only` for Sassy under 18, 422
+ * `ai_blocked` when moderation stops it).
  * The route runs it itself instead of queueing, because the user is watching the keyboard (same
  * exception as the replies, see AGENTS.md); nothing is saved, and the `text-tool-used` run records
  * each one (never the text).
@@ -21,17 +24,19 @@ export const POST = route('/api/text-tools', async (request) => {
   const user = await requireUser(request);
   const input = await readBody(request, textToolBody);
   assertAiConsent({ aiConsent: newestAiConsent(user.aiConsent, input.aiConsent) });
+  // Rewrite in Sassy: adults only, as everywhere.
+  if (input.action === 'rewrite' && input.mood) assertMoodAllowed(input.mood, user.isAdult);
   Sentry.setUser({ id: user.id });
 
   const started = Date.now();
   const record = (outcome: string) =>
     inngest
-      .send(textToolUsed.create({ userId: user.id, action: input.action, outcome, ms: Date.now() - started }))
+      .send(textToolUsed.create({ userId: user.id, action: input.action, ...(input.mood ? { mood: input.mood } : {}), outcome, ms: Date.now() - started }))
       .catch((error) => Sentry.captureException(error));
   try {
     // The keyboard's gender when it sent one (the app's latest), else the saved one.
     const saved = GENDERS.find((g) => g === user.gender) ?? null;
-    const result = await runTextTool({ ...input, gender: input.gender !== undefined ? input.gender : saved });
+    const result = await runTextTool({ ...input, gender: input.gender !== undefined ? input.gender : saved, isAdult: user.isAdult });
     await record('written');
     return Response.json(result);
   } catch (error) {

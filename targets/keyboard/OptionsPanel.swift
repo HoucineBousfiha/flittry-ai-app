@@ -8,6 +8,21 @@ enum KeyboardOption: CaseIterable {
     // Settings last, the corner the eye reaches last.
     case rewrite, translate, moods, shorten, expand, settings
 
+    /// The 3D icon (Options.xcassets, from design/keybaord-options-icons via
+    /// scripts/make-keyboard-option-icons.py). Nil only if the asset is missing: `symbol` then.
+    var art: UIImage? {
+        let name: String
+        switch self {
+        case .rewrite: name = "rewrite"
+        case .translate: name = "translate"
+        case .moods: name = "moods"
+        case .shorten: name = "shorten"
+        case .expand: name = "expand"
+        case .settings: name = "settings"
+        }
+        return UIImage(named: "option-\(name)")
+    }
+
     var symbol: UIImage? {
         let config = UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)
         func image(_ name: String, _ fallback: String) -> UIImage? {
@@ -169,7 +184,8 @@ final class OptionsPanel: UIView, UIGestureRecognizerDelegate {
     }
 }
 
-/// One tool: a soft white tile with the icon in a indigo-tinted circle and its name under it.
+/// One tool: a soft white tile with its 3D icon and its name under it (the SF Symbol in an
+/// indigo-tinted circle only if the icon is missing).
 private final class OptionTile: UIControl {
     let option: KeyboardOption
     var title = "" { didSet { label.text = title; accessibilityLabel = title } }
@@ -185,8 +201,9 @@ private final class OptionTile: UIControl {
         surface.shadowRadius = 4
         surface.shadowOffset = 2
         badge.layer.cornerCurve = .continuous
-        icon.image = option.symbol
-        icon.contentMode = .center
+        icon.image = option.art ?? option.symbol
+        icon.contentMode = option.art == nil ? .center : .scaleAspectFit
+        badge.isHidden = option.art != nil
         label.font = .flittry(14, .semibold)
         label.textAlignment = .center
         label.adjustsFontSizeToFitWidth = true
@@ -217,9 +234,10 @@ private final class OptionTile: UIControl {
     override func layoutSubviews() {
         super.layoutSubviews()
         surface.frame = bounds
-        let size = min(40, bounds.height * 0.45)
+        // The 3D icons carry their own color and depth: bigger, and no circle behind them.
+        let size = option.art == nil ? min(40, bounds.height * 0.45) : min(52, bounds.height * 0.56)
         let labelH: CGFloat = 20
-        let spacing: CGFloat = 6
+        let spacing: CGFloat = option.art == nil ? 6 : 2
         let top = (bounds.height - size - spacing - labelH) / 2
         badge.frame = CGRect(x: (bounds.width - size) / 2, y: top, width: size, height: size)
         badge.layer.cornerRadius = size / 2

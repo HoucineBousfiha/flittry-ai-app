@@ -99,9 +99,12 @@ enum RepliesClient {
         }
     }
 
-    /// Shorten or Expand the user's message ("shorten", "expand"). `previous`: versions already shown.
-    static func textTool(_ action: String, text: String, previous: [String], consent: AiConsent?, gender: String?, apiUrl: String?, hasFullAccess: Bool, done: @escaping (Result<String, Failure>) -> Void) {
+    /// Shorten, Expand or Rewrite the user's message ("shorten", "expand", "rewrite"). `previous`:
+    /// versions already shown. `mood` / `spice`: Rewrite's (the space bar's mood, Sassy's spice).
+    static func textTool(_ action: String, text: String, previous: [String], mood: Mood? = nil, spice: String? = nil, consent: AiConsent?, gender: String?, apiUrl: String?, hasFullAccess: Bool, done: @escaping (Result<String, Failure>) -> Void) {
         var body: [String: Any] = ["action": action, "text": String(text.prefix(2000)), "aiConsent": consentJSON(consent)]
+        if let mood { body["mood"] = mood.rawValue }
+        if let spice, mood == .sassy { body["spice"] = spice }
         if !previous.isEmpty { body["previous"] = Array(previous.suffix(5)) }
         if let gender, genders.contains(gender) { body["gender"] = gender }
         post("/api/text-tools", body: body, apiUrl: apiUrl, hasFullAccess: hasFullAccess, as: TextToolAnswer.self, done: done) { answer in

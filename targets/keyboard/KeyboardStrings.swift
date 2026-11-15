@@ -103,6 +103,9 @@ struct KeyboardStrings {
     let openFlittry: String
     /// Shorten and Expand.
     let shortening: String
+    /// Rewrite's title and loading line, with the mood's name: "Your message in Sassy", "Sassy is rewriting…".
+    let rewriteTitle: (String) -> String
+    let rewriting: (String) -> String
     let expanding: String
     let replaceMessage: String
     let useText: String
@@ -221,6 +224,8 @@ struct KeyboardStrings {
         repliesNeedApp: "Open the Flittry app once so the keyboard can write replies.",
         openFlittry: "Open Flittry",
         shortening: "Shortening…",
+        rewriteTitle: { "Your message in \($0)" },
+        rewriting: { "\($0) is rewriting…" },
         expanding: "Expanding…",
         replaceMessage: "Replace my message",
         useText: "Type it in",
@@ -319,6 +324,8 @@ struct KeyboardStrings {
         repliesNeedApp: "Ouvre l’app Flittry une fois pour que le clavier puisse écrire des réponses.",
         openFlittry: "Ouvrir Flittry",
         shortening: "Raccourcissement…",
+        rewriteTitle: { "Ton message en mode \($0)" },
+        rewriting: { "\($0) réécrit…" },
         expanding: "Développement…",
         replaceMessage: "Remplacer mon message",
         useText: "L’écrire",
@@ -417,6 +424,8 @@ struct KeyboardStrings {
         repliesNeedApp: "افتح تطبيق Flittry مرة واحدة لتتمكن لوحة المفاتيح من كتابة الردود.",
         openFlittry: "افتح Flittry",
         shortening: "جارٍ الاختصار…",
+        rewriteTitle: { "رسالتك بمزاج \($0)" },
+        rewriting: { "\($0) يعيد الصياغة…" },
         expanding: "جارٍ التوسيع…",
         replaceMessage: "استبدل رسالتي",
         useText: "اكتبها",

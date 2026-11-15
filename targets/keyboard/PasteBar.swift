@@ -129,10 +129,9 @@ final class PasteBar: UIView {
         setNeedsLayout()
     }
 
-    /// Two chat bubbles: Flittry writes replies to the message the user got (not the wand, which
-    /// looked like Rewrite, the tool for the user's own message).
-    private static let wandIcon = UIImage(systemName: "bubble.left.and.text.bubble.right.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .bold))
-        ?? UIImage(systemName: "bubble.left.and.bubble.right.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .bold))
+    /// The wand with sparkles: Flittry writes the replies (Houcine's pick; Rewrite has the pencil
+    /// on a page, so the two don't look alike).
+    private static let wandIcon = UIImage(systemName: "wand.and.stars", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .bold))
 
     /// SF Symbols has no "regenerate with sparkle", so it's drawn here: the two circling arrows
     /// with a small sparkle in the middle. A template image, so it takes the button's tint.
