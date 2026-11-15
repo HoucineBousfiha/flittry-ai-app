@@ -724,8 +724,6 @@ export const en = {
     notifications: 'Notifications',
     notificationsLabel: 'Notifications',
     notificationsHint: 'Tips, new features and your trial reminder. Tap to turn them on or off in iOS Settings.',
-    tipsLabel: 'Tips & reminders',
-    tipsHint: 'A light note on Saturdays, and a nudge if something isn’t set up. Never spam.',
     on: 'On',
     off: 'Off',
     language: 'Language',

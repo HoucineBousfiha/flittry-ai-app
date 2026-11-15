@@ -1,6 +1,6 @@
 /**
- * Flittry's gentle local reminders ("Tips & reminders" in Settings), planned from what the app
- * knows. Rebuilt each time the app opens, so they follow the user's language, time zone and use.
+ * Flittry's gentle local reminders, planned from what the app knows (no separate switch: they
+ * follow the notifications permission the user gave in onboarding). Rebuilt each time the app opens, so they follow the user's language, time zone and use.
  * Never spam: few, at friendly hours, and they go quiet when the user isn't around.
  *
  * - keyboard: the Flittry keyboard (or its Full Access) isn't set up, 1 and 3 days after onboarding;

@@ -34,32 +34,9 @@ const OLD_TRIAL_KEY = 'flittry.trialStartedAt';
 
 const TRIAL_REMINDER_ID = 'trial-reminder';
 
-/** Settings → Notifications → Tips & reminders (the weekly note, the comeback, the keyboard nudge). On by default. */
-const TIPS_KEY = 'flittry.tips';
 /** The last time the app came to the front, and when onboarding was finished (for the reminders). */
 const LAST_ACTIVE_KEY = 'flittry.lastActiveAt';
 const ONBOARDING_DONE_AT_KEY = 'flittry.onboardingDoneAt';
-
-let tips = Settings.get(TIPS_KEY) !== 0;
-const tipsListeners = new Set<() => void>();
-
-/** Tips & reminders on or off; takes effect at once (the planned ones are cleared or rebuilt). */
-export function setTips(on: boolean) {
-  tips = on;
-  Settings.set({ [TIPS_KEY]: on ? 1 : 0 });
-  tipsListeners.forEach((l) => l());
-  refreshNotifications();
-}
-
-export function useTips(): boolean {
-  return useSyncExternalStore(
-    (l) => {
-      tipsListeners.add(l);
-      return () => tipsListeners.delete(l);
-    },
-    () => tips,
-  );
-}
 
 let permission: Permission = 'undetermined';
 const listeners = new Set<() => void>();
@@ -142,8 +119,8 @@ async function scheduleReminders(on: boolean) {
     });
   }
 
-  // Tips & reminders (`src/lib/nudges.ts`): the keyboard nudge, the comeback, the weekly note.
-  if (!tips) return;
+  // The gentle reminders (`src/lib/nudges.ts`): the keyboard nudge, the comeback, the weekly note.
+  // No separate switch: they follow the notifications permission (asked in onboarding; iOS Settings).
   const keyboard = getKeyboardStatus();
   const lastActive = Math.max(Number(Settings.get(LAST_ACTIVE_KEY)) || Date.now(), keyboard.lastOpenedAt ?? 0);
   const doneAt = Settings.get(ONBOARDING_DONE_AT_KEY);

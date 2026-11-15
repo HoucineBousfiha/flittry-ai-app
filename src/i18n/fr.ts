@@ -681,8 +681,6 @@ export const fr: Strings = {
     notifications: 'Notifications',
     notificationsLabel: 'Notifications',
     notificationsHint: 'Conseils, nouveautés et rappel de fin d’essai. Touche pour les activer ou désactiver dans les Réglages iOS.',
-    tipsLabel: 'Astuces et rappels',
-    tipsHint: 'Un petit mot le samedi, et un rappel si quelque chose n’est pas configuré. Jamais de spam.',
     on: 'Activées',
     off: 'Désactivées',
     language: 'Langue',

@@ -684,8 +684,6 @@ export const ar: Strings = {
     notifications: 'الإشعارات',
     notificationsLabel: 'الإشعارات',
     notificationsHint: 'نصائح، ميزات جديدة وتذكير نهاية التجربة. اضغط لتفعيلها أو إيقافها في إعدادات iOS.',
-    tipsLabel: 'نصائح وتذكيرات',
-    tipsHint: 'ملاحظة خفيفة كل سبت، وتذكير إذا لم يكتمل الإعداد. بلا إزعاج.',
     on: 'مفعّلة',
     off: 'متوقفة',
     language: 'اللغة',

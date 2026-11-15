@@ -27,7 +27,7 @@ import { saveAndSync, scheduleSync } from '@/lib/backend';
 import { usePlan } from '@/lib/purchases';
 import { SOCIAL_LINKS, settingsActions } from '@/lib/settingsActions';
 import { setCrashReports, useCrashReports } from '@/lib/crashReports';
-import { openNotificationSettings, sendTestNotification, setTips, useNotifications, useTips } from '@/lib/notifications';
+import { openNotificationSettings, sendTestNotification, useNotifications } from '@/lib/notifications';
 import { TextLink } from '@/components/onboarding/Buttons';
 import { backgroundUri } from '@/lib/imagekit';
 import { useKeyboardStatus } from '@/lib/keyboard';
@@ -138,7 +138,6 @@ export function SettingsScreen() {
           <Section title={s.notifications}>
             <Card>
               <Row icon="bell.badge.fill" label={s.notificationsLabel} value={notifications.on ? s.on : s.off} onPress={openNotificationSettings} />
-              <TipsRow />
             </Card>
             <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.notificationsHint}</Text>
             {__DEV__ && notifications.on && <TextLink label="Send a test notification (dev)" onPress={sendTestNotification} style={{ alignSelf: 'flex-start', marginTop: ob.space.xs }} />}
@@ -327,27 +326,6 @@ function AccountCard() {
         )}
       </Pressable>
     </Section>
-  );
-}
-
-/** Tips & reminders: the weekly note, the comeback after 10 days away, the keyboard nudge. On by default. */
-function TipsRow() {
-  const t = useTheme();
-  const ob = useOB();
-  const s = useT().settings;
-  const tips = useTips();
-  return (
-    <View style={{ minHeight: ob.s(64), paddingVertical: ob.space.sm, flexDirection: 'row', alignItems: 'center', gap: ob.space.md, borderTopWidth: 1, borderTopColor: t.divider }}>
-      <IconTile icon="sparkles" />
-      <View style={{ flex: 1 }}>
-        <Text style={label(ob, t)}>{s.tipsLabel}</Text>
-        <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted }}>{s.tipsHint}</Text>
-      </View>
-      {/* The native switch (Liquid Glass on iOS 26+) is drawn off its frame: this box centers it in the row. */}
-      <View style={{ height: ob.s(44), justifyContent: 'center', alignItems: 'flex-end' }}>
-        <Switch value={tips} onValueChange={setTips} trackColor={{ true: t.violetDeep }} accessibilityLabel={s.tipsLabel} />
-      </View>
-    </View>
   );
 }
 
