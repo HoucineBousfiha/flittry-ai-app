@@ -24,6 +24,8 @@ export const AI_REASONING = { effort: "none" } as const;
 export const MODERATION_MODEL = "omni-moderation-latest";
 
 let client: OpenAI | undefined;
+/** Where the process-wide client lives (`getOpenAI`). */
+const OPENAI_CLIENT = Symbol.for("flittry.openai.client");
 
 /**
  * The only OpenAI client the backend should use, made on first use (so code that never calls the AI,
@@ -38,11 +40,17 @@ let client: OpenAI | undefined;
  */
 export function getOpenAI(): OpenAI {
   if (!client) {
-    ensureSentry();
-    client = Sentry.instrumentOpenAiClient(new OpenAI({ apiKey: required("OPENAI_API_KEY") }), {
-      recordInputs: false,
-      recordOutputs: false,
-    });
+    // One client for the whole process: in development every API route has its own copy of this
+    // file (see `ensureSentry`), and each would make (and on reload, leak) its own client.
+    const shared = globalThis as typeof globalThis & { [OPENAI_CLIENT]?: OpenAI };
+    if (!shared[OPENAI_CLIENT]) {
+      ensureSentry();
+      shared[OPENAI_CLIENT] = Sentry.instrumentOpenAiClient(new OpenAI({ apiKey: required("OPENAI_API_KEY") }), {
+        recordInputs: false,
+        recordOutputs: false,
+      });
+    }
+    client = shared[OPENAI_CLIENT];
   }
   return client;
 }
