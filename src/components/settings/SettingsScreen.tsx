@@ -20,11 +20,12 @@ import { ReportSheet } from '@/components/report/ReportSheet';
 import { AppearancePicker } from '@/components/settings/AppearancePicker';
 import { TabSlide } from '@/components/TabTransition';
 import { Title } from '@/components/onboarding/Typography';
-import { APP_LANGUAGES, isRTL, needsRestart, setLanguage, useLanguage, useT, type AppLanguage } from '@/i18n';
+import { APP_LANGUAGES, INPUT_ALIGN, isRTL, needsRestart, setLanguage, useLanguage, useT, type AppLanguage } from '@/i18n';
 import { GENDERS, SPICE_LEVELS } from '@/lib/answerOptions';
 import { useAccount } from '@/lib/auth';
 import { saveAndSync, scheduleSync } from '@/lib/backend';
-import { settingsActions } from '@/lib/settingsActions';
+import { SOCIAL_LINKS, settingsActions } from '@/lib/settingsActions';
+import { setCrashReports, useCrashReports } from '@/lib/crashReports';
 import { openNotificationSettings, sendTestNotification, useNotifications } from '@/lib/notifications';
 import { TextLink } from '@/components/onboarding/Buttons';
 import { backgroundUri } from '@/lib/imagekit';
@@ -49,6 +50,7 @@ export function SettingsScreen() {
   const appLanguage = useLanguage();
   const notifications = useNotifications();
   const [sheet, setSheet] = useState<SheetId | null>(null);
+  const crashReports = useCrashReports();
   const [name, setName] = useState(a.name);
   // A name changed elsewhere (filled in from the account at sign-in) shows here too.
   const [savedName, setSavedName] = useState(a.name);
@@ -200,7 +202,18 @@ export function SettingsScreen() {
               {/* Apple 5.1.1(i): that Flittry uses AI, what is sent, and the switch to allow or stop it. */}
               <Row icon="sparkles" label={tr.aiConsent.settingsRow} value={aiConsentLabel} onPress={() => setSheet('ai')} />
               <Row icon="hand.raised.fill" label={s.privacyInfo} divider onPress={settingsActions.openPrivacyInfo} />
-              <Row icon="chart.bar.fill" label={s.dataSharing} divider onPress={settingsActions.openDataSharing} />
+              {/* Crash reports (Sentry): technical details only, on by default, off at once. */}
+              <View style={{ minHeight: ob.s(64), paddingVertical: ob.space.sm, flexDirection: 'row', alignItems: 'center', gap: ob.space.md, borderTopWidth: 1, borderTopColor: t.divider }}>
+                <IconTile icon="ladybug.fill" />
+                <View style={{ flex: 1 }}>
+                  <Text style={label(ob, t)}>{s.dataSharing}</Text>
+                  <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted }}>{s.crashReportsHint}</Text>
+                </View>
+                {/* The native switch (Liquid Glass on iOS 26+) is drawn off its frame: this box centers it in the row. */}
+                <View style={{ height: ob.s(44), justifyContent: 'center', alignItems: 'flex-end' }}>
+                  <Switch value={crashReports} onValueChange={setCrashReports} trackColor={{ true: t.violetDeep }} accessibilityLabel={s.dataSharing} />
+                </View>
+              </View>
               {/* Apple asks that deleting the account is easy to find: it lives in Profile. */}
               <Row icon="trash.fill" label={s.deleteAccount} divider danger onPress={() => router.push('/profile')} />
             </Card>
@@ -222,10 +235,10 @@ export function SettingsScreen() {
             <Card>
               <Row icon="star.fill" label={s.rate} external onPress={settingsActions.rateApp} />
               <Row icon="square.and.arrow.up.fill" label={s.share} divider onPress={settingsActions.shareApp} />
-              <Row icon="heart.fill" label={s.follow} divider external onPress={settingsActions.followUs} />
+              {/* Only once Flittry's social accounts are set (EXPO_PUBLIC_INSTAGRAM_URL…): never a dead row. */}
+              {SOCIAL_LINKS.length > 0 && <Row icon="heart.fill" label={s.follow} divider external onPress={settingsActions.followUs} />}
               <Row icon="doc.text.fill" label={s.terms} divider external onPress={settingsActions.openTerms} />
               <Row icon="lock.shield.fill" label={s.privacyPolicy} divider external onPress={settingsActions.openPrivacyPolicy} />
-              <Row icon="books.vertical.fill" label={s.licenses} divider onPress={settingsActions.openLicenses} />
             </Card>
           </Section>
 
@@ -249,9 +262,7 @@ export function SettingsScreen() {
           setSheet(null);
           setLimitHit(false);
         }}>
-        {LANGUAGES.map((l) => (
-          <OptionRow key={l.code} label={l.code === appLanguage ? l.native : `${l.native} · ${tr.languageNames[l.code]}`} selected={a.languages.includes(l.code)} onPress={() => toggleWriting(l.code)} />
-        ))}
+        <WritingLanguages picked={a.languages} appLanguage={appLanguage} onToggle={toggleWriting} />
       </Sheet>
 
       <AiConsentSettingsSheet visible={sheet === 'ai'} onClose={() => setSheet(null)} />
@@ -480,6 +491,60 @@ function MoodChoice({ mood, selected, locked, onPress }: { mood: MoodId; selecte
   );
 }
 
+/** Lowercase, without accents: "Español" and "espanol" match. */
+const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/**
+ * Settings → Writing languages: a search field (own name, English name, name in the app language;
+ * accents ignored), then the languages, the picked ones first. Same search as onboarding.
+ */
+function WritingLanguages({ picked, appLanguage, onToggle }: { picked: string[]; appLanguage: string; onToggle: (code: string) => void }) {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  const [query, setQuery] = useState('');
+  // The order is fixed when the sheet opens (picked first), so rows don't jump while toggling.
+  const [order] = useState(() => [...LANGUAGES.filter((l) => picked.includes(l.code)), ...LANGUAGES.filter((l) => !picked.includes(l.code))]);
+  const q = fold(query.trim());
+  const list = q ? order.filter((l) => [l.native, l.english, tr.languageNames[l.code] ?? '', l.code].some((name) => fold(name).includes(q))) : order;
+  return (
+    <>
+      <View
+        style={{
+          height: ob.row.compact,
+          borderRadius: ob.row.radius,
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingHorizontal: ob.row.padding,
+          gap: ob.space.md,
+          backgroundColor: t.row,
+          borderWidth: 1.2,
+          borderColor: t.rowBorder,
+          boxShadow: t.rowShadow,
+        }}>
+        <SymbolView name="magnifyingglass" size={ob.s(17)} tintColor={t.inkSoft} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={tr.languages.search}
+          placeholderTextColor={t.inkMuted}
+          autoCorrect={false}
+          clearButtonMode="while-editing"
+          returnKeyType="search"
+          accessibilityLabel={tr.languages.search}
+          style={{ flex: 1, height: '100%', fontFamily: Fonts.body, fontSize: ob.row.label - 1, color: t.ink, textAlign: INPUT_ALIGN, letterSpacing: 0 }}
+        />
+      </View>
+      {list.map((l) => (
+        <OptionRow key={l.code} label={l.code === appLanguage ? l.native : `${l.native} · ${tr.languageNames[l.code]}`} selected={picked.includes(l.code)} onPress={() => onToggle(l.code)} />
+      ))}
+      {list.length === 0 && (
+        <Text style={{ marginTop: ob.space.lg, fontFamily: Fonts.body, fontSize: ob.subtitle.size, color: t.inkMuted, textAlign: 'center' }}>{tr.languages.noMatch(query.trim())}</Text>
+      )}
+    </>
+  );
+}
+
 function Sheet({ title, subtitle, visible, onClose, children }: { title: string; subtitle?: string; visible: boolean; onClose: () => void; children: ReactNode }) {
   const t = useTheme();
   const ob = useOB();
@@ -496,7 +561,7 @@ function Sheet({ title, subtitle, visible, onClose, children }: { title: string;
           </Pressable>
         </View>
         {subtitle && <Text style={{ marginTop: ob.space.xs, fontFamily: Fonts.body, fontSize: ob.caption.size + 1, lineHeight: ob.caption.line + 1, color: t.inkMuted }}>{subtitle}</Text>}
-        <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1, marginTop: ob.space.md }} contentContainerStyle={{ gap: ob.row.gap, paddingBottom: ob.space.xxl }}>
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ flex: 1, marginTop: ob.space.md }} contentContainerStyle={{ gap: ob.row.gap, paddingBottom: ob.space.xxl }}>
           {children}
         </ScrollView>
       </View>

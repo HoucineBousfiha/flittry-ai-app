@@ -131,7 +131,7 @@ export const translationWritten = eventType('flittry/translation.written', {
   schema: z.object({
     userId,
     from: z.string().min(1),
-    to: z.enum(['en', 'fr', 'ar']),
+    to: z.string().min(2),
     outcome: z.string().min(1),
     ms: z.number().int().nonnegative(),
   }),

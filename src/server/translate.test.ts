@@ -96,10 +96,11 @@ describe('POST /api/translate', () => {
     expect(lastEvent().data).toMatchObject({ outcome: 'ai_unavailable' });
   });
 
-  it('refuses an empty text, a huge one, and a language Translate does not offer', async () => {
+  it('refuses an empty text, a huge one, and a language Flittry does not list (any listed one is fine)', async () => {
     const { token } = await newGuest();
     expect((await postTranslate(send(token, body({ text: ' ' })))).status).toBe(400);
     expect((await postTranslate(send(token, body({ text: 'x'.repeat(2001) })))).status).toBe(400);
-    expect((await postTranslate(send(token, body({ to: 'de' })))).status).toBe(400);
+    expect((await postTranslate(send(token, body({ to: 'xx' })))).status).toBe(400);
+    expect((await postTranslate(send(token, body({ to: 'es' })))).status).not.toBe(400);
   });
 });

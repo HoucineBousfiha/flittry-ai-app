@@ -1,0 +1,104 @@
+import { getAnswers } from '@/components/onboarding/answers';
+import { LANGUAGES } from '@/components/onboarding/languages';
+import { getLanguage } from '@/i18n';
+import { getAiConsent } from '@/lib/aiConsent';
+import { BackendError, postAi } from '@/lib/backend';
+import type { Mood } from '@/lib/answerOptions';
+
+/**
+ * Flittry's AI tools in the app (the Write screen): the same server routes as the keyboard.
+ * - replies to a message someone sent (`/api/replies`), and translating it (`/api/translate`);
+ * - the user's own message rewritten in a mood, shortened or expanded (`/api/text-tools`).
+ * Each request carries the consent decision, the gender and the language, like the keyboard's.
+ */
+
+/** Why a tool gave nothing: the server's code, simplified for the screen. */
+export type ToolFailure = 'blocked' | 'adultOnly' | 'alreadyShort' | 'consent' | 'failed';
+
+export function failureOf(error: unknown): ToolFailure {
+  if (!(error instanceof BackendError)) return 'failed';
+  switch (error.code) {
+    case 'ai_blocked':
+      return 'blocked';
+    case 'mood_adult_only':
+      return 'adultOnly';
+    case 'already_short':
+      return 'alreadyShort';
+    case 'ai_consent_required':
+      return 'consent';
+    default:
+      return 'failed';
+  }
+}
+
+/** The languages Translate offers: every writing language Flittry lists. */
+export const TRANSLATE_TO = LANGUAGES.map((l) => l.code);
+export type TranslateTo = string;
+
+/**
+ * The languages in the order the user wants them: their writing languages first (as picked), then
+ * the app language, then all the others in Flittry's order.
+ */
+export function translateChoices(writing: string[], appLanguage: string): string[] {
+  const first = [...writing, appLanguage].filter((code, i, all) => TRANSLATE_TO.includes(code) && all.indexOf(code) === i);
+  return [...first, ...TRANSLATE_TO.filter((code) => !first.includes(code))];
+}
+
+function profile() {
+  const a = getAnswers();
+  return { aiConsent: getAiConsent(), gender: a.gender, adult: a.adult, spice: a.spice };
+}
+
+export type ReplySet = { replies: string[]; meanings?: string[] };
+
+/** Three replies to `message` in `mood`. `explainIn`: also what each one means (after Translate). */
+export async function writeReplies(
+  { message, mood, previous, explainIn }: { message: string; mood: Mood; previous?: string[]; explainIn?: TranslateTo },
+  signal: AbortSignal,
+): Promise<ReplySet> {
+  const p = profile();
+  return postAi<ReplySet>(
+    '/api/replies',
+    {
+      aiConsent: p.aiConsent,
+      mood,
+      message,
+      appLanguage: getLanguage(),
+      gender: p.gender,
+      ...(mood === 'sassy' && p.adult ? { spice: p.spice } : {}),
+      ...(previous?.length ? { previous: previous.slice(-9) } : {}),
+      ...(explainIn ? { explainIn } : {}),
+    },
+    signal,
+  );
+}
+
+export type Translation = { from: string; translation: string };
+
+export async function translateText({ text, to }: { text: string; to: TranslateTo }, signal: AbortSignal): Promise<Translation> {
+  const p = profile();
+  return postAi<Translation>('/api/translate', { aiConsent: p.aiConsent, text, to, gender: p.gender }, signal);
+}
+
+export type TextTool = 'rewrite' | 'shorten' | 'expand';
+
+/** The user's own message, rewritten in `mood` (Rewrite), shorter or longer. */
+export async function runTextTool(
+  { action, text, mood, previous }: { action: TextTool; text: string; mood?: Mood; previous?: string[] },
+  signal: AbortSignal,
+): Promise<string> {
+  const p = profile();
+  const { text: result } = await postAi<{ text: string }>(
+    '/api/text-tools',
+    {
+      aiConsent: p.aiConsent,
+      action,
+      text,
+      gender: p.gender,
+      ...(action === 'rewrite' && mood ? { mood, ...(mood === 'sassy' && p.adult ? { spice: p.spice } : {}) } : {}),
+      ...(previous?.length ? { previous: previous.slice(-5) } : {}),
+    },
+    signal,
+  );
+  return result;
+}

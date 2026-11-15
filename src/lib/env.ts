@@ -29,6 +29,12 @@ export const env = {
   termsUrl: process.env.EXPO_PUBLIC_TERMS_URL ?? '',
   privacyUrl: process.env.EXPO_PUBLIC_PRIVACY_URL ?? '',
   supportUrl: process.env.EXPO_PUBLIC_SUPPORT_URL ?? '',
+  /** Flittry's App Store page, once it's live (Share, Rate). Empty until then: the website is shared. */
+  appStoreUrl: (process.env.EXPO_PUBLIC_APP_STORE_URL ?? '').replace(/\/$/, ''),
+  /** Flittry's social accounts (Settings → Follow Flittry). The row is hidden while none is set. */
+  instagramUrl: process.env.EXPO_PUBLIC_INSTAGRAM_URL ?? '',
+  tiktokUrl: process.env.EXPO_PUBLIC_TIKTOK_URL ?? '',
+  xUrl: process.env.EXPO_PUBLIC_X_URL ?? '',
   /** Support address for "Contact us" (the website shows the same one). */
   supportEmail: process.env.EXPO_PUBLIC_SUPPORT_EMAIL || 'flittry.contact@gmail.com',
 };

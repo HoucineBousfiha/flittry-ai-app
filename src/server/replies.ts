@@ -39,7 +39,7 @@ export const repliesBody = z.strictObject({
    * Replies opened from Translate: the user may not read the message's language, so each reply
    * also comes with what it means in this language (shown small under it).
    */
-  explainIn: z.enum(['en', 'fr', 'ar']).optional(),
+  explainIn: z.string().refine((code) => LANGUAGES.some((l) => l.code === code)).optional(),
   /**
    * Sassy's spice as picked in the keyboard (the chips next to the flag), newer than the saved
    * one. Only used for adults; without it, the profile's.
@@ -320,7 +320,7 @@ export function repliesPromptInput(input: RepliesInput, profile: ReplyProfile) {
     appLanguage: LANGUAGE_NAMES[appLanguage] ?? 'English',
     textingStyle: styleWords(profile.textingStyle),
     ...(input.previous?.length ? { previous: input.previous } : {}),
-    ...(input.explainIn ? { explainIn: LANGUAGE_NAMES[input.explainIn] } : {}),
+    ...(input.explainIn ? { explainIn: LANGUAGES.find((l) => l.code === input.explainIn)?.english ?? input.explainIn } : {}),
   });
 }
 

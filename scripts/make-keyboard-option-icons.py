@@ -6,7 +6,9 @@ Source: design/keybaord-options-icons/icons.png, a 3 x 2 sheet in the grid's ord
 
 Each icon is cut from its cell, the faint specks left by the background removal are cleared (only
 pixels near a solid part of an icon are kept), then it's centered on a square canvas.
-Output: targets/keyboard/Options.xcassets (`option-<name>`, @2x and @3x).
+Output: targets/keyboard/Options.xcassets (`option-<name>`, @2x and @3x) for the keyboard, and a
+512 px copy of each in design/keybaord-options-icons/cut/ for the app, which loads them from
+ImageKit (`node --env-file=.env scripts/upload-images.mjs /flittry/tools`).
 
     python3 scripts/make-keyboard-option-icons.py
 """
@@ -21,6 +23,8 @@ from PIL import Image, ImageFilter
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'design/keybaord-options-icons/icons.png'
 OUT = ROOT / 'targets/keyboard/Options.xcassets'
+CUT = ROOT / 'design/keybaord-options-icons/cut'
+APP_PX = 512
 # The sheet's order, row by row (same as `KeyboardOption` in OptionsPanel.swift).
 NAMES = [['rewrite', 'translate', 'moods'], ['shorten', 'expand', 'settings']]
 # Points the icon is drawn at, at most (OptionTile); the TextToolPanel header draws it smaller.
@@ -70,6 +74,7 @@ def main():
 
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
+    CUT.mkdir(parents=True, exist_ok=True)
     (OUT / 'Contents.json').write_text(json.dumps({'info': {'author': 'xcode', 'version': 1}}, indent=2))
 
     for r in range(rows):
@@ -86,6 +91,7 @@ def main():
             canvas = Image.new('RGBA', (side, side), (0, 0, 0, 0))
             canvas.paste(icon, ((side - icon.width) // 2, (side - icon.height) // 2))
 
+            canvas.resize((APP_PX, APP_PX), Image.LANCZOS).save(CUT / f'{name}.png', optimize=True)
             folder = OUT / f'option-{name}.imageset'
             folder.mkdir()
             images = [{'idiom': 'universal', 'scale': '1x'}]

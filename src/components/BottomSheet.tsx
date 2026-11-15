@@ -1,21 +1,45 @@
-import { useCallback, useEffect, type ReactNode } from 'react';
+import { useCallback, useEffect, type ReactElement, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useOB } from '@/components/onboarding/tokens';
 import { useTheme } from '@/theme';
 
 /**
- * Flittry's bottom sheet (sign-in, reports): slides up over a dim layer that fades, swipe down or tap
- * outside to close, stays above the keyboard. `children` gets `dismiss`, which slides it away first.
+ * Flittry's bottom sheet (sign-in, reports, Write): slides up over a dim layer that fades, swipe down
+ * or tap outside to close, stays above the keyboard. `children` gets `dismiss`, which slides it away
+ * first. `maxHeight`: the sheet stops growing there (its content scrolls itself). `dragFromHandle`:
+ * only the handle (and `header`) drag it down, so a scroll inside never closes it.
  */
-export function BottomSheet({ visible, onClose, closeLabel, children }: { visible: boolean; onClose: () => void; closeLabel: string; children: (dismiss: () => void) => ReactNode }) {
+export function BottomSheet({
+  visible,
+  onClose,
+  closeLabel,
+  children,
+  maxHeight,
+  dragFromHandle,
+  header,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  closeLabel: string;
+  children: (dismiss: () => void) => ReactNode;
+  maxHeight?: number;
+  dragFromHandle?: boolean;
+  /** Drawn under the handle and draggable with it (with `dragFromHandle`). Gets `dismiss`. */
+  header?: (dismiss: () => void) => ReactNode;
+}) {
   const t = useTheme();
   const ob = useOB();
   const insets = useSafeAreaInsets();
+  // The phone's own bottom inset (the home indicator). In a tab, `insets.bottom` also counts the tab
+  // bar, which the sheet covers: it left a strip of empty space under the content.
+  const homeIndicator = initialWindowMetrics?.insets.bottom ?? insets.bottom;
+  /** Room under the content: just clear of the home indicator, the sheet ends where its content ends. */
+  const bottomPad = Math.max(homeIndicator, ob.space.md) + ob.space.xs;
   const reduceMotion = useReducedMotion();
 
   // The dim layer fades while the sheet slides (the Modal's own "slide" moved both together, and
@@ -79,7 +103,7 @@ export function BottomSheet({ visible, onClose, closeLabel, children }: { visibl
           <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={dismiss} style={{ flex: 1 }} />
         </Animated.View>
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }} pointerEvents="box-none">
-          <GestureDetector gesture={pan}>
+          <Draggable gesture={pan} active={!dragFromHandle}>
             <Animated.View
               onLayout={(e) => height.set(e.nativeEvent.layout.height)}
               style={[
@@ -87,7 +111,7 @@ export function BottomSheet({ visible, onClose, closeLabel, children }: { visibl
                   paddingTop: ob.space.sm,
                   paddingHorizontal: ob.gutter,
                   // Just clear of the home indicator: the sheet ends where its content ends.
-                  paddingBottom: Math.max(insets.bottom, ob.space.md) + ob.space.xs,
+                  paddingBottom: bottomPad,
                   borderTopLeftRadius: ob.s(32),
                   borderTopRightRadius: ob.s(32),
                   borderCurve: 'continuous',
@@ -96,15 +120,30 @@ export function BottomSheet({ visible, onClose, closeLabel, children }: { visibl
                 },
                 sheetStyle,
               ]}>
-              {/* The grab handle, with room around it so it's easy to catch. */}
-              <View style={{ alignSelf: 'center', paddingVertical: ob.space.sm, marginBottom: ob.space.xs }}>
-                <View style={{ width: ob.s(40), height: 5, borderRadius: 3, backgroundColor: t.divider }} />
-              </View>
+              {/* The height limit sits here, on a view without padding: on the padded sheet itself,
+                  the layout took the padding off twice and squeezed a scrolling child (empty space
+                  at the bottom, its content cut). */}
+              <View style={maxHeight ? { maxHeight: maxHeight - ob.space.sm - bottomPad } : undefined}>
+              <Draggable gesture={pan} active={!!dragFromHandle}>
+                <View>
+                  {/* The grab handle, with room around it so it's easy to catch. */}
+                  <View style={{ alignSelf: 'center', paddingVertical: ob.space.sm, marginBottom: ob.space.xs }}>
+                    <View style={{ width: ob.s(40), height: 5, borderRadius: 3, backgroundColor: t.divider }} />
+                  </View>
+                  {header?.(dismiss)}
+                </View>
+              </Draggable>
               {children(dismiss)}
+              </View>
             </Animated.View>
-          </GestureDetector>
+          </Draggable>
         </KeyboardAvoidingView>
       </GestureHandlerRootView>
     </Modal>
   );
+}
+
+/** The swipe-down gesture on `children` when `active`; plain `children` otherwise (one place at a time). */
+function Draggable({ gesture, active, children }: { gesture: ReturnType<typeof usePanGesture>; active: boolean; children: ReactElement }) {
+  return active ? <GestureDetector gesture={gesture}>{children}</GestureDetector> : children;
 }

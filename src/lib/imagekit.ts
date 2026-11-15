@@ -84,3 +84,5 @@ export const markUri = (name: string, v?: number) => ik(`/flittry/marks/${name}.
 /** A slice of a mark (ImageKit extract), e.g. the parts of a 3-slice frame. */
 export const markSliceUri = (name: string, x: number, y: number, w: number, h: number, px: number) =>
   ik(`/flittry/marks/${name}.png`, { px, before: `cm-extract,x-${x},y-${y},w-${w},h-${h}` });
+/** The 3D tool icons (Rewrite, Translate, Shorten, Expand…), the keyboard's options grid art. */
+export const toolIconUri = (tool: 'rewrite' | 'translate' | 'moods' | 'shorten' | 'expand' | 'settings') => ik(`/flittry/tools/${tool}.png`, { px: 150 });

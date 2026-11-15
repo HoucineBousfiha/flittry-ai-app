@@ -31,7 +31,16 @@ final class TranslatePanel: UIView {
     /// server finds it), and the target. Call `done` on the main queue.
     var onTranslate: ((String, String?, String, @escaping (Result<RepliesClient.Translation, RepliesClient.Failure>) -> Void) -> Void)?
 
-    static let languages = ["en", "fr", "ar"]
+    /// Every writing language Flittry lists (`LANGUAGES` in src/components/onboarding/languages.ts).
+    static let languages = ["en", "ar", "zh-Hans", "nl", "fr", "de", "hi", "id", "it", "ja", "ko", "pl", "pt-BR", "pt-PT", "ru", "es", "sv", "th", "tr", "uk", "ur", "vi"]
+
+    /// The user's writing languages (and the app's), listed first in the picker.
+    private var preferred: [String] = []
+    /// The picker's order: the user's languages first, then the others in Flittry's order.
+    private var ordered: [String] {
+        let first = preferred.filter { Self.languages.contains($0) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        return first + Self.languages.filter { !first.contains($0) }
+    }
 
     private var strings = KeyboardStrings.en
     /// The pasted message; nil: nothing to translate yet.
@@ -73,6 +82,8 @@ final class TranslatePanel: UIView {
     private let listen = SoftButton(cornerRadius: 14)
     private let again = SoftButton(cornerRadius: 14)
     private let pickerTitle = UILabel()
+    /// The languages, 3 per row, scrolling (22 of them) in the result card's place.
+    private let pickerScroll = UIScrollView()
     private var choices: [SoftButton] = []
     private let speech = AVSpeechSynthesizer()
     private var revealTimer: Timer?
@@ -105,8 +116,14 @@ final class TranslatePanel: UIView {
         choices = Self.languages.map { _ in SoftButton(cornerRadius: 14) }
         choices.forEach {
             $0.titleLabel?.font = .flittry(15, .semibold)
+            $0.titleLabel?.adjustsFontSizeToFitWidth = true
+            $0.titleLabel?.minimumScaleFactor = 0.7
             $0.isHidden = true
         }
+        pickerScroll.showsVerticalScrollIndicator = false
+        pickerScroll.alwaysBounceVertical = true
+        pickerScroll.clipsToBounds = true
+        pickerScroll.isHidden = true
 
         fromButton.addAction(UIAction { [weak self] _ in self?.togglePicker(.from) }, for: .touchUpInside)
         toButton.addAction(UIAction { [weak self] _ in self?.togglePicker(.to) }, for: .touchUpInside)
@@ -139,7 +156,8 @@ final class TranslatePanel: UIView {
         copySpinner.transform = CGAffineTransform(scaleX: 0.75, y: 0.75)
         copy.addSubview(copySpinner)
         [fromButton, direction, toButton, flag, close, card, sparkle, shimmer, resultLabel, reply, copy, listen, again, pickerTitle, reportTitle, reasons].forEach { addSubview($0) }
-        choices.forEach { addSubview($0) }
+        addSubview(pickerScroll)
+        choices.forEach { pickerScroll.addSubview($0) }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -168,8 +186,9 @@ final class TranslatePanel: UIView {
     var languagePair: (String, String) { (from, to) }
 
     /// Opens on the pasted message (nil: asks for one), from its detected language to `to`.
-    func show(text: String?, from: String, to: String, strings: KeyboardStrings) {
+    func show(text: String?, from: String, to: String, preferred: [String] = [], strings: KeyboardStrings) {
         self.strings = strings
+        self.preferred = preferred
         isRTL = strings.isRTL
         semanticContentAttribute = isRTL ? .forceRightToLeft : .forceLeftToRight
         source = text
@@ -533,6 +552,8 @@ final class TranslatePanel: UIView {
         let reduce = UIAccessibility.isReduceMotionEnabled
         let content: [UIView] = [card, sparkle, shimmer, resultLabel, reply, copy, listen, again]
         pickerTitle.isHidden = false
+        pickerScroll.isHidden = false
+        if on { pickerScroll.contentOffset = .zero }
         choices.forEach { $0.isHidden = false }
         if on {
             pickerTitle.alpha = 0
@@ -553,12 +574,16 @@ final class TranslatePanel: UIView {
         } completion: { _ in
             if !on && self.picking == nil {
                 self.pickerTitle.isHidden = true
+                self.pickerScroll.isHidden = true
                 self.choices.forEach { $0.isHidden = true }
             }
         }
         guard on else { return }
+        // The chips spring in row by row, in the picker's order (the user's languages first).
+        let rank = Dictionary(uniqueKeysWithValues: ordered.enumerated().map { ($1, $0) })
         for (i, choice) in choices.enumerated() {
-            UIView.animate(withDuration: reduce ? 0.12 : 0.45, delay: reduce ? 0 : 0.04 * Double(i), usingSpringWithDamping: 0.7, initialSpringVelocity: 0, options: [.allowUserInteraction]) {
+            let place = rank[Self.languages[i]] ?? i
+            UIView.animate(withDuration: reduce ? 0.12 : 0.45, delay: reduce ? 0 : 0.03 * Double(min(place, 12)), usingSpringWithDamping: 0.7, initialSpringVelocity: 0, options: [.allowUserInteraction]) {
                 choice.alpha = 1
                 choice.transform = .identity
             }
@@ -574,7 +599,7 @@ final class TranslatePanel: UIView {
         updateChoices()
     }
 
-    /// Our three by their own names; any other detected language in its own name ("Español").
+    /// Every language by its own name ("Español", "日本語"); ours from the strings.
     private func name(of code: String) -> String {
         if let name = strings.languageNames[code] { return name }
         let locale = Locale(identifier: code)
@@ -585,7 +610,7 @@ final class TranslatePanel: UIView {
         let current = picking == .from ? from : to
         for (i, choice) in choices.enumerated() {
             let code = Self.languages[i]
-            choice.setTitle(strings.languageNames[code] ?? code, for: .normal)
+            choice.setTitle(name(of: code), for: .normal)
             choice.style = code == current ? .primary(theme) : .letter(theme)
             choice.accessibilityTraits = code == current ? [.button, .selected] : .button
         }
@@ -656,12 +681,23 @@ final class TranslatePanel: UIView {
         // The language list, in the result card's place.
         pickerTitle.textAlignment = isRTL ? .right : .left
         pickerTitle.frame = CGRect(x: side + 4, y: cardY, width: width - 8, height: 20)
-        let chipW = (width - gap * CGFloat(choices.count - 1)) / CGFloat(choices.count)
+        let scrollY = cardY + 24
+        pickerScroll.frame = CGRect(x: side, y: scrollY, width: width, height: bounds.height - scrollY - 6)
+        let columns: CGFloat = 3
+        let chipW = (width - gap * (columns - 1)) / columns
+        let chipH: CGFloat = 42
+        let rank = Dictionary(uniqueKeysWithValues: ordered.enumerated().map { ($1, $0) })
         for (i, choice) in choices.enumerated() {
-            let x = isRTL ? bounds.width - side - chipW - CGFloat(i) * (chipW + gap) : side + CGFloat(i) * (chipW + gap)
-            choice.bounds = CGRect(x: 0, y: 0, width: chipW, height: 46)
-            choice.center = CGPoint(x: x + chipW / 2, y: cardY + 26 + 23)
+            let place = rank[Self.languages[i]] ?? i
+            let column = CGFloat(place % 3)
+            let row = CGFloat(place / 3)
+            let x = isRTL ? width - chipW - column * (chipW + gap) : column * (chipW + gap)
+            // bounds + center: the chips spring in with a transform.
+            choice.bounds = CGRect(x: 0, y: 0, width: chipW, height: chipH)
+            choice.center = CGPoint(x: x + chipW / 2, y: row * (chipH + gap) + chipH / 2 + 2)
         }
+        let rows = ceil(CGFloat(choices.count) / columns)
+        pickerScroll.contentSize = CGSize(width: width, height: rows * (chipH + gap) + 4)
     }
 }
 

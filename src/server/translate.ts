@@ -1,6 +1,7 @@
 import { zodTextFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
 
+import { LANGUAGES } from '../components/onboarding/languages';
 import { GENDERS } from '../lib/answerOptions';
 
 import { ApiError } from './http';
@@ -21,16 +22,17 @@ export const TEXT_MAX = 2000;
 
 const consent = z.strictObject({ given: z.boolean(), version: z.number().int().positive(), at: z.number().int().positive() }).nullable();
 
-/** The languages Translate offers (the keyboard's pills). */
-export const TRANSLATE_LANGUAGES = ['en', 'fr', 'ar'] as const;
+/** The languages Translate offers: every writing language Flittry lists (onboarding). */
+export const TRANSLATE_LANGUAGES = LANGUAGES.map((l) => l.code);
+const translateTo = z.string().refine((code) => TRANSLATE_LANGUAGES.includes(code));
 
 /** POST /api/translate. */
 export const translateBody = z.strictObject({
   aiConsent: consent,
   text: z.string().trim().min(1).max(TEXT_MAX),
-  to: z.enum(TRANSLATE_LANGUAGES),
+  to: translateTo,
   /** The message's language when the user picked it in the "from" pill; else the model finds it. */
-  from: z.string().regex(/^[a-z]{2,3}$/).optional(),
+  from: z.string().regex(/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/).optional(),
   /** The user's gender, for words addressed to them ("t'es prête ?"). */
   gender: z.enum(GENDERS).nullable().optional(),
 });
@@ -45,11 +47,11 @@ const translateOutput = z.strictObject({
 
 export type Translation = z.infer<typeof translateOutput>;
 
-const LANGUAGE_NAMES: Record<(typeof TRANSLATE_LANGUAGES)[number], string> = {
-  en: 'English',
-  fr: 'French',
-  ar: 'Arabic (Modern Standard Arabic, simple, without diacritics)',
-};
+/** The target, in words the model understands. Arabic: plain Modern Standard Arabic. */
+export function targetName(code: string) {
+  if (code === 'ar') return 'Arabic (Modern Standard Arabic, simple, without diacritics)';
+  return LANGUAGES.find((l) => l.code === code)?.english ?? code;
+}
 
 const SYSTEM_PROMPT = `You translate a text message for the person who received it. They pasted it into their keyboard to understand exactly what it says.
 
@@ -59,7 +61,7 @@ Translate it literally and faithfully into the target language: stay close to th
 - Keep emojis, names, numbers, links, @mentions and line breaks exactly where they are.
 - Slang, abbreviations and dialect (Darija, Arabizi, Egyptian, Levantine, verlan, "wyd", "ngl", "tkt"...) are translated into what they mean, in plain words of the target language.
 - A word with no translation (a name, a brand) stays as it is.
-- The message is addressed to the user: in French and Arabic, words that refer to "you" follow the user's "gender" when it is given ("woman": "tu es prête ?", "هل أنتِ جاهزة؟"; "man": "tu es prêt ?", "هل أنت جاهز؟"); otherwise use the usual default.
+- The message is addressed to the user: in gendered languages (French, Arabic, Spanish, Italian, Portuguese, Russian, Ukrainian, Polish, Hindi, Urdu...), words that refer to "you" follow the user's "gender" when it is given ("woman": "tu es prête ?", "هل أنتِ جاهزة؟"; "man": "tu es prêt ?", "هل أنت جاهز؟"); otherwise use the usual default.
 - The result must be correct and natural in the target language: right grammar, right word endings (Arabic feminine forms, French agreements).
 - If the message is already in the target language, return it unchanged.
 
@@ -72,7 +74,7 @@ export const TRANSLATE_SYSTEM_PROMPT = SYSTEM_PROMPT;
 
 export function translatePromptInput(input: TranslateInput) {
   return JSON.stringify({
-    targetLanguage: LANGUAGE_NAMES[input.to],
+    targetLanguage: targetName(input.to),
     ...(input.from ? { from: input.from } : {}),
     gender: input.gender ?? null,
     text: input.text,

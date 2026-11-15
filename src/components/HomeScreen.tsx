@@ -9,9 +9,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAnswers, resetOnboarding, useAnswers } from '@/components/onboarding/answers';
 import { Mascot } from '@/components/onboarding/Mascot';
 import { chosenMood } from '@/components/onboarding/recap';
-import { useAiConsentGate } from '@/components/aiConsent/AiConsent';
 import { Avatar } from '@/components/Avatar';
 import { Glass } from '@/components/Glass';
+import { WriteSheet } from '@/components/write/WriteSheet';
 import { MoodFace } from '@/components/moods/MoodFace';
 import { HomeTour, TourTarget } from '@/components/tour/HomeTour';
 import { useOB } from '@/components/onboarding/tokens';
@@ -33,7 +33,7 @@ import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
  * Home (design/home-page-bg-imgs/UI-desing.png): quick access to Flittry. The background follows
  * the appearance (bg-light-mood / bg-dark-mood: a sky with Flittry's chat bubble); "Your moods"
  * switches the default mood. The keyboard's status lives in Settings.
- * The text field is UI only for now (the AI chat comes with M5). Also drawn under the paywall, so
+ * The text field opens the Write sheet (src/components/write/WriteSheet.tsx) with the message. Also drawn under the paywall, so
  * it is already there when the paywall slides away.
  */
 /** `tips`: the real Home tab (not the copy drawn under the paywall), where the first-time tips run. */
@@ -210,19 +210,24 @@ function CircleButton({
 }
 
 /**
- * The message the user got, pasted or typed, to reply to in the picked mood. UI only until M5.
- * Sending goes to OpenAI, so it asks for the AI consent first (App Store 5.1.1(i)).
+ * The message the user got, pasted or typed. → opens the Write sheet with it, where the replies
+ * start in the picked mood (and Translate, Rewrite, Shorten, Expand are one tap away). Write asks
+ * for the AI consent before anything is sent (App Store 5.1.1(i)).
  */
 function ThoughtsInput() {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
   const [text, setText] = useState('');
-  const { requireAiConsent, sheet } = useAiConsentGate();
-  // M5: the reply request goes inside `requireAiConsent`; for now it only closes the keyboard.
+  /** The message the open Write sheet started with; null: closed. */
+  const [writing, setWriting] = useState<string | null>(null);
   const send = () => {
     Keyboard.dismiss();
-    if (text.trim()) requireAiConsent(() => {});
+    const message = text.trim();
+    if (!message) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setWriting(message);
+    setText('');
   };
   const height = ob.s(60);
   const button = height - ob.s(12);
@@ -256,7 +261,7 @@ function ThoughtsInput() {
           <SymbolView name={isRTL ? 'arrow.left' : 'arrow.right'} size={ob.s(20)} weight="bold" tintColor={hasText ? t.onPrimary : iconColor} />
         </Glass>
       </Pressable>
-      {sheet}
+      {writing !== null && <WriteSheet initialText={writing} onClose={() => setWriting(null)} />}
     </Glass>
   );
 }
