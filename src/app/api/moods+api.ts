@@ -9,6 +9,7 @@ import { ApiError, readBody, route } from '@/server/http';
 import { customMoodDeleted, customMoodSaved } from '@/server/inngest/events';
 import { queue } from '@/server/inngest/queue';
 import { classifyMoodText } from '@/server/customMoodVoice';
+import { requirePlus } from '@/server/plan';
 import { customMoodBody, publicCustomMood, withBaseVoice } from '@/server/moods';
 import { customMoods } from '@/server/schema';
 
@@ -24,10 +25,11 @@ export const GET = route('/api/moods', async (request) => {
   return Response.json({ moods: moods.map(publicCustomMood) }, { headers: { 'Cache-Control': 'no-store' } });
 });
 
-/** Create or edit a mood (same id = edit), in the `save-custom-mood` Inngest function. */
+/** Create or edit a mood (same id = edit), in the `save-custom-mood` Inngest function. Flittry Plus only (402 `plus_required`). */
 export const POST = route('/api/moods', async (request) => {
   const { clerkUserId, account } = await requireAccount(request);
   const mood = withBaseVoice(await readBody(request, customMoodBody));
+  await requirePlus(account.id);
   // A new mood counts against the limit; editing one never does.
   const [mine] = await getDb()
     .select({ id: customMoods.id, userId: customMoods.userId, deletedAt: customMoods.deletedAt })

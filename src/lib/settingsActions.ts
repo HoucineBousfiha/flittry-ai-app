@@ -5,14 +5,19 @@ import { ActionSheetIOS, Alert, Linking, Share } from 'react-native';
 import { getStrings } from '@/i18n';
 import { env } from '@/lib/env';
 import { contactSupport, openWebPage } from '@/lib/links';
+import { getPlan, manageSubscription, restore } from '@/lib/purchases';
 
 /**
- * What the standard Settings rows do. Flittry Plus stays static ("Coming soon") until RevenueCat
- * (M8). To change a row, change its body here; the screen doesn't change.
+ * What the standard Settings rows do. To change a row, change its body here; the screen doesn't change.
  */
-function comingSoon() {
-  const s = getStrings().settings;
-  Alert.alert(s.comingSoonTitle, s.comingSoonBody);
+
+/** Restore purchases, with the same answers as the paywall's Restore. */
+async function restorePurchases() {
+  const s = getStrings().paywall;
+  const result = await restore();
+  if (result === 'restored') Alert.alert(s.restoredTitle, s.restoredBody);
+  else if (result === 'nothing') Alert.alert(s.nothingTitle, s.nothingBody);
+  else Alert.alert(s.failedTitle, s.unavailableBody);
 }
 
 /** Flittry's social accounts that are set (the Follow row only shows when there's at least one). */
@@ -26,13 +31,13 @@ export const SOCIAL_LINKS = [
 const flittryUrl = () => env.appStoreUrl || env.websiteUrl;
 
 export const settingsActions = {
-  // Flittry Plus (M8, RevenueCat): static for now (Houcine, 2026-11-15).
-  /** The paywall, for a free user; the plan's details for a subscriber. */
-  openPlus: comingSoon,
-  /** Required by Apple for apps with subscriptions: RevenueCat's restorePurchases(). */
-  restorePurchases: comingSoon,
-  /** iOS subscriptions page: Linking.openURL('itms-apps://apps.apple.com/account/subscriptions'). */
-  manageSubscription: comingSoon,
+  // Flittry Plus (RevenueCat, `src/lib/purchases.ts`).
+  /** The paywall, for a free user; the App Store's subscription page for a subscriber. */
+  openPlus: () => (getPlan().plus ? manageSubscription() : router.push('/paywall' as Href)),
+  /** Required by Apple for apps with subscriptions. */
+  restorePurchases,
+  /** The App Store's subscription page (change plan, cancel). */
+  manageSubscription,
 
   // Privacy & data
   /** The in-app summary of what happens to the user's data, with a link to the full policy. */

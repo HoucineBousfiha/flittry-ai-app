@@ -21,6 +21,11 @@ struct KeyboardTheme {
     /// Done / copied: a calm green, top to bottom.
     let successTop: UIColor
     let successBottom: UIColor
+    /// Flittry Plus: a royal purple, top to bottom, and the gold of its crown, border and glow.
+    /// Only on "Get Flittry Plus": the one place the keyboard uses gold.
+    let plusTop: UIColor
+    let plusBottom: UIColor
+    let gold: UIColor
     let ink: UIColor
     let accent: UIColor
     let onAccent: UIColor
@@ -48,6 +53,9 @@ struct KeyboardTheme {
         onPrimary: .white,
         successTop: UIColor(hex: 0x2FBF71),
         successBottom: UIColor(hex: 0x1F9D57),
+        plusTop: UIColor(hex: 0x7C3AED),
+        plusBottom: UIColor(hex: 0x5B21B6),
+        gold: UIColor(hex: 0xF5B83D),
         ink: UIColor(hex: 0x1C1E26),
         accent: UIColor(hex: 0x4F46E5),
         onAccent: .white,
@@ -72,6 +80,9 @@ struct KeyboardTheme {
         onPrimary: .white,
         successTop: UIColor(hex: 0x34C77B),
         successBottom: UIColor(hex: 0x22A762),
+        plusTop: UIColor(hex: 0x8B5CF6),
+        plusBottom: UIColor(hex: 0x6D28D9),
+        gold: UIColor(hex: 0xFFD36B),
         ink: UIColor(hex: 0xF1F2F5),
         accent: UIColor(hex: 0x8B93F8),
         onAccent: UIColor(hex: 0x14151A),

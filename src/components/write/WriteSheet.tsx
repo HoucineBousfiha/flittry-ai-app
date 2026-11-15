@@ -1,6 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
@@ -578,6 +579,12 @@ function ResultBody({ tool, mood, moodName, result, from }: { tool: Tool; mood: 
     return (
       <Animated.View entering={FadeIn.duration(180)} style={{ alignItems: 'center', paddingVertical: ob.s(8) }}>
         <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.s(15), lineHeight: ob.s(21), color: t.inkMuted, textAlign: 'center' }}>{note}</Text>
+        {/* A Plus tool, or the free replies used up: Flittry Plus opens it. */}
+        {(result.failure === 'plus' || result.failure === 'quota') && (
+          <View style={{ marginTop: ob.s(12), alignSelf: 'stretch' }}>
+            <SmallButton icon="crown.fill" label={s.getPlus} onPress={() => router.push('/paywall')} primary grow />
+          </View>
+        )}
       </Animated.View>
     );
   }

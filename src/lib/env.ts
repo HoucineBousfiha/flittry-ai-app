@@ -35,6 +35,12 @@ export const env = {
   instagramUrl: process.env.EXPO_PUBLIC_INSTAGRAM_URL ?? '',
   tiktokUrl: process.env.EXPO_PUBLIC_TIKTOK_URL ?? '',
   xUrl: process.env.EXPO_PUBLIC_X_URL ?? '',
+  /**
+   * RevenueCat (Flittry Plus). Development builds use the Test Store key (purchases are simulated);
+   * a release build must never get it (RevenueCat crashes on purpose when it finds one), so it only
+   * ever uses the App Store key. Empty: purchases are off and everyone is on the free plan.
+   */
+  revenueCatKey: (__DEV__ ? process.env.EXPO_PUBLIC_REVENUECAT_TEST_STORE_API_KEY || process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY : process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY) ?? '',
   /** Support address for "Contact us" (the website shows the same one). */
   supportEmail: process.env.EXPO_PUBLIC_SUPPORT_EMAIL || 'flittry.contact@gmail.com',
 };

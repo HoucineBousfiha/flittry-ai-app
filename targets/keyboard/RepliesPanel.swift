@@ -154,8 +154,7 @@ final class RepliesPanel: UIView {
         reasons.apply(theme: theme)
         spice.apply(theme: theme)
         note.textColor = theme.ink
-        noteButton.style = .primary(theme)
-        noteButton.setTitleColor(theme.onPrimary, for: .normal)
+        noteButton.showPlus(noteIsPlus, theme: theme, normal: .primary(theme), symbol: nil, font: .flittry(16, .bold))
     }
 
     /// Starts over: the mascot writes over shimmering cards until `reveal` or `fail` is called.
@@ -220,13 +219,16 @@ final class RepliesPanel: UIView {
     }
 
     /// Writing failed: a short note in the cards' place, and one button (`action`).
-    func fail(_ message: String, button: String, action: @escaping () -> Void) {
+    /// `plus`: the button is "Get Flittry Plus", in its purple and gold.
+    func fail(_ message: String, button: String, plus: Bool = false, action: @escaping () -> Void) {
         afterWriting { [weak self] in
             guard let self else { return }
             UINotificationFeedbackGenerator().notificationOccurred(.warning)
             self.cards.forEach { $0.isHidden = true }
             self.note.text = message
-            self.noteButton.setTitle(button, for: .normal)
+            self.noteIsPlus = plus
+            self.noteButton.showPlus(plus, theme: self.theme, normal: .primary(self.theme), symbol: nil, font: .flittry(16, .bold))
+            self.noteButton.setTitle(plus ? " " + button : button, for: .normal)
             self.noteAction = action
             self.note.isHidden = false
             self.noteButton.isHidden = false
@@ -260,6 +262,9 @@ final class RepliesPanel: UIView {
             then()
         }
     }
+
+    /// The note's button is "Get Flittry Plus" (purple and gold).
+    private var noteIsPlus = false
 
     private func hideNote() {
         note.isHidden = true

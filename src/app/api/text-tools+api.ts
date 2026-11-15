@@ -4,6 +4,7 @@ import { requireUser } from '@/server/auth';
 import { ApiError, readBody, route } from '@/server/http';
 import { inngest } from '@/server/inngest/client';
 import { textToolUsed } from '@/server/inngest/events';
+import { deviceOf, requirePlan } from '@/server/plan';
 import { assertAiConsent } from '@/server/profile';
 import { savedVoice, withSafeNote } from '@/server/customMoodVoice';
 import { assertMoodAllowed } from '@/server/replies';
@@ -19,7 +20,8 @@ import { runTextTool, textToolBody } from '@/server/textTools';
  * each one (never the text).
  *
  * 403 `ai_consent_required` without consent; 502 `ai_unavailable` / `ai_unusable` when the AI
- * fails (the keyboard offers to try again).
+ * fails (the keyboard offers to try again). Flittry Plus only (402 `plus_required`; 429
+ * `fair_use_reached` past the daily cap); a successful one counts on the user's day.
  */
 export const POST = route('/api/text-tools', async (request) => {
   const user = await requireUser(request);
@@ -29,12 +31,14 @@ export const POST = route('/api/text-tools', async (request) => {
   const found = input.action === 'rewrite' && input.customMoodId ? await savedVoice(user.id, input.customMoodId) : null;
   const voice = found ? await withSafeNote(found, user.isAdult) : null;
   if (input.action === 'rewrite' && input.mood && !voice) assertMoodAllowed(input.mood, user.isAdult);
+  const device = deviceOf(request);
+  const { day } = await requirePlan(user, 'plus', device);
   Sentry.setUser({ id: user.id });
 
   const started = Date.now();
   const record = (outcome: string) =>
     inngest
-      .send(textToolUsed.create({ userId: user.id, action: input.action, ...(input.mood ? { mood: input.mood } : {}), outcome, ms: Date.now() - started }))
+      .send(textToolUsed.create({ userId: user.id, action: input.action, ...(input.mood ? { mood: input.mood } : {}), outcome, ms: Date.now() - started, day, ...(device ? { device } : {}) }))
       .catch((error) => Sentry.captureException(error));
   try {
     // The keyboard's gender when it sent one (the app's latest), else the saved one.

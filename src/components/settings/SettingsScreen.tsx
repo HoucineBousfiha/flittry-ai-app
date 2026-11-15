@@ -24,6 +24,7 @@ import { APP_LANGUAGES, INPUT_ALIGN, isRTL, needsRestart, setLanguage, useLangua
 import { GENDERS, SPICE_LEVELS } from '@/lib/answerOptions';
 import { useAccount } from '@/lib/auth';
 import { saveAndSync, scheduleSync } from '@/lib/backend';
+import { usePlan } from '@/lib/purchases';
 import { SOCIAL_LINKS, settingsActions } from '@/lib/settingsActions';
 import { setCrashReports, useCrashReports } from '@/lib/crashReports';
 import { openNotificationSettings, sendTestNotification, useNotifications } from '@/lib/notifications';
@@ -335,10 +336,11 @@ export function PlusSection() {
   const tr = useT();
   const s = tr.settings;
   const tile = ob.s(40);
+  const { plus } = usePlan();
   return (
     <Section title={s.plus}>
       <Card>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${s.plus}: ${s.plusFree}. ${s.plusCta}`} onPress={settingsActions.openPlus}>
+        <Pressable accessibilityRole="button" accessibilityLabel={plus ? `${s.plusActive}. ${s.manageSubscription}` : `${s.plus}: ${s.plusFree}. ${s.plusCta}`} onPress={settingsActions.openPlus}>
           {({ pressed }) => (
             <View style={{ minHeight: ob.s(72), paddingVertical: ob.space.sm, flexDirection: 'row', alignItems: 'center', gap: ob.space.md, opacity: pressed ? 0.7 : 1 }}>
               <View style={{ width: tile, height: tile, borderRadius: ob.s(12), alignItems: 'center', justifyContent: 'center', backgroundImage: t.primaryGradient, backgroundColor: t.violetDeep }}>
@@ -346,17 +348,20 @@ export function PlusSection() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text numberOfLines={1} style={label(ob, t)}>
-                  {s.plusFree}
+                  {plus ? s.plusActive : s.plusFree}
                 </Text>
                 <Text numberOfLines={2} style={{ marginTop: ob.s(2), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>
-                  {s.plusPitch}
+                  {plus ? s.plusActivePitch : s.plusPitch}
                 </Text>
               </View>
-              <View style={{ paddingVertical: ob.s(7), paddingHorizontal: ob.s(14), borderRadius: 999, backgroundImage: t.primaryGradient, backgroundColor: t.violetDeep }}>
-                <Text numberOfLines={1} style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(14), color: t.onPrimary }}>
-                  {s.plusCta}
-                </Text>
-              </View>
+              {/* Upgrade for a free user; a subscriber's tap opens the subscription page. */}
+              {!plus && (
+                <View style={{ paddingVertical: ob.s(7), paddingHorizontal: ob.s(14), borderRadius: 999, backgroundImage: t.primaryGradient, backgroundColor: t.violetDeep }}>
+                  <Text numberOfLines={1} style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(14), color: t.onPrimary }}>
+                    {s.plusCta}
+                  </Text>
+                </View>
+              )}
             </View>
           )}
         </Pressable>

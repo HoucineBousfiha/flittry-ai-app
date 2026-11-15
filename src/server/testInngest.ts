@@ -21,6 +21,12 @@ const run: Record<string, (d: any) => Promise<unknown>> = {
   'flittry/notifications.deleted': (d) => actions.deleteNotifications(d.userId, d.at, d.id),
   'flittry/clerk-user.synced': (d) => actions.syncClerkUser(d.clerkUserId, d.at, d.profile),
   'flittry/clerk-user.deleted': (d) => actions.deleteClerkUser(d.clerkUserId),
+  // Successful AI uses count on the user's day.
+  'flittry/replies.written': async (d) => (d.outcome === 'written' && d.day ? actions.countUse(d.userId, d.day, d.device) : null),
+  'flittry/translation.written': async (d) => (d.outcome === 'written' && d.day ? actions.countUse(d.userId, d.day, d.device) : null),
+  'flittry/text-tool.used': async (d) => (d.outcome === 'written' && d.day ? actions.countUse(d.userId, d.day, d.device) : null),
+  // The real function asks RevenueCat; tests set Plus in the database themselves (`testPlus`).
+  'flittry/subscription.changed': async () => ({ applied: true }),
   'flittry/account.unlinked': (d) => actions.unlinkDevice(d.tokenHash),
   // The real function deletes the Clerk account first; tests only cover our database.
   // Signs out Clerk sessions: nothing in our database to check.

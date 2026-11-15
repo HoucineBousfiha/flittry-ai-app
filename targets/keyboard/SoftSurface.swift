@@ -29,6 +29,10 @@ struct KeyStyle {
     static func success(_ t: KeyboardTheme) -> KeyStyle {
         KeyStyle(top: t.successTop, bottom: t.successBottom, pressed: t.successBottom, highlight: UIColor.white.withAlphaComponent(0.3), ink: .white, shadow: t.successBottom.withAlphaComponent(0.45))
     }
+    /// Flittry Plus ("Get Flittry Plus"): royal purple with a gold shine along the top and a soft gold glow.
+    static func plus(_ t: KeyboardTheme) -> KeyStyle {
+        KeyStyle(top: t.plusTop, bottom: t.plusBottom, pressed: t.plusBottom, highlight: t.gold.withAlphaComponent(0.85), ink: .white, shadow: t.gold.withAlphaComponent(0.5))
+    }
     /// The letter bubble above a pressed key and the accents row: a step lighter than the keys.
     static func popup(_ t: KeyboardTheme) -> KeyStyle {
         KeyStyle(top: t.popup, bottom: t.popup.mixed(with: t.keyBottom, 0.5), pressed: t.popup, highlight: t.keyHighlight, ink: t.ink, shadow: t.popupShadow)
@@ -45,8 +49,11 @@ final class SoftBackground: UIView {
     var shadowRadius: CGFloat = 1.5 { didSet { paint() } }
     var shadowOffset: CGFloat = 1.5 { didSet { paint() } }
     var showsShadow = true { didSet { paint() } }
+    /// A thin line around the surface (Flittry Plus's gold); nil: none.
+    var border: UIColor? { didSet { paint() } }
 
     private let fill = CAGradientLayer()
+    private let outline = CAShapeLayer()
     private let shine = CAGradientLayer()
     private let shineOutline = CAShapeLayer()
 
@@ -62,6 +69,9 @@ final class SoftBackground: UIView {
         shine.locations = [0, 0.45]
         layer.addSublayer(fill)
         layer.addSublayer(shine)
+        outline.fillColor = nil
+        outline.lineWidth = 1.5
+        layer.addSublayer(outline)
         layer.shadowOpacity = 1
         paint()
     }
@@ -76,6 +86,8 @@ final class SoftBackground: UIView {
         fill.colors = isPressed ? [style.pressed.cgColor, style.pressed.cgColor] : [style.top.cgColor, style.bottom.cgColor]
         shine.colors = [style.highlight.cgColor, style.highlight.withAlphaComponent(0).cgColor]
         shine.isHidden = isPressed
+        outline.strokeColor = border?.cgColor
+        outline.isHidden = border == nil
         layer.shadowColor = style.shadow.cgColor
         layer.shadowOpacity = showsShadow ? 1 : 0
         layer.shadowRadius = isPressed ? shadowRadius / 3 : shadowRadius
@@ -92,6 +104,8 @@ final class SoftBackground: UIView {
         fill.cornerRadius = r
         shine.frame = bounds
         shineOutline.path = UIBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), cornerRadius: max(0, r - 0.5)).cgPath
+        outline.frame = bounds
+        outline.path = UIBezierPath(roundedRect: bounds.insetBy(dx: 0.75, dy: 0.75), cornerRadius: max(0, r - 0.75)).cgPath
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: r).cgPath
         CATransaction.commit()
     }
@@ -171,5 +185,64 @@ extension UIColor {
         getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
         other.getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
         return UIColor(red: r1 + (r2 - r1) * amount, green: g1 + (g2 - g1) * amount, blue: b1 + (b2 - b1) * amount, alpha: a1 + (a2 - a1) * amount)
+    }
+}
+
+extension SoftButton {
+    /// Turns the button into "Get Flittry Plus" (`on`): royal purple, a gold border, shine and glow,
+    /// a gold crown and bold white text. Off: back to `normal`, with `symbol` (nil: no icon).
+    func showPlus(_ on: Bool, theme: KeyboardTheme, normal: KeyStyle, symbol: String?, font: UIFont) {
+        style = on ? .plus(theme) : normal
+        surface.border = on ? theme.gold : nil
+        surface.shadowRadius = on ? 7 : 1.5
+        surface.shadowOffset = on ? 2 : 1.5
+        let config = UIImage.SymbolConfiguration(pointSize: font.pointSize - 1, weight: on ? .bold : .semibold)
+        if on {
+            setImage(UIImage(systemName: "crown.fill", withConfiguration: config)?.withTintColor(theme.gold, renderingMode: .alwaysOriginal), for: .normal)
+        } else {
+            setImage(symbol.flatMap { UIImage(systemName: $0, withConfiguration: config) }, for: .normal)
+        }
+        titleLabel?.font = on ? .flittry(font.pointSize, .bold) : font
+    }
+}
+
+/// Over a panel's buttons when the feature needs Flittry Plus: the buttons stay in place, blurred and
+/// unusable, and "Get Flittry Plus" (purple and gold) sits in the middle. Shown by the panel, which
+/// lays it out over its button rows.
+final class PlusGate: UIView {
+    var onTap: (() -> Void)?
+    private let blur = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
+    private let button = SoftButton(cornerRadius: 16)
+    private var buttonHeight: CGFloat = 44
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        blur.layer.cornerRadius = 14
+        blur.layer.cornerCurve = .continuous
+        blur.clipsToBounds = true
+        // The blur takes the touches, so nothing under it can be pressed.
+        blur.isUserInteractionEnabled = true
+        addSubview(blur)
+        addSubview(button)
+        button.addAction(UIAction { [weak self] _ in self?.onTap?() }, for: .touchUpInside)
+        isHidden = true
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func apply(theme: KeyboardTheme, title: String, rowHeight: CGFloat) {
+        buttonHeight = rowHeight
+        button.showPlus(true, theme: theme, normal: .plus(theme), symbol: nil, font: .flittry(16, .bold))
+        button.setTitle(" " + title, for: .normal)
+        button.accessibilityLabel = title
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        blur.frame = bounds
+        let width = min(bounds.width - 32, max(220, button.intrinsicContentSize.width + 56))
+        let height = min(bounds.height - 8, max(44, buttonHeight + 4))
+        button.frame = CGRect(x: (bounds.width - width) / 2, y: (bounds.height - height) / 2, width: width, height: height)
     }
 }

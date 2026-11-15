@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { parseResponse } from "openai/lib/ResponsesParser";
 
 import { required } from "./env";
 import { ensureSentry, Sentry } from "./sentry";
@@ -45,10 +46,16 @@ export function getOpenAI(): OpenAI {
     const shared = globalThis as typeof globalThis & { [OPENAI_CLIENT]?: OpenAI };
     if (!shared[OPENAI_CLIENT]) {
       ensureSentry();
-      shared[OPENAI_CLIENT] = Sentry.instrumentOpenAiClient(new OpenAI({ apiKey: required("OPENAI_API_KEY") }), {
-        recordInputs: false,
-        recordOutputs: false,
-      });
+      const raw = new OpenAI({ apiKey: required("OPENAI_API_KEY") });
+      const traced = Sentry.instrumentOpenAiClient(raw, { recordInputs: false, recordOutputs: false });
+      // Sentry tracks `responses.create`, not `responses.parse` (which Flittry uses everywhere): the
+      // SDK's parse() calls create on the unwrapped client, so every call reached Sentry as a bare
+      // HTTP request, without model, tokens or cost (found 2026-11-15). parse() now goes through the
+      // tracked create, then reads the JSON exactly like the SDK does (`parseResponse`, the format
+      // taken from the request's `text.format`).
+      raw.responses.parse = (async (body: Parameters<typeof raw.responses.create>[0], options?: Parameters<typeof raw.responses.create>[1]) =>
+        parseResponse((await traced.responses.create({ ...body, stream: false }, options)) as OpenAI.Responses.Response, body as never)) as unknown as typeof raw.responses.parse;
+      shared[OPENAI_CLIENT] = traced;
     }
     client = shared[OPENAI_CLIENT];
   }

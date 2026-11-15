@@ -13,6 +13,10 @@ import { onboardingBody, profilePatch } from '../profile';
 const userId = z.uuid();
 const at = z.number().int().positive();
 const pushToken = z.string().min(1);
+/** The user's local day (`YYYY-MM-DD`): a successful AI use counts on it (the daily quota). */
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
+/** The iPhone's key, hashed (`deviceOf`): the free quota counts per iPhone too. */
+const device = z.string().length(64).optional();
 const content = z.record(z.string(), z.object({ title: z.string(), body: z.string() }));
 
 export const guestCreated = eventType('flittry/guest.created', { schema: z.object({ userId }) });
@@ -121,6 +125,8 @@ export const repliesWritten = eventType('flittry/replies.written', {
     again: z.boolean(),
     outcome: z.string().min(1),
     ms: z.number().int().nonnegative(),
+    day,
+    device,
   }),
 });
 
@@ -136,6 +142,8 @@ export const translationWritten = eventType('flittry/translation.written', {
     to: z.string().min(2),
     outcome: z.string().min(1),
     ms: z.number().int().nonnegative(),
+    day,
+    device,
   }),
 });
 
@@ -151,5 +159,17 @@ export const textToolUsed = eventType('flittry/text-tool.used', {
     mood: z.enum(MOODS).optional(),
     outcome: z.string().min(1),
     ms: z.number().int().nonnegative(),
+    day,
+    device,
   }),
+});
+
+/**
+ * Something may have changed in the user's Flittry Plus: RevenueCat's webhook (a purchase, renewal,
+ * cancellation, expiry, transfer), or the app after a purchase or restore. The `sync-subscription`
+ * run asks RevenueCat for the current state and saves it, so runs that repeat or arrive late are
+ * harmless (each saves what RevenueCat says at that moment).
+ */
+export const subscriptionChanged = eventType('flittry/subscription.changed', {
+  schema: z.object({ userId, at, source: z.enum(['webhook', 'app']) }),
 });

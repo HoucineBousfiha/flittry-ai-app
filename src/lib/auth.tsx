@@ -6,6 +6,7 @@ import { PixelRatio, Settings } from 'react-native';
 
 import { getAnswers, NAME_MAX_LENGTH } from '@/components/onboarding/answers';
 import { checkMoodRemote, deleteAccount, deleteMoodRemote, fetchMoods, linkAccount, restoreAccount, saveAndSync, saveMoodRemote, unlinkAccount, type MoodVerdict, type RemoteMood } from '@/lib/backend';
+import { refreshPlan } from '@/lib/purchases';
 import { clearCustomMoods, getCustomMood, getCustomMoods, setCustomMoods, type CustomMood } from '@/lib/customMoods';
 import { env } from '@/lib/env';
 
@@ -47,6 +48,8 @@ function AccountLinker() {
       if (!alive || !session || !(await linkAccount(session))) return;
       Settings.set({ [LINKED_KEY]: userId });
       fillNameFromAccount(firstName);
+      // The device may now open another user (an existing account): RevenueCat follows it.
+      refreshPlan(true);
     })();
     return () => {
       alive = false;
@@ -127,11 +130,18 @@ function useClerkDeleteAccount() {
     Settings.set({ [LINKED_KEY]: '' });
     // The Clerk account may already be gone: the local session is cleared either way.
     await signOut().catch(() => {});
+    refreshPlan();
     return true;
   };
 }
 
-export const useDeleteAccount: () => () => Promise<boolean> = AUTH_READY ? useClerkDeleteAccount : () => () => deleteAccount();
+export const useDeleteAccount: () => () => Promise<boolean> = AUTH_READY
+  ? useClerkDeleteAccount
+  : () => async () => {
+      const done = await deleteAccount();
+      if (done) refreshPlan();
+      return done;
+    };
 
 /** "I already have an account": restores the signed-in account's settings on this phone. */
 function useClerkRestoreAccount() {
@@ -168,6 +178,8 @@ export function useSignOut() {
     Settings.set({ [LINKED_KEY]: '' });
     clearCustomMoods();
     await signOut();
+    // A new guest now: free plan, and RevenueCat logged in as it.
+    refreshPlan();
   };
 }
 

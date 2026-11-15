@@ -3,6 +3,7 @@ import { requireUser } from '@/server/auth';
 import { ApiError, readBody, route } from '@/server/http';
 import { inngest } from '@/server/inngest/client';
 import { repliesWritten } from '@/server/inngest/events';
+import { deviceOf, requirePlan } from '@/server/plan';
 import { assertAiConsent } from '@/server/profile';
 import { savedVoice, voiceFromDraft, withSafeNote } from '@/server/customMoodVoice';
 import { assertMoodAllowed, repliesBody, writeReplies } from '@/server/replies';
@@ -18,6 +19,10 @@ import { Sentry } from '@/server/sentry';
  * saved one, whichever is newer); 403 `mood_adult_only` for Sassy without 18+; 422 `ai_blocked`
  * when moderation stops the replies (the keyboard suggests another mood); 502 `ai_unavailable` /
  * `ai_unusable` when the AI fails (the keyboard offers to try again).
+ *
+ * Plan (`src/server/plan.ts`): free users get 3 replies a day (402 `quota_reached`); the user's own
+ * moods need Plus (402 `plus_required`); Plus has a fair-use cap (429 `fair_use_reached`). A
+ * successful call counts on the user's day (the `replies-written` run).
  */
 export const POST = route('/api/replies', async (request) => {
   const user = await requireUser(request);
@@ -28,12 +33,14 @@ export const POST = route('/api/replies', async (request) => {
   const found = input.customMoodId ? await savedVoice(user.id, input.customMoodId) : input.customMood ? voiceFromDraft(input.customMood) : null;
   const voice = found ? await withSafeNote(found, user.isAdult) : null;
   if (!voice) assertMoodAllowed(input.mood, user.isAdult);
+  const device = deviceOf(request);
+  const { day } = await requirePlan(user, input.customMoodId || input.customMood ? 'plus' : 'reply', device);
   Sentry.setUser({ id: user.id });
 
   const started = Date.now();
   const record = (outcome: string) =>
     inngest
-      .send(repliesWritten.create({ userId: user.id, mood: voice?.base ?? input.mood, custom: !!voice, again: !!input.previous?.length, outcome, ms: Date.now() - started }))
+      .send(repliesWritten.create({ userId: user.id, mood: voice?.base ?? input.mood, custom: !!voice, again: !!input.previous?.length, outcome, ms: Date.now() - started, day, ...(device ? { device } : {}) }))
       .catch((error) => Sentry.captureException(error));
   try {
     const result = await writeReplies(input, user, { voice });

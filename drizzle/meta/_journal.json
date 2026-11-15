@@ -43,6 +43,13 @@
       "when": 1794701230203,
       "tag": "0005_romantic_proemial_gods",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794768242041,
+      "tag": "0006_brief_red_shift",
+      "breakpoints": true
     }
   ]
 }

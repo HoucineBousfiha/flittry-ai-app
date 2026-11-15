@@ -7,6 +7,7 @@ import { AI_CONSENT_VERSION } from '@/lib/aiDisclosure';
 
 import { ApiError } from './http';
 import { sent } from './testInngest';
+import { givePlus } from './testPlus';
 import { checkTranslation, translatePromptInput } from './translate';
 
 vi.mock('./db', () => import('./testDb'));
@@ -26,9 +27,12 @@ const send = (token: string | undefined, body: unknown) =>
     body: JSON.stringify(body),
   });
 
+/** A guest with Flittry Plus (Translate is a Plus feature; the free plan is tested in plan.test.ts). */
 async function newGuest() {
   const response = await createGuest(new Request('http://test/api/guest', { method: 'POST' }));
-  return (await response.json()) as { token: string; userId: string };
+  const guest = (await response.json()) as { token: string; userId: string };
+  await givePlus(guest.userId);
+  return guest;
 }
 
 const agreed = () => ({ given: true, version: AI_CONSENT_VERSION, at: Date.now() });
