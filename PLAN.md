@@ -48,7 +48,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 - [x] OpenAI model for replies and tools: `gpt-6-luna`, reasoning `none` (see Decisions, 2026-11-15)
 - [x] Database migration tool: Drizzle ORM + drizzle-kit (`npm run db:generate`, `npm run db:migrate`)
 - [x] How to add the keyboard target: `@bacons/apple-targets` (type `keyboard`), files in `targets/keyboard/`; no hand edits in `ios/`
-- [ ] Production host for the API routes (before M11); serverless hosts need `Sentry.flush()` at the end of each request
+- [x] Production host for the API routes: **EAS Hosting** (Houcine, 2026-11-15). Nothing is deployed until the app is stable and solid; deployment is its own step in M11 (serverless: `Sentry.flush()` at the end of each request)
 - [x] Designs for onboarding screens 15–24 (provided by Houcine; 15 dropped)
 - [ ] Mascot "selected" and "asleep" images per mood (Houcine will generate them later)
 - [x] AI text in onboarding vs consent: AI consent sits right after Texting style, before the recap, so the user has just answered and sees what is sent (Houcine, 2026-11-15; first put after Tricky texts, moved because it broke the tricky → follow-up screen flow). The recap and persona cards use AI; the glow-up only when AI was already allowed; "Not now" keeps the on-device text
@@ -245,9 +245,9 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - [ ] Events: onboarding views/completions, screen 9 answer, screen 10 version, keyboard setup/check results, trial started, plan chosen, paywall closed, daily reply count, mood picked, free limit reached, upgrades from limit
 - [ ] Reply/mood events logged by backend only (keyboard sends no analytics)
 - [x] User control over what's collected: no usage analytics yet, so instead of an analytics opt-out, Settings → Privacy & data → Crash reports turns off automatic crash and error reports (`src/lib/crashReports.ts`; user-sent reports and feedback still go). A real analytics opt-out comes with PostHog
-- [ ] Privacy policy update for what's new since 2026-11-15: Translate into 22 languages, Shorten / Expand / Rewrite on the user's own message, the app's Write sheet, custom moods sent to the AI (traits, settings, note), the Crash reports switch, the adult-content rules
+- [x] Privacy policy updated (website, EN/FR/AR, 2026-11-15): the app's Write screen, Shorten and Expand, the 18+ setting sent with replies, the custom-mood check (name and description sent to OpenAI when created), App Attest (Apple), RevenueCat with a random Flittry ID, Sentry's AI usage measures (no text), the new reminders (weekly note, keyboard setup, 10-day comeback, payment and Plus-ending notices); PostHog and "usage analytics you can turn off" removed until analytics exist (add back with M10). Built; deploy when you choose
 - [~] Privacy policy + App Store privacy label wording: the website's policy has an "AI replies and OpenAI" section (`#ai`, EN/FR/AR: what is sent, how, to whom, what never is, OpenAI's use, protection and 30-day retention, how to withdraw), linked from the app's consent screens; the home page privacy point names OpenAI. Not deployed yet. Label still to fill in
-- [ ] Terms of use (linked from the paywall, sign-in sheet and Settings)
+- [x] Terms of use: linked from the paywall, the sign-in sheet and Settings; the Plus section covers auto-renewal, cancelling 24 hours before the period or trial ends, how to cancel, Apple refunds, fair use and locked moods (checked 2026-11-15)
 - [ ] Apply for OpenAI Zero Data Retention
 
 ## M11 — Quality and release
@@ -547,3 +547,4 @@ A static site, separate from the app: Astro + React, the hero drawn with Three.j
 - 2026-11-15 — Free replies left shown after each free reply, in the keyboard (toast) and the Write sheet ("2 free replies left today", "That was your last free reply for today"; EN/FR/AR, Arabic dual and plural). Plus users see nothing. 203 tests.
 - 2026-11-15 — Open questions closed (Houcine): "You're all set" says "Your 7 free days are ready" (the trial starts on the paywall); both paywall button wordings kept; the Inngest exception for the AI the user watches agreed (AGENTS.md).
 - 2026-11-15 — RevenueCat webhook tested (test events through ngrok, answered 200); the website with the updated privacy policy deployed (EN/FR/AR checked live).
+- 2026-11-15 — Privacy policy brought up to the app (EN/FR/AR): Write screen, Shorten/Expand, the 18+ setting, the custom-mood check, App Attest, RevenueCat's random ID, Sentry AI measures, the new reminders; PostHog and analytics claims removed until they exist. Terms checked (linked in 3 places, subscription terms complete). Hosting decided: EAS Hosting, nothing deployed until the app is stable.
