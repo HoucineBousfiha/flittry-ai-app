@@ -41,6 +41,9 @@ export const env = {
    * ever uses the App Store key. Empty: purchases are off and everyone is on the free plan.
    */
   revenueCatKey: (__DEV__ ? process.env.EXPO_PUBLIC_REVENUECAT_TEST_STORE_API_KEY || process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY : process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY) ?? '',
+  /** PostHog (product analytics, EU): the project key (public, can only send events) and its host. Empty: no analytics. */
+  posthogKey: process.env.EXPO_PUBLIC_POSTHOG_KEY ?? '',
+  posthogHost: (process.env.EXPO_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com').replace(/\/$/, ''),
   /** Support address for "Contact us" (the website shows the same one). */
   supportEmail: process.env.EXPO_PUBLIC_SUPPORT_EMAIL || 'flittry.contact@gmail.com',
 };

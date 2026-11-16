@@ -8,6 +8,7 @@ import { OptionRow } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
 import { useT } from '@/i18n';
+import { track } from '@/lib/analytics';
 
 const OPTIONS = ['overthink', 'fast', 'ghost', 'glowup'] as const;
 
@@ -21,7 +22,10 @@ export default function Tricky() {
   }, [picked]);
   // The next screen depends on this answer (`goNext`).
   const next = () => {
-    if (picked) goNext('/onboarding/tricky');
+    if (picked) {
+      track('onboarding_tricky_answered', { answer: picked });
+      goNext('/onboarding/tricky');
+    }
   };
 
   return (

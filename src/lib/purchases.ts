@@ -9,6 +9,7 @@ import { env } from '@/lib/env';
 import { setTrialEnd } from '@/lib/notifications';
 import { PLUS_ENTITLEMENT, WEEKLY_PRICE, YEARLY_PRICE } from '@/lib/plans';
 import { Sentry } from '@/lib/sentry';
+import { identifyAnalytics } from '@/lib/analytics';
 
 /** A payment problem for Sentry (never a cancel: that's the user's choice). */
 function report(step: string, error: unknown) {
@@ -130,6 +131,7 @@ export async function refreshPlan(fresh = false) {
   const plan = await fetchPlan(fresh);
   if (!plan) return;
   serverPlus = plan.plus;
+  identifyAnalytics(plan.userId);
   set({ plus: serverPlus || storePlus, known: true, left: plan.left, limit: plan.limit });
   await identify(plan.userId);
 }
@@ -213,6 +215,6 @@ export async function manageSubscription() {
  * showed a blank screen between two transitions. While the plan isn't known (offline), the creator.
  */
 export function openMoodCreator(id?: string) {
-  if (state.known && !state.plus) return router.push('/paywall');
+  if (state.known && !state.plus) return router.push({ pathname: '/paywall', params: { from: 'mood' } });
   router.push(id ? { pathname: '/mood/new', params: { id } } : '/mood/new');
 }

@@ -23,6 +23,7 @@ import { openWebPage } from '@/lib/links';
 import { markUri, paywallBgUri, successArtUri, successBgUri } from '@/lib/imagekit';
 import { Fonts, useTheme } from '@/theme';
 import { paywallPrices, purchase, refreshPlan, restore, usePlan, type PlanId } from '@/lib/purchases';
+import { track, type PaywallFrom } from '@/lib/analytics';
 
 /** Where the art's clouds end, as a share of the image height. */
 const ART_END = 0.36;
@@ -38,7 +39,9 @@ type Plan = PlanId;
  * slides it away to Home), and `inApp` from inside the app (Settings, a locked tool, the keyboard):
  * a full-screen sheet that closes back to where the user was.
  */
-export function Paywall({ inApp = false }: { inApp?: boolean }) {
+export type { PaywallFrom } from '@/lib/analytics';
+
+export function Paywall({ inApp = false, from }: { inApp?: boolean; from?: PaywallFrom }) {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
@@ -58,6 +61,13 @@ export function Paywall({ inApp = false }: { inApp?: boolean }) {
   const [busy, setBusy] = useState(false);
   /** Bought: "Subscription activated" shows over the paywall; its Continue closes it. */
   const [activated, setActivated] = useState(false);
+  /** Where the paywall was opened, for analytics: the end of onboarding, or a place in the app. */
+  const source: PaywallFrom = inApp ? (from ?? 'other') : 'onboarding';
+  useEffect(() => {
+    track('paywall_viewed', { from: source });
+    // Once per opening.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Fetch the success screen's art now, so it shows at once after a purchase.
   useEffect(() => {
     Image.prefetch([successBgUri(), successArtUri('badge', 600), successArtUri('crown', 400), successArtUri('check', 240)]).catch(() => {});
@@ -80,6 +90,7 @@ export function Paywall({ inApp = false }: { inApp?: boolean }) {
   const goHome = () => {
     // Opened straight from the keyboard (`flittryaiapp://paywall`) there's nothing behind it: Home.
     if (inApp) return router.canGoBack() ? router.back() : router.replace('/home');
+    track('onboarding_completed');
     finishOnboarding();
     // Home then offers, once, to sign in and save the account.
     queueSaveOffer();
@@ -87,6 +98,7 @@ export function Paywall({ inApp = false }: { inApp?: boolean }) {
   };
   const close = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    if (!activated) track('paywall_closed', { from: source, plan });
     if (reduceMotion || inApp) return goHome();
     slide.set(
       withTiming(height, { duration: 240, easing: Easing.in(Easing.cubic) }, (done) => {
@@ -101,8 +113,12 @@ export function Paywall({ inApp = false }: { inApp?: boolean }) {
     if (busy) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setBusy(true);
+    track('purchase_started', { plan });
     const result = await purchase(plan);
     setBusy(false);
+    if (result === 'done') track('purchase_completed', { plan, trial: plan === 'yearly' });
+    else if (result === 'cancelled') track('purchase_cancelled', { plan });
+    else track('purchase_failed', { plan, reason: result });
     if (result === 'done') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setActivated(true);
@@ -119,6 +135,7 @@ export function Paywall({ inApp = false }: { inApp?: boolean }) {
     setBusy(true);
     const result = await restore();
     setBusy(false);
+    track('restore_done', { result });
     if (result === 'restored') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setActivated(true);
@@ -130,7 +147,10 @@ export function Paywall({ inApp = false }: { inApp?: boolean }) {
   };
 
   const choose = (p: Plan) => {
-    if (p !== plan) Haptics.selectionAsync().catch(() => {});
+    if (p !== plan) {
+      Haptics.selectionAsync().catch(() => {});
+      track('plan_selected', { plan: p });
+    }
     setPlan(p);
   };
 

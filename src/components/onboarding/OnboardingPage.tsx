@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, View, type ViewStyle } from 'react-native';
 
 import { useT } from '@/i18n';
@@ -9,6 +9,7 @@ import { Screen } from './Screen';
 import { NO_PROGRESS, STEPS, useStepNumber } from './steps';
 import { useOB } from './tokens';
 import { BrandHeader } from './BrandHeader';
+import { track } from '@/lib/analytics';
 
 type Action = { label: string; prefix?: string; onPress?: () => void; underline?: boolean; locked?: boolean };
 
@@ -65,6 +66,11 @@ export function OnboardingPage({
   // and the outgoing page must not shift while it slides away.
   const currentStep = useStepNumber();
   const [step] = useState(currentStep);
+  useEffect(() => {
+    if (step >= 1) track('onboarding_step_viewed', { step: STEPS[step - 1].replace('/onboarding/', ''), index: step });
+    // Once per page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const link = secondary ?? (onSkip ? { label: tr.common.skip, onPress: onSkip } : undefined);
 
   const content = { paddingVertical: ob.space.lg, paddingHorizontal: ob.gutter };

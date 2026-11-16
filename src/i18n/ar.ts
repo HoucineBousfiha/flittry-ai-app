@@ -722,6 +722,8 @@ export const ar: Strings = {
     privacyInfo: 'كيف نستخدم بياناتك',
     dataSharing: 'تقارير الأعطال',
     crashReportsHint: 'تفاصيل تقنية عندما يتعطل شيء ما. ليست رسائلك أبدًا.',
+    usageData: 'مشاركة بيانات الاستخدام',
+    usageDataHint: 'إحصاءات مجهولة تساعد على تحسين Flittry، مثل الشاشات التي تُكملها. ليست رسائلك أبدًا.',
     deleteAccount: 'حذف الحساب',
     helpCenter: 'مركز المساعدة',
     contactUs: 'تواصل معنا',

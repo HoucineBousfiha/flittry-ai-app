@@ -6,6 +6,7 @@ import { getStrings } from '@/i18n';
 import { env } from '@/lib/env';
 import { contactSupport, openWebPage } from '@/lib/links';
 import { getPlan, manageSubscription, restore } from '@/lib/purchases';
+import { track } from '@/lib/analytics';
 
 /**
  * What the standard Settings rows do. To change a row, change its body here; the screen doesn't change.
@@ -15,6 +16,7 @@ import { getPlan, manageSubscription, restore } from '@/lib/purchases';
 async function restorePurchases() {
   const s = getStrings().paywall;
   const result = await restore();
+  track('restore_done', { result });
   if (result === 'restored') router.push('/plus-activated');
   else if (result === 'nothing') Alert.alert(s.nothingTitle, s.nothingBody);
   else Alert.alert(s.failedTitle, s.unavailableBody);
@@ -33,7 +35,7 @@ const flittryUrl = () => env.appStoreUrl || env.websiteUrl;
 export const settingsActions = {
   // Flittry Plus (RevenueCat, `src/lib/purchases.ts`).
   /** The paywall, for a free user; the App Store's subscription page for a subscriber. */
-  openPlus: () => (getPlan().plus ? manageSubscription() : router.push('/paywall' as Href)),
+  openPlus: () => (getPlan().plus ? manageSubscription() : router.push({ pathname: '/paywall', params: { from: 'settings' } } as Href)),
   /** Required by Apple for apps with subscriptions. */
   restorePurchases,
   /** The App Store's subscription page (change plan, cancel). */
