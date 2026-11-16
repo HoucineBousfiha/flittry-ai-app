@@ -126,6 +126,56 @@ section("the options' stand-in has the same cases as OptionsPanel.swift") {
     }
 }
 
+// MARK: Suggestions bar
+
+section("the word being typed: letters of any script, apostrophes and hyphens inside it") {
+    check(TypingSuggestions.currentWord(before: "I can't belive") == "belive", "last word")
+    check(TypingSuggestions.currentWord(before: "I don't") == "don't", "apostrophe inside")
+    check(TypingSuggestions.currentWord(before: "c’est aujourd’hui") == "aujourd’hui", "curly apostrophe")
+    check(TypingSuggestions.currentWord(before: "rock-") == nil || TypingSuggestions.currentWord(before: "rock-") == "rock", "trailing hyphen not part of it")
+    check(TypingSuggestions.currentWord(before: "hello ") == nil, "after a space: none")
+    check(TypingSuggestions.currentWord(before: "hello.") == nil, "after punctuation: none")
+    check(TypingSuggestions.currentWord(before: "") == nil, "empty: none")
+    check(TypingSuggestions.currentWord(before: "شو كتدير") == "كتدير", "Arabic word")
+    check(TypingSuggestions.currentWord(before: "wesh 3la") == "3la", "Arabizi with a digit")
+}
+
+section("suggestions keep the typed word's capitals") {
+    check(TypingSuggestions.matchCase("hello", like: "Helo") == "Hello", "capitalized")
+    check(TypingSuggestions.matchCase("hello", like: "HELO") == "HELLO", "all caps")
+    check(TypingSuggestions.matchCase("hello", like: "helo") == "hello", "lowercase")
+    check(TypingSuggestions.matchCase("hello", like: "I") == "Hello", "a single capital letter")
+}
+
+section("an unknown word: [typed] [fix, highlighted] [next], nothing applied on its own") {
+    let s = TypingSuggestions.pick(typed: "belive", misspelled: true, fixes: ["believe", "belie"], completions: [])
+    check(s.map(\.text) == ["belive", "believe", "belie"], "order (got \(s.map(\.text)))")
+    check(s[0].kind == .typed && s[1].highlighted && !s[2].highlighted, "typed kept, fix highlighted")
+}
+
+section("a known word being typed: [typed] [completions], none highlighted") {
+    let s = TypingSuggestions.pick(typed: "tomo", misspelled: false, fixes: ["tom"], completions: ["tomorrow", "tomato"])
+    check(s.map(\.text) == ["tomo", "tomorrow", "tomato"], "completions (got \(s.map(\.text)))")
+    check(!s.contains(where: \.highlighted), "nothing highlighted")
+}
+
+section("duplicates and the typed word itself are left out; nothing to show: empty") {
+    let s = TypingSuggestions.pick(typed: "Hey", misspelled: false, fixes: [], completions: ["hey", "Hey", "heyy"])
+    check(s.map(\.text) == ["Hey", "Heyy"], "no duplicates (got \(s.map(\.text)))")
+    check(TypingSuggestions.pick(typed: "ok", misspelled: false, fixes: [], completions: []).isEmpty, "empty")
+}
+
+section("the user's own shortcut comes first, highlighted, as they wrote it") {
+    let s = TypingSuggestions.pick(typed: "omw", misspelled: true, fixes: ["mow"], completions: [], shortcut: "On my way!")
+    check(s.count >= 2 && s[1].text == "On my way!" && s[1].highlighted, "shortcut in the middle (got \(s.map(\.text)))")
+}
+
+section("putting a suggestion in: delete the typed word, type the suggestion and a space") {
+    let r = TypingSuggestions.replacement(for: "belive", with: .init(text: "believe", kind: .fix))
+    check(r.delete == 6 && r.insert == "believe ", "replace (got \(r))")
+    check(TypingSuggestions.replacement(for: "كتدير", with: .init(text: "كتديري", kind: .completion)).delete == 5, "Arabic: counts letters")
+}
+
 // MARK: Crash notes
 
 section("crash notes keep the library and symbol, never addresses") {

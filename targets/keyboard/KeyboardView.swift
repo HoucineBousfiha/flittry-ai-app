@@ -10,6 +10,8 @@ protocol KeyboardViewDelegate: AnyObject {
     func keyboardViewNextKeyboard(_ view: KeyboardView)
     /// Emoji search opened or closed: the keyboard is taller while searching.
     func keyboardViewHeightDidChange(_ view: KeyboardView)
+    /// A word suggestion was tapped: replace the word being typed with it.
+    func keyboardView(_ view: KeyboardView, replaceCurrentWordWith suggestion: TypingSuggestions.Suggestion)
     /// The text just before the cursor (Korean syllables are rebuilt from it).
     func keyboardViewTextBefore(_ view: KeyboardView) -> String?
     /// The message in the app's text field, as far as iOS lets a keyboard see it (Shorten, Expand).
@@ -113,6 +115,18 @@ final class KeyboardView: UIView {
     private let accentsView = AccentsView()
     /// Above the keys: where the user pastes the message they got (M5 writes the replies).
     private let pasteBar = PasteBar()
+    /// Word suggestions, in the paste field's place while a word is being typed.
+    private let suggestionBar = SuggestionBar()
+    /// The suggestions for the word being typed (set by the controller); empty: the paste field.
+    var suggestions: [TypingSuggestions.Suggestion] = [] {
+        didSet {
+            guard suggestions != oldValue else { return }
+            suggestionBar.show(suggestions, rtl: strings.isRTL)
+            updateStrip()
+        }
+    }
+    /// The layout being typed with: the spell checker's language.
+    var languageCode: String { layout.code }
     /// Takes the place of the keys while the replies show.
     private let repliesPanel = RepliesPanel()
     /// The tools behind the options button in the paste field, over a blur of the keys.
@@ -372,6 +386,11 @@ final class KeyboardView: UIView {
             self?.requireAiConsent { self?.showReplies(true) }
         }
         pasteBar.onOptions = { [weak self] in self?.toggleOptions() }
+        suggestionBar.onPick = { [weak self] suggestion in
+            guard let self else { return }
+            self.tick.selectionChanged()
+            self.delegate?.keyboardView(self, replaceCurrentWordWith: suggestion)
+        }
         optionsPanel.onDismiss = { [weak self] in self?.closeOptions() }
         optionsPanel.onPick = { [weak self] option in
             guard let self else { return }
@@ -864,7 +883,17 @@ final class KeyboardView: UIView {
         pasteBar.optionsOpen = false
     }
 
+    /// The paste row: word suggestions while a word is being typed (and nothing else is open),
+    /// else the paste field.
+    private func updateStrip() {
+        let typing = mode == .typing
+        let suggesting = typing && !suggestions.isEmpty && !pasteBar.optionsOpen && !showingReplies && !showingTranslate && !showingTextTool && !showingMoods
+        pasteBar.isHidden = !typing || suggesting
+        suggestionBar.isHidden = !suggesting
+    }
+
     private func applyPasteBarText() {
+        suggestionBar.hint = strings.suggestionHint
         pasteBar.optionsLabel = strings.options
         optionsPanel.setNames(strings.optionNames, rtl: strings.isRTL)
         pasteBar.placeholder = strings.pastePlaceholder
@@ -906,8 +935,8 @@ final class KeyboardView: UIView {
         keyViews.forEach { addSubview($0); $0.isHidden = mode == .emoji }
         // Above the keys: the emoji search, the blur, the space bar again, the mood bar and its
         // name, the emoji keyboard (covers everything), then the popups.
-        [pasteBar, searchResults, languageResults, searchBar, blur, moodBar, moodName, emojiPanel, repliesPanel, translatePanel, textToolPanel, moodsPanel, consentPanel, optionsPanel, popup, accentsView, toast].forEach { addSubview($0) }
-        pasteBar.isHidden = mode != .typing
+        [pasteBar, suggestionBar, searchResults, languageResults, searchBar, blur, moodBar, moodName, emojiPanel, repliesPanel, translatePanel, textToolPanel, moodsPanel, consentPanel, optionsPanel, popup, accentsView, toast].forEach { addSubview($0) }
+        updateStrip()
         repliesPanel.isHidden = !showingReplies
         translatePanel.isHidden = !showingTranslate
         textToolPanel.isHidden = !showingTextTool
@@ -965,6 +994,7 @@ final class KeyboardView: UIView {
         background.colors = [theme.backgroundTop.cgColor, theme.backgroundBottom.cgColor]
         popup.apply(theme: theme)
         pasteBar.apply(theme: theme)
+        suggestionBar.apply(theme: theme)
         repliesPanel.apply(theme: theme)
         optionsPanel.apply(theme: theme)
         translatePanel.apply(theme: theme)
@@ -1032,6 +1062,7 @@ final class KeyboardView: UIView {
         emojiPanel.frame = bounds
         let strip = metrics
         pasteBar.frame = CGRect(x: strip.side + 5, y: 4, width: bounds.width - (strip.side + 5) * 2, height: strip.bar - 8)
+        suggestionBar.frame = pasteBar.frame
         repliesPanel.frame = CGRect(x: 0, y: strip.bar, width: bounds.width, height: bounds.height - strip.bar - strip.bottom)
         translatePanel.frame = repliesPanel.frame
         textToolPanel.frame = repliesPanel.frame
@@ -1394,7 +1425,7 @@ final class KeyboardView: UIView {
         cancelAccents()
         stopDeleteRepeat()
         emojiPanel.isHidden = next != .emoji
-        pasteBar.isHidden = next != .typing
+        updateStrip()
         let searching = next == .emojiSearch || next == .languageSearch
         searchBar.isHidden = !searching
         searchResults.isHidden = next != .emojiSearch
