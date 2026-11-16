@@ -111,6 +111,13 @@ describe('what the model is sent', () => {
     expect(JSON.parse(repliesPromptInput({ aiConsent: null, mood: 'sweet', message: 'hi', gender: null }, profile)).gender).toMatch(/not said/);
   });
 
+  it('uses the texting style the keyboard sends (changed in its Settings panel), else the saved one', () => {
+    const fromKeyboard = JSON.parse(repliesPromptInput({ aiConsent: null, mood: 'sweet', message: 'hi', textingStyle: { laugh: 'lol', emojis: false, length: 'long', vibe: 'chaotic' } }, profile));
+    expect(fromKeyboard.textingStyle).toMatchObject({ laughsWith: 'lol', emojis: 'no emojis', length: 'long texts', vibe: 'chaotic' });
+    const saved = JSON.parse(repliesPromptInput({ aiConsent: null, mood: 'sweet', message: 'hi' }, profile));
+    expect(saved.textingStyle?.laughsWith).toBe(profile.textingStyle?.laugh);
+  });
+
   it('uses the spice picked in the keyboard, only for adults', () => {
     expect(JSON.parse(repliesPromptInput({ aiConsent: null, mood: 'sassy', message: 'hi', spice: 'fire' }, profile)).spice).toBe('fire');
     expect(JSON.parse(repliesPromptInput({ aiConsent: null, mood: 'sassy', message: 'hi', spice: 'fire' }, { ...profile, isAdult: false }))).not.toHaveProperty('spice');

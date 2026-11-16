@@ -39,6 +39,19 @@ struct KeyboardStrings {
     let backToKeys: String
     /// VoiceOver hint on a word suggestion.
     let suggestionHint: String
+    /// The keyboard's Settings panel (no button to the app: App Store 4.4.1).
+    let settingsTitle: String
+    let keyboardAppearance: String
+    /// Device, Light, Dark.
+    let appearanceModes: [String]
+    let writingLanguagesTitle: String
+    let writingLanguagesHint: String
+    let maxLanguages: String
+    let textingStyleTitle: String
+    /// The four this-or-that pairs, as in the app: laugh, emojis, length, vibe.
+    let stylePairs: [[String]]
+    let settingsLocalOnly: String
+    let allSettingsInApp: String
     /// Emoji category titles, by id (see Emoji.json).
     let categories: [String: String]
     /// The flag in the replies header (also: long-press a reply).
@@ -124,7 +137,6 @@ struct KeyboardStrings {
     /// Where to go instead (a keyboard may not open apps, App Store 4.4.1).
     let plusInApp: String
     let createInApp: String
-    let settingsInApp: String
     /// Free plan: replies left today, after each one (0: that was the last).
     let freeRepliesLeft: (Int) -> String
     /// Translate when it failed, without Full Access, or before the app was opened.
@@ -182,6 +194,16 @@ struct KeyboardStrings {
         writing: { "\($0) is writing…" },
         backToKeys: "Back to the keyboard",
         suggestionHint: "Replaces the word you’re typing",
+        settingsTitle: "Settings",
+        keyboardAppearance: "Keyboard appearance",
+        appearanceModes: ["Device", "Light", "Dark"],
+        writingLanguagesTitle: "Writing languages",
+        writingLanguagesHint: "Up to 3. The language key switches between them.",
+        maxLanguages: "Up to 3 languages",
+        textingStyleTitle: "Your texting style",
+        stylePairs: [["haha", "lol"], ["Emojis 😍", "No emojis"], ["Long", "Short"], ["Sweet", "Chaotic"]],
+        settingsLocalOnly: "Without Full Access, these changes stay in the keyboard.",
+        allSettingsInApp: "You’ll find all your settings in the Flittry app.",
         categories: [
             "recents": "Frequently Used",
             "people": "Smileys & People",
@@ -257,7 +279,6 @@ struct KeyboardStrings {
         getPlus: "Get Flittry Plus",
         plusInApp: "Open the Flittry app to get Flittry Plus 👑",
         createInApp: "Create your own mood in the Flittry app ✨",
-        settingsInApp: "Your settings are in the Flittry app",
         freeRepliesLeft: { left in left == 0 ? "That was your last free reply for today" : left == 1 ? "1 free reply left today" : "\(left) free replies left today" },
         translateFailed: "Couldn’t translate this time. Tap Translate again.",
         searchLanguage: "Search a language",
@@ -293,6 +314,16 @@ struct KeyboardStrings {
         writing: { "\($0) écrit…" },
         backToKeys: "Retour au clavier",
         suggestionHint: "Remplace le mot que tu tapes",
+        settingsTitle: "Réglages",
+        keyboardAppearance: "Apparence du clavier",
+        appearanceModes: ["Appareil", "Clair", "Sombre"],
+        writingLanguagesTitle: "Langues d’écriture",
+        writingLanguagesHint: "Jusqu’à 3. La touche de langue passe de l’une à l’autre.",
+        maxLanguages: "3 langues maximum",
+        textingStyleTitle: "Ton style de texto",
+        stylePairs: [["haha", "mdr"], ["Emojis 😍", "Sans emojis"], ["Long", "Court"], ["Tendre", "Chaotique"]],
+        settingsLocalOnly: "Sans l’Accès complet, ces changements restent dans le clavier.",
+        allSettingsInApp: "Tous tes réglages sont dans l’app Flittry.",
         categories: [
             "recents": "Fréquemment utilisés",
             "people": "Émoticônes et personnes",
@@ -368,7 +399,6 @@ struct KeyboardStrings {
         getPlus: "Passer à Flittry Plus",
         plusInApp: "Ouvre l’app Flittry pour passer à Flittry Plus 👑",
         createInApp: "Crée ta propre humeur dans l’app Flittry ✨",
-        settingsInApp: "Tes réglages sont dans l’app Flittry",
         freeRepliesLeft: { left in left == 0 ? "C’était ta dernière réponse gratuite du jour" : left == 1 ? "Encore 1 réponse gratuite aujourd’hui" : "Encore \(left) réponses gratuites aujourd’hui" },
         translateFailed: "La traduction n’a pas marché. Touche Retraduire.",
         searchLanguage: "Chercher une langue",
@@ -404,6 +434,16 @@ struct KeyboardStrings {
         writing: { "\($0) يكتب…" },
         backToKeys: "العودة إلى لوحة المفاتيح",
         suggestionHint: "يستبدل الكلمة التي تكتبها",
+        settingsTitle: "الإعدادات",
+        keyboardAppearance: "مظهر لوحة المفاتيح",
+        appearanceModes: ["الجهاز", "فاتح", "داكن"],
+        writingLanguagesTitle: "لغات الكتابة",
+        writingLanguagesHint: "حتى 3 لغات. زر اللغة يبدّل بينها.",
+        maxLanguages: "3 لغات كحد أقصى",
+        textingStyleTitle: "أسلوبك في الكتابة",
+        stylePairs: [["هههه", "لول"], ["إيموجي 😍", "بدون إيموجي"], ["طويل", "قصير"], ["لطيف", "فوضوي"]],
+        settingsLocalOnly: "دون «السماح بالوصول الكامل»، تبقى هذه التغييرات في لوحة المفاتيح.",
+        allSettingsInApp: "تجد كل إعداداتك في تطبيق Flittry.",
         categories: [
             "recents": "الأكثر استخدامًا",
             "people": "الوجوه والأشخاص",
@@ -479,7 +519,6 @@ struct KeyboardStrings {
         getPlus: "احصل على Flittry Plus",
         plusInApp: "افتح تطبيق Flittry للحصول على Flittry Plus 👑",
         createInApp: "أنشئ مزاجك الخاص في تطبيق Flittry ✨",
-        settingsInApp: "إعداداتك في تطبيق Flittry",
         freeRepliesLeft: { left in left == 0 ? "كان هذا آخر رد مجاني لك اليوم" : left == 1 ? "بقي لك رد مجاني واحد اليوم" : left == 2 ? "بقي لك ردّان مجانيان اليوم" : "بقيت لك \(left) ردود مجانية اليوم" },
         translateFailed: "تعذّرت الترجمة هذه المرة. اضغط على «ترجم مجددًا».",
         searchLanguage: "ابحث عن لغة",

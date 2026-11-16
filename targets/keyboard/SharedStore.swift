@@ -29,6 +29,32 @@ struct SharedSettings: Decodable {
     var apiUrl: String?
     /// When the spice level was last changed in the app (ms); the keyboard's own pick wins if newer.
     var spiceAt: Double?
+    /// The texting style picked in the app (the keyboard's Settings panel shows and changes it).
+    var textingStyle: TextingStyleChoice?
+    /// When the app wrote these settings (ms): a change made in the keyboard after it wins.
+    var at: Double?
+}
+
+/// The texting style, as the app and the server keep it.
+struct TextingStyleChoice: Codable, Equatable {
+    /// "haha" or "lol".
+    var laugh: String
+    var emojis: Bool
+    /// "long" or "short".
+    var length: String
+    /// "sweet" or "chaotic".
+    var vibe: String
+
+    static let standard = TextingStyleChoice(laugh: "haha", emojis: true, length: "short", vibe: "sweet")
+}
+
+/// Writing languages and texting style changed in the keyboard's Settings panel, and when (ms).
+/// Saved in the keyboard's own storage (so they work without Full Access) and in the App Group
+/// (with Full Access), where the app takes them when it opens (`adoptKeyboardEditsIfNewer`).
+struct KeyboardEdits: Codable, Equatable {
+    var writingLanguages: [String]?
+    var textingStyle: TextingStyleChoice?
+    var at: Double
 }
 
 /// Sassy's spice level as picked in the keyboard (the chips in the replies header), and when (ms).
@@ -106,6 +132,9 @@ enum SharedStore {
     private static let aiConsentKey = "flittry.aiConsentKeyboard"
     /// Sassy's spice picked in the keyboard (the app reads it: `getKeyboardSpice`).
     private static let spiceKey = "flittry.spiceKeyboard"
+    private static let editsKey = "flittry.keyboardEdits"
+    /// The keyboard's own appearance (Settings panel): "device", "light" or "dark". Its own storage only.
+    private static let appearanceKey = "flittry.keyboardAppearance"
 
     private static var defaults: UserDefaults? {
         guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) != nil else { return nil }
@@ -165,6 +194,45 @@ enum SharedStore {
         guard let data = try? JSONEncoder().encode(choice), let json = String(data: data, encoding: .utf8) else { return }
         UserDefaults.standard.set(json, forKey: spiceKey)
         defaults?.set(json, forKey: spiceKey)
+    }
+
+    /// The changes made in the keyboard's Settings panel: the newest of its own storage and the App Group.
+    static func keyboardEdits() -> KeyboardEdits? {
+        [defaults?.string(forKey: editsKey), UserDefaults.standard.string(forKey: editsKey)]
+            .compactMap { $0?.data(using: .utf8) }
+            .compactMap { try? JSONDecoder().decode(KeyboardEdits.self, from: $0) }
+            .max { $0.at < $1.at }
+    }
+
+    /// Saves a change from the Settings panel (the other field kept as it was).
+    static func saveEdits(writingLanguages: [String]? = nil, textingStyle: TextingStyleChoice? = nil, settings: SharedSettings?) {
+        let current = keyboardEdits()
+        let edits = KeyboardEdits(
+            writingLanguages: writingLanguages ?? current?.writingLanguages ?? settings?.writingLanguages,
+            textingStyle: textingStyle ?? current?.textingStyle ?? settings?.textingStyle,
+            at: Date().timeIntervalSince1970 * 1000
+        )
+        guard let data = try? JSONEncoder().encode(edits), let json = String(data: data, encoding: .utf8) else { return }
+        UserDefaults.standard.set(json, forKey: editsKey)
+        defaults?.set(json, forKey: editsKey)
+    }
+
+    /// The writing languages to type with: the keyboard's own change if it's newer than the app's settings.
+    static func writingLanguages(settings: SharedSettings?) -> [String]? {
+        if let edits = keyboardEdits(), let codes = edits.writingLanguages, !codes.isEmpty, edits.at > (settings?.at ?? 0) { return codes }
+        return settings?.writingLanguages
+    }
+
+    /// The texting style: the keyboard's own change if it's newer than the app's settings.
+    static func textingStyle(settings: SharedSettings?) -> TextingStyleChoice? {
+        if let edits = keyboardEdits(), let style = edits.textingStyle, edits.at > (settings?.at ?? 0) { return style }
+        return settings?.textingStyle
+    }
+
+    /// The keyboard's appearance picked in its Settings panel ("device", "light", "dark").
+    static var appearance: String {
+        get { UserDefaults.standard.string(forKey: appearanceKey) ?? "device" }
+        set { UserDefaults.standard.set(newValue, forKey: appearanceKey) }
     }
 
     /// Tells the app the keyboard opened, and whether it has Full Access (shown on the keyboard
