@@ -604,3 +604,4 @@ A static site, separate from the app: Astro + React, the hero drawn with Three.j
 - 2026-11-16 — Expo SDK 58 patch updates (21 packages, `npx expo install --fix`); expo-doctor 20/20. Needs a new dev build.
 - 2026-11-16 — Smart typing step 2: auto-correct switch in the keyboard's Settings panel (off by default; on: fix on space, delete to undo), built-in Darija/Arabizi list so they're never fixed (`LocalWords.swift`), 144 keyboard checks.
 - 2026-11-16 — Emoji keyboard: two-tone skin picker for the 19 two-person emojis (Apple's way: a tone per person, preview, tap to type; remembered per emoji); emoji data regenerated with the 25 versions each.
+- 2026-11-16 — Follow Flittry page uses the networks' own round badges (Instagram and TikTok cut from `design/social-media-badegs.png`, X from Houcine's official logo; `design/social/`, ImageKit `/flittry/social`), with an edge on dark pages.

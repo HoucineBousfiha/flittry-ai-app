@@ -15,11 +15,11 @@ const handle = (url: string) => {
   const path = new URL(url).pathname.replace(/^\/+|\/+$/g, '').split('/')[0] ?? '';
   return path ? (path.startsWith('@') ? path : `@${path}`) : new URL(url).hostname;
 };
-const stroke = (d: string) => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+/** The networks, with their round badges (ImageKit `/flittry/social`). */
 const NETWORKS = [
-  { id: 'instagram', name: 'Instagram', url: SITE.social.instagram, icon: stroke('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.6" fill="currentColor"/>') },
-  { id: 'tiktok', name: 'TikTok', url: SITE.social.tiktok, icon: stroke('<path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 4c.4 2.6 2.2 4.4 5 4.6"/>') },
-  { id: 'x', name: 'X', url: SITE.social.x, icon: stroke('<path d="M5 4.5 19 19.5M19 4.5 5 19.5"/>') },
+  { id: 'instagram', badge: 'instagram', name: 'Instagram', url: SITE.social.instagram },
+  { id: 'tiktok', badge: 'tiktok', name: 'TikTok', url: SITE.social.tiktok },
+  { id: 'x', badge: 'x-logo', name: 'X', url: SITE.social.x },
 ];
 const anyLive = NETWORKS.some((n) => n.url);
 ---
@@ -41,7 +41,7 @@ const anyLive = NETWORKS.some((n) => n.url);
             n.url ? (
               <li>
                 <a class="follow__card glass" href={n.url} rel="noopener" target="_blank">
-                  <span class="follow__icon" set:html={n.icon} />
+                  <img class="follow__badge" src={IMG.social(n.badge, 160)} alt="" width="72" height="72" loading="lazy" />
                   <span class="follow__name">{n.name}</span>
                   <span class="follow__handle">{handle(n.url)}</span>
                   <span class="key key--small follow__cta">{f.open}</span>
@@ -50,7 +50,7 @@ const anyLive = NETWORKS.some((n) => n.url);
             ) : (
               <li>
                 <div class="follow__card glass" aria-label={`${n.name}, ${f.soon}`}>
-                  <span class="follow__icon" set:html={n.icon} />
+                  <img class="follow__badge" src={IMG.social(n.badge, 160)} alt="" width="72" height="72" loading="lazy" />
                   <span class="follow__name">{n.name}</span>
                   <span class="follow__soon">{f.soon}</span>
                 </div>

@@ -77,6 +77,9 @@ const files = [
   // The 3D tool icons (Rewrite, Translate, Moods, Shorten, Expand, Settings), cut by
   // scripts/make-keyboard-option-icons.py; the app's Write screen shows them
   ...['rewrite', 'translate', 'moods', 'shorten', 'expand', 'settings'].map((n) => [`design/keybaord-options-icons/cut/${n}.png`, '/flittry/tools', `${n}.png`]),
+  // Social badges for the website's Follow Flittry page (Instagram and TikTok cut from
+  // design/social-media-badegs.png; X from Houcine's official logo).
+  ...['instagram', 'tiktok', 'x-logo'].map((n) => [`design/social/${n}.png`, '/flittry/social', `${n}.png`]),
   // The website's link preview (WhatsApp, iMessage…): 1200×630, one per language.
   ...['en', 'fr', 'ar'].map((l) => [`design/share/share-${l}.png`, '/flittry/share', `share-${l}.png`]),
   ['design/Flittry Logo Kit/wordmark/flittry-wordmark-flat.png', '/flittry/brand', 'wordmark.png'],
