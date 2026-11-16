@@ -267,7 +267,7 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 - [ ] Deploy the API routes to EAS Hosting, only once the app is stable (then: the webhook URL in RevenueCat, `APP_ATTEST_REQUIRED=true`, the real website address)
 - [ ] EAS build profiles (development, preview, production)
 - [ ] `SENTRY_AUTH_TOKEN` set as an EAS secret so release builds upload source maps + dSYMs
-- [ ] App Store: 18+ rating, screenshots, description, review notes (4.4.1, Full Access)
+- [~] App Store: 18+ rating, screenshots, description, review notes (4.4.1, Full Access). Screenshots done (EN/FR/AR, `marketing/app-store-screenshots`, 1206×2622; to check the size App Store Connect accepts, else re-render at 1320×2868; FR/AR copy to read by a native speaker)
 - [ ] TestFlight release
 
 ## M12 — Website (`website/`)
@@ -578,3 +578,4 @@ A static site, separate from the app: Astro + React, the hero drawn with Three.j
 - 2026-11-16 — Plan synced with the app (Houcine): Decisions updated (keyboard and smart typing, EAS Hosting, build order, custom moods locked, paywall and success screen) and three new rows (domain and email, abuse protection, notifications); paywall and success-screen tasks and the website's address brought up to date; "Always Use HTTPS" added as a task.
 - 2026-11-16 — "Always Use HTTPS" turned on in Cloudflare (Houcine): http://flittry.com and www now redirect to https (checked).
 - 2026-11-16 — Keyboard feel and faster replies (Houcine, branch `feat/keyboard-solid`): drift-proof taps, two-thumb typing in order, no edge-gesture delay, no per-key repaint, keys reused on language switch, key click; replies: connection warmed in the keyboard, parallel lookups and the record after the answer on the server, prompt cache key. AI, prompt and format unchanged. `expo-server` added as a direct dependency (for `deferTask`).
+- 2026-11-16 — App Store screenshots (Houcine): five frames on one shared night-sky background (`marketing/app-store-screenshots/source/en.html`, rendered by `render.sh`), laurel "Rizz on Demand" on the first; French and Arabic built from it by `build-locales.py` (Arabic mirrored right to left, frames in right-to-left order).
