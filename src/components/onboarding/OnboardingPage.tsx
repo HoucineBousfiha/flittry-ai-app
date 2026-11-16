@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, View, type ViewStyle } from 'react-native';
 
+import { usePathname } from 'expo-router';
+
 import { useT } from '@/i18n';
 
 import { PrimaryButton, TextLink } from './Buttons';
@@ -69,8 +71,13 @@ export function OnboardingPage({
   // and the outgoing page must not shift while it slides away.
   const currentStep = useStepNumber();
   const [step] = useState(currentStep);
+  const [path] = useState(usePathname());
   useEffect(() => {
-    if (step >= 1) track('onboarding_step_viewed', { step: STEPS[step - 1].replace('/onboarding/', ''), index: step });
+    if (step < 1) return;
+    const name = STEPS[step - 1].replace('/onboarding/', '');
+    // Screen 10 has four versions (the tricky-text answer picks one): say which one was seen.
+    const version = name === 'left-on-read' ? (['overthinking', 'reply-too-fast', 'left-on-read', 'glow-up'] as const).find((v) => path.endsWith(`/${v}`)) : undefined;
+    track('onboarding_step_viewed', version ? { step: name, index: step, version } : { step: name, index: step });
     // Once per page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

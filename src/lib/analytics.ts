@@ -22,7 +22,8 @@ export type PaywallFrom = 'onboarding' | 'settings' | 'limit' | 'tool' | 'mood' 
 
 /** Every event Flittry may send, and exactly what each one carries. */
 export type Events = {
-  onboarding_step_viewed: { step: string; index: number };
+  /** `version`: only on screen 10, which of its four versions the tricky-text answer opened. */
+  onboarding_step_viewed: { step: string; index: number; version?: 'overthinking' | 'reply-too-fast' | 'left-on-read' | 'glow-up' };
   onboarding_completed: Record<string, never>;
   /** Screen 9: which tricky-text answer (it picks screen 10's version and the persona). */
   onboarding_tricky_answered: { answer: string };
@@ -39,6 +40,8 @@ export type Events = {
   free_limit_reached: { where: 'app' };
   /** An AI tool used in the app's Write sheet: which one, which mood (Flittry's or "custom"), how it went. */
   ai_tool_used: { tool: string; mood: string; outcome: string };
+  /** A mood picked: one of Flittry's five, or "custom" for the user's own (never its name), and where. */
+  mood_picked: { mood: string; where: 'onboarding' | 'home' | 'moods' | 'settings' | 'write' };
 };
 
 const KEY = 'flittry.usageData';

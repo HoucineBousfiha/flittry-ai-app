@@ -23,6 +23,7 @@ import { openMoodCreator } from '@/lib/purchases';
 import { useCustomMoods, type CustomMood } from '@/lib/customMoods';
 import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 import { Text } from '@/components/AppText';
+import { track } from '@/lib/analytics';
 
 /**
  * Your moods (Home → "See all"): the five Flittry moods, for everyone (tap one to make it the
@@ -168,6 +169,7 @@ function FlittryMoodRow({ mood, selected, locked, divider }: { mood: MoodId; sel
     if (selected) return;
     Haptics.selectionAsync().catch(() => {});
     saveAndSync({ mood });
+    track('mood_picked', { mood, where: 'moods' });
   };
   return (
     <Pressable

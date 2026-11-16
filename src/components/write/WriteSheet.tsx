@@ -231,8 +231,14 @@ export function WriteSheet({ initialText = '', initialMode = 'their', onClose }:
                   customId={customId}
                   custom={customMoods.filter((m) => !m.locked)}
                   adult={answers.adult}
-                  onPick={(m) => choose({ mood: m, customId: null })}
-                  onPickCustom={(m) => choose({ mood: m.mascot as MoodId, customId: m.id })}
+                  onPick={(m) => {
+                    track('mood_picked', { mood: m, where: 'write' });
+                    choose({ mood: m, customId: null });
+                  }}
+                  onPickCustom={(m) => {
+                    track('mood_picked', { mood: 'custom', where: 'write' });
+                    choose({ mood: m.mascot as MoodId, customId: m.id });
+                  }}
                 />
                 {mood === 'sassy' && !customId && answers.adult && <SpiceRow value={answers.spice} onPick={pickSpice} />}
               </Animated.View>
