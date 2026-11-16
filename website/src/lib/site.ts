@@ -26,6 +26,8 @@ export const IMG = {
   icon: (scheme: 'light' | 'dark', w = 160) => ik(`/flittry/brand/app-icon${scheme === 'dark' ? '-dark' : ''}.png`, w),
   mascot: (id: string, w = 480) => ik(`/flittry/mascots/${id}.png`, w),
   face: (id: string, w = 160) => ik(`/flittry/faces/${id}.png`, w),
+  /** The keyboard's tool icons (3D), the same ones the app and keyboard use. */
+  tool: (id: string, w = 240) => ik(`/flittry/tools/${id}.png`, w),
   /** The link preview card (1200×630, design/share, one per language): JPEG, ~80 KB, for WhatsApp, iMessage, X… */
   share: (lang: 'en' | 'fr' | 'ar') => `${IMAGEKIT}/flittry/share/share-${lang}.png?tr=f-jpg,q-85,w-1200&v=6`,
 };

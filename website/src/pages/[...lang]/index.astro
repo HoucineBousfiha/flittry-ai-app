@@ -118,6 +118,17 @@ const labText = { moods: t.moods.map(({ name, voice, tagline }) => ({ name, voic
         <h2 class="h2">{t.tools.h2}</h2>
         <p class="lede">{t.tools.lede}</p>
       </div>
+      <ul class="tools3d">
+        {
+          t.tools.featured.map((tool) => (
+            <li class="tool3d glass">
+              <img src={IMG.tool(tool.icon, 240)} alt="" width="104" height="104" loading="lazy" />
+              <h3 class="h3">{tool.t}</h3>
+              <p>{tool.d}</p>
+            </li>
+          ))
+        }
+      </ul>
       <ul class="tools">
         {
           t.tools.items.map((tool) => (

@@ -71,13 +71,18 @@ export const en = {
     eyebrow: 'In your keyboard',
     h2: 'Everything a reply needs, right above your keys.',
     lede: 'Tap the grid button in the Flittry field and the tools open over a soft blur of your keyboard. Each one does one thing, in one tap.',
-    items: [
-      { icon: 'paste', t: 'Paste in one tap', d: 'Copy a message in any app. A Paste button lights up in the Flittry field, so there is nothing to long-press.' },
+    /** The keyboard's main tools, with their 3D icons (design/keybaord-options-icons, on ImageKit at /flittry/tools). */
+    featured: [
       { icon: 'rewrite', t: 'Rewrite', d: 'Typed something that sounds off? Flittry rewrites it in your mood. Keep it, change it, or try again.' },
       { icon: 'translate', t: 'Translate', d: 'A message in another language? Flittry spots which one and shows it in yours.' },
-      { icon: 'length', t: 'Shorten and Expand', d: 'A paragraph down to one line, or three words up to a real message. Same meaning, the length you want.' },
+      { icon: 'shorten', t: 'Shorten', d: 'A paragraph down to one line. Same meaning, fewer words.' },
+      { icon: 'expand', t: 'Expand', d: 'Three words up to a real message, still in your voice.' },
+      { icon: 'moods', t: 'Create your mood', d: 'Make a mood that sounds like you. It sits next to the five in the Moods panel, one tap away.' },
+      { icon: 'settings', t: 'Settings in your keyboard', d: 'Light or dark, your writing languages and your texting style, changed without leaving the chat. Everything else is in the app.' },
+    ],
+    items: [
+      { icon: 'paste', t: 'Paste in one tap', d: 'Copy a message in any app. A Paste button lights up in the Flittry field, so there is nothing to long-press.' },
       { icon: 'again', t: 'New replies in a tap', d: 'None of the three feel right? Tap the circling arrows and Flittry writes three more.' },
-      { icon: 'moods', t: 'All your moods', d: 'The five and your own, in one panel. Tap one and your space bar switches to it.' },
       { icon: 'order', t: 'Your space bar, your order', d: 'Choose the moods you slide between, up to five, and drag them in the order you like. Restore the original five any time.' },
       { icon: 'flag', t: 'A flag on every answer', d: 'A reply or a translation that is wrong or out of line? Flag it with a reason. It goes straight to the developer.' },
     ],
@@ -85,9 +90,9 @@ export const en = {
   translateSec: {
     eyebrow: 'Translate',
     h2: 'A message in a language you don’t speak? Read it, then answer it.',
-    lede: 'Paste it and tap Translate. Flittry recognises the language on your iPhone, Arabizi included, and shows the message in yours.',
+    lede: 'Paste it and tap Translate. Flittry recognises the language on your iPhone and shows the message in yours.',
     points: [
-      { t: 'Knows the language', d: 'French, Spanish, Darija in Latin letters: the language is spotted for you, and you can change it in a tap.' },
+      { t: 'Knows the language', d: 'French, Spanish, Arabic: the language is spotted for you, and you can change it in a tap.' },
       { t: 'Listen and copy', d: 'Hear the translation in your iPhone’s own voice, or copy it with one tap and a green check.' },
       { t: 'Then reply', d: '“Reply to this message” and Flittry writes your answer in the mood you picked.' },
     ],
@@ -151,7 +156,7 @@ export const en = {
       { q: 'Why does the Flittry keyboard ask for Full Access?', a: ['An iPhone keyboard has no internet connection unless you allow Full Access. Flittry needs one for a single job: sending the message you paste to our server, so the reply or the translation can be written.', 'iOS also ties the Paste button, copying and vibrations to Full Access. Typing works without it: letters, emoji and every language layout stay on your iPhone either way.'] },
       { q: 'Does Flittry read what I type?', a: ['No. What you type on the keys never leaves your iPhone. Flittry only sees a message when you paste it and ask for a reply or a translation, and it is not saved afterwards.', 'The Paste button only checks that something was copied. The text itself is read when you tap Paste.'] },
       { q: 'Do I need an account?', a: ['No. Flittry works from the first launch. An account (Apple, Google or email) is optional: it keeps your settings and your own moods if you change iPhone.'] },
-      { q: 'Which languages does Flittry speak?', a: ['The app is in English, French and Arabic, with full right-to-left layouts. The keyboard types in twenty languages, and you can keep up to three ready on the language key.', 'Replies come back in the language of the message you pasted, including Arabic dialects and Arabizi.'] },
+      { q: 'Which languages does Flittry speak?', a: ['The app is in English, French and Arabic, with full right-to-left layouts. The keyboard types in twenty languages, and you can keep up to three ready on the language key.', 'Replies come back in the language of the message you pasted.'] },
       { q: 'Can Flittry translate a message?', a: ['Yes. Paste the message, open the tools and tap Translate. Flittry spots the language on your iPhone, shows the message in yours, and can read it aloud or copy it.', 'From there, “Reply to this message” writes your answer in the mood you chose.'] },
       { q: 'Can I choose which moods are on the space bar?', a: ['Yes. In the app, open Your moods and tap Order moods. In the keyboard, open Moods and tap Order. Pick up to five, your own included, drag them in the order you like, and Restore brings back the original five.'] },
       { q: 'Who can use Sassy?', a: ['Sassy is the flirty mood, so it is for adults only. You confirm you are 18 or older once, and you set how spicy it gets. It stays suggestive, never explicit.'] },
@@ -170,7 +175,7 @@ export const en = {
       { title: 'You stay the author', body: 'Flittry suggests, and you decide. Every reply lands in your text field first, where you can change it, shorten it or throw it away. Nothing is ever sent for you.' },
       { title: 'Private by design', body: 'What you type stays on your iPhone. The one message you paste is used to write its reply and is not saved. No ads, and no selling of data.' },
       { title: 'Playful, not pushy', body: 'Five mascots, one gesture, a few replies to choose from. Flittry is free to start, works without an account, and tells you clearly before a trial ends.' },
-      { title: 'Made for more than English', body: 'The app speaks English, French and Arabic, with real right-to-left layouts. Replies follow the language of the chat, dialects included, and Translate turns the messages you can’t read into your language.' },
+      { title: 'Made for more than English', body: 'The app speaks English, French and Arabic, with real right-to-left layouts. Replies follow the language of the chat, and Translate turns the messages you can’t read into your language.' },
     ],
     whoEyebrow: 'Who builds Flittry',
     whoH2: 'One developer, in Casablanca.',
