@@ -125,6 +125,49 @@ async function call(path: string, init: RequestInit & { token?: string; clerk?: 
   return response.status === 204 ? null : response.json();
 }
 
+/** Called after the token was replaced (signed-in users re-link the iPhone: `src/lib/auth.tsx`). */
+const tokenResetListeners = new Set<() => void>();
+export function onTokenReset(listener: () => void) {
+  tokenResetListeners.add(listener);
+  return () => {
+    tokenResetListeners.delete(listener);
+  };
+}
+
+let recovering: Promise<void> | null = null;
+
+/**
+ * The server no longer knows the saved token (the account was deleted on another iPhone, the
+ * database was reset…). One recovery for everything that hit it at once: a fresh guest, the saved
+ * answers sent again, and signed-in users re-linked to their account. The keyboard reads the new
+ * token from the shared Keychain by itself. (2026-11-16: before, only onboarding recovered.)
+ */
+function recoverToken(): Promise<void> {
+  recovering ??= (async () => {
+    await deleteToken();
+    await ensureGuest();
+    if (isOnboardingDone()) {
+      markNeedsSync();
+      syncWithBackend();
+    }
+    tokenResetListeners.forEach((listener) => listener());
+  })().finally(() => {
+    recovering = null;
+  });
+  return recovering;
+}
+
+/** A request with the guest token; an unknown token is recovered once and the request tried again. */
+async function authed(path: string, init: RequestInit & { clerk?: string } = {}) {
+  try {
+    return await call(path, { ...init, token: await ensureGuest() });
+  } catch (error) {
+    if (!(error instanceof UnauthorizedError)) throw error;
+    await recoverToken();
+    return call(path, { ...init, token: await ensureGuest() });
+  }
+}
+
 let creatingGuest: Promise<string> | null = null;
 
 /** The guest token, creating the silent guest account the first time. */
@@ -146,8 +189,7 @@ function ensureGuest(): Promise<string> {
  * needed. Throws on any failure or when `signal` aborts: the caller then shows its own text.
  */
 export async function postAi<T>(path: string, body: unknown, signal: AbortSignal): Promise<T> {
-  const token = await ensureGuest();
-  return (await call(path, { method: 'POST', token, body: JSON.stringify(body), signal })) as T;
+  return (await authed(path, { method: 'POST', body: JSON.stringify(body), signal })) as T;
 }
 
 /** The user's plan today, from `GET /api/plan` (their id, Plus, uses left). */
@@ -159,7 +201,7 @@ export type RemotePlan = { userId: string; plus: boolean; used: number; limit: n
  */
 export async function fetchPlan(refresh = false): Promise<RemotePlan | null> {
   try {
-    return (await call(`/api/plan${refresh ? '?refresh=1' : ''}`, { token: await ensureGuest() })) as RemotePlan;
+    return (await authed(`/api/plan${refresh ? '?refresh=1' : ''}`)) as RemotePlan;
   } catch {
     return null;
   }
@@ -168,7 +210,7 @@ export async function fetchPlan(refresh = false): Promise<RemotePlan | null> {
 /** A one-time App Attest challenge for this iPhone (`src/lib/appAttest.ts`). Null when unavailable. */
 export async function fetchAttestChallenge(): Promise<string | null> {
   try {
-    return ((await call('/api/attest/challenge', { token: await ensureGuest() })) as { challenge: string }).challenge;
+    return ((await authed('/api/attest/challenge')) as { challenge: string }).challenge;
   } catch {
     return null;
   }
@@ -177,7 +219,7 @@ export async function fetchAttestChallenge(): Promise<string | null> {
 /** Sends Apple's attestation. `ok`; `invalid` (Apple's answer or the challenge was refused); `retry` (offline, server). */
 export async function sendAttestation(keyId: string, attestation: string, challenge: string): Promise<'ok' | 'invalid' | 'retry'> {
   try {
-    await call('/api/attest', { method: 'POST', token: await ensureGuest(), body: JSON.stringify({ keyId, attestation, challenge }) });
+    await authed('/api/attest', { method: 'POST', body: JSON.stringify({ keyId, attestation, challenge }) });
     return 'ok';
   } catch (error) {
     return error instanceof BackendError && error.status === 400 ? 'invalid' : 'retry';
@@ -279,7 +321,7 @@ export async function unregisterPushToken(pushToken: string) {
 
 async function pushTokenCall(method: 'PUT' | 'DELETE', pushToken: string) {
   try {
-    await call('/api/push-token', { method, token: await ensureGuest(), body: JSON.stringify({ token: pushToken }) });
+    await authed('/api/push-token', { method, body: JSON.stringify({ token: pushToken }) });
     return true;
   } catch {
     return false;
@@ -304,7 +346,7 @@ export type InboxNotification = {
 
 /** The notifications inbox, newest first. Throws when offline or the backend can't be reached. */
 export async function fetchNotifications(): Promise<InboxNotification[]> {
-  const { notifications } = await call('/api/notifications', { token: await ensureGuest() });
+  const { notifications } = await authed('/api/notifications');
   return notifications as InboxNotification[];
 }
 
@@ -320,7 +362,7 @@ export async function deleteNotifications(id?: string) {
 
 async function inboxCall(method: 'PATCH' | 'DELETE', id?: string) {
   try {
-    await call('/api/notifications', { method, token: await ensureGuest(), body: JSON.stringify(id ? { id } : {}) });
+    await authed('/api/notifications', { method, body: JSON.stringify(id ? { id } : {}) });
     return true;
   } catch {
     return false;
@@ -333,7 +375,7 @@ async function inboxCall(method: 'PATCH' | 'DELETE', id?: string) {
  */
 export async function linkAccount(clerkSessionToken: string) {
   try {
-    await call('/api/account/link', { method: 'POST', token: await ensureGuest(), clerk: clerkSessionToken });
+    await authed('/api/account/link', { method: 'POST', clerk: clerkSessionToken });
     return true;
   } catch {
     return false;
