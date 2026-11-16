@@ -5,7 +5,7 @@
  * its own receipt; this is Flittry's summary. Rendered here; sent by `send-subscription-email`.
  */
 
-export type SubscriptionEmailKind = 'started' | 'renewed' | 'cancelled' | 'ended' | 'resumed' | 'restored' | 'changed' | 'payment_failed';
+export type SubscriptionEmailKind = 'started' | 'renewed' | 'cancelled' | 'ended' | 'resumed' | 'restored' | 'changed' | 'payment_failed' | 'linked';
 
 /** What the webhook event says about the purchase (no personal data). */
 export type SubscriptionDetails = {
@@ -66,6 +66,7 @@ const T = {
       resumed: { subject: 'Flittry Plus will keep going', title: 'Renewal is back on', body: 'Your Flittry Plus will renew as usual. Nothing else to do.' },
       restored: { subject: 'Flittry Plus is back on this account', title: 'Flittry Plus restored', body: 'Your subscription is active on this account again.' },
       changed: { subject: 'Your Flittry Plus plan changed', title: 'New plan', body: 'Your Flittry Plus plan has changed. Here are the new details.' },
+      linked: { subject: 'Your Flittry Plus receipts will come here 💜', title: 'Flittry Plus is on your account', body: 'You signed in, so your Flittry Plus receipts and notices will now come to this email. Here is your plan.' },
       payment_failed: { subject: 'Action needed: your Flittry Plus payment', title: 'Your payment didn’t go through', body: 'Apple couldn’t charge your payment method. Update it in iPhone Settings → your name → Payment & Shipping to keep Flittry Plus.' },
     },
     test: '[Test] ',
@@ -86,6 +87,7 @@ const T = {
       resumed: { subject: 'Flittry Plus continue', title: 'Renouvellement réactivé', body: 'Ton Flittry Plus se renouvellera comme d’habitude. Rien d’autre à faire.' },
       restored: { subject: 'Flittry Plus est de retour sur ce compte', title: 'Flittry Plus restauré', body: 'Ton abonnement est de nouveau actif sur ce compte.' },
       changed: { subject: 'Ton offre Flittry Plus a changé', title: 'Nouvelle offre', body: 'Ton offre Flittry Plus a changé. Voici le nouveau détail.' },
+      linked: { subject: 'Tes reçus Flittry Plus arriveront ici 💜', title: 'Flittry Plus est sur ton compte', body: 'Tu t’es connecté : tes reçus et avis Flittry Plus arriveront désormais à cette adresse. Voici ton offre.' },
       payment_failed: { subject: 'Action requise : ton paiement Flittry Plus', title: 'Ton paiement n’est pas passé', body: 'Apple n’a pas pu débiter ton moyen de paiement. Mets-le à jour dans Réglages de l’iPhone → ton nom → Paiement et livraison pour garder Flittry Plus.' },
     },
     test: '[Test] ',
@@ -106,6 +108,7 @@ const T = {
       resumed: { subject: 'سيستمر Flittry Plus', title: 'عاد التجديد', body: 'سيتجدد Flittry Plus كالمعتاد. لا شيء آخر لتفعله.' },
       restored: { subject: 'عاد Flittry Plus إلى هذا الحساب', title: 'تمت استعادة Flittry Plus', body: 'اشتراكك مفعّل من جديد على هذا الحساب.' },
       changed: { subject: 'تغيّرت خطة Flittry Plus', title: 'خطة جديدة', body: 'تغيّرت خطة Flittry Plus الخاصة بك. إليك التفاصيل الجديدة.' },
+      linked: { subject: 'ستصلك إيصالات Flittry Plus هنا 💜', title: 'أصبح Flittry Plus على حسابك', body: 'سجّلت الدخول، لذا ستصلك إيصالات Flittry Plus وإشعاراته على هذا البريد من الآن. إليك خطتك.' },
       payment_failed: { subject: 'إجراء مطلوب: دفع Flittry Plus', title: 'لم تتم عملية الدفع', body: 'لم تتمكن Apple من الخصم من وسيلة الدفع. حدّثها في إعدادات iPhone ← اسمك ← الدفع والشحن للاحتفاظ بـ Flittry Plus.' },
     },
     test: '[تجربة] ',

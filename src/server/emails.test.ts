@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { POST as createGuest } from '@/app/api/guest+api';
 import { POST as postWebhook } from '@/app/api/webhooks/revenuecat+api';
 
-import { sendSubscriptionEmail } from './actions';
+import { sendLinkedPlusEmail, sendSubscriptionEmail } from './actions';
 import { emailKindOf, renderSubscriptionEmail, type SubscriptionDetails } from './emails/subscription';
-import { users } from './schema';
+import { subscriptions, users } from './schema';
 import { getDb } from './testDb';
 import { sent } from './testInngest';
 
@@ -121,5 +121,34 @@ describe('the webhook hands each moment to the email run', () => {
     expect(response.status).toBe(200);
     const mail = sent.slice(before).find((e) => e.name === 'flittry/subscription.email-requested') as { id?: string; data: Record<string, unknown> } | undefined;
     expect(mail).toMatchObject({ id: 'rc-mail-evt-renew-1', data: { userId, kind: 'renewed', details: { productId: 'flittry_plus_weekly', price: 0.99, currency: 'USD', sandbox: true } } });
+  });
+});
+
+describe('first sign-in with Plus active: "your receipts will come here"', () => {
+  const ok = () => vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response('{"id":"e2"}', { status: 200 }));
+  async function account(clerkUserId: string, plus: boolean) {
+    const userId = await newUser(`${clerkUserId}@example.com`);
+    await getDb().update(users).set({ clerkUserId }).where(eq(users.id, userId));
+    if (plus) await getDb().insert(subscriptions).values({ userId, status: 'active', productId: 'flittry_plus_weekly', expiresAt: new Date(Date.UTC(2026, 10, 23, 12)) });
+    return userId;
+  }
+
+  it('sends the welcome email with the plan and next renewal, once per account', async () => {
+    const userId = await account('user_linked_plus', true);
+    const send = ok();
+    expect(await sendLinkedPlusEmail('user_linked_plus', send as typeof fetch)).toMatchObject({ sent: true });
+    const [, init] = send.mock.calls[0];
+    expect((init!.headers as Record<string, string>)['Idempotency-Key']).toBe(`rc-mail-link-${userId}`);
+    const body = JSON.parse(init!.body as string);
+    expect(body.subject).toBe('Your Flittry Plus receipts will come here 💜');
+    expect(body.text).toContain('Flittry Plus · Weekly');
+    expect(body.text).toContain('Next renewal: November 23, 2026');
+  });
+
+  it('nothing without active Plus', async () => {
+    await account('user_linked_free', false);
+    const send = ok();
+    expect(await sendLinkedPlusEmail('user_linked_free', send as typeof fetch)).toMatchObject({ sent: false, reason: 'no_plus' });
+    expect(send).not.toHaveBeenCalled();
   });
 });

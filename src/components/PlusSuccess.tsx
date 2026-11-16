@@ -1,15 +1,18 @@
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PrimaryButton } from '@/components/onboarding/Buttons';
+import { AuthSheet } from '@/components/auth/AuthSheet';
+import { PrimaryButton, TextLink } from '@/components/onboarding/Buttons';
 import { GlassCard } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { useT } from '@/i18n';
+import { useAccount } from '@/lib/auth';
 import { successArtUri, successBgUri, type SuccessArt } from '@/lib/imagekit';
 import { Fonts, useTheme } from '@/theme';
 
@@ -29,6 +32,9 @@ export function PlusSuccess({ onContinue }: { onContinue: () => void }) {
   const ob = useOB();
   const tr = useT();
   const insets = useSafeAreaInsets();
+  // A guest just bought Plus: an invitation to sign in (receipts by email, Plus on every iPhone).
+  const account = useAccount();
+  const [signIn, setSignIn] = useState(false);
 
   const features: { icon: SFSymbol; label: string }[] = [
     { icon: 'globe', label: tr.paywall.successFeatures.translate },
@@ -110,8 +116,15 @@ export function PlusSuccess({ onContinue }: { onContinue: () => void }) {
           </View>
         </View>
 
+        {!account.signedIn && (
+          <View style={{ alignItems: 'center', marginBottom: ob.s(12), gap: ob.s(2) }}>
+            <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.s(14), lineHeight: ob.s(19), color: t.ink, textAlign: 'center' }}>{tr.paywall.successSignInLine}</Text>
+            <TextLink label={tr.paywall.successSignIn} onPress={() => setSignIn(true)} underline />
+          </View>
+        )}
         <PrimaryButton label={tr.common.continue} onPress={onContinue} />
       </View>
+      {signIn && <AuthSheet visible reason="plus" onClose={() => setSignIn(false)} onSignedIn={() => setSignIn(false)} />}
     </Animated.View>
   );
 }

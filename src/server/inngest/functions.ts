@@ -1,6 +1,6 @@
 import { NonRetriableError } from 'inngest';
 
-import { countOnboardingAiCall, countUse, sendSubscriptionEmail, saveAttestedDevice, syncSubscription, deleteAccount, deleteClerkUser, deleteCustomMood, saveCustomMood, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
+import { countOnboardingAiCall, countUse, sendLinkedPlusEmail, sendSubscriptionEmail, saveAttestedDevice, syncSubscription, deleteAccount, deleteClerkUser, deleteCustomMood, saveCustomMood, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
 import { clerk, profileOf } from '../clerk';
 import { ApiError } from '../http';
 import { checkReceipts, notifyUser } from '../push';
@@ -221,7 +221,13 @@ export const linkAccountFn = inngest.createFunction(
         throw error;
       }
     });
-    return step.run('link-device', () => linkDevice(tokenHash, clerkUserId, at, profile));
+    const linked = await step.run('link-device', () => linkDevice(tokenHash, clerkUserId, at, profile));
+    // A first sign-in with Plus active: "your receipts will come here" (joining an existing account
+    // gets RevenueCat's transfer email instead).
+    if (linked.applied && 'result' in linked && linked.result === 'guest_became_account') {
+      await step.run('plus-welcome-email', () => sendLinkedPlusEmail(clerkUserId));
+    }
+    return linked;
   },
 );
 

@@ -196,7 +196,7 @@ export const plusCancelled = eventType('flittry/plus.cancelled', { schema: z.obj
 export const subscriptionEmailRequested = eventType('flittry/subscription.email-requested', {
   schema: z.object({
     userId,
-    kind: z.enum(['started', 'renewed', 'cancelled', 'ended', 'resumed', 'restored', 'changed', 'payment_failed']),
+    kind: z.enum(['started', 'renewed', 'cancelled', 'ended', 'resumed', 'restored', 'changed', 'payment_failed', 'linked']),
     eventId: z.string().min(1),
     details: z.object({
       productId: z.string().nullable(),

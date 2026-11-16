@@ -709,6 +709,8 @@ export const en = {
     nothingBody: 'No active Flittry Plus was found for this Apple ID.',
     successTitle: 'Subscription Activated!',
     successBody: 'You’re now a Flittry Plus member.',
+    successSignInLine: 'Get your receipts by email and keep Plus on all your iPhones.',
+    successSignIn: 'Sign in',
     successFeatures: {
       translate: 'Translate into 22 languages',
       replies: 'Unlimited AI replies',
@@ -860,6 +862,8 @@ export const en = {
     loginSubtitle: 'Sign in to get your Flittry back: your moods, your style and your settings.',
     saveTitle: 'Save your Flittry',
     saveSubtitle: 'Sign in to keep your moods, style and settings, even on a new phone.',
+    plusTitle: 'Keep your Flittry Plus',
+    plusSubtitle: 'Sign in to get your receipts by email and keep Plus on all your iPhones.',
     notNow: 'Not now',
     restoring: 'Getting your Flittry back…',
     restoreFailed: 'Couldn’t get your Flittry back. Check your connection and try again.',

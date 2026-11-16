@@ -404,3 +404,23 @@ export async function sendSubscriptionEmail(userId: string, kind: SubscriptionEm
   if (!response.ok) throw new Error(`Resend answered ${response.status}`);
   return { sent: true, kind, lang: email.lang };
 }
+
+/**
+ * After a first sign-in (the guest became the account): if Plus is active, the user gets a welcome
+ * email saying their receipts will now come to this address, with their plan. Skipped when Plus
+ * isn't active or there's no email. Once per account (Resend's Idempotency-Key).
+ */
+export async function sendLinkedPlusEmail(clerkUserId: string, send: typeof fetch = fetch) {
+  const account = await accountForClerkUser(clerkUserId);
+  if (!account) return { sent: false, reason: 'no_account' };
+  const [row] = await getDb().select().from(subscriptions).where(eq(subscriptions.userId, account.id)).limit(1);
+  const active = !!row && row.status !== 'none' && row.status !== 'expired' && (!row.expiresAt || row.expiresAt.getTime() > Date.now());
+  if (!active) return { sent: false, reason: 'no_plus' };
+  return sendSubscriptionEmail(
+    account.id,
+    'linked',
+    { productId: row.productId, price: null, currency: null, trial: row.status === 'trialing', purchasedAt: null, expiresAt: row.expiresAt?.getTime() ?? null, transactionId: null, sandbox: false },
+    `link-${account.id}`,
+    send,
+  );
+}
