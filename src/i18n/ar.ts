@@ -671,6 +671,7 @@ export const ar: Strings = {
     successBody: 'أصبحت الآن عضوًا في Flittry Plus.',
     successSignInLine: 'تصلك إيصالاتك بالبريد الإلكتروني وتحتفظ بـ Plus على كل أجهزة iPhone لديك.',
     successSignIn: 'تسجيل الدخول',
+    successCta: 'هيا بنا',
     successFeatures: {
       translate: 'الترجمة إلى 22 لغة',
       replies: 'ردود ذكاء اصطناعي بلا حدود',

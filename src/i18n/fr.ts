@@ -668,6 +668,7 @@ export const fr: Strings = {
     successBody: 'Tu es maintenant membre Flittry Plus.',
     successSignInLine: 'Reçois tes reçus par e-mail et garde Plus sur tous tes iPhone.',
     successSignIn: 'Se connecter',
+    successCta: 'C’est parti',
     successFeatures: {
       translate: 'Traduire dans 22 langues',
       replies: 'Réponses IA illimitées',
