@@ -110,6 +110,8 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 
 ## M3 — Keyboard: smart typing
 
+Decided with Houcine (2026-11-16), before building: **suggestions bar first**, autocorrect in a second step; autocorrect **suggests, never replaces** (the likely fix is highlighted in the bar and applied only on a tap, so slang, Darija and Arabizi are never "fixed" away; a Settings switch may turn on automatic replacement later); **all languages through Apple's spell checker** (`UITextChecker`) plus the user's own words (`UILexicon`: contacts, text shortcuts), no bundled dictionaries (small memory); the 3 suggestions **share the paste row** while a word is being typed (the paste field comes back otherwise; same keyboard height).
+
 - [ ] Auto-capitalization, double-space period
 - [ ] On-device dictionaries for EN/FR/AR
 - [ ] Autocorrect (dictionaries + `UITextChecker` + `UILexicon`)
@@ -550,3 +552,4 @@ A static site, separate from the app: Astro + React, the hero drawn with Three.j
 - 2026-11-15 — Privacy policy brought up to the app (EN/FR/AR): Write screen, Shorten/Expand, the 18+ setting, the custom-mood check, App Attest, RevenueCat's random ID, Sentry AI measures, the new reminders; PostHog and analytics claims removed until they exist. Terms checked (linked in 3 places, subscription terms complete). Hosting decided: EAS Hosting, nothing deployed until the app is stable.
 - 2026-11-16 — PostHog analytics (branch `feat/analytics`): EU project set up with Houcine (IP discarded, replay, autocapture, heatmaps and surveys off); the app sends only a typed list of events (onboarding, keyboard check, paywall and purchases, the free limit, Write sheet tools), never text, with Flittry's random id; "Share usage data" switch in Settings (on by default, EN/FR/AR); the privacy policy says so (EN/FR/AR). Needs a new dev build.
 - 2026-11-16 — Keyboard crash reports (own lightweight catcher → Sentry on the next open with Full Access, memory warnings once a day, follows the Crash reports switch) and keyboard logic tests on the Mac (`npm run test:keyboard`, 101 checks). Shift rules moved into plain logic (`ShiftState`), same behavior. Needs `npx expo prebuild -p ios` (new keyboard file).
+- 2026-11-16 — Smart typing decided (Houcine): suggestions bar first, autocorrect suggests and never replaces, all languages via Apple's spell checker + the user's lexicon (no bundled dictionaries), suggestions share the paste row.
