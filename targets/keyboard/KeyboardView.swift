@@ -712,7 +712,7 @@ final class KeyboardView: UIView {
 
     /// Translate on the message in the paste field: from its detected language into the user's
     /// own (the app's language; if the message is already in it, their other writing language,
-    /// else English, or French for an English message). Any of Flittry's 22 languages can be
+    /// else English, or French for an English message). Any of Flittry's languages can be
     /// picked; the user's writing languages come first in the list.
     private func refreshTranslate() {
         let s = strings

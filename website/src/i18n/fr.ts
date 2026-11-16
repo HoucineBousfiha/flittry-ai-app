@@ -146,7 +146,7 @@ export const fr: Dict = {
     plus: 'Plus',
     rows: [
       { label: 'Réponses IA', free: '3 par jour', plus: 'Illimité' },
-      { label: 'Traduire (22 langues)', free: false, plus: true },
+      { label: 'Traduire (+20 langues)', free: false, plus: true },
       { label: 'Réécrire, raccourcir, développer', free: false, plus: true },
       { label: 'Crée tes propres humeurs', free: false, plus: true },
       { label: 'Les 5 humeurs', free: true, plus: true },
@@ -162,7 +162,7 @@ export const fr: Dict = {
       { q: 'Pourquoi le clavier Flittry demande-t-il l’Accès complet ?', a: ['Un clavier iPhone n’a pas de connexion à Internet tant que tu n’autorises pas l’Accès complet. Flittry en a besoin pour une seule chose : envoyer à notre serveur le message que tu colles, pour écrire la réponse ou la traduction.', 'iOS lie aussi le bouton Coller, la copie et les vibrations à l’Accès complet. La saisie marche sans : lettres, emojis et toutes les dispositions de langue restent sur ton iPhone dans tous les cas.'] },
       { q: 'Flittry lit-il ce que je tape ?', a: ['Non. Ce que tu tapes sur les touches ne quitte jamais ton iPhone. Flittry ne voit un message que lorsque tu le colles et demandes une réponse ou une traduction, et il n’est pas conservé ensuite.', 'Le bouton Coller vérifie seulement que quelque chose a été copié. Le texte lui-même n’est lu que quand tu touches Coller.'] },
       { q: 'Faut-il un compte ?', a: ['Non. Flittry marche dès le premier lancement. Un compte (Apple, Google ou e-mail) est facultatif : il garde tes réglages et tes humeurs si tu changes d’iPhone.'] },
-      { q: 'Quelles langues parle Flittry ?', a: ['L’app est en anglais, en français et en arabe, avec une vraie mise en page de droite à gauche. Le clavier écrit dans vingt langues, et tu peux en garder trois sous la touche de langue.', 'Les réponses reviennent dans la langue du message collé.'] },
+      { q: 'Quelles langues parle Flittry ?', a: ['L’app est en anglais, en français et en arabe, avec une vraie mise en page de droite à gauche. Le clavier écrit dans +20 langues, et tu peux en garder trois sous la touche de langue.', 'Les réponses reviennent dans la langue du message collé.'] },
       { q: 'Flittry peut-il traduire un message ?', a: ['Oui. Colle le message, ouvre les outils et touche Traduire. Flittry reconnaît la langue sur ton iPhone, t’affiche le message dans la tienne, et peut le lire à voix haute ou le copier.', 'Ensuite, « Répondre à ce message » écrit ta réponse dans l’humeur choisie.'] },
       { q: 'Puis-je choisir les humeurs de ma barre d’espace ?', a: ['Oui. Dans l’app, ouvre Tes humeurs et touche Ordonner. Dans le clavier, ouvre Humeurs et touche Ordre. Choisis jusqu’à cinq humeurs, les tiennes comprises, glisse-les dans l’ordre que tu veux, et Rétablir ramène les cinq d’origine.'] },
       { q: 'Qui peut utiliser Rebelle ?', a: ['Rebelle est l’humeur séductrice, elle est donc réservée aux adultes. Tu confirmes une fois que tu as 18 ans ou plus, et tu règles son niveau de piquant. Elle reste suggestive, jamais explicite.'] },

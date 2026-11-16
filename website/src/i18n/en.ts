@@ -140,7 +140,7 @@ export const en = {
     rows: [
     // Same rows as the app's paywall (src/components/Paywall.tsx): all 5 moods stay free (Sassy 18+ only).
       { label: 'AI replies', free: '3 a day', plus: 'Unlimited' },
-      { label: 'Translate (22 languages)', free: false, plus: true },
+      { label: 'Translate (+20 languages)', free: false, plus: true },
       { label: 'Rewrite, shorten, expand', free: false, plus: true },
       { label: 'Create your own moods', free: false, plus: true },
       { label: 'All 5 moods', free: true, plus: true },
@@ -156,7 +156,7 @@ export const en = {
       { q: 'Why does the Flittry keyboard ask for Full Access?', a: ['An iPhone keyboard has no internet connection unless you allow Full Access. Flittry needs one for a single job: sending the message you paste to our server, so the reply or the translation can be written.', 'iOS also ties the Paste button, copying and vibrations to Full Access. Typing works without it: letters, emoji and every language layout stay on your iPhone either way.'] },
       { q: 'Does Flittry read what I type?', a: ['No. What you type on the keys never leaves your iPhone. Flittry only sees a message when you paste it and ask for a reply or a translation, and it is not saved afterwards.', 'The Paste button only checks that something was copied. The text itself is read when you tap Paste.'] },
       { q: 'Do I need an account?', a: ['No. Flittry works from the first launch. An account (Apple, Google or email) is optional: it keeps your settings and your own moods if you change iPhone.'] },
-      { q: 'Which languages does Flittry speak?', a: ['The app is in English, French and Arabic, with full right-to-left layouts. The keyboard types in twenty languages, and you can keep up to three ready on the language key.', 'Replies come back in the language of the message you pasted.'] },
+      { q: 'Which languages does Flittry speak?', a: ['The app is in English, French and Arabic, with full right-to-left layouts. The keyboard types in +20 languages, and you can keep up to three ready on the language key.', 'Replies come back in the language of the message you pasted.'] },
       { q: 'Can Flittry translate a message?', a: ['Yes. Paste the message, open the tools and tap Translate. Flittry spots the language on your iPhone, shows the message in yours, and can read it aloud or copy it.', 'From there, “Reply to this message” writes your answer in the mood you chose.'] },
       { q: 'Can I choose which moods are on the space bar?', a: ['Yes. In the app, open Your moods and tap Order moods. In the keyboard, open Moods and tap Order. Pick up to five, your own included, drag them in the order you like, and Restore brings back the original five.'] },
       { q: 'Who can use Sassy?', a: ['Sassy is the flirty mood, so it is for adults only. You confirm you are 18 or older once, and you set how spicy it gets. It stays suggestive, never explicit.'] },
