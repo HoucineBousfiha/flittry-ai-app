@@ -45,6 +45,7 @@ p.sub {{ margin-top:22px; font-size:26px; line-height:1.35; color:#e6dcff; font-
 .chips {{ margin-top:28px; display:flex; gap:10px; flex-wrap:wrap; }}
 .chip {{ font-size:19px; font-weight:800; padding:8px 16px; border-radius:999px; background:rgba(255,255,255,.14);
   border:1.5px solid rgba(255,255,255,.28); }}
+.badge {{ display:block; margin-top:34px; height:64px; {"margin-right:0; margin-left:auto;" if rtl else ""} filter: drop-shadow(0 8px 16px rgba(20,8,70,.35)); }}
 .langs {{ position:absolute; bottom:40px; {"right" if rtl else "left"}:72px; font-size:20px; font-weight:700; color:#cbb2f9; direction:ltr; unicode-bidi:isolate; }}
 .url {{ position:absolute; bottom:40px; {"left" if rtl else "right"}:64px; font-size:20px; font-weight:800; color:#fff; opacity:.9; direction:ltr; }}
 .moods {{ position:absolute; top:215px; {"left" if rtl else "right"}:40px; width:470px; display:flex; justify-content:center; align-items:flex-start; direction:ltr; }}
@@ -57,6 +58,7 @@ p.sub {{ margin-top:22px; font-size:26px; line-height:1.35; color:#e6dcff; font-
   <h1>{html.escape(t['h1'])}</h1>
   <p class="sub">{html.escape(t['sub'])}</p>
   <div class="chips">{chips}</div>
+  <img class="badge" src="file://{R}/design/share/appstore-badge-cut.png" alt="">
 </div>
 <div class="moods">{mascots}</div>
 <div class="url">flittry.com</div>
