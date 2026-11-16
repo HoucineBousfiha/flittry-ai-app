@@ -1,4 +1,3 @@
-import CoreImage
 import UIKit
 
 /// The picture of a mood, from the bundled assets: a Flittry mascot (Mascots.xcassets, its ball
@@ -20,17 +19,24 @@ struct MoodArt {
     var gray: UIImage? {
         guard let image else { return nil }
         if let cached = Self.grays.object(forKey: image) { return cached }
-        guard let input = CIImage(image: image),
-              let filter = CIFilter(name: "CIColorControls", parameters: [kCIInputImageKey: input, kCIInputSaturationKey: 0]),
-              let output = filter.outputImage,
-              let cg = Self.context.createCGImage(output, from: input.extent) else { return image }
-        let gray = UIImage(cgImage: cg, scale: image.scale, orientation: image.imageOrientation)
+        // Plain drawing, no Core Image: a CIContext sets up GPU resources (often 10-20 MB) that a
+        // keyboard, with its small memory limit, can't afford for a few faces (2026-11-16).
+        // Same look: the colors' saturation taken away, the face's own transparency kept.
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = image.scale
+        let rect = CGRect(origin: .zero, size: image.size)
+        let gray = UIGraphicsImageRenderer(size: image.size, format: format).image { _ in
+            image.draw(in: rect)
+            UIColor.gray.setFill()
+            UIRectFillUsingBlendMode(rect, .saturation)
+            image.draw(in: rect, blendMode: .destinationIn, alpha: 1)
+        }
         Self.grays.setObject(gray, forKey: image)
         return gray
     }
 
+    /// Purged by iOS on its own when memory runs short.
     private static let grays = NSCache<UIImage, UIImage>()
-    private static let context = CIContext()
 
     static func custom(_ mood: SharedCustomMood) -> MoodArt {
         if let face = mood.face, let image = UIImage(named: "face-\(face)") {
