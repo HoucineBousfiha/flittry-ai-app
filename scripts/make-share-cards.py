@@ -35,7 +35,7 @@ html,body {{ width:1200px; height:630px; overflow:hidden; }}
 body {{ position:relative; color:#fff; font-family: {"Baloo, Nunito" if rtl else "Nunito, Baloo"}, sans-serif;
   background: radial-gradient(560px 420px at {"24%" if rtl else "76%"} 48%, rgba(122,77,240,.38) 0%, rgba(122,77,240,0) 70%),
               linear-gradient(135deg, #1b1040 0%, #180e33 55%, #22134a 100%); }}
-.hero {{ position:absolute; top:142px; {"left" if rtl else "right"}:62px; width:420px;
+.hero {{ position:absolute; top:150px; {"left" if rtl else "right"}:62px; width:420px;
   filter: drop-shadow(0 24px 30px rgba(8,3,30,.55)); }}
 .left {{ position:absolute; top:58px; {"right" if rtl else "left"}:72px; width:600px; }}
 .brand {{ display:flex; align-items:center; gap:16px; direction:ltr; {"justify-content:flex-end;" if rtl else ""} }}
@@ -44,15 +44,15 @@ body {{ position:relative; color:#fff; font-family: {"Baloo, Nunito" if rtl else
 h1 {{ margin-top:34px; font-family: {"Baloo" if rtl else "Fredoka"}, sans-serif; font-weight:{"800" if rtl else "600"};
   font-size:{"64px" if rtl else "62px"}; line-height:{"1.25" if rtl else "1.05"}; letter-spacing:{"0" if rtl else "-0.5px"}; }}
 p.sub {{ margin-top:16px; font-size:26px; line-height:1.35; color:#e6dcff; font-weight:600; max-width:590px; }}
-.chips {{ margin-top:22px; display:flex; gap:8px; }}
-.feat {{ width:112px; display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; }}
+.chips {{ margin-top:26px; display:flex; gap:22px; }}
+.feat {{ min-width:84px; display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; }}
 .feat img {{ width:74px; height:74px; filter: drop-shadow(0 8px 12px rgba(20,8,70,.35)); }}
-.feat span {{ font-size:{"17px" if rtl else "16px"}; font-weight:800; line-height:1.15; color:#fff; }}
+.feat span {{ font-size:{"17px" if rtl else "16px"}; font-weight:800; line-height:1.15; color:#fff; white-space:nowrap; }}
 .chip {{ font-size:19px; font-weight:800; padding:8px 16px; border-radius:999px; background:rgba(255,255,255,.14);
   border:1.5px solid rgba(255,255,255,.28); }}
-.badge {{ display:block; margin-top:22px; height:54px; {"margin-right:0; margin-left:auto;" if rtl else ""} filter: drop-shadow(0 8px 16px rgba(20,8,70,.35)); }}
+.badge {{ position:absolute; bottom:50px; {"right" if rtl else "left"}:72px; height:54px; filter: drop-shadow(0 8px 16px rgba(20,8,70,.35)); }}
 .langs {{ position:absolute; bottom:40px; {"right" if rtl else "left"}:72px; font-size:20px; font-weight:700; color:#cbb2f9; direction:ltr; unicode-bidi:isolate; }}
-.url {{ position:absolute; bottom:40px; {"left" if rtl else "right"}:64px; font-size:20px; font-weight:800; color:#fff; opacity:.9; direction:ltr; }}
+.url {{ position:absolute; bottom:64px; {"left" if rtl else "right"}:64px; font-size:20px; font-weight:800; color:#fff; opacity:.9; direction:ltr; }}
 .moods {{ position:absolute; top:215px; {"left" if rtl else "right"}:40px; width:470px; display:flex; justify-content:center; align-items:flex-start; direction:ltr; }}
 .moods .m {{ margin-left:-9px; margin-right:-9px; filter: drop-shadow(0 14px 18px rgba(20,8,70,.45)); }}
 .moods .m:nth-child(3) {{ position:relative; z-index:2; }}
@@ -63,8 +63,8 @@ p.sub {{ margin-top:16px; font-size:26px; line-height:1.35; color:#e6dcff; font-
   <h1>{html.escape(t['h1'])}</h1>
   <p class="sub">{html.escape(t['sub'])}</p>
   <div class="chips">{chips}</div>
-  <img class="badge" src="file://{R}/design/share/appstore-badge-cut.png" alt="">
 </div>
+<img class="badge" src="file://{R}/design/share/appstore-badge-cut.png" alt="">
 <img class="hero" src="file://{R}/design/share/keyboard3d.png">
 <div class="url">flittry.com</div>
 </body></html>'''

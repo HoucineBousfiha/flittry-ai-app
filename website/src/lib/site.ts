@@ -27,5 +27,5 @@ export const IMG = {
   mascot: (id: string, w = 480) => ik(`/flittry/mascots/${id}.png`, w),
   face: (id: string, w = 160) => ik(`/flittry/faces/${id}.png`, w),
   /** The link preview card (1200×630, design/share, one per language): JPEG, ~80 KB, for WhatsApp, iMessage, X… */
-  share: (lang: 'en' | 'fr' | 'ar') => `${IMAGEKIT}/flittry/share/share-${lang}.png?tr=f-jpg,q-85,w-1200&v=4`,
+  share: (lang: 'en' | 'fr' | 'ar') => `${IMAGEKIT}/flittry/share/share-${lang}.png?tr=f-jpg,q-85,w-1200&v=5`,
 };
