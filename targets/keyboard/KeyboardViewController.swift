@@ -7,6 +7,8 @@ final class FlittryInputView: UIInputView {}
 /// Typing only for now: the AI panel and moods come later (M5).
 final class KeyboardViewController: UIInputViewController {
     private let keyboardView = KeyboardView()
+    /// Apple's spell checker and the user's own words, for the suggestions bar.
+    private let suggester = Suggester()
     private var heightConstraint: NSLayoutConstraint?
     private var clipboardTimer: Timer?
     /// The last key typed was a space (for "double space types a period").
@@ -33,6 +35,8 @@ final class KeyboardViewController: UIInputViewController {
         height.priority = UILayoutPriority(999)
         height.isActive = true
         heightConstraint = height
+        // The user's own words (contact names, text shortcuts), for the suggestions.
+        requestSupplementaryLexicon { [weak self] lexicon in self?.suggester.setLexicon(lexicon) }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -99,6 +103,23 @@ final class KeyboardViewController: UIInputViewController {
         keyboardView.returnTitle = Self.returnTitle(for: proxy.returnKeyType ?? .default)
         keyboardView.returnSymbol = Self.returnSymbol(for: proxy.returnKeyType ?? .default)
         keyboardView.setAutoShift(shouldCapitalize())
+        updateSuggestions()
+    }
+
+    /// Suggestions for the word before the cursor, unless the text field turns spell checking off
+    /// (email, links, codes) or the cursor is inside a word.
+    private func updateSuggestions() {
+        let proxy = textDocumentProxy
+        let noChecking: Set<UIKeyboardType> = [.URL, .emailAddress, .numberPad, .phonePad, .decimalPad, .asciiCapableNumberPad, .namePhonePad, .webSearch]
+        let after = proxy.documentContextAfterInput ?? ""
+        guard proxy.autocorrectionType != .no, proxy.spellCheckingType != .no,
+              !noChecking.contains(proxy.keyboardType ?? .default),
+              after.first.map({ !($0.isLetter || $0.isNumber) }) ?? true,
+              let word = TypingSuggestions.currentWord(before: proxy.documentContextBeforeInput ?? "") else {
+            keyboardView.suggestions = []
+            return
+        }
+        keyboardView.suggestions = suggester.suggestions(for: word, languageCode: keyboardView.languageCode)
     }
 
     /// Whether the next letter starts a sentence or a word, as the text field asks.
@@ -195,6 +216,17 @@ extension KeyboardViewController: KeyboardViewDelegate {
 
     func keyboardViewNextKeyboard(_ view: KeyboardView) {
         advanceToNextInputMode()
+    }
+
+    /// A suggestion tapped: the typed word goes, the suggestion and a space come in.
+    func keyboardView(_ view: KeyboardView, replaceCurrentWordWith suggestion: TypingSuggestions.Suggestion) {
+        guard let word = TypingSuggestions.currentWord(before: textDocumentProxy.documentContextBeforeInput ?? "") else { return }
+        let (delete, insert) = TypingSuggestions.replacement(for: word, with: suggestion)
+        for _ in 0..<delete { textDocumentProxy.deleteBackward() }
+        textDocumentProxy.insertText(insert)
+        // Like a typed space: a second space types ". ".
+        lastWasSpace = true
+        refresh()
     }
 
     func keyboardViewTextBefore(_ view: KeyboardView) -> String? {

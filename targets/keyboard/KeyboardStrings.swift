@@ -37,6 +37,8 @@ struct KeyboardStrings {
     let writing: (String) -> String
     /// Back from the replies to the keys.
     let backToKeys: String
+    /// VoiceOver hint on a word suggestion.
+    let suggestionHint: String
     /// Emoji category titles, by id (see Emoji.json).
     let categories: [String: String]
     /// The flag in the replies header (also: long-press a reply).
@@ -179,6 +181,7 @@ struct KeyboardStrings {
         regenerate: "Write new replies",
         writing: { "\($0) is writing…" },
         backToKeys: "Back to the keyboard",
+        suggestionHint: "Replaces the word you’re typing",
         categories: [
             "recents": "Frequently Used",
             "people": "Smileys & People",
@@ -289,6 +292,7 @@ struct KeyboardStrings {
         regenerate: "Écrire d’autres réponses",
         writing: { "\($0) écrit…" },
         backToKeys: "Retour au clavier",
+        suggestionHint: "Remplace le mot que tu tapes",
         categories: [
             "recents": "Fréquemment utilisés",
             "people": "Émoticônes et personnes",
@@ -399,6 +403,7 @@ struct KeyboardStrings {
         regenerate: "اكتب ردودًا أخرى",
         writing: { "\($0) يكتب…" },
         backToKeys: "العودة إلى لوحة المفاتيح",
+        suggestionHint: "يستبدل الكلمة التي تكتبها",
         categories: [
             "recents": "الأكثر استخدامًا",
             "people": "الوجوه والأشخاص",
