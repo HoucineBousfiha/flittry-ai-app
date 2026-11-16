@@ -279,7 +279,7 @@ A static site, separate from the app: Astro + React, the hero drawn with Three.j
 - [x] Brand: tokens from `design/Flittry Design System`, Fredoka + Nunito, buttons as keys, images from ImageKit (favicons are local files)
 - [x] Real contact email: flittry.contact@gmail.com (app `EXPO_PUBLIC_SUPPORT_EMAIL`, website `src/lib/site.ts`)
 - [x] Real site address: **flittry.com** (bought on Cloudflare, 2026-11-16): `website/wrangler.jsonc` custom domains flittry.com and www.flittry.com, `SITE_URL` default https://flittry.com (sitemap, canonical links)
-- [ ] Cloudflare → flittry.com → SSL/TLS → Edge Certificates → "Always Use HTTPS" (http://flittry.com still loads without switching to https)
+- [x] Cloudflare → flittry.com → SSL/TLS → Edge Certificates → "Always Use HTTPS" on (and Automatic HTTPS Rewrites); http:// now redirects to https:// (301). HSTS left off
 - [ ] App Store link (`appStoreUrl` in `site.ts`; until then the buttons say "See how Flittry works" and the hero says "Coming soon")
 - [ ] Legal review of the Privacy policy and Terms before launch (minimum age, governing law, the list of services once M5, M8 and M10 are built)
 - [x] Choose a host and deploy (Cloudflare); the app links its pages from the paywall, sign-in sheet and Settings
@@ -575,3 +575,4 @@ A static site, separate from the app: Astro + React, the hero drawn with Three.j
 - 2026-11-16 — Success screen check smaller (Houcine): the medal art had its own check painted in, so a smaller overlay showed a pale ring; a medal without it is made by mirroring its symmetric bottom-left (`scripts/make-plain-badge.py` → `success-badge-plain.png`, uploaded to ImageKit), and the check is now 190 px instead of 240.
 - 2026-11-16 — Success medal: Houcine's fixed art without a painted check (`design/paywell/cut/success-badge-plain-enhaced.png`, 1303 × 1207, same framing) replaces the mirrored version; on ImageKit as `/flittry/paywall/success-medal.png`. The check stays 190 px.
 - 2026-11-16 — Plan synced with the app (Houcine): Decisions updated (keyboard and smart typing, EAS Hosting, build order, custom moods locked, paywall and success screen) and three new rows (domain and email, abuse protection, notifications); paywall and success-screen tasks and the website's address brought up to date; "Always Use HTTPS" added as a task.
+- 2026-11-16 — "Always Use HTTPS" turned on in Cloudflare (Houcine): http://flittry.com and www now redirect to https (checked).
