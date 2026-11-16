@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import { FREE_REPLIES_PER_DAY, PLUS_DAILY_CAP } from '../lib/plans';
 
@@ -120,32 +120,78 @@ export async function requirePlus(userId: string) {
   if (!(await hasPlus(userId))) throw new ApiError(402, 'plus_required', 'This is part of Flittry Plus.');
 }
 
+/** Adds one use to the user's day and returns the new count (one atomic step). */
+async function addUserUse(userId: string, day: string) {
+  const [row] = await getDb()
+    .insert(dailyUsage)
+    .values({ userId, day, count: 1 })
+    .onConflictDoUpdate({ target: [dailyUsage.userId, dailyUsage.day], set: { count: sql`${dailyUsage.count} + 1` } })
+    .returning({ count: dailyUsage.count });
+  return row.count;
+}
+
+/** Adds one use to the iPhone's day and returns the new count; old days are cleared on its first use. */
+async function addDeviceUse(deviceHash: string, day: string) {
+  const db = getDb();
+  const [row] = await db
+    .insert(deviceUsage)
+    .values({ deviceHash, day, count: 1 })
+    .onConflictDoUpdate({ target: [deviceUsage.deviceHash, deviceUsage.day], set: { count: sql`${deviceUsage.count} + 1` } })
+    .returning({ count: deviceUsage.count });
+  if (row.count === 1) await db.delete(deviceUsage).where(and(eq(deviceUsage.deviceHash, deviceHash), sql`${deviceUsage.day} < ${day}::date - 2`));
+  return row.count;
+}
+
+/** Gives a reserved use back (the AI failed, moderation stopped it, or the limit was passed). */
+export async function releaseUse(userId: string, day: string, deviceHash: string | null) {
+  const db = getDb();
+  await Promise.all([
+    db.update(dailyUsage).set({ count: sql`greatest(${dailyUsage.count} - 1, 0)` }).where(and(eq(dailyUsage.userId, userId), eq(dailyUsage.day, day))),
+    deviceHash
+      ? db.update(deviceUsage).set({ count: sql`greatest(${deviceUsage.count} - 1, 0)` }).where(and(eq(deviceUsage.deviceHash, deviceHash), eq(deviceUsage.day, day)))
+      : Promise.resolve(),
+  ]);
+}
+
 /**
- * Before an AI generation: what the user's plan allows. `reply` is open to everyone (3 a day on the
- * free plan); `plus` (Translate, Rewrite, Shorten, Expand, custom moods) needs Flittry Plus. Plus
- * has a fair-use cap of 50 a day. Before refusing a free user, RevenueCat is asked once (they may
- * have just bought Plus). The free count is per user and per iPhone (`deviceHash`), whichever is
- * higher, so deleting one's data doesn't reset it. Returns the user's day, for counting the use
- * when it succeeds.
+ * Before an AI generation: reserves one use of the user's plan, or refuses. `reply` is open to
+ * everyone (3 a day on the free plan); `plus` (Translate, Rewrite, Shorten, Expand, custom moods)
+ * needs Flittry Plus, which has a fair-use cap of 50 a day.
  *
- * 402 `plus_required`, 402 `quota_reached` (free, 3 used today), 429 `fair_use_reached` (Plus, 50).
+ * The use is **counted first**, in one atomic step, and then checked (Houcine, 2026-11-16, fifth
+ * exception to "every write through Inngest", see AGENTS.md): counting after the AI answered let a
+ * script send many requests at once that all saw "0 used" and all got through. Over the limit, the
+ * use is given back and the request refused; when the AI then fails, the route gives it back too
+ * (`release`). The free count is per user and per iPhone (`deviceHash`), whichever is higher, so
+ * deleting one's data doesn't reset it. Before refusing a free user, RevenueCat is asked once (they
+ * may have just bought Plus).
+ *
+ * 402 `plus_required`, 402 `quota_reached` (free, 3 used today), 429 `fair_use_reached` (Plus, 50),
+ * 403 `device_not_verified` (App Attest required).
  */
-export async function requirePlan(user: { id: string; timeZone: string | null }, kind: 'reply' | 'plus', deviceHash: string | null = null) {
+export async function reserveUse(user: { id: string; timeZone: string | null }, kind: 'reply' | 'plus', deviceHash: string | null = null) {
   const day = localDay(user.timeZone);
-  // One round of queries (in parallel): Plus as saved, the user's count and the iPhone's.
-  const [saved, mine, device] = await Promise.all([savedPlus(user.id), usedToday(user.id, day), deviceUsedToday(deviceHash, day)]);
-  let plus = saved;
-  // Free uses: the user's or the iPhone's, whichever is higher (see `freeUsedToday`).
-  let used = Math.max(mine, device);
-  if (!plus && (kind === 'plus' || used >= FREE_REPLIES_PER_DAY)) plus = await hasPlus(user.id);
+  let plus = await savedPlus(user.id);
+  if (!plus && kind === 'plus') plus = await hasPlus(user.id);
   if (!plus && kind === 'plus') throw new ApiError(402, 'plus_required', 'This is part of Flittry Plus.');
   // Free replies only for an iPhone Apple vouched for (App Attest), once required: a script can't
   // invent device keys. The app attests at launch; the keyboard sends the key the app proved.
   if (!plus && attestRequired() && !(await isAttested(deviceHash))) throw new ApiError(403, 'device_not_verified', 'Open Flittry once so it can verify this iPhone.');
-  if (!plus && used >= FREE_REPLIES_PER_DAY) throw new ApiError(402, 'quota_reached', 'You used your free replies for today.');
+
+  const [mine, device] = await Promise.all([addUserUse(user.id, day), deviceHash ? addDeviceUse(deviceHash, day) : Promise.resolve(0)]);
+  const release = () => releaseUse(user.id, day, deviceHash);
+  // Free uses: the user's or the iPhone's, whichever is higher (this one included).
+  const freeUsed = Math.max(mine, device);
+  if (!plus && freeUsed > FREE_REPLIES_PER_DAY) plus = await hasPlus(user.id);
+  if (!plus && freeUsed > FREE_REPLIES_PER_DAY) {
+    await release();
+    throw new ApiError(402, 'quota_reached', 'You used your free replies for today.');
+  }
   // Plus's fair use is per account (a purchase follows the account, not the iPhone).
-  if (plus) used = mine;
-  if (plus && used >= PLUS_DAILY_CAP) throw new ApiError(429, 'fair_use_reached', "You've reached today's limit. It resets at midnight.");
+  if (plus && mine > PLUS_DAILY_CAP) {
+    await release();
+    throw new ApiError(429, 'fair_use_reached', "You've reached today's limit. It resets at midnight.");
+  }
   // Free replies left after this one (shown in the keyboard and the app); none to show for Plus.
-  return { day, plus, freeLeft: plus ? null : Math.max(0, FREE_REPLIES_PER_DAY - used - 1) };
+  return { day, plus, freeLeft: plus ? null : Math.max(0, FREE_REPLIES_PER_DAY - freeUsed), release };
 }

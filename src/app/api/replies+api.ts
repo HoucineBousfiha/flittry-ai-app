@@ -3,7 +3,7 @@ import { requireUser } from '@/server/auth';
 import { afterResponse, ApiError, readBody, route } from '@/server/http';
 import { inngest } from '@/server/inngest/client';
 import { repliesWritten } from '@/server/inngest/events';
-import { deviceOf, requirePlan } from '@/server/plan';
+import { deviceOf, reserveUse } from '@/server/plan';
 import { assertAiConsent } from '@/server/profile';
 import { savedVoice, voiceFromDraft, withSafeNote } from '@/server/customMoodVoice';
 import { assertMoodAllowed, repliesBody, writeReplies } from '@/server/replies';
@@ -30,20 +30,37 @@ export const POST = route('/api/replies', async (request) => {
   assertAiConsent({ aiConsent: newestAiConsent(user.aiConsent, input.aiConsent) });
   // The user's own mood (saved, or the creator's draft): its note is moderated first. Its 18+ rules
   // come from the profile, not its face, so the Sassy gate is only for Flittry's own Sassy.
-  // The mood and the plan are looked up at the same time (the user is waiting); their refusals
-  // still come in the same order as before: the mood first, then the plan.
+  // Sassy without 18+, when no custom mood is involved: refused before any use is reserved.
+  if (!input.customMoodId && !input.customMood) assertMoodAllowed(input.mood, user.isAdult);
+  // The mood and the plan are looked up at the same time (the user is waiting); a mood refusal
+  // still wins over a plan refusal, as before.
   const device = deviceOf(request);
   const [voiceCheck, planCheck] = await Promise.allSettled([
     (async () => {
       const found = input.customMoodId ? await savedVoice(user.id, input.customMoodId) : input.customMood ? voiceFromDraft(input.customMood) : null;
       return found ? await withSafeNote(found, user.isAdult) : null;
     })(),
-    requirePlan(user, input.customMoodId || input.customMood ? 'plus' : 'reply', device),
+    reserveUse(user, input.customMoodId || input.customMood ? 'plus' : 'reply', device),
   ]);
-  if (voiceCheck.status === 'rejected') throw voiceCheck.reason;
+  if (planCheck.status === 'rejected') {
+    if (voiceCheck.status === 'rejected') throw voiceCheck.reason;
+    throw planCheck.reason;
+  }
+  // A use is reserved from here: any refusal or failure gives it back.
+  const { release } = planCheck.value;
+  if (voiceCheck.status === 'rejected') {
+    await release();
+    throw voiceCheck.reason;
+  }
   const voice = voiceCheck.value;
-  if (!voice) assertMoodAllowed(input.mood, user.isAdult);
-  if (planCheck.status === 'rejected') throw planCheck.reason;
+  if (!voice) {
+    try {
+      assertMoodAllowed(input.mood, user.isAdult);
+    } catch (error) {
+      await release();
+      throw error;
+    }
+  }
   const { day, freeLeft } = planCheck.value;
   Sentry.setUser({ id: user.id });
 
@@ -60,6 +77,8 @@ export const POST = route('/api/replies', async (request) => {
     // `left`: free replies left today (free plan only), so the keyboard and the app can say so.
     return Response.json({ replies: result.replies, ...(result.meanings ? { meanings: result.meanings } : {}), ...(freeLeft !== null ? { left: freeLeft } : {}) });
   } catch (error) {
+    // Nothing written: the use goes back.
+    await release();
     await record(error instanceof ApiError ? error.code : 'error');
     throw error;
   }

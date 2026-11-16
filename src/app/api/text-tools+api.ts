@@ -4,7 +4,7 @@ import { requireUser } from '@/server/auth';
 import { afterResponse, ApiError, readBody, route } from '@/server/http';
 import { inngest } from '@/server/inngest/client';
 import { textToolUsed } from '@/server/inngest/events';
-import { deviceOf, requirePlan } from '@/server/plan';
+import { deviceOf, reserveUse } from '@/server/plan';
 import { assertAiConsent } from '@/server/profile';
 import { savedVoice, withSafeNote } from '@/server/customMoodVoice';
 import { assertMoodAllowed } from '@/server/replies';
@@ -32,7 +32,7 @@ export const POST = route('/api/text-tools', async (request) => {
   const voice = found ? await withSafeNote(found, user.isAdult) : null;
   if (input.action === 'rewrite' && input.mood && !voice) assertMoodAllowed(input.mood, user.isAdult);
   const device = deviceOf(request);
-  const { day } = await requirePlan(user, 'plus', device);
+  const { day, release } = await reserveUse(user, 'plus', device);
   Sentry.setUser({ id: user.id });
 
   const started = Date.now();
@@ -47,6 +47,8 @@ export const POST = route('/api/text-tools', async (request) => {
     await afterResponse(() => record('written'));
     return Response.json(result);
   } catch (error) {
+    // Nothing written: the use goes back.
+    await release();
     await record(error instanceof ApiError ? error.code : 'error');
     throw error;
   }

@@ -1,6 +1,6 @@
 import { NonRetriableError } from 'inngest';
 
-import { countOnboardingAiCall, countUse, sendLinkedPlusEmail, sendSubscriptionEmail, saveAttestedDevice, syncSubscription, deleteAccount, deleteClerkUser, deleteCustomMood, saveCustomMood, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
+import { countOnboardingAiCall, sendLinkedPlusEmail, sendSubscriptionEmail, saveAttestedDevice, syncSubscription, deleteAccount, deleteClerkUser, deleteCustomMood, saveCustomMood, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
 import { clerk, profileOf } from '../clerk';
 import { ApiError } from '../http';
 import { checkReceipts, notifyUser } from '../push';
@@ -38,29 +38,31 @@ export const onboardingAiWrittenFn = inngest.createFunction(
   },
 );
 
-/** A successful AI use counts on the user's day (the daily quota); a failed one doesn't. */
-async function countIfWritten(step: { run: (id: string, fn: () => Promise<unknown>) => Promise<unknown> }, data: { userId: string; outcome: string; day?: string; device?: string }) {
-  if (data.outcome !== 'written' || !data.day) return data;
-  const day = data.day;
-  return { ...data, counted: await step.run('count-use', () => countUse(data.userId, day, data.device)) };
+/**
+ * The run of an AI use, for the dashboard (outcome, time, mood; never the text). It no longer counts
+ * the use: the route reserves it before calling the AI and gives it back when nothing was written
+ * (`reserveUse` in plan.ts, Houcine 2026-11-16), so a burst of requests can't pass the limit.
+ */
+async function recordUse(data: { userId: string; outcome: string; day?: string; device?: string }) {
+  return data;
 }
 
 /** Records the replies (written by the route, while the user watches) and counts a successful one. */
 export const repliesWrittenFn = inngest.createFunction(
   { id: 'replies-written', name: 'Replies written', triggers: [repliesWritten] },
-  async ({ event, step }) => countIfWritten(step, event.data),
+  async ({ event }) => recordUse(event.data),
 );
 
 /** Records a translation (done by the route, while the user watches) and counts a successful one. */
 export const translationWrittenFn = inngest.createFunction(
   { id: 'translation-written', name: 'Translation written', triggers: [translationWritten] },
-  async ({ event, step }) => countIfWritten(step, event.data),
+  async ({ event }) => recordUse(event.data),
 );
 
 /** Records Shorten / Expand / Rewrite (done by the route, while the user watches) and counts a successful one. */
 export const textToolUsedFn = inngest.createFunction(
   { id: 'text-tool-used', name: 'Text tool used', triggers: [textToolUsed] },
-  async ({ event, step }) => countIfWritten(step, event.data),
+  async ({ event }) => recordUse(event.data),
 );
 
 /**

@@ -22,9 +22,9 @@ const run: Record<string, (d: any) => Promise<unknown>> = {
   'flittry/clerk-user.synced': (d) => actions.syncClerkUser(d.clerkUserId, d.at, d.profile),
   'flittry/clerk-user.deleted': (d) => actions.deleteClerkUser(d.clerkUserId),
   // Successful AI uses count on the user's day.
-  'flittry/replies.written': async (d) => (d.outcome === 'written' && d.day ? actions.countUse(d.userId, d.day, d.device) : null),
-  'flittry/translation.written': async (d) => (d.outcome === 'written' && d.day ? actions.countUse(d.userId, d.day, d.device) : null),
-  'flittry/text-tool.used': async (d) => (d.outcome === 'written' && d.day ? actions.countUse(d.userId, d.day, d.device) : null),
+  'flittry/replies.written': async (d) => d,
+  'flittry/translation.written': async (d) => d,
+  'flittry/text-tool.used': async (d) => d,
   // The real function asks RevenueCat; tests set Plus in the database themselves (`testPlus`).
   'flittry/subscription.changed': async () => ({ applied: true }),
   'flittry/onboarding-ai.written': async (d) => (d.day ? actions.countOnboardingAiCall(d.userId, d.day, d.device) : null),
