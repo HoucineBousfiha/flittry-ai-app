@@ -31,8 +31,9 @@ import { Fonts, useTheme } from '@/theme';
 const BADGE = { w: 614, h: 569 };
 /** The medal's disc center, and where its green check sits, in the medal's own pixels. */
 const DISC = { x: 306, y: 284 };
-// Slightly smaller, same center (478, 420): Houcine, 2026-11-16.
-const CHECK = { x: 383, y: 325, size: 190 };
+// Exactly over the check painted into the medal art (center 478, 420; 240 px): a smaller one
+// lets the painted check show around it as a pale ring. Smaller needs a medal without the check.
+const CHECK = { x: 358, y: 300, size: 240 };
 const CROWN_RATIO = 646 / 788;
 
 /**
