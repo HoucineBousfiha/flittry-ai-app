@@ -28,6 +28,8 @@ const run: Record<string, (d: any) => Promise<unknown>> = {
   // The real function asks RevenueCat; tests set Plus in the database themselves (`testPlus`).
   'flittry/subscription.changed': async () => ({ applied: true }),
   'flittry/onboarding-ai.written': async (d) => (d.day ? actions.countOnboardingAiCall(d.userId, d.day, d.device) : null),
+  // Sends email through Resend: tests call `sendSubscriptionEmail` with a stand-in instead.
+  'flittry/subscription.email-requested': async () => null,
   'flittry/device.attested': (d) => actions.saveAttestedDevice(d.deviceHash, d.keyId, d.publicKey, d.at),
   'flittry/account.unlinked': (d) => actions.unlinkDevice(d.tokenHash),
   // The real function deletes the Clerk account first; tests only cover our database.

@@ -4,6 +4,12 @@
   // Pinned to the Flittry account, so a deploy can never land in another one.
   "account_id": "a4bdfb403feb22dd9bf583cb72355ed1",
   "compatibility_date": "2026-11-01",
+  // flittry.com (bought on Cloudflare, same account): Cloudflare points the domain at this site and
+  // makes its HTTPS certificate on deploy. www.flittry.com serves the same site.
+  "routes": [
+    { "pattern": "flittry.com", "custom_domain": true },
+    { "pattern": "www.flittry.com", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page"

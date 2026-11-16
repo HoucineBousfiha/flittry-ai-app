@@ -45,6 +45,8 @@ const files = [
   // "Subscription activated" screen: its background, and the crown, medal, check and stars cut from
   // design/paywell/assets-success.png by scripts/cut-marks.py (the check: a circle cut from the medal)
   ['design/paywell/success-screen.png', '/flittry/paywall', 'success-bg.png'],
+  // The success medal without a painted check (Houcine's fixed art), so the app's own check can be any size
+  ['design/paywell/cut/success-badge-plain-enhaced.png', '/flittry/paywall', 'success-medal.png'],
   ...['crown', 'badge', 'check', 'star-gold', 'star-gold-small', 'star-purple', 'sparkle-white', 'sparkle-purple', 'sparkle-gold'].map((n) => [
     `design/paywell/cut/success-${n}.png`,
     '/flittry/paywall',

@@ -22,9 +22,9 @@ export const env = {
   appleSignIn: process.env.EXPO_PUBLIC_APPLE_SIGN_IN === 'true',
   /**
    * The Flittry website (`website/`), home of the legal and help pages the app links to
-   * (`src/lib/links.ts`). Defaults to the deployed site; change it once the real domain is live.
+   * (`src/lib/links.ts`). Defaults to https://flittry.com (bought 2026-11-16, on Cloudflare).
    */
-  websiteUrl: (process.env.EXPO_PUBLIC_WEBSITE_URL || 'https://flittry-website.flittryai.workers.dev').replace(/\/$/, ''),
+  websiteUrl: (process.env.EXPO_PUBLIC_WEBSITE_URL || 'https://flittry.com').replace(/\/$/, ''),
   /** Optional overrides for single pages; empty means the website's page in the app language. */
   termsUrl: process.env.EXPO_PUBLIC_TERMS_URL ?? '',
   privacyUrl: process.env.EXPO_PUBLIC_PRIVACY_URL ?? '',

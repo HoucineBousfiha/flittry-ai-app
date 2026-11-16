@@ -2,7 +2,8 @@ import { timingSafeEqual } from 'node:crypto';
 
 import { serverEnv } from '@/server/env';
 import { ApiError, route } from '@/server/http';
-import { notificationRequested, plusCancelled, subscriptionChanged } from '@/server/inngest/events';
+import { notificationRequested, plusCancelled, subscriptionChanged, subscriptionEmailRequested } from '@/server/inngest/events';
+import { emailKindOf } from '@/server/emails/subscription';
 import { billingIssueContent } from '@/server/plusNotices';
 import { queue } from '@/server/inngest/queue';
 
@@ -24,6 +25,16 @@ type RevenueCatEvent = {
   transferred_to?: string[];
   /** When access ends (ms): on CANCELLATION, the end of the paid or trial period. */
   expiration_at_ms?: number | null;
+  purchased_at_ms?: number | null;
+  product_id?: string | null;
+  new_product_id?: string | null;
+  period_type?: string | null;
+  price_in_purchased_currency?: number | null;
+  currency?: string | null;
+  transaction_id?: string | null;
+  environment?: string | null;
+  store?: string | null;
+  cancel_reason?: string | null;
 };
 
 /**
@@ -60,6 +71,30 @@ export const POST = route('/api/webhooks/revenuecat', async (request) => {
   }
   if (owner && event.type === 'CANCELLATION' && event.expiration_at_ms && event.expiration_at_ms > at) {
     await queue({ ...plusCancelled.create({ userId: owner, endsAt: event.expiration_at_ms }), ...(event.id ? { id: `rc-cancel-${event.id}` } : {}) });
+  }
+  // The receipt email (signed-in users only: the run skips guests). A transfer goes to whoever
+  // received the subscription.
+  const kind = emailKindOf(event);
+  const recipient = kind === 'restored' ? (event.transferred_to ?? []).find((id) => UUID.test(id)) : owner;
+  if (kind && recipient && event.id) {
+    await queue({
+      ...subscriptionEmailRequested.create({
+        userId: recipient,
+        kind,
+        eventId: event.id,
+        details: {
+          productId: (kind === 'changed' ? event.new_product_id : null) ?? event.product_id ?? null,
+          price: event.price_in_purchased_currency ?? null,
+          currency: event.currency ?? null,
+          trial: event.period_type === 'TRIAL',
+          purchasedAt: event.purchased_at_ms ?? null,
+          expiresAt: event.expiration_at_ms ?? null,
+          transactionId: event.transaction_id ?? null,
+          sandbox: event.environment === 'SANDBOX' || event.store === 'TEST_STORE',
+        },
+      }),
+      id: `rc-mail-${event.id}`,
+    });
   }
   return Response.json({ received: true, users: users.size });
 });

@@ -1,6 +1,6 @@
 import { NonRetriableError } from 'inngest';
 
-import { countOnboardingAiCall, countUse, saveAttestedDevice, syncSubscription, deleteAccount, deleteClerkUser, deleteCustomMood, saveCustomMood, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
+import { countOnboardingAiCall, countUse, sendLinkedPlusEmail, sendSubscriptionEmail, saveAttestedDevice, syncSubscription, deleteAccount, deleteClerkUser, deleteCustomMood, saveCustomMood, deleteNotifications, linkDevice, markNotificationsRead, registerPushToken, removePushToken, saveNotification, saveOnboarding, syncClerkUser, unlinkDevice, updateProfile } from '../actions';
 import { clerk, profileOf } from '../clerk';
 import { ApiError } from '../http';
 import { checkReceipts, notifyUser } from '../push';
@@ -8,7 +8,7 @@ import { plusEndingContent, plusEndingReminderAt, plusStillEnding, userTimeZone 
 import { ensureSentry, Sentry } from '../sentry';
 
 import { inngest } from './client';
-import { accountDeletionRequested, accountLinked, customMoodDeleted, customMoodSaved, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingAiWritten, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved, deviceAttested, plusCancelled, repliesWritten, subscriptionChanged, textToolUsed, translationWritten } from './events';
+import { accountDeletionRequested, accountLinked, customMoodDeleted, customMoodSaved, passwordChanged, accountUnlinked, clerkUserDeleted, clerkUserSynced, guestCreated, notificationRequested, notificationsDeleted, notificationsRead, onboardingAiWritten, onboardingSaved, profileUpdated, pushTokenRegistered, pushTokenRemoved, deviceAttested, plusCancelled, subscriptionEmailRequested, repliesWritten, subscriptionChanged, textToolUsed, translationWritten } from './events';
 
 /** One user's changes run one at a time, in the order they arrive. */
 const perUser = { key: 'event.data.userId', limit: 1 };
@@ -79,6 +79,15 @@ export const plusEndingReminderFn = inngest.createFunction(
     if (!ending) return { sent: false, reason: 'renews_again' };
     await step.sendEvent('send', notificationRequested.create({ userId, content: plusEndingContent, url: '/settings' }));
     return { sent: true };
+  },
+);
+
+/** Emails the user about a subscription moment (receipt), once per RevenueCat event. */
+export const sendSubscriptionEmailFn = inngest.createFunction(
+  { id: 'send-subscription-email', name: 'Send subscription email', triggers: [subscriptionEmailRequested] },
+  async ({ event, step }) => {
+    const { userId, kind, details, eventId } = event.data;
+    return step.run('send', () => sendSubscriptionEmail(userId, kind, details, eventId));
   },
 );
 
@@ -212,7 +221,13 @@ export const linkAccountFn = inngest.createFunction(
         throw error;
       }
     });
-    return step.run('link-device', () => linkDevice(tokenHash, clerkUserId, at, profile));
+    const linked = await step.run('link-device', () => linkDevice(tokenHash, clerkUserId, at, profile));
+    // A first sign-in with Plus active: "your receipts will come here" (joining an existing account
+    // gets RevenueCat's transfer email instead).
+    if (linked.applied && 'result' in linked && linked.result === 'guest_became_account') {
+      await step.run('plus-welcome-email', () => sendLinkedPlusEmail(clerkUserId));
+    }
+    return linked;
   },
 );
 
@@ -280,6 +295,7 @@ export const deleteCustomMoodFn = inngest.createFunction(
 
 /** Every function, served at /api/inngest. A new function must be added here. */
 export const functions = [
+  sendSubscriptionEmailFn,
   plusEndingReminderFn,
   deviceAttestedFn,
   syncSubscriptionFn,

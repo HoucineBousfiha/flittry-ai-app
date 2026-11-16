@@ -20,7 +20,7 @@ import { Fonts, ONBOARDING_MOODS, useTheme } from '@/theme';
  * Why the sheet opened, for its title: the + on Home (create a mood), "I already have an account"
  * on Get started, or the one-time "Save your Flittry" offer after the paywall (with Not now).
  */
-export type AuthReason = 'mood' | 'login' | 'save';
+export type AuthReason = 'mood' | 'login' | 'save' | 'plus';
 
 type Props = {
   visible: boolean;
@@ -95,6 +95,8 @@ const TITLES: Record<AuthReason, (tr: ReturnType<typeof useT>) => { title: strin
   mood: (tr) => ({ title: tr.auth.moodTitle, subtitle: tr.auth.moodSubtitle }),
   login: (tr) => ({ title: tr.auth.loginTitle, subtitle: tr.auth.loginSubtitle }),
   save: (tr) => ({ title: tr.auth.saveTitle, subtitle: tr.auth.saveSubtitle }),
+  // After buying Plus as a guest: receipts by email, Plus on every iPhone.
+  plus: (tr) => ({ title: tr.auth.plusTitle, subtitle: tr.auth.plusSubtitle }),
 };
 
 /** Clerk's errors: the first one's message, or our generic line. */
