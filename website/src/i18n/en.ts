@@ -133,17 +133,17 @@ export const en = {
   },
   plans: {
     eyebrow: 'Free and Plus',
-    h2: 'Start free. Unlock every mood when you want more.',
+    h2: 'Start free. Do more with Plus.',
     what: 'What you get',
     free: 'Free',
     plus: 'Plus',
     rows: [
-      { label: 'Moods', free: '3', plus: 'All 5' },
+    // Same rows as the app's paywall (src/components/Paywall.tsx): all 5 moods stay free (Sassy 18+ only).
       { label: 'AI replies', free: '3 a day', plus: 'Unlimited' },
-      { label: 'Sassy (18+)', free: false, plus: true },
-      { label: 'Rewrite and translate', free: false, plus: true },
+      { label: 'Translate (22 languages)', free: false, plus: true },
+      { label: 'Rewrite, shorten, expand', free: false, plus: true },
       { label: 'Create your own moods', free: false, plus: true },
-      { label: 'Order the moods on your space bar', free: true, plus: true },
+      { label: 'All 5 moods', free: true, plus: true },
     ] as { label: string; free: string | boolean; plus: string | boolean }[],
     included: 'Included',
     notIncluded: 'Not included',
