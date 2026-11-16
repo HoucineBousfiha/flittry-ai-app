@@ -27,6 +27,7 @@ export const en = {
     about: 'About us',
     contact: 'Contact us',
     support: 'Help and support',
+    follow: 'Follow Flittry',
     privacy: 'Privacy policy',
     terms: 'Terms of use',
     madeIn: 'Made in Casablanca, Morocco.',
@@ -205,6 +206,8 @@ export const en = {
     small: 'This opens a ready-to-send email on your device. Nothing is sent from this page.',
   },
   notFound: { title: 'Page not found', h1: 'Chill looked everywhere. This page is not here.', lede: 'The link may be old, or the address has a typo.', back: 'Back to the home page' },
+  /** The Follow Flittry page (`/follow`): Flittry's social accounts, set in `src/lib/site.ts` (SITE.social); Settings → Follow Flittry in the app opens it. */
+  follow: { title: 'Follow Flittry', description: 'Flittry on Instagram, TikTok and X: new moods, texting tips and what’s coming next.', h1: 'Follow Flittry', lede: 'New moods, texting tips and a first look at what’s coming next. Find Flittry where you scroll.', soon: 'Soon', open: 'Follow', note: 'Flittry’s accounts open here soon. Until then, write to us any time.', contact: 'Contact us' },
   doc: { onThisPage: 'On this page', legal: 'Legal', support: 'Support' },
 };
 

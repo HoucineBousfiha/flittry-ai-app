@@ -6,13 +6,14 @@ import { getLanguage } from '@/i18n';
 import { env } from '@/lib/env';
 
 /** Pages of the Flittry website (`website/src/pages`) the app links to. */
-export type WebPage = 'terms' | 'privacy' | 'support' | 'contact';
+export type WebPage = 'terms' | 'privacy' | 'support' | 'contact' | 'follow';
 
 const OVERRIDES: Record<WebPage, string> = {
   terms: env.termsUrl,
   privacy: env.privacyUrl,
   support: env.supportUrl,
   contact: '',
+  follow: '',
 };
 
 /** A website page in the app's language: English at `/terms`, French at `/fr/terms`, Arabic at `/ar/terms`. */

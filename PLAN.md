@@ -65,7 +65,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 - [x] Inngest exception for the AI the user watches (replies, Translate, text tools, the custom-mood check: the route calls the AI, a run records it): agreed by Houcine, 2026-11-15 (`AGENTS.md`)
 - [x] Replies fair-use cap now that they use Terra: **50/day** (Houcine, 2026-11-15)
 - [x] Prices: Weekly $0.99, Yearly $19.99, Terra for everyone (Houcine, 2026-11-15)
-- [ ] Flittry's social accounts (Instagram, TikTok, X) for Settings → Follow Flittry (`EXPO_PUBLIC_INSTAGRAM_URL`, `_TIKTOK_URL`, `_X_URL`; the row is hidden until one is set)
+- [~] Flittry's social accounts (Instagram, TikTok, X): Settings → Follow Flittry now always shows and opens the website's Follow Flittry page (`/follow`, EN/FR/AR, in the app language, in-app browser; also in the website footer). The accounts are added on the website only (`SITE.social` in `website/src/lib/site.ts`; each card says "Soon" until its link is set), so no app update is needed (Houcine, 2026-11-16). Still to do: Houcine adds the profile links when the accounts exist
 - [ ] An optional "Interested in" setting, to help the replies when a message gives no clue about the other person's gender (idea, not decided)
 
 ---
@@ -599,3 +599,4 @@ A static site, separate from the app: Astro + React, the hero drawn with Three.j
 - 2026-11-16 — "Selected" and "asleep" mascot images dropped (Houcine): not used.
 - 2026-11-16 — Mood names: the French and Arabic names stay as they are (Houcine); question closed.
 - 2026-11-16 — Accessibility pass: text follows the iPhone's text size up to 1.3× everywhere in the app (`AppText`); VoiceOver roles and labels checked in the app and the keyboard; Reduce Motion already followed. Native-speaker read of FR/AR dropped (Houcine: the current text stays).
+- 2026-11-16 — Follow Flittry (Houcine): a new website page `/follow` (Instagram, TikTok, X cards, "Soon" until `SITE.social` has a link; footer link), and the app's Settings → Follow Flittry always shows and opens it in the app language. The `EXPO_PUBLIC_*_URL` social settings are removed.

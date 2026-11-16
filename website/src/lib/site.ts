@@ -8,6 +8,15 @@ export const SITE = {
   email: 'flittry.contact@gmail.com',
   /** TODO: the App Store link, once the app is live. While null, the buttons say "Coming soon". */
   appStoreUrl: null as string | null,
+  /**
+   * Flittry's social accounts, shown on the Follow Flittry page (`/follow`, opened by the app's
+   * Settings → Follow Flittry). Paste a profile link to turn its card on; null shows "Soon".
+   */
+  social: {
+    instagram: null as string | null,
+    tiktok: null as string | null,
+    x: null as string | null,
+  },
   maker: {
     name: 'Houcine Bousfiha',
     github: 'https://github.com/HoucineBousfiha',
