@@ -37,6 +37,15 @@ final class EmojiData {
     private static let tonesKey = "flittry.emojiTones"
     private static let maxRecents = 30
 
+    /// Frees the list (iOS memory warning, while the emoji keyboard isn't showing): ~1,900 emojis
+    /// with their names in three languages. It loads again the next time the emoji keyboard opens.
+    func unload() {
+        guard isLoaded, !loading else { return }
+        categories = []
+        byEmoji = [:]
+        isLoaded = false
+    }
+
     /// Calls `done` on the main thread once the list is ready.
     func load(_ done: @escaping () -> Void) {
         if isLoaded { return done() }

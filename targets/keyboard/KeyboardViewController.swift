@@ -78,8 +78,12 @@ final class KeyboardViewController: UIInputViewController {
 
     override func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
+        // Let go of what can be rebuilt first, so iOS doesn't close the keyboard (it's switched back
+        // to Apple's). Keyboards get far less memory than apps.
+        let screen = keyboardView.screenName
+        let freed = keyboardView.releaseMemory()
         let settings = keyboardView.sharedSettings
-        CrashReporter.memoryWarning(dsn: settings?.sentryDsn, environment: settings?.environment, enabled: settings?.crashReports != false, hasFullAccess: hasFullAccess)
+        CrashReporter.memoryWarning(dsn: settings?.sentryDsn, environment: settings?.environment, enabled: settings?.crashReports != false, hasFullAccess: hasFullAccess, screen: screen, freed: freed)
     }
 
     override func viewWillLayoutSubviews() {
