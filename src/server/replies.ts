@@ -52,6 +52,11 @@ export const repliesBody = z.strictObject({
   customMood: customMoodDraft.optional(),
   /** The user's gender as the keyboard knows it (the app's latest), for grammar and voice. */
   gender: z.enum(GENDERS).nullable().optional(),
+  /** The texting style as the keyboard knows it (it can be changed in the keyboard's Settings). */
+  textingStyle: z
+    .strictObject({ laugh: z.enum(['haha', 'lol']), emojis: z.boolean(), length: z.enum(['long', 'short']), vibe: z.enum(['sweet', 'chaotic']) })
+    .nullable()
+    .optional(),
 });
 
 export type RepliesInput = z.infer<typeof repliesBody>;
@@ -328,7 +333,7 @@ export function repliesPromptInput(input: RepliesInput, profile: ReplyProfile, v
     gender: GENDER_WORDS[(input.gender !== undefined ? input.gender : profile.gender) ?? 'unknown'] ?? GENDER_WORDS.unknown,
     writingLanguages: profile.writingLanguages.map(languageName),
     appLanguage: LANGUAGE_NAMES[appLanguage] ?? 'English',
-    textingStyle: styleWords(profile.textingStyle),
+    textingStyle: styleWords(input.textingStyle !== undefined ? input.textingStyle : profile.textingStyle),
     ...(input.previous?.length ? { previous: input.previous } : {}),
     ...(input.explainIn ? { explainIn: LANGUAGES.find((l) => l.code === input.explainIn)?.english ?? input.explainIn } : {}),
   });

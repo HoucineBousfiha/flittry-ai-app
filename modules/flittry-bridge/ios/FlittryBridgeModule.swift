@@ -24,6 +24,8 @@ public class FlittryBridgeModule: Module {
     private static let aiConsentKey = "flittry.aiConsentKeyboard"
     /// Sassy's spice picked in the keyboard (JSON `{ level, at }`).
     private static let spiceKey = "flittry.spiceKeyboard"
+    /// Writing languages and texting style changed in the keyboard's Settings panel (`SharedStore.saveEdits`).
+    private static let editsKey = "flittry.keyboardEdits"
 
     public func definition() -> ModuleDefinition {
         Name("FlittryBridge")
@@ -54,6 +56,11 @@ public class FlittryBridgeModule: Module {
         /// Sassy's spice picked in the keyboard, else nil.
         Function("getKeyboardSpice") { () -> String? in
             Self.sharedDefaults()?.string(forKey: Self.spiceKey)
+        }
+
+        /// The writing languages and texting style changed in the keyboard, else nil.
+        Function("getKeyboardEdits") { () -> String? in
+            Self.sharedDefaults()?.string(forKey: Self.editsKey)
         }
 
         /// Whether the keyboard is added in iOS Settings, and what it last reported about Full Access.

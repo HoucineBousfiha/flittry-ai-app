@@ -94,9 +94,13 @@ final class KeyboardViewController: UIInputViewController {
     private func refresh() {
         let proxy = textDocumentProxy
         let dark: Bool
-        switch proxy.keyboardAppearance ?? .default {
-        case .dark: dark = true
-        case .light: dark = false
+        switch (SharedStore.appearance, proxy.keyboardAppearance ?? .default) {
+        // Picked in the keyboard's Settings panel.
+        case ("light", _): dark = false
+        case ("dark", _): dark = true
+        // "Device": the text field's appearance, else the iPhone's.
+        case (_, .dark): dark = true
+        case (_, .light): dark = false
         default: dark = traitCollection.userInterfaceStyle == .dark
         }
         keyboardView.theme = dark ? .dark : .light
@@ -216,6 +220,10 @@ extension KeyboardViewController: KeyboardViewDelegate {
 
     func keyboardViewNextKeyboard(_ view: KeyboardView) {
         advanceToNextInputMode()
+    }
+
+    func keyboardViewSettingsChanged(_ view: KeyboardView) {
+        refresh()
     }
 
     /// A suggestion tapped: the typed word goes, the suggestion and a space come in.

@@ -46,6 +46,8 @@ enum RepliesClient {
         var explainIn: String? = nil
         /// One of the user's own moods (its id): the server writes in its voice (traits, note…).
         var customMoodId: String? = nil
+        /// The texting style the keyboard knows (changed in its Settings panel, or the app's).
+        var textingStyle: TextingStyleChoice? = nil
     }
 
     /// Three replies and, when asked (from Translate), what each one means in the user's language.
@@ -86,6 +88,7 @@ enum RepliesClient {
         if !request.previous.isEmpty { body["previous"] = Array(request.previous.suffix(9)) }
         if let explainIn = request.explainIn, TranslatePanel.languages.contains(explainIn) { body["explainIn"] = explainIn }
         if let id = request.customMoodId, UUID(uuidString: id) != nil { body["customMoodId"] = id.lowercased() }
+        if let style = request.textingStyle { body["textingStyle"] = ["laugh": style.laugh, "emojis": style.emojis, "length": style.length, "vibe": style.vibe] }
         post("/api/replies", body: body, apiUrl: apiUrl, hasFullAccess: hasFullAccess, as: RepliesAnswer.self, done: done) { answer in
             let replies = answer.replies.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
             let meanings = answer.meanings?.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }

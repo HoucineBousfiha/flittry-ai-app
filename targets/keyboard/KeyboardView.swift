@@ -10,6 +10,8 @@ protocol KeyboardViewDelegate: AnyObject {
     func keyboardViewNextKeyboard(_ view: KeyboardView)
     /// Emoji search opened or closed: the keyboard is taller while searching.
     func keyboardViewHeightDidChange(_ view: KeyboardView)
+    /// The keyboard's appearance changed in its Settings panel: the colors are worked out again.
+    func keyboardViewSettingsChanged(_ view: KeyboardView)
     /// A word suggestion was tapped: replace the word being typed with it.
     func keyboardView(_ view: KeyboardView, replaceCurrentWordWith suggestion: TypingSuggestions.Suggestion)
     /// The text just before the cursor (Korean syllables are rebuilt from it).
@@ -137,6 +139,9 @@ final class KeyboardView: UIView {
     /// The moods (the five and the user's own), in place of the keys too.
     private let moodsPanel = MoodsPanel()
     private(set) var showingMoods = false
+    /// The keyboard's Settings panel is showing (in the keys' place).
+    private(set) var showingSettings = false
+    private let settingsPanel = KeyboardSettingsPanel()
     /// The AI consent card (App Store 5.1.1(i)), in place of the keys before the first AI action.
     private let consentPanel = ConsentPanel()
     private(set) var showingConsent = false
@@ -146,7 +151,7 @@ final class KeyboardView: UIView {
     /// The AI action waiting for the user's answer on the consent card.
     private var pendingAI: (() -> Void)?
     /// A panel (replies, translate, moods or the consent card) is in the keys' place.
-    private var keysCovered: Bool { showingReplies || showingTranslate || showingMoods || showingConsent || showingTextTool }
+    private var keysCovered: Bool { showingReplies || showingTranslate || showingMoods || showingSettings || showingConsent || showingTextTool }
     /// A short note in the middle of the keys ("Coming soon").
     private let toast = ToastView()
     private(set) var showingReplies = false
@@ -401,8 +406,9 @@ final class KeyboardView: UIView {
             case .moods:
                 self.showMoods(true)
             case .settings:
-                // A keyboard may not open apps (App Store 4.4.1): say where the settings are.
-                self.toast.show(self.strings.settingsInApp)
+                // The settings people need while typing, in the keyboard (it may not open the app,
+                // App Store 4.4.1); the rest is in the Flittry app, as the panel says.
+                self.showSettings(true)
             case .shorten, .expand, .rewrite:
                 // The user's message (or the pasted one), made shorter, longer, or said in the
                 // space bar's mood (Rewrite): needs text first.
@@ -538,6 +544,22 @@ final class KeyboardView: UIView {
             if agreed { run?() }
         }
         moodsPanel.onClose = { [weak self] in self?.showMoods(false) }
+        settingsPanel.onClose = { [weak self] in self?.showSettings(false) }
+        settingsPanel.onNote = { [weak self] note in self?.toast.show(note) }
+        settingsPanel.onAppearance = { [weak self] mode in
+            guard let self else { return }
+            SharedStore.appearance = mode
+            self.delegate?.keyboardViewSettingsChanged(self)
+        }
+        settingsPanel.onLanguages = { [weak self] codes in
+            guard let self else { return }
+            SharedStore.saveEdits(writingLanguages: codes, settings: self.sharedSettings)
+            self.updateLanguages()
+        }
+        settingsPanel.onStyle = { [weak self] style in
+            guard let self else { return }
+            SharedStore.saveEdits(textingStyle: style, settings: self.sharedSettings)
+        }
         moodsPanel.onSaveOrder = { [weak self] order in self?.saveSpaceBar(order) }
         moodsPanel.onLocked = { [weak self] reason in
             UINotificationFeedbackGenerator().notificationOccurred(.warning)
@@ -588,6 +610,7 @@ final class KeyboardView: UIView {
             if showingTranslate { showTranslate(false) }
             if showingTextTool { showTextTool(nil) }
             if showingMoods { showMoods(false) }
+            if showingSettings { showSettings(false) }
             if moodMode { stopMoodMode() }
             cancelAccents()
             popup.isHidden = true
@@ -619,6 +642,34 @@ final class KeyboardView: UIView {
         cover(with: moodsPanel, on: on)
     }
 
+    /// The keyboard's Settings panel, in the keys' place (or back to the keys).
+    private func showSettings(_ on: Bool) {
+        if on {
+            guard mode == .typing else { return }
+            if showingReplies { showReplies(false) }
+            if showingTranslate { showTranslate(false) }
+            if showingTextTool { showTextTool(nil) }
+            if showingMoods { showMoods(false) }
+            if showingConsent { pendingAI = nil; showConsent(false) }
+            if moodMode { stopMoodMode() }
+            cancelAccents()
+            popup.isHidden = true
+            haptics.impactOccurred(intensity: 0.6)
+            settingsPanel.show(
+                appearance: SharedStore.appearance,
+                languages: SharedStore.writingLanguages(settings: sharedSettings) ?? languages.map(\.code),
+                style: SharedStore.textingStyle(settings: sharedSettings) ?? .standard,
+                hasFullAccess: hasFullAccess,
+                strings: strings
+            )
+            settingsPanel.apply(theme: theme)
+        }
+        guard on != showingSettings else { return }
+        showingSettings = on
+        updateStrip()
+        cover(with: settingsPanel, on: on)
+    }
+
     private func refreshMoods(selected: MoodChoice) {
         moodsPanel.show(
             custom: sharedSettings?.customMoods ?? [],
@@ -645,6 +696,7 @@ final class KeyboardView: UIView {
             self.keyViews.forEach { $0.alpha = self.keysCovered ? 0 : 1 }
         } completion: { _ in
             panel.isHidden = panel === self.moodsPanel ? !self.showingMoods
+                : panel === self.settingsPanel ? !self.showingSettings
                 : panel === self.translatePanel ? !self.showingTranslate
                 : panel === self.consentPanel ? !self.showingConsent
                 : panel === self.textToolPanel ? !self.showingTextTool
@@ -690,6 +742,7 @@ final class KeyboardView: UIView {
             if showingReplies { showReplies(false) }
             if showingTranslate { showTranslate(false) }
             if showingMoods { showMoods(false) }
+            if showingSettings { showSettings(false) }
             if moodMode { stopMoodMode() }
             cancelAccents()
             popup.isHidden = true
@@ -716,6 +769,7 @@ final class KeyboardView: UIView {
             guard mode == .typing else { return }
             if showingReplies { showReplies(false) }
             if showingMoods { showMoods(false) }
+            if showingSettings { showSettings(false) }
             if moodMode { stopMoodMode() }
             cancelAccents()
             popup.isHidden = true
@@ -736,7 +790,7 @@ final class KeyboardView: UIView {
         let request = repliesRequest
         let s = strings
         RepliesClient.fetch(
-            .init(mood: mood, message: message, appLanguage: s.code, previous: previous, consent: SharedStore.aiConsent(app: sharedSettings?.aiConsent), spice: mood == .sassy ? sassySpice : nil, gender: sharedSettings?.gender, explainIn: repliesExplainIn, customMoodId: activeCustomMood?.id),
+            .init(mood: mood, message: message, appLanguage: s.code, previous: previous, consent: SharedStore.aiConsent(app: sharedSettings?.aiConsent), spice: mood == .sassy ? sassySpice : nil, gender: sharedSettings?.gender, explainIn: repliesExplainIn, customMoodId: activeCustomMood?.id, textingStyle: SharedStore.textingStyle(settings: sharedSettings)),
             apiUrl: sharedSettings?.apiUrl,
             hasFullAccess: hasFullAccess
         ) { [weak self] result in
@@ -802,6 +856,7 @@ final class KeyboardView: UIView {
             if showingTranslate { showTranslate(false) }
             if showingTextTool { showTextTool(nil) }
             if showingMoods { showMoods(false) }
+            if showingSettings { showSettings(false) }
             if moodMode { stopMoodMode() }
             cancelAccents()
             popup.isHidden = true
@@ -887,7 +942,7 @@ final class KeyboardView: UIView {
     /// else the paste field.
     private func updateStrip() {
         let typing = mode == .typing
-        let suggesting = typing && !suggestions.isEmpty && !pasteBar.optionsOpen && !showingReplies && !showingTranslate && !showingTextTool && !showingMoods
+        let suggesting = typing && !suggestions.isEmpty && !pasteBar.optionsOpen && !showingReplies && !showingTranslate && !showingTextTool && !showingMoods && !showingSettings
         pasteBar.isHidden = !typing || suggesting
         suggestionBar.isHidden = !suggesting
     }
@@ -935,12 +990,13 @@ final class KeyboardView: UIView {
         keyViews.forEach { addSubview($0); $0.isHidden = mode == .emoji }
         // Above the keys: the emoji search, the blur, the space bar again, the mood bar and its
         // name, the emoji keyboard (covers everything), then the popups.
-        [pasteBar, suggestionBar, searchResults, languageResults, searchBar, blur, moodBar, moodName, emojiPanel, repliesPanel, translatePanel, textToolPanel, moodsPanel, consentPanel, optionsPanel, popup, accentsView, toast].forEach { addSubview($0) }
+        [pasteBar, suggestionBar, searchResults, languageResults, searchBar, blur, moodBar, moodName, emojiPanel, repliesPanel, translatePanel, textToolPanel, moodsPanel, settingsPanel, consentPanel, optionsPanel, popup, accentsView, toast].forEach { addSubview($0) }
         updateStrip()
         repliesPanel.isHidden = !showingReplies
         translatePanel.isHidden = !showingTranslate
         textToolPanel.isHidden = !showingTextTool
         moodsPanel.isHidden = !showingMoods
+        settingsPanel.isHidden = !showingSettings
         consentPanel.isHidden = !showingConsent
         keyViews.forEach { $0.isHidden = $0.isHidden || keysCovered }
         if let space = keys.firstIndex(of: .space) { insertSubview(keyViews[space], aboveSubview: blur) }
@@ -1000,6 +1056,7 @@ final class KeyboardView: UIView {
         translatePanel.apply(theme: theme)
         textToolPanel.apply(theme: theme)
         moodsPanel.apply(theme: theme)
+        settingsPanel.apply(theme: theme)
         consentPanel.apply(theme: theme)
         toast.apply(theme: theme)
         accentsView.apply(theme: theme)
@@ -1067,6 +1124,7 @@ final class KeyboardView: UIView {
         translatePanel.frame = repliesPanel.frame
         textToolPanel.frame = repliesPanel.frame
         moodsPanel.frame = repliesPanel.frame
+        settingsPanel.frame = repliesPanel.frame
         consentPanel.frame = repliesPanel.frame
         optionsPanel.frame = CGRect(x: 0, y: strip.bar, width: bounds.width, height: bounds.height - strip.bar)
         toast.center = CGPoint(x: bounds.midX, y: strip.bar + (bounds.height - strip.bar) / 2)
@@ -1416,6 +1474,7 @@ final class KeyboardView: UIView {
         if showingTranslate, next != .languageSearch, mode != .languageSearch { showTranslate(false) }
         if showingTextTool { showTextTool(nil) }
         if showingMoods { showMoods(false) }
+            if showingSettings { showSettings(false) }
         // Leaving the letters: the AI action waiting on the card is dropped (nothing is sent).
         if showingConsent { pendingAI = nil; showConsent(false) }
         let wasSearching = isSearching
@@ -1559,7 +1618,8 @@ final class KeyboardView: UIView {
     /// The user's languages changed (or were read for the first time): keep the one in use if it
     /// is still there, else the last one used, else the first.
     private func updateLanguages() {
-        let next = KeyboardLayout.forWritingLanguages(sharedSettings?.writingLanguages)
+        // The keyboard's own change (its Settings panel) wins when it's newer than the app's.
+        let next = KeyboardLayout.forWritingLanguages(SharedStore.writingLanguages(settings: sharedSettings))
         let saved = UserDefaults.standard.string(forKey: Self.languageKey)
         let pick = next.first { $0.code == layout.code && languages.contains($0) } ?? next.first { $0.code == saved } ?? next[0]
         guard next.map(\.code) != languages.map(\.code) || pick != layout else { return }

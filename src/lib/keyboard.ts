@@ -1,8 +1,10 @@
 import { requireOptionalNativeModule } from 'expo';
 import { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Settings } from 'react-native';
 
 import { getAnswers, getSpiceAt, isOnboardingDone, saveAnswers, subscribeAnswers } from '@/components/onboarding/answers';
+import { LANGUAGES, MAX_LANGUAGES } from '@/components/onboarding/languages';
+import type { Answers } from '@/components/onboarding/recap';
 import { chosenMood } from '@/components/onboarding/recap';
 import { getLanguage, subscribeLanguage } from '@/i18n';
 import { adoptAiConsentIfNewer, getAiConsent, subscribeAiConsent } from '@/lib/aiConsent';
@@ -32,6 +34,7 @@ type NativeBridge = {
   getKeyboardAiConsent?(): string | null;
   /** Sassy's spice picked in the keyboard (JSON `{ level, at }`). Missing in older builds. */
   getKeyboardSpice?(): string | null;
+  getKeyboardEdits?(): string | null;
   getStatus(): { added: boolean; fullAccess?: boolean; lastOpenedAt?: number };
 };
 
@@ -49,6 +52,8 @@ export type KeyboardSettings = {
   writingLanguages: string[];
   defaultMood: string;
   adult: boolean;
+  /** The texting style (laugh, emojis, length, vibe): shown and changeable in the keyboard's Settings panel. */
+  textingStyle: Answers['style'];
   spice: string;
   name: string | null;
   gender: string | null;
@@ -92,6 +97,7 @@ export function keyboardSettings(): KeyboardSettings {
     defaultMood: chosenMood(a),
     adult: a.adult,
     spice: a.spice,
+    textingStyle: a.style,
     name: a.name || null,
     gender: a.gender,
     onboardingDone: isOnboardingDone(),
@@ -134,8 +140,10 @@ export function startKeyboardSync({ onSpiceAdopted }: { onSpiceAdopted?: () => v
   const adoptFromKeyboard = () => {
     const consent = adoptAiConsentIfNewer(readKeyboardAiConsent());
     const spice = adoptKeyboardSpiceIfNewer();
-    if (spice) onSpiceAdopted?.();
-    return adoptSpaceBarIfNewer(readKeyboardSpaceBar()) || consent || spice;
+    // Writing languages or texting style changed in the keyboard's Settings panel.
+    const edits = adoptKeyboardEditsIfNewer();
+    if (spice || edits) onSpiceAdopted?.();
+    return adoptSpaceBarIfNewer(readKeyboardSpaceBar()) || consent || spice || edits;
   };
   if (!adoptFromKeyboard()) shareSettingsWithKeyboard();
   const appState = AppState.addEventListener('change', (state) => {
@@ -150,6 +158,41 @@ export function startKeyboardSync({ onSpiceAdopted }: { onSpiceAdopted?: () => v
     stopCrashReports();
     appState.remove();
   };
+}
+
+const EDITS_ADOPTED_KEY = 'flittry.keyboardEditsAdopted';
+
+/**
+ * Takes the writing languages and texting style changed in the keyboard's Settings panel, once
+ * (each change has its time; one already taken isn't taken again, so a later change in the app
+ * wins). True when something changed (the settings are then shared again by the change).
+ */
+function adoptKeyboardEditsIfNewer(): boolean {
+  let edits: { writingLanguages?: unknown; textingStyle?: unknown; at?: unknown };
+  try {
+    const json = bridge?.getKeyboardEdits?.();
+    if (!json) return false;
+    edits = JSON.parse(json);
+  } catch {
+    return false;
+  }
+  const at = typeof edits.at === 'number' ? edits.at : 0;
+  const adopted = Number(Settings.get(EDITS_ADOPTED_KEY)) || 0;
+  if (!at || at <= adopted) return false;
+  Settings.set({ [EDITS_ADOPTED_KEY]: at });
+  const patch: Partial<Answers> = {};
+  const known = new Set(LANGUAGES.map((l) => l.code));
+  if (Array.isArray(edits.writingLanguages)) {
+    const codes = edits.writingLanguages.filter((c): c is string => typeof c === 'string' && known.has(c)).slice(0, MAX_LANGUAGES);
+    if (codes.length) patch.languages = codes;
+  }
+  const st = edits.textingStyle as Answers['style'] | undefined;
+  if (st && (st.laugh === 'haha' || st.laugh === 'lol') && typeof st.emojis === 'boolean' && (st.length === 'long' || st.length === 'short') && (st.vibe === 'sweet' || st.vibe === 'chaotic')) {
+    patch.style = { laugh: st.laugh, emojis: st.emojis, length: st.length, vibe: st.vibe };
+  }
+  if (!Object.keys(patch).length) return false;
+  saveAnswers(patch);
+  return true;
 }
 
 /**
