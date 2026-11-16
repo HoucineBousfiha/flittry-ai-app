@@ -70,7 +70,7 @@ export function Paywall({ inApp = false, from }: { inApp?: boolean; from?: Paywa
   }, []);
   // Fetch the success screen's art now, so it shows at once after a purchase.
   useEffect(() => {
-    Image.prefetch([successBgUri(), successArtUri('badge-plain', 600), successArtUri('crown', 400), successArtUri('check', 240)]).catch(() => {});
+    Image.prefetch([successBgUri(), successArtUri('medal', 600), successArtUri('crown', 400), successArtUri('check', 240)]).catch(() => {});
   }, []);
   // The plans (and their prices) load once RevenueCat is set up; ask again if they aren't there yet.
   useEffect(() => {

@@ -65,7 +65,7 @@ export const peekMascotUri = (mood: string) => ik(`/flittry/mascots/peek/${mood}
 export const paywallBgUri = () => ik('/flittry/onboarding/paywall-bg-3.png', { px: 851 });
 /** "Subscription activated" background: design/paywell/success-screen.png (852 wide, the source size). */
 export const successBgUri = () => ik('/flittry/paywall/success-bg.png', { px: 852 });
-export type SuccessArt = 'crown' | 'badge' | 'badge-plain' | 'check' | 'star-gold' | 'star-gold-small' | 'star-purple' | 'sparkle-white' | 'sparkle-purple' | 'sparkle-gold';
+export type SuccessArt = 'crown' | 'badge' | 'medal' | 'check' | 'star-gold' | 'star-gold-small' | 'star-purple' | 'sparkle-white' | 'sparkle-purple' | 'sparkle-gold';
 /** The success screen's crown, medal, green check and stars (cut from design/paywell/assets-success.png). */
 export const successArtUri = (name: SuccessArt, px: number) => ik(`/flittry/paywall/success-${name}.png`, { px });
 /** Mascot with crown and thumbs up ("You're all set"). */

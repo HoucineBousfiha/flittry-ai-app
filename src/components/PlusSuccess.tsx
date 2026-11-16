@@ -31,8 +31,8 @@ import { Fonts, useTheme } from '@/theme';
 const BADGE = { w: 614, h: 569 };
 /** The medal's disc center, and where its green check sits, in the medal's own pixels. */
 const DISC = { x: 306, y: 284 };
-// On the medal without its painted check (`badge-plain`), so it can be smaller: 190 px, at the
-// painted check's center (478, 420). Houcine, 2026-11-16.
+// On the medal without a painted check (`medal`, Houcine's fixed art), so it can be smaller: 190 px,
+// centered where the old art's check was (478, 420, in the medal's 614 × 569 frame).
 const CHECK = { x: 383, y: 325, size: 190 };
 const CROWN_RATIO = 646 / 788;
 
@@ -182,7 +182,7 @@ export function PlusSuccess({ onContinue }: { onContinue: () => void }) {
             <Animated.View
               pointerEvents="none"
               style={[{ position: 'absolute', top: 0, alignSelf: 'center', width: medalW, height: medalH }, medalStyle]}>
-              <Image source={{ uri: successArtUri('badge-plain', 600) }} style={{ width: medalW, height: medalH }} contentFit="contain" cachePolicy="memory-disk" />
+              <Image source={{ uri: successArtUri('medal', 600) }} style={{ width: medalW, height: medalH }} contentFit="contain" cachePolicy="memory-disk" />
               <Image
                 source={{ uri: successArtUri('crown', 400) }}
                 style={{ position: 'absolute', width: crownW, height: crownH, left: DISC.x * k - crownW / 2, top: DISC.y * k - crownH * 0.56 }}
