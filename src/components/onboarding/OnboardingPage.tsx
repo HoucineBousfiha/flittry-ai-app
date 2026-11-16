@@ -31,6 +31,8 @@ type Props = {
   contentStyle?: ViewStyle;
   /** Animated layer behind the content (e.g. LivingBackdrop on screen 1). */
   backdrop?: ReactNode;
+  /** Layer over the content, e.g. buttons on the backdrop's pictures (Meet the Moods). */
+  overlay?: ReactNode;
   /** Keeps the footer above the keyboard (screens with a text field). */
   avoidKeyboard?: boolean;
   /** Height of the link slot under the button, in points (for roomier footers). */
@@ -57,6 +59,7 @@ export function OnboardingPage({
   scroll = true,
   contentStyle,
   backdrop,
+  overlay,
   avoidKeyboard,
   linkSlot = 30,
 }: Props) {
@@ -108,7 +111,7 @@ export function OnboardingPage({
   );
 
   return (
-    <Screen background={background} gutterPt={ob.gutter} backdrop={backdrop}>
+    <Screen background={background} gutterPt={ob.gutter} backdrop={backdrop} overlay={overlay}>
       {avoidKeyboard ? (
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           {body}
