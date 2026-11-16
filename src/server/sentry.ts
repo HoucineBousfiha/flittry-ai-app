@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/node";
+import { deferTask } from "expo-server";
 
 import { serverEnv } from "./env";
 
@@ -64,6 +65,7 @@ type Handler = (request: Request) => Response | Promise<Response>;
 export function withSentry(route: string, handler: Handler): Handler {
   return (request) => {
     ensureSentry();
+    flushAfterResponse();
     return Sentry.withIsolationScope(() =>
       Sentry.continueTrace(
         {
@@ -94,6 +96,20 @@ export function withSentry(route: string, handler: Handler): Handler {
       ),
     );
   };
+}
+
+/**
+ * On EAS Hosting a request can stop as soon as its response is sent, before Sentry has sent the
+ * error or the trace: they would be lost. The flush runs after the response (the user doesn't wait
+ * for it) and the host keeps the request alive until it ends (security review, 2026-11-16). Where
+ * the runtime can't defer (local development, tests) the server keeps running anyway: nothing to do.
+ */
+function flushAfterResponse() {
+  try {
+    deferTask(() => Sentry.flush(2000));
+  } catch {
+    // Not supported here.
+  }
 }
 
 export { Sentry };
