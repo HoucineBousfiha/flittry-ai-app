@@ -33,10 +33,10 @@ for lang, t in T.items():
 * {{ margin:0; padding:0; box-sizing:border-box; }}
 html,body {{ width:1200px; height:630px; overflow:hidden; }}
 body {{ position:relative; color:#fff; font-family: {"Baloo, Nunito" if rtl else "Nunito, Baloo"}, sans-serif;
-  background: radial-gradient(900px 520px at {"15%" if rtl else "85%"} 20%, #8a5cff 0%, rgba(138,92,255,0) 60%),
-              linear-gradient(135deg, #2a1b5e 0%, #4326b8 55%, #5b39e3 100%); }}
-.glow {{ position:absolute; width:620px; height:620px; border-radius:50%; {"left" if rtl else "right"}:-120px; top:-40px;
-  background: radial-gradient(circle, rgba(239,195,253,.35), rgba(239,195,253,0) 65%); }}
+  background: radial-gradient(560px 420px at {"24%" if rtl else "76%"} 48%, rgba(122,77,240,.38) 0%, rgba(122,77,240,0) 70%),
+              linear-gradient(135deg, #1b1040 0%, #180e33 55%, #22134a 100%); }}
+.hero {{ position:absolute; top:142px; {"left" if rtl else "right"}:62px; width:420px;
+  filter: drop-shadow(0 24px 30px rgba(8,3,30,.55)); }}
 .left {{ position:absolute; top:58px; {"right" if rtl else "left"}:72px; width:600px; }}
 .brand {{ display:flex; align-items:center; gap:16px; direction:ltr; {"justify-content:flex-end;" if rtl else ""} }}
 .brand img.icon {{ width:64px; height:64px; border-radius:15px; box-shadow:0 8px 20px rgba(20,8,70,.35); }}
@@ -57,7 +57,7 @@ p.sub {{ margin-top:16px; font-size:26px; line-height:1.35; color:#e6dcff; font-
 .moods .m {{ margin-left:-9px; margin-right:-9px; filter: drop-shadow(0 14px 18px rgba(20,8,70,.45)); }}
 .moods .m:nth-child(3) {{ position:relative; z-index:2; }}
 .moods .m:nth-child(2), .moods .m:nth-child(4) {{ position:relative; z-index:1; }}
-</style></head><body><div class="glow"></div>
+</style></head><body>
 <div class="left">
   <div class="brand"><img class="icon" src="file://{R}/design/Flittry Logo Kit/ios/AppIcon-1024.png"><img class="word" src="file://{R}/design/Flittry Logo Kit/wordmark/flittry-wordmark-dark-mode@3x.png"></div>
   <h1>{html.escape(t['h1'])}</h1>
@@ -65,7 +65,7 @@ p.sub {{ margin-top:16px; font-size:26px; line-height:1.35; color:#e6dcff; font-
   <div class="chips">{chips}</div>
   <img class="badge" src="file://{R}/design/share/appstore-badge-cut.png" alt="">
 </div>
-<div class="moods">{mascots}</div>
+<img class="hero" src="file://{R}/design/share/keyboard3d.png">
 <div class="url">flittry.com</div>
 </body></html>'''
     src = f'{SCR}/share-{lang}.html'
