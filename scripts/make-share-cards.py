@@ -11,9 +11,9 @@ SCR = tempfile.mkdtemp()
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 
 T = {
- 'en': dict(dir='ltr', h1='The keyboard that replies in your mood.', sub='Paste a message, pick a mood, get three replies.', chips=['Rewrite', 'Translate', 'Shorten', 'Expand', 'Create your mood']),
- 'fr': dict(dir='ltr', h1='Le clavier qui répond selon ton humeur.', sub='Colle un message, choisis une humeur, reçois trois réponses.', chips=['Réécrire', 'Traduire', 'Raccourcir', 'Développer', 'Crée ton humeur']),
- 'ar': dict(dir='rtl', h1='لوحة المفاتيح التي ترد بمزاجك.', sub='الصق رسالة، اختر مزاجًا، واحصل على ثلاثة ردود جاهزة.', chips=['إعادة صياغة', 'ترجمة', 'اختصار', 'توسيع', 'أنشئ مزاجك']),
+ 'en': dict(dir='ltr', h1='The keyboard that replies in your mood.', sub='Paste a message, pick a mood, get your reply.', chips=['Rewrite', 'Translate', 'Shorten', 'Expand', 'Create your mood']),
+ 'fr': dict(dir='ltr', h1='Le clavier qui répond selon ton humeur.', sub='Colle un message, choisis une humeur, reçois ta réponse.', chips=['Réécrire', 'Traduire', 'Raccourcir', 'Développer', 'Crée ton humeur']),
+ 'ar': dict(dir='rtl', h1='لوحة المفاتيح التي ترد بمزاجك.', sub='الصق رسالة، اختر مزاجًا، واحصل على ردك.', chips=['إعادة صياغة', 'ترجمة', 'اختصار', 'توسيع', 'أنشئ مزاجك']),
 }
 # Sassy in the center (brand rule), the others around it.
 order = [('sweet', 92, 56), ('playful', 112, 20), ('sassy', 152, 0), ('chill', 112, 20), ('confident', 92, 56)]
@@ -37,13 +37,13 @@ body {{ position:relative; color:#fff; font-family: {"Baloo, Nunito" if rtl else
               linear-gradient(135deg, #1b1040 0%, #180e33 55%, #22134a 100%); }}
 .hero {{ position:absolute; top:150px; {"left" if rtl else "right"}:62px; width:420px;
   filter: drop-shadow(0 24px 30px rgba(8,3,30,.55)); }}
-.left {{ position:absolute; top:58px; {"right" if rtl else "left"}:72px; width:600px; }}
+.left {{ position:absolute; top:58px; {"right" if rtl else "left"}:72px; width:660px; }}
 .brand {{ display:flex; align-items:center; gap:16px; direction:ltr; {"justify-content:flex-end;" if rtl else ""} }}
 .brand img.icon {{ width:64px; height:64px; border-radius:15px; box-shadow:0 8px 20px rgba(20,8,70,.35); }}
 .brand img.word {{ height:54px; }}
 h1 {{ margin-top:34px; font-family: {"Baloo" if rtl else "Fredoka"}, sans-serif; font-weight:{"800" if rtl else "600"};
   font-size:{"64px" if rtl else "62px"}; line-height:{"1.25" if rtl else "1.05"}; letter-spacing:{"0" if rtl else "-0.5px"}; }}
-p.sub {{ margin-top:16px; font-size:26px; line-height:1.35; color:#e6dcff; font-weight:600; max-width:590px; }}
+p.sub {{ margin-top:16px; font-size:25px; line-height:1.35; color:#e6dcff; font-weight:600; max-width:660px; }}
 .chips {{ margin-top:26px; display:flex; gap:22px; }}
 .feat {{ min-width:84px; display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; }}
 .feat img {{ width:74px; height:74px; filter: drop-shadow(0 8px 12px rgba(20,8,70,.35)); }}
