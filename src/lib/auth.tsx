@@ -1,11 +1,11 @@
 import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/expo';
 import { tokenCache } from '@clerk/expo/token-cache';
 import * as Crypto from 'expo-crypto';
-import { useCallback, useEffect, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { PixelRatio, Settings } from 'react-native';
 
 import { getAnswers, NAME_MAX_LENGTH } from '@/components/onboarding/answers';
-import { checkMoodRemote, deleteAccount, deleteMoodRemote, fetchMoods, linkAccount, restoreAccount, saveAndSync, saveMoodRemote, unlinkAccount, type MoodVerdict, type RemoteMood } from '@/lib/backend';
+import { checkMoodRemote, deleteAccount, deleteMoodRemote, fetchMoods, linkAccount, onTokenReset, restoreAccount, saveAndSync, saveMoodRemote, unlinkAccount, type MoodVerdict, type RemoteMood } from '@/lib/backend';
 import { refreshPlan } from '@/lib/purchases';
 import { clearCustomMoods, getCustomMood, getCustomMoods, setCustomMoods, type CustomMood } from '@/lib/customMoods';
 import { env } from '@/lib/env';
@@ -41,6 +41,16 @@ function AccountLinker() {
   const { isLoaded, isSignedIn, userId, getToken } = useAuth();
   const { user } = useUser();
   const firstName = user?.firstName ?? null;
+  // A new token (the old one was no longer known, `recoverToken`): link this iPhone again.
+  const [resets, setResets] = useState(0);
+  useEffect(
+    () =>
+      onTokenReset(() => {
+        Settings.set({ [LINKED_KEY]: '' });
+        setResets((n) => n + 1);
+      }),
+    [],
+  );
   useEffect(() => {
     if (!isLoaded || !isSignedIn || !userId || Settings.get(LINKED_KEY) === userId) return;
     let alive = true;
@@ -55,7 +65,7 @@ function AccountLinker() {
     return () => {
       alive = false;
     };
-  }, [isLoaded, isSignedIn, userId, getToken, firstName]);
+  }, [isLoaded, isSignedIn, userId, getToken, firstName, resets]);
   return null;
 }
 

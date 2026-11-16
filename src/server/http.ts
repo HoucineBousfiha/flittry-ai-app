@@ -1,6 +1,7 @@
 import { deferTask } from 'expo-server';
 import type { z } from 'zod';
 
+import { assertAppVersion } from './appGate';
 import { withSentry } from './sentry';
 
 /** A failure the client is meant to see, sent as `{ error: { code, message } }`. */
@@ -29,9 +30,15 @@ export async function afterResponse(task: () => Promise<unknown>) {
   }
 }
 
-export function route(name: string, handler: (request: Request) => Promise<Response>) {
+/**
+ * An API route: errors become `{ error: { code, message } }` answers, and an app or keyboard older
+ * than `MIN_APP_VERSION` is asked to update (426, `assertAppVersion`) before anything runs.
+ * `versionGate: false` for the routes an old build must still reach (`/api/config`).
+ */
+export function route(name: string, handler: (request: Request) => Promise<Response>, { versionGate = true }: { versionGate?: boolean } = {}) {
   return withSentry(name, async (request) => {
     try {
+      if (versionGate) assertAppVersion(request);
       return await handler(request);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;

@@ -6,6 +6,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 
 import { requireUser } from './auth';
 import { getDb } from './db';
+import { assertAiAvailable } from './appGate';
 import { ApiError, readBody } from './http';
 import { inngest } from './inngest/client';
 import { onboardingAiWritten } from './inngest/events';
@@ -46,6 +47,8 @@ export async function onboardingAiRoute<S extends z.ZodType<{ aiConsent: Paramet
   schema: S,
   write: (input: z.output<S>) => Promise<T>,
 ) {
+  // The app keeps its own text when the AI is paused (it falls back on any failure).
+  assertAiAvailable();
   const user = await requireUser(request);
   const input = await readBody(request, schema);
   assertAiConsent({ aiConsent: newestAiConsent(user.aiConsent, input.aiConsent) });

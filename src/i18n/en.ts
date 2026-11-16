@@ -131,15 +131,16 @@ export const en = {
     narration: {
       alive: 'Flittry’s keyboard has five moods inside.',
       moods: 'Hold the space bar, slide to a mood. In any chat.',
-      finale: 'Same reply. Five moods to choose from.',
+      finale: 'Five moods. One slide away.',
     },
+    /** Under the closing text, once the keyboard has left. */
     cta: 'Pick a mood. Flittry finds the words.',
     /** On the button while the story is still playing. */
     watching: 'Watch this…',
-    /** Sam's question, and the flat answer a plain keyboard writes. */
-    boring: 'idk.',
-    /** Above the user's own messages, in the chat that labels them. */
-    me: 'Me',
+    /** Where the keyboard was, once it has left (its mission done). */
+    outro: {
+      title: 'Your keyboard just got a personality.',
+    },
   },
 
   aha: {
@@ -1134,6 +1135,8 @@ export const en = {
     },
   },
   /** The Write screen: Flittry's tools in the app, for people who don't use the keyboard. */
+  /** Over everything when this build is too old for the server (`src/components/UpdateRequired.tsx`). */
+  updateRequired: { title: 'Time to update Flittry', body: 'This version is too old to keep working. Update to get your replies, moods and keyboard back, with everything you saved.', button: 'Update Flittry' },
   write: {
     title: 'Write',
     theySent: 'They sent it',
@@ -1169,6 +1172,8 @@ export const en = {
       plus: 'This is part of Flittry Plus.',
       quota: 'You used your free replies for today. Get Flittry Plus for more, or come back tomorrow.',
       fairUse: 'You’ve reached today’s limit. It resets at midnight.',
+      paused: 'Flittry’s AI is taking a short break. Try again in a little while.',
+      update: 'Update Flittry to keep using it.',
     },
     freeLeft: (left: number) => (left === 0 ? 'That was your last free reply for today' : left === 1 ? '1 free reply left today' : `${left} free replies left today`),
     getPlus: 'Get Flittry Plus',

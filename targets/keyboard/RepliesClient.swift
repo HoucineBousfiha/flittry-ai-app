@@ -26,6 +26,10 @@ enum RepliesClient {
         case quotaReached
         /// Plus's daily fair-use cap is reached.
         case fairUse
+        /// The server paused the AI for a moment (`AI_PAUSED`): "back soon", try later.
+        case paused
+        /// This keyboard is older than the server's `MIN_APP_VERSION`: update Flittry.
+        case updateRequired
         /// Offline, too slow, or the AI failed: try again.
         case failed
     }
@@ -162,6 +166,8 @@ enum RepliesClient {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         if let device = SharedStore.deviceKey() { request.setValue(device, forHTTPHeaderField: "X-Flittry-Device") }
+        // The keyboard ships with the app: the same version (the server may ask old ones to update).
+        if let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String { request.setValue(version, forHTTPHeaderField: "X-Flittry-Version") }
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
         send(request, retriesLeft: 1, finish: finish) { data, status in
             if status == 200, let answer = try? JSONDecoder().decode(T.self, from: data) {
@@ -201,6 +207,8 @@ enum RepliesClient {
         case "plus_required": return .needsPlus
         case "quota_reached": return .quotaReached
         case "fair_use_reached": return .fairUse
+        case "ai_paused": return .paused
+        case "update_required": return .updateRequired
         // The token is unknown to the server (account deleted, other database): the app makes a new one.
         case "unauthorized": return .needsApp
         // The server wants this iPhone verified (App Attest): opening the app does it.

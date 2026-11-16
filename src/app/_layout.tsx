@@ -15,7 +15,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { preloadOnboardingImages } from '@/components/onboarding/preloadImages';
 import { SplashVideo } from '@/components/SplashVideo';
+import { UpdateRequired } from '@/components/UpdateRequired';
 import { isArabicLaunch } from '@/i18n';
+import { startAppGate, useAppGate } from '@/lib/appGate';
 import { applySavedAppearance } from '@/lib/appearance';
 import { scheduleSync, startAiConsentSync, syncWithBackend } from '@/lib/backend';
 import { startKeyboardSync } from '@/lib/keyboard';
@@ -56,6 +58,9 @@ function RootLayout() {
   // The settings the Flittry keyboard reads (languages, default mood, 18+…), kept up to date.
   // A spice picked in the keyboard goes to the backend too.
   useEffect(() => startKeyboardSync({ onSpiceAdopted: scheduleSync }), []);
+  // The server's switches: this build too old to keep working, or the AI paused (src/lib/appGate.ts).
+  useEffect(() => startAppGate(), []);
+  const { updateRequired } = useAppGate();
   const ready = fontsLoaded || !!fontError;
 
   return (
@@ -75,6 +80,8 @@ function RootLayout() {
           <Stack.Screen name="plus-activated" options={{ presentation: 'fullScreenModal', animation: 'none' }} />
         </Stack>
       )}
+      {/* Too old for the server: "Please update" over everything. */}
+      {ready && updateRequired && <UpdateRequired />}
       {/* Animated splash on top of the app; fades out when the video ends (cold start only). */}
       {!(splashDone && ready && imagesReady) && <SplashVideo onDone={() => setSplashDone(true)} />}
       </AuthProvider>

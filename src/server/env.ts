@@ -23,6 +23,13 @@ const schema = z.object({
    * RevenueCat's Test Store (free "purchases"; development only, never in production).
    */
   REVENUECAT_ALLOW_SANDBOX: optional,
+  /**
+   * Switches for builds already in people's hands (2026-11-16). `MIN_APP_VERSION` (e.g. 1.0.3): older
+   * apps and keyboards are asked to update (426 `update_required`). `AI_PAUSED=true`: the AI features
+   * answer 503 `ai_paused` and the app and keyboard say "back soon" (an OpenAI outage, abuse).
+   */
+  MIN_APP_VERSION: optional,
+  AI_PAUSED: optional,
   REVENUECAT_ALLOW_TEST_STORE: optional,
   /** Subscription emails (Resend): a sending key, and the sender on the verified flittry.com domain. */
   RESEND_API_KEY: optional,

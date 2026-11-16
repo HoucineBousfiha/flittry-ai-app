@@ -107,12 +107,13 @@ export const ar: Strings = {
     narration: {
       alive: 'في لوحة مفاتيح Flittry خمسة أمزجة.',
       moods: 'اضغط مطولًا على المسافة وانزلق إلى مزاج. في أي محادثة.',
-      finale: 'الردّ نفسه. وخمسة أمزجة تختار منها.',
+      finale: 'خمسة أمزجة، على بُعد سحبة واحدة.',
     },
     cta: 'اختر مزاجًا، وسيجد Flittry الكلمات.',
     watching: 'شاهد هذا…',
-    boring: 'لا أعرف.',
-    me: 'أنا',
+    outro: {
+      title: 'لوحة مفاتيحك صار لها شخصية.',
+    },
   },
 
   aha: {
@@ -1091,6 +1092,8 @@ export const ar: Strings = {
       openSettings: 'افتح الإعدادات',
     },
   },
+  /** Over everything when this build is too old for the server (`src/components/UpdateRequired.tsx`). */
+  updateRequired: { title: 'حان وقت تحديث Flittry', body: 'هذا الإصدار قديم جدًا ولم يعد يعمل. حدّثه لتستعيد ردودك وأمزجتك ولوحة المفاتيح، مع كل ما حفظته.', button: 'تحديث Flittry' },
   write: {
     title: 'اكتب',
     theySent: 'وصلتني',
@@ -1126,6 +1129,8 @@ export const ar: Strings = {
       plus: 'هذه الميزة ضمن Flittry Plus.',
       quota: 'استخدمت ردودك المجانية لهذا اليوم. اشترك في Flittry Plus للمزيد، أو عد غدًا.',
       fairUse: 'وصلت إلى حدّ اليوم. يتجدّد عند منتصف الليل.',
+      paused: 'الذكاء الاصطناعي في Flittry يأخذ استراحة قصيرة. حاول مجددًا بعد قليل.',
+      update: 'حدّث Flittry لتواصل استخدامه.',
     },
     freeLeft: (left) => (left === 0 ? 'كان هذا آخر رد مجاني لك اليوم' : left === 1 ? 'بقي لك رد مجاني واحد اليوم' : left === 2 ? 'بقي لك ردّان مجانيان اليوم' : `بقيت لك ${left} ردود مجانية اليوم`),
     getPlus: 'احصل على Flittry Plus',

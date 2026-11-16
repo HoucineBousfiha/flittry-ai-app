@@ -42,6 +42,8 @@ const files = [
   // "You're all set" mascots with crown and thumbs up, cut by scripts/clean-hero.py
   ...['sweet', 'playful', 'sassy', 'chill', 'confident'].map((m) => [`design/mascots/all-set-screen/cut/${m}.png`, '/flittry/mascots/all-set', `${m}.png`]),
   ['design/paywell/lastversion.png', '/flittry/onboarding', 'paywall-bg-3.png'],
+  // Meet the Moods scene, its first and last frames (design/onboarding/meet-moods/source/render.cjs)
+  ...['meet-moods.mp4', 'meet-moods-start.jpg', 'meet-moods-end.jpg'].map((n) => [`design/onboarding/meet-moods/${n}`, '/flittry/onboarding', n]),
   // "Subscription activated" screen: its background, and the crown, medal, check and stars cut from
   // design/paywell/assets-success.png by scripts/cut-marks.py (the check: a circle cut from the medal)
   ['design/paywell/success-screen.png', '/flittry/paywall', 'success-bg.png'],

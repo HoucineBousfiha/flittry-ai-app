@@ -5,6 +5,7 @@ import { LANGUAGES } from '../components/onboarding/languages';
 import { GENDERS, MOODS, SPICE_LEVELS, type Mood, type TextingStyle } from '../lib/answerOptions';
 import type { users } from './schema';
 
+import { hedged } from './hedge';
 import { ApiError } from './http';
 import { CUSTOM_MOOD_RULES, customMoodDraft, voicePromptInput, type CustomVoice } from './customMoodVoice';
 import { AI_REASONING, MODERATION_MODEL, REPLIES_MODEL, REPLIES_SERVICE_TIER, type ServiceTier, getOpenAI } from './openai';
@@ -423,6 +424,13 @@ export async function assertSafe(texts: string[], adult: boolean) {
  * inside that. No retries here.
  */
 const WRITE_REQUEST = { timeout: 8000, maxRetries: 0 } as const;
+/**
+ * A backup request when the AI hasn't answered after this long (`hedged`): most replies take 3–4 s,
+ * now and then OpenAI takes 6–9 s. The backup gets `BACKUP_TIMEOUT_MS`, so both together stay under
+ * the keyboard's 10 s wait.
+ */
+const HEDGE_AFTER_MS = 4500;
+const BACKUP_TIMEOUT_MS = 5000;
 const MODERATION_MS = 2500;
 /** A second try (after a block or an unusable answer) only when the first took less than this (ms). */
 const RETRY_BEFORE_MS = 4000;
@@ -430,22 +438,26 @@ const RETRY_BEFORE_MS = 4000;
 async function write(input: RepliesInput, profile: ReplyProfile, model: string, voice: CustomVoice | null, serviceTier: ServiceTier): Promise<Replies> {
   let response;
   try {
-    response = await getOpenAI().responses.parse(
-      {
-        model,
-        reasoning: AI_REASONING,
-        // Flittry never keeps what users write, and asks OpenAI not to either.
-        store: false,
-        instructions: SYSTEM_PROMPT,
-        // The same key on every call keeps the (never changing) system prompt in OpenAI's cache,
-        // so the replies start sooner. It changes nothing in what the model writes.
-        prompt_cache_key: 'flittry-replies',
-        service_tier: serviceTier,
-        input: repliesPromptInput(input, profile, voice),
-        max_output_tokens: 500,
-        text: { format: zodTextFormat(repliesOutput, 'flittry_replies') },
-      },
-      WRITE_REQUEST,
+    response = await hedged(
+      (signal, attempt) =>
+        getOpenAI().responses.parse(
+          {
+            model,
+            reasoning: AI_REASONING,
+            // Flittry never keeps what users write, and asks OpenAI not to either.
+            store: false,
+            instructions: SYSTEM_PROMPT,
+            // The same key on every call keeps the (never changing) system prompt in OpenAI's cache,
+            // so the replies start sooner. It changes nothing in what the model writes.
+            prompt_cache_key: 'flittry-replies',
+            service_tier: serviceTier,
+            input: repliesPromptInput(input, profile, voice),
+            max_output_tokens: 500,
+            text: { format: zodTextFormat(repliesOutput, 'flittry_replies') },
+          },
+          { ...WRITE_REQUEST, ...(attempt > 0 ? { timeout: BACKUP_TIMEOUT_MS } : {}), signal },
+        ),
+      HEDGE_AFTER_MS,
     );
   } catch (error) {
     if (error instanceof ApiError) throw error;

@@ -86,6 +86,17 @@ describe('the free plan', () => {
     expect(ai.parse).not.toHaveBeenCalled();
   });
 
+  it('a burst of requests at once still gets only 3 (each use is counted before the AI is asked)', async () => {
+    const { token, userId } = await newGuest();
+    const responses = await Promise.all(Array.from({ length: 10 }, () => reply(token)));
+    const statuses = responses.map((r) => r.status);
+    expect(statuses.filter((s) => s === 200)).toHaveLength(FREE_REPLIES_PER_DAY);
+    expect(statuses.filter((s) => s === 402)).toHaveLength(10 - FREE_REPLIES_PER_DAY);
+    expect(ai.parse).toHaveBeenCalledTimes(FREE_REPLIES_PER_DAY);
+    // The refused ones were given back: the day shows exactly the 3 written.
+    expect(await usage(userId)).toBe(FREE_REPLIES_PER_DAY);
+  });
+
   it('"Delete my data" (a new guest on the same iPhone) does not give 3 new free replies', async () => {
     const iphone = crypto.randomUUID();
     const first = await newGuest();

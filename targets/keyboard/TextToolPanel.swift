@@ -231,6 +231,8 @@ final class TextToolPanel: UIView {
         case .needsPlus: note = strings.plusNeeded
         case .quotaReached: note = strings.quotaReached
         case .fairUse: note = strings.fairUseReached
+        case .paused: note = strings.aiPaused
+        case .updateRequired: note = strings.updateRequired
         default: note = strings.toolFailed
         }
         UINotificationFeedbackGenerator().notificationOccurred(.warning)
@@ -241,7 +243,7 @@ final class TextToolPanel: UIView {
         // Already short, Sassy under 18, or a Plus limit: trying again won't help. A Plus tool or the
         // free replies used up: the button opens the paywall instead.
         setOffersPlus(failure == .needsPlus || failure == .quotaReached)
-        again.isEnabled = !offersPlus && ![.alreadyShort, .adultOnly, .fairUse].contains(failure)
+        again.isEnabled = !offersPlus && ![.alreadyShort, .adultOnly, .fairUse, .updateRequired].contains(failure)
         again.alpha = again.isEnabled ? 1 : 0.5
         UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.2) {
             self.shimmer.alpha = 0

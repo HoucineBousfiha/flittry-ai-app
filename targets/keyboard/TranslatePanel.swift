@@ -397,6 +397,8 @@ final class TranslatePanel: UIView {
         case .needsApp: note = strings.translateNeedsApp
         case .needsPlus: note = strings.plusNeeded
         case .fairUse: note = strings.fairUseReached
+        case .paused: note = strings.aiPaused
+        case .updateRequired: note = strings.updateRequired
         default: note = strings.translateFailed
         }
         // Translate is a Plus feature: the button opens the paywall instead of translating again.

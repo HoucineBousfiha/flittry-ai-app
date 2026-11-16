@@ -893,6 +893,10 @@ final class KeyboardView: UIView {
             repliesPanel.fail(failure == .needsPlus ? s.plusNeeded : s.quotaReached, button: s.getPlus, plus: true) { [weak self] in self?.openPaywall() }
         case .fairUse:
             repliesPanel.fail(s.fairUseReached, button: s.backToKeys) { [weak self] in self?.showReplies(false) }
+        case .paused:
+            repliesPanel.fail(s.aiPaused, button: s.backToKeys) { [weak self] in self?.showReplies(false) }
+        case .updateRequired:
+            repliesPanel.fail(s.updateRequired, button: s.backToKeys) { [weak self] in self?.showReplies(false) }
         case .needsConsent, .failed, .alreadyShort:
             repliesPanel.fail(s.repliesFailed, button: s.tryAgain) { [weak self] in
                 guard let self, self.showingReplies else { return }
