@@ -171,15 +171,21 @@ export async function releaseUse(userId: string, day: string, deviceHash: string
  */
 export async function reserveUse(user: { id: string; timeZone: string | null }, kind: 'reply' | 'plus', deviceHash: string | null = null) {
   const day = localDay(user.timeZone);
-  let plus = await savedPlus(user.id);
+  // One round trip: Plus as saved and the use counted, at the same time (the user is waiting).
+  const [saved, mine, device] = await Promise.all([savedPlus(user.id), addUserUse(user.id, day), deviceHash ? addDeviceUse(deviceHash, day) : Promise.resolve(0)]);
+  const release = () => releaseUse(user.id, day, deviceHash);
+  let plus = saved;
   if (!plus && kind === 'plus') plus = await hasPlus(user.id);
-  if (!plus && kind === 'plus') throw new ApiError(402, 'plus_required', 'This is part of Flittry Plus.');
+  if (!plus && kind === 'plus') {
+    await release();
+    throw new ApiError(402, 'plus_required', 'This is part of Flittry Plus.');
+  }
   // Free replies only for an iPhone Apple vouched for (App Attest), once required: a script can't
   // invent device keys. The app attests at launch; the keyboard sends the key the app proved.
-  if (!plus && attestRequired() && !(await isAttested(deviceHash))) throw new ApiError(403, 'device_not_verified', 'Open Flittry once so it can verify this iPhone.');
-
-  const [mine, device] = await Promise.all([addUserUse(user.id, day), deviceHash ? addDeviceUse(deviceHash, day) : Promise.resolve(0)]);
-  const release = () => releaseUse(user.id, day, deviceHash);
+  if (!plus && attestRequired() && !(await isAttested(deviceHash))) {
+    await release();
+    throw new ApiError(403, 'device_not_verified', 'Open Flittry once so it can verify this iPhone.');
+  }
   // Free uses: the user's or the iPhone's, whichever is higher (this one included).
   const freeUsed = Math.max(mine, device);
   if (!plus && freeUsed > FREE_REPLIES_PER_DAY) plus = await hasPlus(user.id);
