@@ -104,12 +104,13 @@ export const fr: Strings = {
     narration: {
       alive: 'Le clavier Flittry cache cinq humeurs.',
       moods: 'Maintiens espace, glisse vers une humeur. Dans tous tes chats.',
-      finale: 'La même réponse. Cinq humeurs au choix.',
+      finale: 'Cinq humeurs. À un glissement de toi.',
     },
     cta: 'Choisis une humeur. Flittry trouve les mots.',
     watching: 'Regarde ça…',
-    boring: 'jsp.',
-    me: 'Moi',
+    outro: {
+      title: 'Ton clavier vient de gagner une personnalité.',
+    },
   },
 
   aha: {

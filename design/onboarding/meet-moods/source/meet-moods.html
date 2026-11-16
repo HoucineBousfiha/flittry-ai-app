@@ -1,0 +1,452 @@
+<!doctype html>
+<!--
+  Flittry onboarding 4 — "Meet the Moods", a scene to watch (Houcine's concept, 2026-11-16), 7.5 s.
+
+  Five moods wait in gray under glass domes on the horizon, over Flittry's keyboard. The space bar
+  lights up and sends a beam of light up to the first dome; the beam slides from dome to dome
+  (as a finger slides on the space bar), and each mood it touches takes its color. Then the domes
+  lift away and dissolve into sparkles, the moods hop out and gather in a group. Its mission done, the
+  keyboard gives a last pulse and dissolves; the app shows its closing text in that space.
+
+  One appearance (no light/dark). No text: the app draws the title and the line under it on top
+  (src/app/onboarding/moods.tsx), so it serves EN / FR / AR. The top 230 pt and the bottom 150 pt
+  are left to the app's text and button.
+
+  Assets (Houcine's, design/onboarding/meet-moods/assets): background.png, cut/keyboard.png and
+  the glass domes in cut/. Mascots: design/onboarding/screen-1-mascots/cut.
+  Frames are a pure function of time: window.frame(t) draws second t. render.cjs steps through them.
+  Sizes are iPhone points on a 402 × 874 screen, drawn at 3×.
+-->
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; width: 402px; height: 874px; overflow: hidden; background: #0A0380; }
+  canvas { position: absolute; left: 0; top: 0; width: 402px; height: 874px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1206" height="2622"></canvas>
+<script>
+const W = 402, H = 874, PX = 3;
+const DUR = 7.5;
+const A = '/design/onboarding/meet-moods/assets';
+const MOODS = ['sweet', 'playful', 'sassy', 'chill', 'confident'];
+const COLOR = { sweet: '#F880AE', playful: '#6CD17E', sassy: '#FA4C60', chill: '#66BAFA', confident: '#7A4DF0' };
+
+/** Hero mascot files: size + the ball's box, so the ball can be placed exactly. */
+const FILES = {
+  sweet: { W: 466, H: 462, ball: { x: 9, y: 9, w: 448, h: 444 } },
+  playful: { W: 447, H: 454, ball: { x: 9, y: 42, w: 400, h: 403 } },
+  sassy: { W: 459, H: 456, ball: { x: 9, y: 9, w: 441, h: 438 } },
+  chill: { W: 430, H: 495, ball: { x: 9, y: 84, w: 412, h: 402 } },
+  confident: { W: 463, H: 459, ball: { x: 9, y: 9, w: 445, h: 441 } },
+};
+/** Each dome file and the box of its glass inside it (the glowing one has a halo around it). */
+const DOMES = {
+  idle: { src: 'cut/dome-idle.png', W: 842, H: 783, box: [73, 3, 839, 759] },
+  glow: { src: 'cut/dome-glow.png', W: 868, H: 881, box: [61, 54, 850, 826] },
+  rainbow: { src: 'cut/dome-rainbow.png', W: 776, H: 761, box: [1, 4, 773, 757] },
+};
+
+// ───────────────────────── layout (points) ─────────────────────────
+/** Keyboard file and its space bar inside it. */
+const KB_FILE = { W: 1752, H: 521, bar: [450, 311, 1310, 438] };
+/** The background covers the screen (as the app's `cover`): 941 × 1672 drawn 874 pt high. */
+const BG = { w: 941 * (H / 1672), h: H };
+BG.x = (W - BG.w) / 2;
+/** The horizon in the background: its top and how much it drops toward the sides. */
+const HORIZON = { y: 470, drop: 39, half: BG.w / 2 };
+const horizonY = (x) => HORIZON.y + HORIZON.drop * Math.pow((x - W / 2) / HORIZON.half, 2);
+/** The domes: x center and glass width. Sassy, in the middle, is the biggest (brand rule). */
+const SLOT = [
+  { x: 46, w: 70 }, { x: 122, w: 78 }, { x: 201, w: 94 }, { x: 280, w: 78 }, { x: 356, w: 70 },
+].map((s) => ({ ...s, h: s.w * (756 / 766), base: horizonY(s.x) + 4 }));
+const KB = { w: 372 };
+KB.h = KB.w * (KB_FILE.H / KB_FILE.W);
+KB.x = (W - KB.w) / 2;
+KB.y = 584;
+const k = KB.w / KB_FILE.W;
+const BAR = { x0: KB.x + KB_FILE.bar[0] * k, x1: KB.x + KB_FILE.bar[2] * k, y0: KB.y + KB_FILE.bar[1] * k, y1: KB.y + KB_FILE.bar[3] * k };
+BAR.cx = (BAR.x0 + BAR.x1) / 2;
+BAR.cy = (BAR.y0 + BAR.y1) / 2;
+/** Where the moods gather at the end: two in the back, three in front, Sassy in the middle. */
+const GROUP = {
+  playful: { x: 148, y: 362, d: 84 }, chill: { x: 256, y: 360, d: 84 },
+  sweet: { x: 82, y: 440, d: 78 }, confident: { x: 320, y: 440, d: 78 },
+  sassy: { x: 201, y: 432, d: 112 },
+};
+
+// ───────────────────────── timeline (seconds) ─────────────────────────
+const TL = {
+  in: 0.08, inGap: 0.08, inDur: 0.55,        // domes and gray moods appear
+  kbIn: 0.15, kbInDur: 0.6,                  // the keyboard rises
+  charge: 0.85, chargeDur: 0.4,              // the space bar lights up
+  visit0: 1.3, visitGap: 0.62, travel: 0.22, // the beam reaches each dome in turn
+  beamOff: 4.45, beamOffDur: 0.3,
+  lift: 4.75, liftGap: 0.09, liftDur: 0.75,  // the domes lift away
+  gather: 5.35, gatherDur: 0.62,             // the moods hop out and gather
+  cheer: 6.25,
+  kbOut: 6.4, kbOutDur: 0.65,                // mission done: the keyboard leaves, the app's text takes its place
+};
+const visitAt = (i) => TL.visit0 + i * TL.visitGap;
+const liftAt = (i) => TL.lift + [2, 1, 0, 1, 2][i] * TL.liftGap;
+const gatherAt = (i) => TL.gather + [0.28, 0.14, 0, 0.14, 0.28][i];
+
+// ───────────────────────── helpers ─────────────────────────
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const prog = (t, t0, d) => clamp01((t - t0) / d);
+const easeOut = (p) => 1 - Math.pow(1 - p, 3);
+const easeIn = (p) => p * p * p;
+const easeInOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const spring = (p) => (p <= 0 ? 0 : p >= 1 ? 1 : 1 - Math.exp(-6 * p) * Math.cos(10 * p));
+const bell = (p) => Math.sin(clamp01(p) * Math.PI);
+const rnd = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+// ───────────────────────── images ─────────────────────────
+const img = {};
+const loads = [];
+function load(key, src) {
+  const im = new Image();
+  loads.push(new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('missing ' + src)); }));
+  im.src = src;
+  img[key] = im;
+}
+load('bg', `${A}/background.png`);
+load('kb', `${A}/cut/keyboard.png`);
+for (const [key, d] of Object.entries(DOMES)) load(key, `${A}/${d.src}`);
+for (const m of MOODS) load(m, `/design/onboarding/screen-1-mascots/cut/${m}.png`);
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+/** A dome file drawn so its glass fills the slot box (bottom-center at x, base). */
+function drawDome(kind, x, base, w, alpha, scale = 1, lift = 0) {
+  if (alpha <= 0.001) return;
+  const d = DOMES[kind];
+  const [bx0, , bx1, by1] = d.box;
+  const s = (w * scale) / (bx1 - bx0);
+  const left = x - ((bx0 + bx1) / 2) * s;
+  const top = base - lift - by1 * s;
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(img[kind], left, top, d.W * s, d.H * s);
+  ctx.globalAlpha = 1;
+}
+
+/** A mood: the ball's center at (x, y), d points wide; gray → color by `color` (0 → 1). */
+function drawMood(m, x, y, d, color, { alpha = 1, sx = 1, sy = 1, rot = 0, flash = 0 } = {}) {
+  if (alpha <= 0.001 || d <= 0.5) return;
+  const f = FILES[m];
+  const s = d / f.ball.w;
+  const dx = -(f.ball.x + f.ball.w / 2) * s, dy = -(f.ball.y + f.ball.h / 2) * s;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(sx, sy);
+  if (color < 1) {
+    ctx.globalAlpha = alpha * (1 - color);
+    ctx.filter = 'grayscale(1) brightness(1.08) contrast(0.82)';
+    ctx.drawImage(img[m], dx, dy, f.W * s, f.H * s);
+    ctx.filter = 'none';
+  }
+  if (color > 0) {
+    ctx.globalAlpha = alpha * color;
+    ctx.drawImage(img[m], dx, dy, f.W * s, f.H * s);
+  }
+  if (flash > 0) {
+    // A white flash over the ball as the color arrives.
+    ctx.globalAlpha = alpha * flash;
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, d * 0.55);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, d * 0.55, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+function glow(x, y, r, color, a, sy = 1) {
+  if (a <= 0.001) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1, sy);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, rgba(color, a));
+  g.addColorStop(0.45, rgba(color, a * 0.45));
+  g.addColorStop(1, rgba(color, 0));
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function star(x, y, r, color, a, rot = 0) {
+  if (a <= 0.001 || r <= 0.1) return;
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot);
+  ctx.globalAlpha = a;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < 4; i++) {
+    ctx.rotate(Math.PI / 2);
+    ctx.moveTo(0, -r); ctx.quadraticCurveTo(r * 0.12, -r * 0.12, r, 0); ctx.quadraticCurveTo(r * 0.12, r * 0.12, 0, r);
+  }
+  ctx.fill();
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+/** The three little "ta-da" strokes above a mood when its color arrives (as in the concept art). */
+function rays(x, y, d, color, p) {
+  if (p <= 0 || p >= 1) return;
+  const len = d * 0.2 * bell(p * 1.1), out = d * (0.62 + 0.12 * easeOut(p));
+  ctx.save();
+  ctx.globalAlpha = 1 - easeIn(p);
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(2.5, d * 0.06);
+  for (const a of [-0.5, 0, 0.5]) {
+    const ang = -Math.PI / 2 + a;
+    ctx.beginPath();
+    ctx.moveTo(x + Math.cos(ang) * out, y + Math.sin(ang) * out);
+    ctx.lineTo(x + Math.cos(ang) * (out + len), y + Math.sin(ang) * (out + len));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ───────────────────────── the beam ─────────────────────────
+/** Which dome the beam is on (0…4, smooth), and how strong it is (0…1). */
+function beamState(t) {
+  let pos = 0;
+  for (let i = 1; i < 5; i++) {
+    const t0 = visitAt(i) - TL.travel;
+    if (t >= t0) pos = lerp(i - 1, i, easeInOut(prog(t, t0, TL.travel)));
+  }
+  const on = easeOut(prog(t, visitAt(0) - 0.32, 0.3)) * (1 - easeIn(prog(t, TL.beamOff, TL.beamOffDur)));
+  return { pos, on };
+}
+const slotAt = (pos) => {
+  const i = Math.min(3, Math.floor(pos)), f = pos - i;
+  const a = SLOT[i], b = SLOT[Math.min(4, i + 1)];
+  return { x: lerp(a.x, b.x, f), w: lerp(a.w, b.w, f), base: lerp(a.base, b.base, f) };
+};
+const colorAt = (pos) => COLOR[MOODS[Math.round(Math.min(4, Math.max(0, pos)))]];
+
+function drawBeam(t) {
+  const { pos, on } = beamState(t);
+  if (on <= 0.001) return;
+  const s = slotAt(pos);
+  // The bottom of the beam follows the slide along the space bar.
+  const bx = BAR.cx + (pos - 2) * ((BAR.x1 - BAR.x0) * 0.17);
+  const by = BAR.y0 + 4;
+  // It shoots up when it first appears.
+  const reach = easeOut(prog(t, visitAt(0) - 0.32, 0.32));
+  const ty = lerp(by, s.base - 6, reach);
+  const topW = s.w * 0.78, botW = 34;
+  const flick = 0.92 + 0.08 * Math.sin(t * 37) * Math.sin(t * 23);
+  const c = colorAt(pos);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  // Soft wide body, then a bright core: both fade from the bar up.
+  // Faint over the keys (it comes from under them), strongest between the keyboard and the dome.
+  const kbTop = clamp01((by - KB.y) / Math.max(1, by - ty));
+  for (const [wMul, a, blur] of [[1.6, 0.13, 12], [1, 0.26, 6], [0.42, 0.42, 2]]) {
+    ctx.filter = `blur(${blur * PX}px)`;
+    const g = ctx.createLinearGradient(0, by, 0, ty);
+    g.addColorStop(0, `rgba(255,240,205,${a * 0.3 * on * flick})`);
+    g.addColorStop(kbTop, `rgba(255,236,190,${a * on * flick})`);
+    g.addColorStop(1, `rgba(255,255,255,${a * 0.55 * on * flick})`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(bx - (botW * wMul) / 2, by);
+    ctx.lineTo(bx + (botW * wMul) / 2, by);
+    ctx.lineTo(s.x + (topW * wMul) / 2, ty);
+    ctx.lineTo(s.x - (topW * wMul) / 2, ty);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.filter = 'none';
+  // Motes rising in the beam.
+  for (let n = 0; n < 14; n++) {
+    const ph = (t * (0.7 + rnd(n) * 0.6) + rnd(n + 9)) % 1;
+    const y = lerp(by, ty, ph);
+    const w = lerp(botW, topW, ph) * 0.8;
+    const x = lerp(bx, s.x, ph) + (rnd(n + 3) - 0.5) * w;
+    glow(x, y, 2.2 + rnd(n + 5) * 2.4, '#FFFFFF', 0.9 * on * bell(ph) * reach);
+  }
+  // Hot spots: on the space bar, and the pool of light on the dome's floor.
+  glow(bx, by + 6, 40, '#FFF1C8', 0.5 * on, 0.45);
+  glow(bx, by + 6, 70, c, 0.35 * on, 0.4);
+  glow(s.x, s.base - 4, s.w * 0.75, '#FFE7A8', 0.55 * on * reach, 0.32);
+  ctx.restore();
+}
+
+// ───────────────────────── sparkles ─────────────────────────
+const sparks = [];
+// When a mood's color arrives: a ring of sparkles around its dome.
+MOODS.forEach((m, i) => {
+  for (let n = 0; n < 10; n++) {
+    const s = SLOT[i], seed = i * 41 + n * 7;
+    sparks.push({ t0: visitAt(i) + 0.02, life: 0.7, x: s.x, y: s.base - s.h * 0.5, a: rnd(seed) * Math.PI * 2, v: s.w * 0.45 + rnd(seed + 1) * 40, r: 3 + rnd(seed + 2) * 4.5, c: rnd(seed + 3) > 0.5 ? '#FFFFFF' : COLOR[m] });
+  }
+});
+// When a dome lifts away: it dissolves into sparkles along its outline.
+SLOT.forEach((s, i) => {
+  for (let n = 0; n < 22; n++) {
+    const seed = 500 + i * 61 + n * 11;
+    const ang = Math.PI + rnd(seed) * Math.PI; // along the top half of the outline
+    const ox = s.x + Math.cos(ang) * s.w * 0.5, oy = s.base - s.h * 0.5 + Math.sin(ang) * s.h * 0.5;
+    sparks.push({ t0: liftAt(i) + TL.liftDur * (0.35 + rnd(seed + 1) * 0.35), life: 0.6 + rnd(seed + 2) * 0.3, x: ox, y: oy - 26, a: -Math.PI / 2 + (rnd(seed + 3) - 0.5) * 2.2, v: 14 + rnd(seed + 4) * 30, r: 1.8 + rnd(seed + 5) * 3.2, c: rnd(seed + 6) > 0.35 ? '#FFFFFF' : ['#BFD8FF', '#F3C4FF', '#FFE7A8'][n % 3] });
+  }
+});
+// The keyboard dissolving: sparkles rising from where its keys were.
+for (let n = 0; n < 34; n++) {
+  const seed = 1300 + n * 13;
+  sparks.push({ t0: TL.kbOut + 0.3 + rnd(seed) * 0.35, life: 0.65 + rnd(seed + 1) * 0.35, x: KB.x + 20 + rnd(seed + 2) * (KB.w - 40), y: KB.y + 15 + rnd(seed + 3) * (KB.h - 25) + 40, a: -Math.PI / 2 + (rnd(seed + 4) - 0.5) * 0.9, v: 30 + rnd(seed + 5) * 60, r: 1.8 + rnd(seed + 6) * 3.4, c: rnd(seed + 7) > 0.4 ? '#FFFFFF' : ['#CBB2F9', '#BFD8FF', '#EFC3FD'][n % 3] });
+}
+// The cheer at the end.
+MOODS.forEach((m, i) => {
+  const g = GROUP[m];
+  for (let n = 0; n < 6; n++) {
+    const seed = 900 + i * 17 + n * 5;
+    sparks.push({ t0: TL.cheer + 0.12 + i * 0.03, life: 0.7, x: g.x, y: g.y, a: -Math.PI * (0.15 + 0.7 * rnd(seed)), v: g.d * 0.6 + rnd(seed + 1) * 30, r: 3 + rnd(seed + 2) * 4, c: rnd(seed + 3) > 0.5 ? '#FFFFFF' : COLOR[m] });
+  }
+});
+
+function drawSparks(t) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const s of sparks) {
+    const age = (t - s.t0) / s.life;
+    if (age < 0 || age > 1) continue;
+    const d = s.v * easeOut(age);
+    star(s.x + Math.cos(s.a) * d, s.y + Math.sin(s.a) * d - 8 * age, s.r * bell(Math.min(1, age * 1.2)), s.c, 1 - age * age, age * 2);
+  }
+  ctx.restore();
+}
+
+// A few of the sky's stars breathe.
+const TWINKLES = Array.from({ length: 9 }, (_, n) => ({ x: 20 + rnd(n + 40) * 362, y: 40 + rnd(n + 60) * 380, r: 2 + rnd(n + 80) * 3, ph: rnd(n + 90) * 6 }));
+
+// ───────────────────────── one frame ─────────────────────────
+function draw(t) {
+  ctx.setTransform(PX, 0, 0, PX, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.filter = 'none';
+  ctx.drawImage(img.bg, BG.x, 0, BG.w, BG.h);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const s of TWINKLES) star(s.x, s.y, s.r * (0.6 + 0.4 * Math.sin(t * 2.6 + s.ph)), '#FFFFFF', 0.3 + 0.3 * Math.sin(t * 2.6 + s.ph));
+  // A warm horizon glow that grows with each mood awakened.
+  const woke = MOODS.reduce((n, m, i) => n + easeOut(prog(t, visitAt(i), 0.4)), 0) / 5;
+  glow(W / 2, HORIZON.y + 8, 230, '#FFD9A8', 0.1 + woke * 0.16, 0.35);
+  ctx.restore();
+
+  const { pos, on } = beamState(t);
+
+  // ── keyboard ──
+  const kin = prog(t, TL.kbIn, TL.kbInDur);
+  // Mission done: a last pulse on the space bar, then the keyboard sinks, shrinks and dissolves.
+  const kout = prog(t, TL.kbOut + 0.15, TL.kbOutDur);
+  const ko = easeIn(kout);
+  if (ko < 1) {
+    ctx.save();
+    ctx.globalAlpha = easeOut(clamp01(kin * 2)) * (1 - easeInOut(kout));
+    ctx.translate(W / 2, KB.y + KB.h / 2 + (1 - spring(kin)) * 60 + ko * 70);
+    ctx.scale(1 - ko * 0.14, 1 - ko * 0.14);
+    if (kout > 0) ctx.filter = `blur(${(ko * 3 * PX).toFixed(2)}px)`;
+    ctx.drawImage(img.kb, -KB.w / 2, -KB.h / 2, KB.w, KB.h);
+    ctx.restore();
+  }
+  const last = bell(prog(t, TL.kbOut, 0.32));
+  if (last > 0) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    glow(BAR.cx, BAR.cy, (BAR.x1 - BAR.x0) * 0.75, '#FFFFFF', 0.55 * last, 0.35);
+    glow(BAR.cx, BAR.cy, (BAR.x1 - BAR.x0) * 1.1, '#C9B6FF', 0.35 * last, 0.4);
+    ctx.restore();
+  }
+  // The space bar wakes up: a light on it, in the color of the mood the beam is on.
+  const charge = easeOut(prog(t, TL.charge, TL.chargeDur)) * (1 - 0.6 * easeIn(prog(t, TL.beamOff, 0.8))) * (1 - easeOut(prog(t, TL.kbOut + 0.15, 0.3)));
+  if (charge > 0) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const c = on > 0.05 ? colorAt(pos) : '#B9A6FF';
+    glow(BAR.cx, BAR.y1 + 2, (BAR.x1 - BAR.x0) * 0.62, c, 0.42 * charge, 0.22);
+    glow(BAR.cx, BAR.cy, (BAR.x1 - BAR.x0) * 0.5, '#FFFFFF', 0.2 * charge * (0.85 + 0.15 * Math.sin(t * 9)), 0.3);
+    ctx.restore();
+  }
+
+  // ── the moods and their domes ──
+  const out = [];
+  MOODS.forEach((m, i) => {
+    const s = SLOT[i];
+    const pin = spring(prog(t, TL.in + i * TL.inGap, TL.inDur));
+    const fade = easeOut(clamp01(prog(t, TL.in + i * TL.inGap, TL.inDur) * 2.5));
+    const v = visitAt(i);
+    const color = easeInOut(prog(t, v, 0.28));
+    const flash = bell(prog(t, v - 0.03, 0.4)) * 0.9;
+    const pop = bell(prog(t, v, 0.35)) * 0.16;
+    const lit = Math.max(0, 1 - Math.abs(pos - i)) * on; // the beam is on this dome now
+    const bob = color > 0 ? Math.sin(t * 2.4 + i * 1.3) * 1.6 * color : 0;
+    // Leaving the dome: hop out to the group.
+    const g = GROUP[m];
+    const gp = prog(t, gatherAt(i), TL.gatherDur);
+    const ge = easeInOut(gp);
+    const homeY = s.base - s.w * 0.36;
+    const x = lerp(s.x, g.x, ge);
+    let y = lerp(homeY + bob, g.y, ge) - bell(gp) * 70;
+    const size = lerp(s.w * 0.66 * pin * (1 + pop), g.d, ge);
+    // Landing squash, then the group's cheer hop.
+    const land = t - (gatherAt(i) + TL.gatherDur);
+    let sq = land >= 0 ? Math.exp(-land * 7) * Math.sin(land * 22) * 0.12 : 0;
+    const ca = (t - (TL.cheer + [0.08, 0.04, 0, 0.04, 0.08][i])) / 0.45;
+    let hop = 0;
+    if (ca >= 0 && ca < 1) hop = bell(ca) * (m === 'sassy' ? 26 : 18);
+    if (ca >= 1) sq += Math.exp(-(ca - 1) * 3.5) * Math.sin((ca - 1) * 10) * 0.08;
+    y -= hop;
+    // Shadow on the ground.
+    glow(x, lerp(s.base - 2, g.y + g.d * 0.52, ge), size * 0.55 * (1 - hop / 60), '#0B0560', 0.5 * fade * (1 - bell(gp) * 0.7), 0.22);
+    // Its color's light while the beam is on it.
+    const halo = Math.max(lit, bell(prog(t, v, 0.6)) * 0.8);
+    if (halo > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(x, y, size * 1.05, COLOR[m], 0.5 * halo); ctx.restore(); }
+    if (gp > 0) out.push({ m, x, y, size, sq, rot: ge < 1 ? (g.x - s.x) * 0.0016 * bell(gp) : 0 });
+    else drawMood(m, x, y, size, color, { alpha: fade, flash, sx: 1 + sq, sy: 1 - sq });
+
+    // The dome: idle glass → glowing while the beam is on it → rainbow glass once its mood is awake.
+    // At the end it's lifted off like a cloche and dissolves into sparkles.
+    const lp = prog(t, liftAt(i), TL.liftDur);
+    const lift = easeIn(lp) * 120 + bell(prog(lp, 0, 0.25)) * 6;
+    const da = fade * (1 - easeIn(prog(lp, 0.3, 0.7)));
+    const ds = 1 + easeOut(lp) * 0.12 + bell(prog(t, v, 0.3)) * 0.05;
+    const visited = easeOut(prog(t, v + 0.1, 0.35));
+    const domeW = s.w * lerp(0.6, 1, pin);
+    drawDome('idle', s.x, s.base, domeW, da * (1 - Math.max(lit, visited)), ds, lift);
+    drawDome('rainbow', s.x, s.base, domeW, da * visited * (1 - lit), ds, lift);
+    drawDome('glow', s.x, s.base, domeW, da * lit, ds, lift);
+    // A bright ring where the glass meets the ground, as the dome lets go.
+    const ring = bell(prog(lp, 0, 0.45));
+    if (ring > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(s.x, s.base - 2, s.w * 0.8, '#FFFFFF', 0.6 * ring, 0.22); ctx.restore(); }
+    rays(x, y, size, m === 'confident' ? '#B79BFF' : COLOR[m], prog(t, v + 0.02, 0.55));
+  });
+
+  drawBeam(t);
+
+  // The moods out of their domes: the back row first, Sassy last (in front, in the middle).
+  out.sort((a, b) => GROUP[a.m].y - GROUP[b.m].y || (a.m === 'sassy') - (b.m === 'sassy'));
+  for (const o of out) drawMood(o.m, o.x, o.y, o.size, 1, { sx: 1 + o.sq, sy: 1 - o.sq, rot: o.rot });
+
+  drawSparks(t);
+}
+
+window.DUR = DUR;
+window.frame = (t) => new Promise((done) => { draw(t); requestAnimationFrame(() => requestAnimationFrame(done)); });
+window.ready = Promise.all(loads).then(() => draw(0));
+const q = new URLSearchParams(location.search);
+if (!q.has('still') && !navigator.webdriver) window.ready.then(() => { const t0 = performance.now(); const tick = () => { draw(((performance.now() - t0) / 1000) % (DUR + 0.8)); requestAnimationFrame(tick); }; tick(); });
+</script>
+</body>
+</html>

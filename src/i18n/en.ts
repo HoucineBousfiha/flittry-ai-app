@@ -131,15 +131,16 @@ export const en = {
     narration: {
       alive: 'Flittry’s keyboard has five moods inside.',
       moods: 'Hold the space bar, slide to a mood. In any chat.',
-      finale: 'Same reply. Five moods to choose from.',
+      finale: 'Five moods. One slide away.',
     },
+    /** Under the closing text, once the keyboard has left. */
     cta: 'Pick a mood. Flittry finds the words.',
     /** On the button while the story is still playing. */
     watching: 'Watch this…',
-    /** Sam's question, and the flat answer a plain keyboard writes. */
-    boring: 'idk.',
-    /** Above the user's own messages, in the chat that labels them. */
-    me: 'Me',
+    /** Where the keyboard was, once it has left (its mission done). */
+    outro: {
+      title: 'Your keyboard just got a personality.',
+    },
   },
 
   aha: {

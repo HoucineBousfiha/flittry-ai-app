@@ -59,6 +59,14 @@ export const wordmarkUri = (scheme: 'light' | 'dark') => ik(Images.wordmark(sche
 
 export const backgroundUri = (kind: 'soft' | 'hero', scheme: 'light' | 'dark') => ik(Images.background(kind, scheme), { width: 430 });
 
+/**
+ * Meet the Moods scene (design/onboarding/meet-moods), one appearance for light and dark, served as
+ * rendered: an H.264 MP4 every phone plays. Bump `v` after re-uploading (the player caches the file).
+ */
+export const meetMoodsVideoUri = () => `${endpoint}/flittry/onboarding/meet-moods.mp4?v=5`;
+/** Its first frame (shown until the film plays) and last frame (Reduce Motion, VoiceOver). */
+export const meetMoodsFrameUri = (which: 'start' | 'end') => ik(`/flittry/onboarding/meet-moods-${which}.jpg`, { width: 430 }) + '&v=4';
+
 /** Screen 13: a mascot peeking over the card, and the decorations used as emoji icons. */
 export const peekMascotUri = (mood: string) => ik(`/flittry/mascots/peek/${mood}.png`, { px: 600 });
 /** Paywall art: design/paywell/lastversion.png (851 wide, the source size). */
