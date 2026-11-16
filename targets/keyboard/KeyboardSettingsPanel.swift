@@ -15,6 +15,8 @@ final class KeyboardSettingsPanel: UIView {
     /// The writing languages, in order (1 to 3 codes).
     var onLanguages: (([String]) -> Void)?
     var onStyle: ((TextingStyleChoice) -> Void)?
+    /// Auto-correct turned on or off.
+    var onAutocorrect: ((Bool) -> Void)?
     /// A short note to show (the 4th language).
     var onNote: ((String) -> Void)?
 
@@ -29,6 +31,10 @@ final class KeyboardSettingsPanel: UIView {
     private let languagesLabel = UILabel()
     private let languagesHint = UILabel()
     private let styleLabel = UILabel()
+    private let autocorrectLabel = UILabel()
+    private let autocorrectHint = UILabel()
+    private let autocorrectButtons = (0..<2).map { _ in SoftButton(cornerRadius: 12) }
+    private var autocorrect = false
     private let localNote = UILabel()
     private let footer = UILabel()
     private let appearanceButtons = (0..<3).map { _ in SoftButton(cornerRadius: 12) }
@@ -49,18 +55,25 @@ final class KeyboardSettingsPanel: UIView {
         title.accessibilityTraits = .header
         close.setImage(UIImage(systemName: "keyboard.chevron.compact.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)), for: .normal)
         close.addAction(UIAction { [weak self] _ in self?.onClose?() }, for: .touchUpInside)
-        for label in [appearanceLabel, languagesLabel, styleLabel] {
+        for label in [appearanceLabel, languagesLabel, styleLabel, autocorrectLabel] {
             label.font = .flittry(11, .heavy)
             label.accessibilityTraits = .header
         }
-        for label in [languagesHint, localNote, footer] {
+        for label in [languagesHint, localNote, footer, autocorrectHint] {
             label.font = .flittry(12, .medium)
             label.numberOfLines = 0
         }
         footer.textAlignment = .center
         scroll.showsVerticalScrollIndicator = false
         scroll.delaysContentTouches = false
-        [appearanceLabel, languagesLabel, languagesHint, styleLabel, localNote, footer].forEach { scroll.addSubview($0) }
+        [appearanceLabel, languagesLabel, languagesHint, styleLabel, autocorrectLabel, autocorrectHint, localNote, footer].forEach { scroll.addSubview($0) }
+        for (i, button) in autocorrectButtons.enumerated() {
+            button.titleLabel?.font = .flittry(14, .semibold)
+            button.titleLabel?.adjustsFontSizeToFitWidth = true
+            button.titleLabel?.minimumScaleFactor = 0.75
+            button.addAction(UIAction { [weak self] _ in self?.pickAutocorrect(i == 1) }, for: .touchUpInside)
+            scroll.addSubview(button)
+        }
 
         for (i, button) in appearanceButtons.enumerated() {
             button.titleLabel?.font = .flittry(14, .semibold)
@@ -89,8 +102,9 @@ final class KeyboardSettingsPanel: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    func show(appearance: String, languages: [String], style: TextingStyleChoice, hasFullAccess: Bool, strings: KeyboardStrings) {
+    func show(appearance: String, languages: [String], style: TextingStyleChoice, autocorrect: Bool, hasFullAccess: Bool, strings: KeyboardStrings) {
         self.appearance = appearance
+        self.autocorrect = autocorrect
         self.languages = languages
         self.style = style
         self.hasFullAccess = hasFullAccess
@@ -98,13 +112,16 @@ final class KeyboardSettingsPanel: UIView {
         isRTL = strings.isRTL
         semanticContentAttribute = isRTL ? .forceRightToLeft : .forceLeftToRight
         let alignment: NSTextAlignment = isRTL ? .right : .left
-        [title, appearanceLabel, languagesLabel, languagesHint, styleLabel, localNote].forEach { $0.textAlignment = alignment }
+        [title, appearanceLabel, languagesLabel, languagesHint, styleLabel, autocorrectLabel, autocorrectHint, localNote].forEach { $0.textAlignment = alignment }
         title.text = strings.settingsTitle
         close.accessibilityLabel = strings.backToKeys
         appearanceLabel.text = strings.keyboardAppearance.uppercased()
         languagesLabel.text = strings.writingLanguagesTitle.uppercased()
         languagesHint.text = strings.writingLanguagesHint
         styleLabel.text = strings.textingStyleTitle.uppercased()
+        autocorrectLabel.text = strings.autocorrectTitle.uppercased()
+        autocorrectHint.text = strings.autocorrectHint
+        for (i, button) in autocorrectButtons.enumerated() { button.setTitle(strings.autocorrectModes[safe: i] ?? "", for: .normal) }
         localNote.text = strings.settingsLocalOnly
         localNote.isHidden = hasFullAccess
         footer.text = strings.allSettingsInApp
@@ -120,8 +137,8 @@ final class KeyboardSettingsPanel: UIView {
         self.theme = theme
         title.textColor = theme.ink
         close.style = .function(theme)
-        [appearanceLabel, languagesLabel, styleLabel].forEach { $0.textColor = theme.ink.withAlphaComponent(0.5) }
-        [languagesHint, localNote, footer].forEach { $0.textColor = theme.ink.withAlphaComponent(0.6) }
+        [appearanceLabel, languagesLabel, styleLabel, autocorrectLabel].forEach { $0.textColor = theme.ink.withAlphaComponent(0.5) }
+        [languagesHint, localNote, footer, autocorrectHint].forEach { $0.textColor = theme.ink.withAlphaComponent(0.6) }
         paint()
     }
 
@@ -133,6 +150,7 @@ final class KeyboardSettingsPanel: UIView {
             button.accessibilityTraits = on ? [.button, .selected] : .button
         }
         for (i, button) in appearanceButtons.enumerated() { set(button, on: Self.appearances[i] == appearance) }
+        for (i, button) in autocorrectButtons.enumerated() { set(button, on: (i == 1) == autocorrect) }
         for (i, button) in languageButtons.enumerated() { set(button, on: languages.contains(layoutCodes[i])) }
         let picked = [style.laugh == "haha" ? 0 : 1, style.emojis ? 0 : 1, style.length == "long" ? 0 : 1, style.vibe == "sweet" ? 0 : 1]
         for (pair, buttons) in styleButtons.enumerated() {
@@ -147,6 +165,14 @@ final class KeyboardSettingsPanel: UIView {
         appearance = mode
         paint()
         onAppearance?(mode)
+    }
+
+    private func pickAutocorrect(_ on: Bool) {
+        guard on != autocorrect else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        autocorrect = on
+        paint()
+        onAutocorrect?(on)
     }
 
     private func toggleLanguage(_ code: String) {
@@ -235,6 +261,13 @@ final class KeyboardSettingsPanel: UIView {
             y += 34 + 6
         }
         y += 8
+        // Auto-correct: Off / On, and what it does.
+        place(autocorrectLabel, height: 14)
+        for (i, button) in autocorrectButtons.enumerated() {
+            button.frame = mirrored(CGRect(x: side + CGFloat(i) * (half + 6), y: y, width: half, height: 34))
+        }
+        y += 34 + 6
+        place(autocorrectHint, height: autocorrectHint.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height, gap: 14)
         if !localNote.isHidden { place(localNote, height: localNote.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height, gap: 8) }
         place(footer, height: footer.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height, gap: 12)
         scroll.contentSize = CGSize(width: bounds.width, height: y)

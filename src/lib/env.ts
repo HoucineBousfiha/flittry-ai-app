@@ -32,9 +32,6 @@ export const env = {
   /** Flittry's App Store page, once it's live (Share, Rate). Empty until then: the website is shared. */
   appStoreUrl: (process.env.EXPO_PUBLIC_APP_STORE_URL ?? '').replace(/\/$/, ''),
   /** Flittry's social accounts (Settings → Follow Flittry). The row is hidden while none is set. */
-  instagramUrl: process.env.EXPO_PUBLIC_INSTAGRAM_URL ?? '',
-  tiktokUrl: process.env.EXPO_PUBLIC_TIKTOK_URL ?? '',
-  xUrl: process.env.EXPO_PUBLIC_X_URL ?? '',
   /**
    * RevenueCat (Flittry Plus). Development builds use the Test Store key (purchases are simulated);
    * a release build must never get it (RevenueCat crashes on purpose when it finds one), so it only

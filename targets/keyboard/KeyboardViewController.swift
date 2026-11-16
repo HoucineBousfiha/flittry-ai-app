@@ -20,6 +20,10 @@ final class KeyboardViewController: UIInputViewController {
     private var isDarkTheme: Bool?
     /// Suggestions are worked out once per burst of changes, right after the key press.
     private var suggestionsQueued = false
+    /// The last auto-correct (the word as typed and its fix): a delete right after puts it back.
+    private var lastAutocorrect: (original: String, replacement: String)?
+    /// Words put back by the user after an auto-correct: not corrected again while the keyboard is up.
+    private var keptWords: Set<String> = []
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -87,6 +91,10 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         keyboardView.endEmojiSearch()
+        // Replies kept for the pasted message live only while the keyboard is up.
+        keyboardView.forgetReplies()
+        lastAutocorrect = nil
+        keptWords.removeAll()
         clipboardTimer?.invalidate()
         clipboardTimer = nil
     }
@@ -147,17 +155,35 @@ final class KeyboardViewController: UIInputViewController {
     /// Suggestions for the word before the cursor, unless the text field turns spell checking off
     /// (email, links, codes) or the cursor is inside a word.
     private func updateSuggestions() {
+        guard let word = checkedWord() else {
+            keyboardView.suggestions = []
+            return
+        }
+        keyboardView.suggestions = suggester.suggestions(for: word, languageCode: keyboardView.languageCode)
+    }
+
+    /// The word before the cursor, when the text field allows spell checking (not email, links,
+    /// codes) and the cursor isn't inside a word; nil otherwise.
+    private func checkedWord() -> String? {
         let proxy = textDocumentProxy
         let noChecking: Set<UIKeyboardType> = [.URL, .emailAddress, .numberPad, .phonePad, .decimalPad, .asciiCapableNumberPad, .namePhonePad, .webSearch]
         let after = proxy.documentContextAfterInput ?? ""
         guard proxy.autocorrectionType != .no, proxy.spellCheckingType != .no,
               !noChecking.contains(proxy.keyboardType ?? .default),
-              after.first.map({ !($0.isLetter || $0.isNumber) }) ?? true,
-              let word = TypingSuggestions.currentWord(before: proxy.documentContextBeforeInput ?? "") else {
-            keyboardView.suggestions = []
-            return
-        }
-        keyboardView.suggestions = suggester.suggestions(for: word, languageCode: keyboardView.languageCode)
+              after.first.map({ !($0.isLetter || $0.isNumber) }) ?? true else { return nil }
+        return TypingSuggestions.currentWord(before: proxy.documentContextBeforeInput ?? "")
+    }
+
+    /// Auto-correct on space (when it's on): the word just typed is replaced by its highlighted fix
+    /// and a space. Worked out now for the word really before the cursor (the bar may lag a key).
+    private func autocorrectOnSpace() -> Bool {
+        guard SharedStore.autocorrect, let word = checkedWord(), !keptWords.contains(word.lowercased()),
+              let fix = TypingSuggestions.autocorrection(in: suggester.suggestions(for: word, languageCode: keyboardView.languageCode)) else { return false }
+        let (delete, insert) = TypingSuggestions.replacement(for: word, with: fix)
+        for _ in 0..<delete { textDocumentProxy.deleteBackward() }
+        textDocumentProxy.insertText(insert)
+        lastAutocorrect = (word, fix.text)
+        return true
     }
 
     /// Whether the next letter starts a sentence or a word, as the text field asks.
@@ -211,11 +237,18 @@ final class KeyboardViewController: UIInputViewController {
 extension KeyboardViewController: KeyboardViewDelegate {
     func keyboardView(_ view: KeyboardView, insert text: String) {
         lastWasSpace = false
+        lastAutocorrect = nil
         textDocumentProxy.insertText(text)
         refresh()
     }
 
     func keyboardViewSpace(_ view: KeyboardView) {
+        lastAutocorrect = nil
+        if autocorrectOnSpace() {
+            lastWasSpace = true
+            refresh()
+            return
+        }
         // Double space after a word types ". ", like Apple's keyboard.
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
         if lastWasSpace, before.hasSuffix(" "), let previous = before.dropLast().last, previous.isLetter || previous.isNumber {
@@ -231,6 +264,17 @@ extension KeyboardViewController: KeyboardViewDelegate {
 
     func keyboardViewDelete(_ view: KeyboardView) {
         lastWasSpace = false
+        // Right after an auto-correct: the word comes back as typed, and stays (not corrected again).
+        if let last = lastAutocorrect,
+           let undo = TypingSuggestions.undo(before: textDocumentProxy.documentContextBeforeInput ?? "", original: last.original, replacement: last.replacement) {
+            lastAutocorrect = nil
+            keptWords.insert(last.original.lowercased())
+            for _ in 0..<undo.delete { textDocumentProxy.deleteBackward() }
+            textDocumentProxy.insertText(undo.insert)
+            refresh()
+            return
+        }
+        lastAutocorrect = nil
         textDocumentProxy.deleteBackward()
         refresh()
     }
@@ -238,6 +282,7 @@ extension KeyboardViewController: KeyboardViewDelegate {
     /// Deletes back to the start of the previous word (held delete, after a moment).
     func keyboardViewDeleteWord(_ view: KeyboardView) {
         lastWasSpace = false
+        lastAutocorrect = nil
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
         guard !before.isEmpty else { return }
         let trailingSpaces = before.reversed().prefix { $0.isWhitespace }.count
@@ -262,6 +307,7 @@ extension KeyboardViewController: KeyboardViewDelegate {
 
     /// A suggestion tapped: the typed word goes, the suggestion and a space come in.
     func keyboardView(_ view: KeyboardView, replaceCurrentWordWith suggestion: TypingSuggestions.Suggestion) {
+        lastAutocorrect = nil
         guard let word = TypingSuggestions.currentWord(before: textDocumentProxy.documentContextBeforeInput ?? "") else { return }
         let (delete, insert) = TypingSuggestions.replacement(for: word, with: suggestion)
         for _ in 0..<delete { textDocumentProxy.deleteBackward() }

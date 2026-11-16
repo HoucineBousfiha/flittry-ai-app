@@ -1,10 +1,11 @@
-import { Text, View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 
 import { useT } from '@/i18n';
 import { Fonts, tracking, useTheme } from '@/theme';
 
 import { useOB } from './tokens';
 import { Wordmark } from './Wordmark';
+import { Text } from '@/components/AppText';
 
 type Props = {
   /** `hero` is the big version on screen 1; `header` the top of every other step. */

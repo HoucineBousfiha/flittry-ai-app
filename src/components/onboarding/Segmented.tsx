@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { DIR } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
 
 import { useOB } from './tokens';
+import { Text } from '@/components/AppText';
 
 type Props = { options: readonly string[]; value: number; onChange: (index: number) => void; disabled?: boolean };
 

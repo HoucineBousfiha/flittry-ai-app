@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getAnswers, resetOnboarding, useAnswers } from '@/components/onboarding/answers';
@@ -29,6 +29,7 @@ import { saveAndSync } from '@/lib/backend';
 import { homeBgUri } from '@/lib/imagekit';
 import { useUnreadCount } from '@/lib/inbox';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
+import { Text, TextInput } from '@/components/AppText';
 
 /**
  * Home (design/home-page-bg-imgs/UI-desing.png): quick access to Flittry. The background follows

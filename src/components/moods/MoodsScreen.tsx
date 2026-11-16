@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useState } from 'react';
-import { ActionSheetIOS, Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActionSheetIOS, Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { AuthSheet } from '@/components/auth/AuthSheet';
 import { MoodFace } from '@/components/moods/MoodFace';
@@ -22,6 +22,7 @@ import { useAccount, useMoodActions, useRefreshMoods } from '@/lib/auth';
 import { openMoodCreator } from '@/lib/purchases';
 import { useCustomMoods, type CustomMood } from '@/lib/customMoods';
 import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /**
  * Your moods (Home → "See all"): the five Flittry moods, for everyone (tap one to make it the

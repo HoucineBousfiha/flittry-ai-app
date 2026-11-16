@@ -1,6 +1,6 @@
 import * as StoreReview from 'expo-store-review';
 import { router, type Href } from 'expo-router';
-import { ActionSheetIOS, Alert, Linking, Share } from 'react-native';
+import { Alert, Linking, Share } from 'react-native';
 
 import { getStrings } from '@/i18n';
 import { env } from '@/lib/env';
@@ -21,13 +21,6 @@ async function restorePurchases() {
   else if (result === 'nothing') Alert.alert(s.nothingTitle, s.nothingBody);
   else Alert.alert(s.failedTitle, s.unavailableBody);
 }
-
-/** Flittry's social accounts that are set (the Follow row only shows when there's at least one). */
-export const SOCIAL_LINKS = [
-  { name: 'Instagram', url: env.instagramUrl },
-  { name: 'TikTok', url: env.tiktokUrl },
-  { name: 'X', url: env.xUrl },
-].filter((link) => link.url);
 
 /** Where Flittry can be found: its App Store page once it's live, else the website. */
 const flittryUrl = () => env.appStoreUrl || env.websiteUrl;
@@ -74,21 +67,11 @@ export const settingsActions = {
     // iOS shows the link as a preview card when it's passed separately.
     Share.share({ message: s.shareMessage, url }).catch(() => {});
   },
-  /** Flittry's social accounts: the one set, or a choice when there are several. */
-  followUs: () => {
-    if (SOCIAL_LINKS.length === 1) {
-      Linking.openURL(SOCIAL_LINKS[0].url).catch(() => {});
-      return;
-    }
-    const s = getStrings();
-    ActionSheetIOS.showActionSheetWithOptions(
-      { title: s.settings.follow, options: [...SOCIAL_LINKS.map((l) => l.name), s.common.close], cancelButtonIndex: SOCIAL_LINKS.length },
-      (index) => {
-        const link = SOCIAL_LINKS[index];
-        if (link) Linking.openURL(link.url).catch(() => {});
-      },
-    );
-  },
+  /**
+   * The website's Follow Flittry page, in the app language, in an in-app browser: Flittry's social
+   * accounts live there (`SITE.social` in `website/src/lib/site.ts`), so adding one needs no app update.
+   */
+  followUs: () => openWebPage('follow'),
   /** The website's Terms of use, in the app language, in an in-app browser. */
   openTerms: () => openWebPage('terms'),
   /** The website's Privacy policy, in the app language, in an in-app browser. */

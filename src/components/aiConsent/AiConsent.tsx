@@ -1,6 +1,6 @@
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { BottomSheet } from '@/components/BottomSheet';
 import { PrimaryButton, SecondaryButton, TextLink } from '@/components/onboarding/Buttons';
@@ -10,6 +10,7 @@ import { hasAiConsent, setAiConsent, useAiConsent } from '@/lib/aiConsent';
 import { isAiConsentValid } from '@/lib/aiDisclosure';
 import { openWebPage } from '@/lib/links';
 import { Fonts, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 type Point = { icon: SFSymbol; title: string; body: string };
 

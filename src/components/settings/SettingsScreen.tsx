@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { router, type Href } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useState, type ReactNode } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import { AiConsentSettingsSheet, useAiConsentLabel } from '@/components/aiConsent/AiConsent';
@@ -25,7 +25,7 @@ import { GENDERS, SPICE_LEVELS } from '@/lib/answerOptions';
 import { useAccount } from '@/lib/auth';
 import { saveAndSync, scheduleSync } from '@/lib/backend';
 import { usePlan } from '@/lib/purchases';
-import { SOCIAL_LINKS, settingsActions } from '@/lib/settingsActions';
+import { settingsActions } from '@/lib/settingsActions';
 import { setCrashReports, useCrashReports } from '@/lib/crashReports';
 import { setUsageData, useUsageData } from '@/lib/analytics';
 import { openNotificationSettings, PREVIEW_NOTIFICATIONS, previewNotification, sendTestNotification, useNotifications, type PreviewNotification } from '@/lib/notifications';
@@ -33,6 +33,7 @@ import { TextLink } from '@/components/onboarding/Buttons';
 import { backgroundUri } from '@/lib/imagekit';
 import { useKeyboardStatus } from '@/lib/keyboard';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
+import { Text, TextInput } from '@/components/AppText';
 
 const PAIRS: (keyof StylePicks)[] = ['emoji', 'length', 'vibe', 'laugh'];
 /** From app.json, plus the iOS build number once EAS sets one. */
@@ -279,8 +280,8 @@ export function SettingsScreen() {
             <Card>
               <Row icon="star.fill" label={s.rate} external onPress={settingsActions.rateApp} />
               <Row icon="square.and.arrow.up.fill" label={s.share} divider onPress={settingsActions.shareApp} />
-              {/* Only once Flittry's social accounts are set (EXPO_PUBLIC_INSTAGRAM_URL…): never a dead row. */}
-              {SOCIAL_LINKS.length > 0 && <Row icon="heart.fill" label={s.follow} divider external onPress={settingsActions.followUs} />}
+              {/* The website's Follow Flittry page: the social accounts are added there (website/src/lib/site.ts). */}
+              <Row icon="heart.fill" label={s.follow} divider external onPress={settingsActions.followUs} />
               <Row icon="doc.text.fill" label={s.terms} divider external onPress={settingsActions.openTerms} />
               <Row icon="lock.shield.fill" label={s.privacyPolicy} divider external onPress={settingsActions.openPrivacyPolicy} />
             </Card>

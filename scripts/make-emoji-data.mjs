@@ -16,6 +16,9 @@
  * - search: names + keywords in the three languages, folded (lowercase, no accents, Arabic letters
  *   unified) — the keyboard folds the query the same way (EmojiData.swift `fold`);
  * - tones: the five skin tones, light to dark, when the emoji has them.
+ * - pairs: for two people (handshake, kiss, couple with heart, holding hands), the 25 versions
+ *   with a tone each, person 1's tone × 5 + person 2's (Apple's two-tone picker); same tones on
+ *   the diagonal. Row: [emoji, version, names, search, tones, toneVersion, pairs, pairVersion].
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -91,6 +94,9 @@ async function main() {
   // Every fully-qualified emoji, in order; skin-tone versions attached to their base.
   const byGroup = new Map();
   const bases = new Map();
+  /** Bases by English name: two-tone versions are matched by name ("handshake: …" → 🤝). */
+  const byName = new Map();
+  const mixed = [];
   let group = '';
   for (const line of test.split('\n')) {
     const g = line.match(/^# group: (.+)$/);
@@ -108,6 +114,9 @@ async function main() {
       if (base && new Set(tones).size === 1) {
         base.tones[TONES.indexOf(tones[0])] = emoji;
         base.toneVersion = Math.max(base.toneVersion, Number(emojiVersion));
+      } else if (tones.length === 2 && new Set(tones).size === 2) {
+        // Two people, two tones: attached to the base once every base is known.
+        mixed.push({ emoji, version: Number(emojiVersion), englishName, tones });
       }
       continue;
     }
@@ -116,8 +125,21 @@ async function main() {
     const search = [...new Set([englishName, ...names, ...keywords].filter(Boolean).map(fold))].join('|');
     const entry = { emoji, version: Number(emojiVersion), names, search, tones: [], toneVersion: 0 };
     bases.set(bare(emoji), entry);
+    byName.set(englishName.trim(), entry);
     if (!byGroup.has(group)) byGroup.set(group, []);
     byGroup.get(group).push(entry);
+  }
+
+  // Two-tone versions: "kiss: woman, man, light skin tone, dark skin tone" → the base "kiss: woman,
+  // man"; "kiss: person, person, …" → "kiss" (💏); "handshake: …" → "handshake" (🤝).
+  for (const m of mixed) {
+    const [head, rest = ''] = m.englishName.split(/:\s*/, 2);
+    const people = rest.split(/,\s*/).filter((p) => p && !/skin tone$/.test(p));
+    const base = byName.get(people.length ? `${head}: ${people.join(', ')}` : head) ?? byName.get(head.trim());
+    if (!base) continue;
+    base.pairs ??= new Array(25).fill(null);
+    base.pairs[TONES.indexOf(m.tones[0]) * 5 + TONES.indexOf(m.tones[1])] = m.emoji;
+    base.pairVersion = Math.max(base.pairVersion ?? 0, m.version);
   }
 
   const categories = CATEGORIES.map(({ id, groups }) => ({
@@ -125,7 +147,14 @@ async function main() {
     emojis: groups.flatMap((g) => byGroup.get(g) ?? []).map((e) => {
       const row = [e.emoji, e.version, e.names, e.search];
       // Tones only when all five exist (some bases only gained them in a later Emoji version).
-      if (e.tones.filter(Boolean).length === 5) row.push(e.tones, e.toneVersion);
+      if (e.tones.filter(Boolean).length === 5) {
+        row.push(e.tones, e.toneVersion);
+        // The diagonal (same tone for both) is the one-tone version.
+        if (e.pairs) {
+          for (let i = 0; i < 5; i++) e.pairs[i * 6] ??= e.tones[i];
+          if (e.pairs.every(Boolean)) row.push(e.pairs, e.pairVersion);
+        }
+      }
       return row;
     }),
   }));

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Linking, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { Mascot } from '@/components/onboarding/Mascot';
@@ -17,6 +17,7 @@ import { useLanguage, useT } from '@/i18n';
 import { allSetMascotUri, markUri } from '@/lib/imagekit';
 import { useKeyboardStatus } from '@/lib/keyboard';
 import { Fonts, MoodColors, useTheme, type MoodId } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /** You're all set: the user's mascot with a crown and a thumbs up, and what's ready. */
 export default function AllSet() {

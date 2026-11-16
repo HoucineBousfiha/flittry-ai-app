@@ -79,6 +79,22 @@ enum TypingSuggestions {
         return result
     }
 
+    /// Auto-correct (a switch in the keyboard's Settings panel, off by default; Houcine,
+    /// 2026-11-16): the fix put in when a space is typed, only the highlighted fix of a word the
+    /// checker doesn't know (never a completion, never the user's shortcut, never a Darija or
+    /// Arabizi word: those are known, see `LocalWords`).
+    static func autocorrection(in suggestions: [Suggestion]) -> Suggestion? {
+        suggestions.first { $0.kind == .fix && $0.highlighted }
+    }
+
+    /// Delete right after an auto-correct puts the typed word back: how many characters to delete
+    /// (the fix and its space) and what to type instead (the word as typed, the space gone, as a
+    /// delete would). Nil when the text no longer ends with that fix.
+    static func undo(before text: String, original: String, replacement: String) -> (delete: Int, insert: String)? {
+        guard text.hasSuffix(replacement + " ") else { return nil }
+        return (replacement.count + 1, original)
+    }
+
     /// Putting a suggestion in: how many characters to delete before the cursor (the typed word),
     /// and what to type instead (the suggestion and a space).
     static func replacement(for word: String, with suggestion: Suggestion) -> (delete: Int, insert: String) {

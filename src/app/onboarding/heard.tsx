@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 
 import { TypingDots, receive } from '@/components/onboarding/ChatParts';
@@ -18,6 +18,7 @@ import { useT } from '@/i18n';
 import { emojiUri } from '@/lib/imagekit';
 import { fillName, useRecap } from '@/lib/onboardingAi';
 import { Fonts, useTheme } from '@/theme';
+import { MAX_FONT_SCALE, Text } from '@/components/AppText';
 
 const ROW_MS = 550;
 
@@ -122,7 +123,7 @@ export default function Heard() {
                   ) : null}
                 </View>
                 {on ? (
-                  <Animated.Text entering={reduceMotion ? undefined : FadeIn.duration(250)} numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: ob.s(15), color: t.ink }}>
+                  <Animated.Text maxFontSizeMultiplier={MAX_FONT_SCALE} entering={reduceMotion ? undefined : FadeIn.duration(250)} numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: ob.s(15), color: t.ink }}>
                     {line.text}
                   </Animated.Text>
                 ) : (

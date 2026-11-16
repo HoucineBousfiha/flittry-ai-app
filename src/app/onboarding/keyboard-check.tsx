@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { useNavigation } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Keyboard, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Keyboard, Linking, Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
 import { TextLink } from '@/components/onboarding/Buttons';
@@ -17,6 +17,7 @@ import { INPUT_ALIGN, useT } from '@/i18n';
 import { useKeyboardStatus } from '@/lib/keyboard';
 import { track } from '@/lib/analytics';
 import { Fonts, useTheme } from '@/theme';
+import { MAX_FONT_SCALE, Text, TextInput } from '@/components/AppText';
 
 /**
  * Screen 17 — Keyboard check: the "so… what are we?" chat again, but this time the user really
@@ -188,7 +189,7 @@ export default function KeyboardCheck() {
 
         {/* After Copy: where to paste it */}
         {copied && !sent && (
-          <Animated.Text
+          <Animated.Text maxFontSizeMultiplier={MAX_FONT_SCALE}
             entering={reduceMotion ? undefined : FadeIn.duration(250)}
             accessibilityLiveRegion="polite"
             style={{ marginBottom: ob.s(8), fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.accent, textAlign: 'center' }}>

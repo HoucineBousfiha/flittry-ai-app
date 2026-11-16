@@ -183,5 +183,34 @@ section("crash notes keep the library and symbol, never addresses") {
     check(lines.first == "FlittryKeyboard $s15FlittryKeyboard4KeyV + 120", "address dropped (got \(lines.first ?? ""))")
 }
 
+// MARK: Auto-correct (smart typing step 2)
+
+section("auto-correct only puts in the highlighted fix of an unknown word") {
+    let typo = TypingSuggestions.pick(typed: "teh", misspelled: true, fixes: ["the", "tech"], completions: [])
+    check(TypingSuggestions.autocorrection(in: typo)?.text == "the", "teh → the")
+    let known = TypingSuggestions.pick(typed: "hel", misspelled: false, fixes: [], completions: ["hello", "help"])
+    check(TypingSuggestions.autocorrection(in: known) == nil, "a completion is never auto-corrected")
+    let shortcut = TypingSuggestions.pick(typed: "omw", misspelled: false, fixes: [], completions: [], shortcut: "On my way!")
+    check(TypingSuggestions.autocorrection(in: shortcut) == nil, "the user's shortcut is only suggested")
+}
+
+section("delete right after auto-correct puts the word back") {
+    let undo = TypingSuggestions.undo(before: "see you the ", original: "teh", replacement: "the")
+    check(undo?.delete == 4 && undo?.insert == "teh", "\"the \" → \"teh\"")
+    check(TypingSuggestions.undo(before: "see you the x", original: "teh", replacement: "the") == nil, "not after more typing")
+}
+
+section("Darija and Arabizi are never fixed") {
+    for word in ["wach", "Mzyan", "safi", "bghit", "inchallah", "daba", "wakha"] {
+        check(LocalWords.isLocal(word), "\(word) is known")
+    }
+    for word in ["3la", "7biba", "m3ak", "sa7bi", "9lbi"] {
+        check(LocalWords.isLocal(word), "\(word): Arabizi digits")
+    }
+    for word in ["teh", "recieve", "2024", "42"] {
+        check(!LocalWords.isLocal(word), "\(word) is not")
+    }
+}
+
 print("\n\(passed) checks passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

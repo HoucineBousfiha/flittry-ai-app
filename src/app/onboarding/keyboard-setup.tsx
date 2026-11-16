@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { SymbolView } from 'expo-symbols';
-import { Linking, Pressable, Text, View, type ImageStyle } from 'react-native';
+import { Linking, Pressable, View, type ImageStyle } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
@@ -11,6 +11,7 @@ import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { isRTL, useT } from '@/i18n';
 import { markUri } from '@/lib/imagekit';
 import { Fonts, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /** A decoration from design/mascots/marks, by width; `aspect` = width / height of the file. */
 function Mark({ name, width, aspect, v, style }: { name: string; width: number; aspect: number; v?: number; style?: ImageStyle }) {

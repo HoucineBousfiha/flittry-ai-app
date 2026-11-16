@@ -2,7 +2,7 @@ import { useAuth, useSession, useUser } from '@clerk/expo';
 import * as Haptics from 'expo-haptics';
 import { Redirect } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
 import { codeOf, Header, messageOf, SheetButton } from '@/components/auth/AuthSheet';
 import { MIN_PASSWORD_LENGTH, NewPasswordFields, passwordProblem, useFieldStyle } from '@/components/auth/PasswordFields';
@@ -13,6 +13,7 @@ import { isRTL, useT } from '@/i18n';
 import { AUTH_READY } from '@/lib/auth';
 import { changePassword } from '@/lib/backend';
 import { Fonts, useTheme } from '@/theme';
+import { Text, TextInput } from '@/components/AppText';
 
 type Step = 'sending' | 'code' | 'password' | 'done';
 

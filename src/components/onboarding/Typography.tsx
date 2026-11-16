@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { Text, type TextStyle } from 'react-native';
+import { type TextStyle } from 'react-native';
 
 import { Fonts, useTheme } from '@/theme';
 
 import { useOB } from './tokens';
+import { Text } from '@/components/AppText';
 
 type Props = { children: ReactNode; style?: TextStyle; align?: TextStyle['textAlign'] };
 

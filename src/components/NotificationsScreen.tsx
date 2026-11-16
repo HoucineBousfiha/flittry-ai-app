@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, View } from 'react-native';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
@@ -14,6 +14,7 @@ import { isRTL, useLanguage, useT } from '@/i18n';
 import type { InboxNotification } from '@/lib/backend';
 import { inboxText, loadInbox, markRead, remove, useInbox } from '@/lib/inbox';
 import { Fonts, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /**
  * Notifications: everything Flittry sent, newest first. Read all and Delete all at the bottom; tap one

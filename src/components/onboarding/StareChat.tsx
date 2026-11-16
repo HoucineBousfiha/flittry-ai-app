@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Text, View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   FadeInDown,
@@ -16,6 +16,7 @@ import { Fonts, useTheme } from '@/theme';
 import { ChatHeader, IncomingBubble, ReplyField, TypingDots, receive } from './ChatParts';
 import { GlassCard } from './Surfaces';
 import { useOB } from './tokens';
+import { Text } from '@/components/AppText';
 
 const TYPE_MS = 70;
 const DELETE_MS = 28;

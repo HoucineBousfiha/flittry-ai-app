@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, type ViewStyle } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { Fonts, tracking, useTheme } from '@/theme';
 
 import { useOB } from './tokens';
+import { MAX_FONT_SCALE, Text } from '@/components/AppText';
 
 type ButtonProps = { label: string; onPress?: () => void; style?: ViewStyle };
 
@@ -38,7 +39,7 @@ export function PrimaryButton({ label, onPress, locked, style }: PrimaryProps) {
         style,
       ]}>
       {/* Remounts on each new label, so a changing hint fades in. */}
-      <Animated.Text
+      <Animated.Text maxFontSizeMultiplier={MAX_FONT_SCALE}
         key={label}
         entering={locked ? FadeIn.duration(180) : undefined}
         style={[styles.label, { color: t.onPrimary, fontSize: ob.button.label }]}

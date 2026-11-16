@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { router, type Href } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { AuthSheet, SheetButton } from '@/components/auth/AuthSheet';
@@ -15,6 +15,7 @@ import { APP_VERSION, Card, PlusSection, Row, Section } from '@/components/setti
 import { isRTL, useLanguage, useT } from '@/i18n';
 import { useAccount, useDeleteAccount, useSignOut, type Account, type SignInMethod } from '@/lib/auth';
 import { Fonts, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 const METHOD_ICON: Record<SignInMethod, SFSymbol> = { apple: 'apple.logo', google: 'g.circle.fill', email: 'envelope.fill' };
 

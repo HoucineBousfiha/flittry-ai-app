@@ -1,0 +1,71 @@
+---
+import Base from '../../layouts/Base.astro';
+import '../../styles/pages.css';
+import { DICT, href, langPaths, type Lang } from '../../i18n';
+import { MOODS } from '../../lib/moods';
+import { IMG, SITE } from '../../lib/site';
+
+export const getStaticPaths = langPaths;
+const { lang } = Astro.props as { lang: Lang };
+const t = DICT[lang];
+const f = t.follow;
+
+/** The handle shown on a card, read from the profile link ("instagram.com/flittry" → "@flittry"). */
+const handle = (url: string) => {
+  const path = new URL(url).pathname.replace(/^\/+|\/+$/g, '').split('/')[0] ?? '';
+  return path ? (path.startsWith('@') ? path : `@${path}`) : new URL(url).hostname;
+};
+/** The networks, with their round badges (ImageKit `/flittry/social`). */
+const NETWORKS = [
+  { id: 'instagram', badge: 'instagram', name: 'Instagram', url: SITE.social.instagram },
+  { id: 'tiktok', badge: 'tiktok', name: 'TikTok', url: SITE.social.tiktok },
+  { id: 'x', badge: 'x-logo', name: 'X', url: SITE.social.x },
+];
+const anyLive = NETWORKS.some((n) => n.url);
+---
+
+<Base lang={lang} title={f.title} description={f.description}>
+  <section class="wrap about-hero" data-enter>
+    <div class="about-moods" style="--i:0" aria-hidden="true">
+      {MOODS.map((m) => <img src={IMG.mascot(m.id, 280)} alt="" width="444" height="430" />)}
+    </div>
+    <h1 class="display" style="--i:1">{f.h1}</h1>
+    <p class="lede" style="--i:2">{f.lede}</p>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <ul class="follow" data-reveal-group data-stagger="90">
+        {
+          NETWORKS.map((n) =>
+            n.url ? (
+              <li>
+                <a class="follow__card glass" href={n.url} rel="noopener" target="_blank">
+                  <img class="follow__badge" src={IMG.social(n.badge, 160)} alt="" width="72" height="72" loading="lazy" />
+                  <span class="follow__name">{n.name}</span>
+                  <span class="follow__handle">{handle(n.url)}</span>
+                  <span class="key key--small follow__cta">{f.open}</span>
+                </a>
+              </li>
+            ) : (
+              <li>
+                <div class="follow__card glass" aria-label={`${n.name}, ${f.soon}`}>
+                  <img class="follow__badge" src={IMG.social(n.badge, 160)} alt="" width="72" height="72" loading="lazy" />
+                  <span class="follow__name">{n.name}</span>
+                  <span class="follow__soon">{f.soon}</span>
+                </div>
+              </li>
+            ),
+          )
+        }
+      </ul>
+      {
+        !anyLive && (
+          <p class="follow__note" data-reveal data-delay="200">
+            {f.note} <a href={href(lang, '/contact')}>{f.contact}</a>
+          </p>
+        )
+      }
+    </div>
+  </section>
+</Base>

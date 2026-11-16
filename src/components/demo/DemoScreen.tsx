@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInDown, FadeInUp, FadeOut, SlideInDown, SlideInRight, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import { goBack, RoundButton } from '@/components/NotificationsScreen';
@@ -14,6 +14,7 @@ import { useOB } from '@/components/onboarding/tokens';
 import { useT } from '@/i18n';
 import { appIconUri } from '@/lib/imagekit';
 import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme } from '@/theme';
+import { MAX_FONT_SCALE, Text } from '@/components/AppText';
 
 /**
  * "See how Flittry works" (Settings → Help, and the end of the Home tips): a phone where a finger
@@ -330,7 +331,7 @@ function ChatScene({ phase, SW, SH }: SceneProps) {
               {AT.replies.map((p, i) => (
                 <View key={i} style={{ position: 'absolute', left: SW * 0.04, right: SW * 0.04, top: p.y * SH - kbTop - SH * 0.036, height: SH * 0.072, borderRadius: SW * 0.035, justifyContent: 'center', paddingHorizontal: SW * 0.04, backgroundColor: t.kbKey }}>
                   {phase.writing === 'replies' ? (
-                    <Animated.Text entering={FadeIn.delay(i * 120).duration(240)} numberOfLines={2} style={{ fontFamily: Fonts.bodySemi, fontSize: font * 0.9, color: t.ink }}>
+                    <Animated.Text maxFontSizeMultiplier={MAX_FONT_SCALE} entering={FadeIn.delay(i * 120).duration(240)} numberOfLines={2} style={{ fontFamily: Fonts.bodySemi, fontSize: font * 0.9, color: t.ink }}>
                       {replies[i]}
                     </Animated.Text>
                   ) : (
@@ -497,7 +498,7 @@ function EndScene({ SW, SH }: { SW: number; SH: number }) {
           </Animated.View>
         ))}
       </View>
-      <Animated.Text entering={enter(6)} style={{ fontFamily: Fonts.displayBold, fontSize: SW * 0.09, color: t.ink, textAlign: 'center' }}>
+      <Animated.Text maxFontSizeMultiplier={MAX_FONT_SCALE} entering={enter(6)} style={{ fontFamily: Fonts.displayBold, fontSize: SW * 0.09, color: t.ink, textAlign: 'center' }}>
         {tr.demo.enjoy}
       </Animated.Text>
     </Animated.View>

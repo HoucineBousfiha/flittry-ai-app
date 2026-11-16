@@ -29,6 +29,7 @@ export const ar: Dict = {
     about: 'من نحن',
     contact: 'اتصل بنا',
     support: 'المساعدة والدعم',
+    follow: 'تابع Flittry',
     privacy: 'سياسة الخصوصية',
     terms: 'شروط الاستخدام',
     madeIn: 'صُنع في الدار البيضاء، المغرب.',
@@ -214,5 +215,7 @@ export const ar: Dict = {
     small: 'يفتح هذا بريدًا جاهزًا للإرسال على جهازك. لا يُرسل شيء من هذه الصفحة.',
   },
   notFound: { title: 'الصفحة غير موجودة', h1: 'بحث هادئ في كل مكان. هذه الصفحة ليست هنا.', lede: 'قد يكون الرابط قديمًا، أو في العنوان خطأ.', back: 'العودة إلى الصفحة الرئيسية' },
+  /** The Follow Flittry page (`/follow`): Flittry's social accounts, set in `src/lib/site.ts` (SITE.social); Settings → Follow Flittry in the app opens it. */
+  follow: { title: 'تابع Flittry', description: 'Flittry على Instagram وTikTok وX: أمزجة جديدة ونصائح للمراسلة وما هو قادم.', h1: 'تابع Flittry', lede: 'أمزجة جديدة، ونصائح للمراسلة، ونظرة أولى على ما هو قادم. تجد Flittry حيث تتصفح.', soon: 'قريبًا', open: 'تابع', note: 'تُفتح حسابات Flittry هنا قريبًا. وحتى ذلك الحين، راسلنا متى شئت.', contact: 'تواصل معنا' },
   doc: { onThisPage: 'في هذه الصفحة', legal: 'قانوني', support: 'المساعدة' },
 };

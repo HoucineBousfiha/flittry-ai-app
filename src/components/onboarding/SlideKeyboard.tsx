@@ -3,7 +3,7 @@ import { GlassView, type GlassViewProps } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { StyleSheet, Text, View, type GestureResponderEvent, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type GestureResponderEvent, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   FadeOut,
@@ -24,6 +24,7 @@ import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 import { Mascot } from './Mascot';
 import { GlassCard } from './Surfaces';
 import { LIQUID_GLASS, useOB } from './tokens';
+import { Text } from '@/components/AppText';
 
 const AnimatedBlurView = Animated.createAnimatedComponent(BlurView);
 const AnimatedGlassView = Animated.createAnimatedComponent(GlassView);

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
-import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { Easing, Keyframe } from 'react-native-reanimated';
 
 import { isRTL } from '@/i18n';
@@ -9,6 +9,7 @@ import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
 import { EXPRESSIONS } from './mascotExpressions';
 import { useOB } from './tokens';
+import { Text } from '@/components/AppText';
 
 /**
  * Each mascot file has a different canvas (Playful has sparkles on the right, Chill has

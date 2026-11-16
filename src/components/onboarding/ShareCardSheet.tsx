@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import * as Sharing from 'expo-sharing';
 import { SymbolView } from 'expo-symbols';
 import { useRef, useState, type ComponentRef } from 'react';
-import { Modal, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
@@ -14,6 +14,7 @@ import { PrimaryButton } from './Buttons';
 import { CARD_STYLES, PersonaCard, type CardData, type CardStyle } from './PersonaCard';
 import { useOB } from './tokens';
 import { Subtitle, Title } from './Typography';
+import { Text } from '@/components/AppText';
 
 /**
  * Share picker: the user's card in its four styles; they pick one and it is shared as an image.

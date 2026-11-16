@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { Modal, Pressable, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Animated, { Easing, FadeIn, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
@@ -10,6 +10,7 @@ import { useOB } from '@/components/onboarding/tokens';
 import { isRTL, useT } from '@/i18n';
 import { setTourDone } from '@/lib/tour';
 import { Fonts, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /** The parts of Home the tips point at, in order. */
 export const TOUR_STEPS = ['input', 'moods', 'plus', 'seeAll', 'profile'] as const;

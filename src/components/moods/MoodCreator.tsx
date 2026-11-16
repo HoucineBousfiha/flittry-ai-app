@@ -3,7 +3,7 @@ import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
 import { hasAiConsent } from '@/lib/aiConsent';
@@ -33,6 +33,7 @@ import { getFace, suggestFaces, type FaceData, type MoodSignals } from '@/lib/mo
 import { MoodFace } from '@/components/moods/MoodFace';
 import { SlotReel } from '@/components/moods/SlotReel';
 import { Fonts, useTheme, type MoodId } from '@/theme';
+import { Text, TextInput } from '@/components/AppText';
 
 /**
  * Create your own mood (PDF "Personalize"; the + after Home's moods): name it, shape its voice (up to

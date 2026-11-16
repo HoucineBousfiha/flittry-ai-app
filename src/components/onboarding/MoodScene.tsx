@@ -1,6 +1,6 @@
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   FadeInDown,
@@ -14,6 +14,7 @@ import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
 import { SlideKeyboard } from './SlideKeyboard';
 import { useOB } from './tokens';
+import { Text } from '@/components/AppText';
 
 /**
  * The story, step by step. The whole scene plays inside a phone: a chat on top, the keyboard under it.

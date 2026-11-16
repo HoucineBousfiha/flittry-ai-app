@@ -1,7 +1,7 @@
 import { GlassView } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
+import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -29,6 +29,7 @@ import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { DIR, isRTL, useT } from '@/i18n';
 import { requestGlowUp, type MoodRewrites } from '@/lib/onboardingAi';
 import { Fonts, MoodColors, ONBOARDING_MOODS, tracking, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 const nextText = createShuffleBag();
 

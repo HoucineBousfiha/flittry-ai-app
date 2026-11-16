@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Alert, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -24,6 +24,7 @@ import { markUri, paywallBgUri, successArtUri, successBgUri } from '@/lib/imagek
 import { Fonts, useTheme } from '@/theme';
 import { paywallPrices, purchase, refreshPlan, restore, usePlan, type PlanId } from '@/lib/purchases';
 import { track, type PaywallFrom } from '@/lib/analytics';
+import { Text } from '@/components/AppText';
 
 /** Where the art's clouds end, as a share of the image height. */
 const ART_END = 0.36;

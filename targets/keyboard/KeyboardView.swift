@@ -162,6 +162,12 @@ final class KeyboardView: UIView {
     private var lastReplies: (message: String, mood: Mood, shown: [String])?
     /// Replies opened from Translate: the user's language, so each reply comes with its meaning.
     private var repliesExplainIn: String?
+    /// The replies already written for the pasted message, per mood (with Sassy's spice, the
+    /// texting style and Translate's language): going back to a mood shows them at once, without
+    /// asking the server again or using a free reply. Memory only: emptied when the message
+    /// changes and when the keyboard goes away (`forgetReplies`).
+    private var replyMemory: [String: RepliesClient.ReplySet] = [:]
+    private var replyMemoryMessage: String?
     /// Reading the clipboard needs Full Access (an iOS rule); set by the controller.
     var hasFullAccess = false
     /// The clipboard's changeCount when we last pasted (or saw it empty): a message already
@@ -561,6 +567,7 @@ final class KeyboardView: UIView {
             SharedStore.saveEdits(writingLanguages: codes, settings: self.sharedSettings)
             self.updateLanguages()
         }
+        settingsPanel.onAutocorrect = { on in SharedStore.autocorrect = on }
         settingsPanel.onStyle = { [weak self] style in
             guard let self else { return }
             SharedStore.saveEdits(textingStyle: style, settings: self.sharedSettings)
@@ -664,6 +671,7 @@ final class KeyboardView: UIView {
                 appearance: SharedStore.appearance,
                 languages: SharedStore.writingLanguages(settings: sharedSettings) ?? languages.map(\.code),
                 style: SharedStore.textingStyle(settings: sharedSettings) ?? .standard,
+                autocorrect: SharedStore.autocorrect,
                 hasFullAccess: hasFullAccess,
                 strings: strings
             )
@@ -790,7 +798,25 @@ final class KeyboardView: UIView {
 
     /// Asks the server for the replies, then shows them (or what went wrong). An answer that comes
     /// after the panel closed or after new replies were asked for is ignored.
-    private func writeReplies(message: String, mood: Mood, previous: [String]) {
+    /// Which replies a request would write: the mood (one of the five or the user's own), Sassy's
+    /// spice, Translate's language and the texting style.
+    private func replyMemoryKey(mood: Mood) -> String {
+        let style = SharedStore.textingStyle(settings: sharedSettings)
+        return [
+            moodChoice.id,
+            mood == .sassy ? (sassySpice ?? "") : "",
+            repliesExplainIn ?? "",
+            style.map { "\($0.laugh),\($0.emojis),\($0.length),\($0.vibe)" } ?? "",
+        ].joined(separator: "|")
+    }
+
+    /// Forgets the replies kept for the message (the keyboard is going away).
+    func forgetReplies() {
+        replyMemory.removeAll()
+        replyMemoryMessage = nil
+    }
+
+    private func writeReplies(message: String, mood: Mood, previous: [String], memoryKey: String? = nil) {
         repliesRequest += 1
         let request = repliesRequest
         let s = strings
@@ -802,6 +828,7 @@ final class KeyboardView: UIView {
             guard let self, request == self.repliesRequest, self.showingReplies else { return }
             switch result {
             case .success(let set):
+                if let memoryKey, self.replyMemoryMessage == message { self.replyMemory[memoryKey] = set }
                 self.repliesPanel.reveal(set.replies, meanings: set.meanings)
                 // Free plan: how many free replies are left today, once the replies are in.
                 if let left = set.left {
@@ -848,7 +875,7 @@ final class KeyboardView: UIView {
                     rtl: s.isRTL,
                     closeLabel: s.backToKeys
                 )
-                self.writeReplies(message: message, mood: mood, previous: previous)
+                self.writeReplies(message: message, mood: mood, previous: previous, memoryKey: self.replyMemoryKey(mood: mood))
             }
         }
     }
@@ -887,7 +914,18 @@ final class KeyboardView: UIView {
             )
             repliesPanel.setSpice(mood == .sassy ? sassySpice : nil, names: s.spiceLevels, title: s.spiceTitle)
             lastReplies = (message, mood, previous)
-            writeReplies(message: message, mood: mood, previous: previous)
+            if replyMemoryMessage != message {
+                replyMemory.removeAll()
+                replyMemoryMessage = message
+            }
+            let key = replyMemoryKey(mood: mood)
+            if !again, let remembered = replyMemory[key] {
+                // This mood's replies to this message are already here: shown at once.
+                repliesRequest += 1
+                repliesPanel.reveal(remembered.replies, meanings: remembered.meanings, instant: true)
+            } else {
+                writeReplies(message: message, mood: mood, previous: previous, memoryKey: key)
+            }
         } else {
             repliesRequest += 1
             lastReplies = nil

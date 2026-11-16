@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import * as StoreReview from 'expo-store-review';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, {
   Easing,
   FadeInDown,
@@ -18,6 +18,7 @@ import { Title, emphasize } from '@/components/onboarding/Typography';
 import { isArabicLaunch, useT } from '@/i18n';
 import { markUri } from '@/lib/imagekit';
 import { Fonts, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /** The next screen waits this long, so its slide-in doesn't compete with the prompt opening. */
 const PROMPT_HEAD_START_MS = 600;
@@ -63,7 +64,6 @@ export default function Review() {
     setStars(n);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
   };
-
 
   const heroW = ob.s(220);
   const starSize = ob.s(58);

@@ -1,13 +1,14 @@
 import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
 import { useRef, useState, type ComponentRef } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { APP_LANGUAGES, needsRestart, setLanguage, useLanguage, useT, type AppLanguage } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
 
 import { CheckBadge } from './Surfaces';
 import { useOB } from './tokens';
+import { Text } from '@/components/AppText';
 
 /** Lets the closing menu finish fading before a restart. */
 const RESTART_DELAY_MS = 300;

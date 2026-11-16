@@ -1,11 +1,12 @@
 import * as Haptics from 'expo-haptics';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { CheckBadge } from '@/components/onboarding/Surfaces';
 import { useOB } from '@/components/onboarding/tokens';
 import { useT } from '@/i18n';
 import { setAppearanceMode, useAppearanceMode, type AppearanceMode } from '@/lib/appearance';
 import { Fonts, THEMES, useTheme, type Theme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 const MODES: AppearanceMode[] = ['light', 'dark', 'device'];
 const ASPECT = 1.38;

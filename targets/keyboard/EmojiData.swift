@@ -9,6 +9,9 @@ struct EmojiItem {
     let search: String
     /// The five skin tones, light to dark; empty when the emoji has none (or iOS can't draw them).
     let tones: [String]
+    /// Two people (handshake, kiss, couple, holding hands): the 25 versions with a tone each,
+    /// person 1's tone × 5 + person 2's; empty otherwise (or when iOS can't draw them).
+    var pairs: [String] = []
 }
 
 struct EmojiCategory {
@@ -44,7 +47,13 @@ final class EmojiData {
             let categories = Self.read()
             DispatchQueue.main.async {
                 self.categories = categories
-                for category in categories { for item in category.items { self.byEmoji[item.emoji] = item } }
+                for category in categories {
+                    for item in category.items {
+                        self.byEmoji[item.emoji] = item
+                        // A two-tone version (🫱🏻‍🫲🏿) leads back to its emoji (🤝), for Frequently Used.
+                        for pair in item.pairs where self.byEmoji[pair] == nil { self.byEmoji[pair] = item }
+                    }
+                }
                 self.isLoaded = true
                 self.loading = false
                 self.waiting.forEach { $0() }
@@ -68,7 +77,12 @@ final class EmojiData {
                 if row.count >= 6, let list = row[4] as? [String], let toneVersion = (row[5] as? NSNumber)?.doubleValue, toneVersion <= newest {
                     tones = list
                 }
-                return EmojiItem(emoji: emoji, names: names, search: search, tones: tones)
+                var pairs: [String] = []
+                if !tones.isEmpty, row.count >= 8, let list = row[6] as? [String], list.count == 25,
+                   let pairVersion = (row[7] as? NSNumber)?.doubleValue, pairVersion <= newest {
+                    pairs = list
+                }
+                return EmojiItem(emoji: emoji, names: names, search: search, tones: tones, pairs: pairs)
             }
             return EmojiCategory(id: id, items: items)
         }

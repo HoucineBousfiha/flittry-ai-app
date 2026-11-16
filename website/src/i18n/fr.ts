@@ -29,6 +29,7 @@ export const fr: Dict = {
     about: 'À propos',
     contact: 'Nous contacter',
     support: 'Aide et assistance',
+    follow: 'Suivre Flittry',
     privacy: 'Politique de confidentialité',
     terms: 'Conditions d’utilisation',
     madeIn: 'Fait à Casablanca, au Maroc.',
@@ -211,5 +212,7 @@ export const fr: Dict = {
     small: 'Un e-mail prêt à envoyer s’ouvre sur ton appareil. Rien n’est envoyé depuis cette page.',
   },
   notFound: { title: 'Page introuvable', h1: 'Cool a cherché partout. Cette page n’est pas là.', lede: 'Le lien est peut-être ancien, ou l’adresse contient une faute.', back: 'Retour à l’accueil' },
+  /** The Follow Flittry page (`/follow`): Flittry's social accounts, set in `src/lib/site.ts` (SITE.social); Settings → Follow Flittry in the app opens it. */
+  follow: { title: 'Suivre Flittry', description: 'Flittry sur Instagram, TikTok et X : nouvelles humeurs, astuces et ce qui arrive.', h1: 'Suis Flittry', lede: 'Nouvelles humeurs, astuces pour tes messages et un premier aperçu de ce qui arrive. Retrouve Flittry là où tu scrolles.', soon: 'Bientôt', open: 'Suivre', note: 'Les comptes de Flittry ouvrent bientôt ici. En attendant, écris-nous quand tu veux.', contact: 'Nous contacter' },
   doc: { onThisPage: 'Sur cette page', legal: 'Mentions légales', support: 'Aide' },
 };
