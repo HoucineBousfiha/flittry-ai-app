@@ -11,9 +11,9 @@ SCR = tempfile.mkdtemp()
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 
 T = {
- 'en': dict(dir='ltr', h1='The keyboard that replies in your mood.', sub='Paste a message, pick a mood, get three replies.', chips=['AI replies', 'Translate', '5 moods']),
- 'fr': dict(dir='ltr', h1='Le clavier qui répond selon ton humeur.', sub='Colle un message, choisis une humeur, reçois trois réponses.', chips=['Réponses IA', 'Traduction', '5 humeurs']),
- 'ar': dict(dir='rtl', h1='لوحة المفاتيح التي ترد بمزاجك.', sub='الصق رسالة، اختر مزاجًا، واحصل على ثلاثة ردود جاهزة.', chips=['ردود بالذكاء الاصطناعي', 'ترجمة', '5 أمزجة']),
+ 'en': dict(dir='ltr', h1='The keyboard that replies in your mood.', sub='Paste a message, pick a mood, get three replies.', chips=['Rewrite', 'Translate', 'Shorten', 'Expand', 'Create your mood']),
+ 'fr': dict(dir='ltr', h1='Le clavier qui répond selon ton humeur.', sub='Colle un message, choisis une humeur, reçois trois réponses.', chips=['Réécrire', 'Traduire', 'Raccourcir', 'Développer', 'Crée ton humeur']),
+ 'ar': dict(dir='rtl', h1='لوحة المفاتيح التي ترد بمزاجك.', sub='الصق رسالة، اختر مزاجًا، واحصل على ثلاثة ردود جاهزة.', chips=['إعادة صياغة', 'ترجمة', 'اختصار', 'توسيع', 'أنشئ مزاجك']),
 }
 # Sassy in the center (brand rule), the others around it.
 order = [('sweet', 92, 56), ('playful', 112, 20), ('sassy', 152, 0), ('chill', 112, 20), ('confident', 92, 56)]
@@ -21,7 +21,9 @@ order = [('sweet', 92, 56), ('playful', 112, 20), ('sassy', 152, 0), ('chill', 1
 for lang, t in T.items():
     rtl = t['dir'] == 'rtl'
     mascots = ''.join(f'<img class="m" src="file://{M}/{m}.png" style="width:{w}px;margin-top:{dy}px">' for m, w, dy in order)
-    chips = ''.join(f'<span class="chip">{html.escape(c)}</span>' for c in t['chips'])
+    # The keyboard's own tool icons (design/keybaord-options-icons), the moods one for Create your mood.
+    icons = ['rewrite', 'translate', 'shorten', 'expand', 'moods']
+    chips = ''.join(f'<div class="feat"><img src="file://{R}/design/keybaord-options-icons/cut/{i}.png"><span>{html.escape(c)}</span></div>' for i, c in zip(icons, t['chips']))
     page = f'''<!doctype html><html lang="{lang}" dir="{t['dir']}"><head><meta charset="utf-8"><style>
 @font-face {{ font-family: Fredoka; src: url(file://{F}/fredoka/files/fredoka-latin-wght-normal.woff2); font-weight: 300 700; }}
 @font-face {{ font-family: Fredoka; src: url(file://{F}/fredoka/files/fredoka-latin-ext-wght-normal.woff2); font-weight: 300 700; unicode-range: U+0100-024F, U+2018-201F; }}
@@ -39,13 +41,16 @@ body {{ position:relative; color:#fff; font-family: {"Baloo, Nunito" if rtl else
 .brand {{ display:flex; align-items:center; gap:16px; direction:ltr; {"justify-content:flex-end;" if rtl else ""} }}
 .brand img.icon {{ width:64px; height:64px; border-radius:15px; box-shadow:0 8px 20px rgba(20,8,70,.35); }}
 .brand img.word {{ height:54px; }}
-h1 {{ margin-top:44px; font-family: {"Baloo" if rtl else "Fredoka"}, sans-serif; font-weight:{"800" if rtl else "600"};
+h1 {{ margin-top:34px; font-family: {"Baloo" if rtl else "Fredoka"}, sans-serif; font-weight:{"800" if rtl else "600"};
   font-size:{"64px" if rtl else "62px"}; line-height:{"1.25" if rtl else "1.05"}; letter-spacing:{"0" if rtl else "-0.5px"}; }}
-p.sub {{ margin-top:22px; font-size:26px; line-height:1.35; color:#e6dcff; font-weight:600; max-width:590px; }}
-.chips {{ margin-top:28px; display:flex; gap:10px; flex-wrap:wrap; }}
+p.sub {{ margin-top:16px; font-size:26px; line-height:1.35; color:#e6dcff; font-weight:600; max-width:590px; }}
+.chips {{ margin-top:22px; display:flex; gap:8px; }}
+.feat {{ width:112px; display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; }}
+.feat img {{ width:74px; height:74px; filter: drop-shadow(0 8px 12px rgba(20,8,70,.35)); }}
+.feat span {{ font-size:{"17px" if rtl else "16px"}; font-weight:800; line-height:1.15; color:#fff; }}
 .chip {{ font-size:19px; font-weight:800; padding:8px 16px; border-radius:999px; background:rgba(255,255,255,.14);
   border:1.5px solid rgba(255,255,255,.28); }}
-.badge {{ display:block; margin-top:34px; height:64px; {"margin-right:0; margin-left:auto;" if rtl else ""} filter: drop-shadow(0 8px 16px rgba(20,8,70,.35)); }}
+.badge {{ display:block; margin-top:22px; height:54px; {"margin-right:0; margin-left:auto;" if rtl else ""} filter: drop-shadow(0 8px 16px rgba(20,8,70,.35)); }}
 .langs {{ position:absolute; bottom:40px; {"right" if rtl else "left"}:72px; font-size:20px; font-weight:700; color:#cbb2f9; direction:ltr; unicode-bidi:isolate; }}
 .url {{ position:absolute; bottom:40px; {"left" if rtl else "right"}:64px; font-size:20px; font-weight:800; color:#fff; opacity:.9; direction:ltr; }}
 .moods {{ position:absolute; top:215px; {"left" if rtl else "right"}:40px; width:470px; display:flex; justify-content:center; align-items:flex-start; direction:ltr; }}
