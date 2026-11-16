@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -26,6 +26,7 @@ import { useAccount } from '@/lib/auth';
 import { refreshPlan } from '@/lib/purchases';
 import { successArtUri, successBgUri, type SuccessArt } from '@/lib/imagekit';
 import { Fonts, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /** Source sizes (px) of the cut art, to keep each one's shape. */
 const BADGE = { w: 614, h: 569 };

@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
-import { Text, View, type GestureResponderEvent } from 'react-native';
+import { View, type GestureResponderEvent } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
@@ -10,6 +10,7 @@ import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { DIR, isRTL, useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
+import { MAX_FONT_SCALE, Text } from '@/components/AppText';
 
 /** Index of the last of the five levels. */
 const LAST = 4;
@@ -64,14 +65,13 @@ export default function Overthinking() {
   // The knob stays inside the track at both ends.
   const knob = useAnimatedStyle(() => ({ left: `${value.value * 100}%`, transform: [{ translateX: -thumb * value.value * DIR }] }));
 
-
   return (
     <OnboardingPage scroll={false} contentStyle={{ justifyContent: 'center' }} primary={{ label: tr.common.continue, onPress: () => goNext('/onboarding/overthinking') }}>
       <Title>{tr.overthinking.title}</Title>
       <Subtitle style={{ marginTop: ob.space.xs }}>{tr.overthinking.subtitle}</Subtitle>
 
       <View style={{ marginTop: ob.space.xxl, height: ob.s(34), justifyContent: 'center' }}>
-        <Animated.Text
+        <Animated.Text maxFontSizeMultiplier={MAX_FONT_SCALE}
           key={level}
           entering={reduceMotion ? undefined : FadeIn.duration(150)}
           numberOfLines={1}

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/onboarding/Buttons';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
@@ -12,6 +12,7 @@ import { useT } from '@/i18n';
 import { askForNotifications } from '@/lib/notifications';
 import { emojiUri, markUri } from '@/lib/imagekit';
 import { Fonts, MoodColors, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /** Hero art size: design/onboarding/notifcation-illus/ring-hero.png, cleaned by scripts/clean-hero.py. */
 const HERO_RATIO = 1279 / 780;

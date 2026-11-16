@@ -1,5 +1,5 @@
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { goBack } from '@/components/NotificationsScreen';
 import { TextLink } from '@/components/onboarding/Buttons';
@@ -10,6 +10,7 @@ import { BackHeader } from '@/components/settings/BackHeader';
 import { useT } from '@/i18n';
 import { openWebPage } from '@/lib/links';
 import { Fonts, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /**
  * Settings → How Flittry uses your data: the privacy promises in plain words (what goes to the AI,

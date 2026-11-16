@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
@@ -11,6 +11,7 @@ import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { useT } from '@/i18n';
 import { markUri } from '@/lib/imagekit';
 import { Fonts, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 const TIMELINE = [
   { day: '1', id: 'today' },

@@ -1,5 +1,5 @@
 import { SymbolView } from 'expo-symbols';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
@@ -7,6 +7,7 @@ import { Fonts, useTheme } from '@/theme';
 import { PrimaryButton } from './Buttons';
 import { useOB } from './tokens';
 import { YEARLY_PRICE } from '@/lib/plans';
+import { Text } from '@/components/AppText';
 
 /** Footer for the trial screens: "No payment due now", the button, and the yearly price. */
 export function TrialFooter({ onPress, label }: { onPress: () => void; label: string }) {

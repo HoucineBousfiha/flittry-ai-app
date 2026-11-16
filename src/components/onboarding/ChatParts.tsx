@@ -1,6 +1,6 @@
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState, type ComponentProps } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, {
   Easing,
   Keyframe,
@@ -17,6 +17,7 @@ import { useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
 
 import { useOB } from './tokens';
+import { Text } from '@/components/AppText';
 
 /** A message arriving: quick, flat pop (no bounce), like a received text. */
 export const receive = new Keyframe({

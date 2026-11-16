@@ -1,11 +1,12 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Fonts, useTheme } from '@/theme';
 
 import { useOB } from './tokens';
+import { Text } from '@/components/AppText';
 
 type SFName = SymbolViewProps['name'];
 

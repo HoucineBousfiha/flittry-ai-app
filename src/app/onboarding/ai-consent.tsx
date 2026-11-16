@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 
 import { AiDisclosure, AiPrivacyLink } from '@/components/aiConsent/AiConsent';
@@ -11,6 +11,7 @@ import { useT } from '@/i18n';
 import { setAiConsent } from '@/lib/aiConsent';
 import { requestRecap } from '@/lib/onboardingAi';
 import { Fonts, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /**
  * Flittry writes with AI (App Store 5.1.1(i), 5.1.2(i)): right after the last question and before

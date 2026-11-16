@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { FlatList, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, View, useWindowDimensions } from 'react-native';
 
 import { goBack, RoundButton } from '@/components/NotificationsScreen';
 import { useAnswers } from '@/components/onboarding/answers';
@@ -14,6 +14,7 @@ import { ReportLink } from '@/components/report/ReportSheet';
 import { isRTL, useT } from '@/i18n';
 import { useCardRecap } from '@/lib/onboardingAi';
 import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /** A card is about 1.52 times as tall as it is wide (same as the share picker). */
 const CARD_ASPECT = 1.52;

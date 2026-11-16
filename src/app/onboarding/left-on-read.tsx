@@ -25,6 +25,7 @@ import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { DIR, useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
+import { MAX_FONT_SCALE } from '@/components/AppText';
 
 type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
 
@@ -119,7 +120,7 @@ export default function LeftOnRead() {
               <IncomingBubble text={tr.leftOnRead.message} />
               {/* The label rolls upward as time passes */}
               <View style={{ height: ob.s(20), marginTop: ob.s(4), marginLeft: ob.s(4), overflow: 'hidden', justifyContent: 'center' }}>
-                <Animated.Text
+                <Animated.Text maxFontSizeMultiplier={MAX_FONT_SCALE}
                   key={label}
                   entering={reduceMotion ? undefined : FadeInDown.duration(160)}
                   exiting={reduceMotion ? undefined : FadeOutUp.duration(120)}

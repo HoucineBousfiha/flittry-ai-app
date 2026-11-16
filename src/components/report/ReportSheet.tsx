@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View, type ViewStyle } from 'react-native';
+import { Pressable, View, type ViewStyle } from 'react-native';
 
 import { Header, SheetButton } from '@/components/auth/AuthSheet';
 import { useFieldStyle } from '@/components/auth/PasswordFields';
@@ -14,6 +14,7 @@ import { useT } from '@/i18n';
 import { useAccount } from '@/lib/auth';
 import { isContentReport, MAX_REPORT_IMAGES, REPORT_REASONS, sendReport, type ReportImage, type ReportReason, type ReportTarget } from '@/lib/reports';
 import { Fonts, useTheme } from '@/theme';
+import { Text, TextInput } from '@/components/AppText';
 
 type Step = 'reason' | 'details' | 'sent';
 

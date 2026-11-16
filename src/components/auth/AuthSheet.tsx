@@ -3,7 +3,7 @@ import { useSignInWithApple } from '@clerk/expo/apple';
 import * as Haptics from 'expo-haptics';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { BottomSheet } from '@/components/BottomSheet';
@@ -15,6 +15,7 @@ import { AUTH_READY, useSignOut } from '@/lib/auth';
 import { env } from '@/lib/env';
 import { openWebPage, type WebPage } from '@/lib/links';
 import { Fonts, ONBOARDING_MOODS, useTheme } from '@/theme';
+import { Text, TextInput } from '@/components/AppText';
 
 /**
  * Why the sheet opened, for its title: the + on Home (create a mood), "I already have an account"

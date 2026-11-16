@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, ScrollView, View } from 'react-native';
 
 import { KeyboardHoldPreview } from '@/components/keyboard/KeyboardHoldPreview';
 import { MoodFace } from '@/components/moods/MoodFace';
@@ -25,6 +25,7 @@ import {
   type SpaceBarItem,
 } from '@/lib/spaceBarMoods';
 import { Fonts, ONBOARDING_MOODS, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /**
  * Your moods → Order moods (top right): the moods the keyboard's space bar slides through (up to 5), in

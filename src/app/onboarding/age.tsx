@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { getAnswers, saveAnswers } from '@/components/onboarding/answers';
@@ -11,6 +11,7 @@ import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /**
  * Screen 8 — Age: 18 or older? Its own screen, and a choice the user has to make (nothing picked

@@ -8,6 +8,7 @@ import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanim
 import { isOnboardingDone } from '@/components/onboarding/answers';
 import { consumeSplashSkip, useT } from '@/i18n';
 import { Fonts, tracking, useTheme } from '@/theme';
+import { MAX_FONT_SCALE } from '@/components/AppText';
 
 /**
  * Animated splash, "Slide the space bar" (design/splash-screens/source, rendered with three.js),
@@ -113,7 +114,7 @@ function Slogan() {
   const { width, height } = useWindowDimensions();
   const k = Math.max(width / VIDEO.w, height / VIDEO.h);
   return (
-    <Animated.Text
+    <Animated.Text maxFontSizeMultiplier={MAX_FONT_SCALE}
       entering={FadeIn.duration(320)}
       numberOfLines={1}
       adjustsFontSizeToFit

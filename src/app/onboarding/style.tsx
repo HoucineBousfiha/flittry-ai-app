@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { IncomingBubble, OutgoingBubble, receive } from '@/components/onboarding/ChatParts';
@@ -17,6 +17,7 @@ import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { useT } from '@/i18n';
 import type { Strings, StylePrompt } from '@/i18n/en';
 import { Fonts, tracking, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 type Side = 0 | 1;
 type PairId = 'laugh' | 'emoji' | 'length' | 'vibe';

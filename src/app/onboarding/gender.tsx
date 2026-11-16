@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { getAnswers, saveAnswers } from '@/components/onboarding/answers';
@@ -9,6 +9,7 @@ import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { useT } from '@/i18n';
 import { useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /** ︎ forces the text (not emoji) style of the symbol. */
 const OPTIONS = [

@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { memo } from 'react';
-import { Text, View, type ImageStyle } from 'react-native';
+import { View, type ImageStyle } from 'react-native';
 
 import type { Strings } from '@/i18n/en';
 import { useT } from '@/i18n';
@@ -9,6 +9,7 @@ import { emojiUri, ik, markUri, mascotUri, peekMascotUri } from '@/lib/imagekit'
 import { Fonts, ONBOARDING_MOODS, tracking, type MoodId } from '@/theme';
 
 import { personaFor, type Answers } from './recap';
+import { Text } from '@/components/AppText';
 
 /**
  * The user's Flittry card (persona screen): a collectible made from their answers, in four styles

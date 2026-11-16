@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { router, type Href } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useState, type ReactNode } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import { AiConsentSettingsSheet, useAiConsentLabel } from '@/components/aiConsent/AiConsent';
@@ -33,6 +33,7 @@ import { TextLink } from '@/components/onboarding/Buttons';
 import { backgroundUri } from '@/lib/imagekit';
 import { useKeyboardStatus } from '@/lib/keyboard';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
+import { Text, TextInput } from '@/components/AppText';
 
 const PAIRS: (keyof StylePicks)[] = ['emoji', 'length', 'vibe', 'laugh'];
 /** From app.json, plus the iOS build number once EAS sets one. */

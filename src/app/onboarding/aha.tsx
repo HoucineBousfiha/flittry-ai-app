@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AccessibilityInfo, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { ChatHeader, IncomingBubble, OutgoingBubble, ReplyField, TypingDots, receive } from '@/components/onboarding/ChatParts';
@@ -12,6 +12,7 @@ import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { useT } from '@/i18n';
 import { Fonts, useTheme, type MoodId } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /** Opening, same as screen 3: wait, Sam types, message lands (ms). */
 const INTRO_WAIT = 400;

@@ -2,7 +2,7 @@ import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Text, View, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -12,6 +12,7 @@ import { Mascot } from '@/components/onboarding/Mascot';
 import { useT } from '@/i18n';
 import { SPACE_BAR_MAX, type SpaceBarItem } from '@/lib/spaceBarMoods';
 import { Fonts, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /**
  * The Flittry keyboard while the space bar is held, drawn like the real one

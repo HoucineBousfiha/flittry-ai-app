@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { useAiConsentGate } from '@/components/aiConsent/AiConsent';
@@ -27,6 +27,7 @@ import type { ReportTarget } from '@/lib/reports';
 import { toolIconUri } from '@/lib/imagekit';
 import { track } from '@/lib/analytics';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
+import { Text, TextInput } from '@/components/AppText';
 
 /**
  * Write: Flittry's tools in the app, a bottom sheet over Home, for people who don't use the
@@ -179,7 +180,6 @@ export function WriteSheet({ initialText = '', initialMode = 'their', onClose }:
     Haptics.selectionAsync().catch(() => {});
     setTimeout(() => run(current), 0);
   };
-
 
   const onUse = (value: string) => {
     setText(value);

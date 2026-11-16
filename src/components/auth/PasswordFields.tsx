@@ -1,10 +1,11 @@
 import { SymbolView } from 'expo-symbols';
 import { useRef, useState, type ComponentRef } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useOB } from '@/components/onboarding/tokens';
 import { INPUT_ALIGN, useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
+import { Text, TextInput } from '@/components/AppText';
 
 /** The text field look shared by the sign-in sheet and the password screen. */
 export function useFieldStyle() {

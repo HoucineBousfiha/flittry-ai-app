@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, { FadeOut, useReducedMotion } from 'react-native-reanimated';
 
 import { receive } from '@/components/onboarding/ChatParts';
@@ -16,6 +16,7 @@ import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { useT } from '@/i18n';
 import type { Strings } from '@/i18n/en';
 import { Fonts, useTheme, type MoodId } from '@/theme';
+import { Text } from '@/components/AppText';
 
 type TileId = keyof Strings['hardest']['tiles'];
 

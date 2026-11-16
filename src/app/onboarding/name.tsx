@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useNavigation } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, {
   FadeOut,
   useAnimatedStyle,
@@ -22,6 +22,7 @@ import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { INPUT_ALIGN, useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
+import { Text, TextInput } from '@/components/AppText';
 
 /** Screen 6 — Your name: one mascot opens, another reacts to the name as it's typed (random pairing). */
 export default function Name() {

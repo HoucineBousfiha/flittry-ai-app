@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, View } from 'react-native';
 
 import { AuthSheet } from '@/components/auth/AuthSheet';
 import { BrandHeader } from '@/components/onboarding/BrandHeader';
@@ -13,6 +13,7 @@ import { useOB } from '@/components/onboarding/tokens';
 import { useT } from '@/i18n';
 import { AUTH_READY, useRestoreAccount } from '@/lib/auth';
 import { Fonts, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /**
  * Screen 1 — Get started. "Already have an account? Log in" signs in, then brings the account's

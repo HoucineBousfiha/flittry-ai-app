@@ -1,7 +1,7 @@
 import { getLocales } from 'expo-localization';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { getAnswers, saveAnswers } from '@/components/onboarding/answers';
 import { LANGUAGES, MAX_LANGUAGES, type Language } from '@/components/onboarding/languages';
@@ -11,6 +11,7 @@ import { useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
 import { INPUT_ALIGN, useLanguage, useT } from '@/i18n';
 import { Fonts, tracking, useTheme } from '@/theme';
+import { Text, TextInput } from '@/components/AppText';
 
 const byCode = (code: string) => LANGUAGES.find((l) => l.code === code)!;
 

@@ -61,7 +61,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 - [x] Terms of use and Privacy policy URLs for the paywall links (the website's pages, in the app language)
 - [x] Paywall button: keep both, "Try for $0.00" on the two screens before and "Start free trial" on the paywall (Houcine, 2026-11-15)
 - [x] Mood names in French (Tendre, Espiègle, Rebelle, Cool, Confiant) and Arabic (لطيف, مرح, جريء, هادئ, واثق): kept as they are (Houcine, 2026-11-16)
-- [ ] Native-speaker read of the French and Arabic text before TestFlight
+- [x] ~~Native-speaker read of the French and Arabic text~~: not needed, the current text stays (Houcine, 2026-11-16)
 - [x] Inngest exception for the AI the user watches (replies, Translate, text tools, the custom-mood check: the route calls the AI, a run records it): agreed by Houcine, 2026-11-15 (`AGENTS.md`)
 - [x] Replies fair-use cap now that they use Terra: **50/day** (Houcine, 2026-11-15)
 - [x] Prices: Weekly $0.99, Yearly $19.99, Terra for everyone (Houcine, 2026-11-15)
@@ -263,7 +263,7 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
 ## M11 — Quality and release
 
 - [ ] Manual QA checklist (onboarding, keyboard, panel, paywall) on a real iPhone, in all 3 languages and both themes
-- [ ] Accessibility: Dynamic Type, VoiceOver labels, Reduce Motion
+- [~] Accessibility (2026-11-16). Dynamic Type: every text follows the iPhone's text size up to 1.3× (`src/components/AppText.tsx`: `Text` and `TextInput` used everywhere instead of React Native's, `Animated.Text` passes `MAX_FONT_SCALE`), so bigger text helps without breaking the fixed-size pills and cards. VoiceOver: checked, every button in the app has a role and a label (or its text), and every icon button in the keyboard a label or a title. Reduce Motion: Reanimated's animations follow it by default (they jump to the end), and the looping or typing onboarding scenes check it themselves; the keyboard and the website too. To check on a real iPhone: the largest text size (Settings → Accessibility → Display & Text Size → Larger Text) on onboarding, Home, Settings and the paywall, and a VoiceOver pass
 - [x] Production host chosen: EAS Hosting (Houcine, 2026-11-16)
 - [ ] Deploy the API routes to EAS Hosting, only once the app is stable (then: the webhook URL in RevenueCat, `APP_ATTEST_REQUIRED=true`, the real website address)
 - [ ] EAS build profiles (development, preview, production)
@@ -287,7 +287,7 @@ A static site, separate from the app: Astro + React, the hero drawn with Three.j
 - [x] Choose a host and deploy (Cloudflare); the app links its pages from the paywall, sign-in sheet and Settings
 - [x] The app's website address defaults to https://flittry.com (`src/lib/env.ts`; Terms, Privacy, Help, Share)
 - [x] French (`/fr`) and Arabic (`/ar`, right to left, Baloo Bhaijaan 2 + Tajawal) versions of every page, with a language switch in the menu; text in `website/src/i18n` (pages) and `website/src/i18n/legal` (privacy, terms, support); mood names and sample replies taken from the app
-- [ ] Native-speaker read of the French and Arabic website text, and a legal read of the two translated legal pages
+- [ ] Legal read of the two translated legal pages (French and Arabic Privacy policy and Terms). The native-speaker read is dropped: the current text stays (Houcine, 2026-11-16)
 - [~] Bring the website up to the app (EN/FR/AR). Done (2026-11-16): "In your keyboard" shows the main tools as cards with the keyboard's 3D icons (Rewrite, Translate, Shorten, Expand, Create your mood, Settings in your keyboard), then Paste, New replies, space-bar order and Report; the plans table is the app paywall's (AI replies 3 a day / unlimited, Translate (+20 languages), Rewrite-shorten-expand, Create your own moods, All 5 moods free; heading "Start free. Do more with Plus."); Support no longer says Sassy is Plus; "+20 languages". Still to add: Flittry's tools also in the app (Write sheet, for people who don't use the keyboard), custom moods that really write in their own voice with a real AI preview, the Crash reports switch
 - [x] Link preview (WhatsApp, iMessage, X…): a 1200×630 card per language (wordmark, headline, "Paste a message, pick a mood, get your reply.", the five tools with the keyboard's icons, the App Store badge, the 3D keyboard with the mood bar), on ImageKit `/flittry/share/` (versioned links, now `&v=6`), full Open Graph and X tags; drawn by `scripts/make-share-cards.py`. Checked in WhatsApp by Houcine (EN and AR)
 - [x] Scroll animations: each block appears once as it comes into view (rise and fade; Translate panel from the side, mirrored in Arabic; big blocks zoom; icons and mascots pop; staggered heads, cards, plan rows and FAQ; the 42 faces as a diagonal wave; the closing mascots outside-in, Sassy last); nav shadow on scroll. Off with Reduce Motion, all visible without JavaScript. Checked by scrolling in headless Chrome (EN/AR, desktop and phone, About)
@@ -598,3 +598,4 @@ A static site, separate from the app: Astro + React, the hero drawn with Three.j
 - 2026-11-16 — Keyboard keeps each mood's replies for the pasted message in memory: switching back to a mood shows them instantly, no server call or free reply; cleared on a new message and when the keyboard closes.
 - 2026-11-16 — "Selected" and "asleep" mascot images dropped (Houcine): not used.
 - 2026-11-16 — Mood names: the French and Arabic names stay as they are (Houcine); question closed.
+- 2026-11-16 — Accessibility pass: text follows the iPhone's text size up to 1.3× everywhere in the app (`AppText`); VoiceOver roles and labels checked in the app and the keyboard; Reduce Motion already followed. Native-speaker read of FR/AR dropped (Houcine: the current text stays).

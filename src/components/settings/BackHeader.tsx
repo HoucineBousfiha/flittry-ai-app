@@ -1,10 +1,11 @@
 import { SymbolView } from 'expo-symbols';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Glass } from '@/components/Glass';
 import { useOB } from '@/components/onboarding/tokens';
 import { isRTL, useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
+import { Text } from '@/components/AppText';
 
 /** A screen's top bar: the round back button and the title, centered (Settings' inner screens). */
 export function BackHeader({ title, onBack }: { title: string; onBack: () => void }) {

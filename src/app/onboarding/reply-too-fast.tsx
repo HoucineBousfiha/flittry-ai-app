@@ -10,6 +10,7 @@ import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { useT } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
+import { MAX_FONT_SCALE } from '@/components/AppText';
 
 /** How far the replay has got: 0 nothing, 1 Sam typing, 2 question, 3 "no lol", 4 regret, 5 read. */
 const TIMELINE: [ms: number, stage: number][] = [
@@ -63,7 +64,7 @@ export default function ReplyTooFast() {
             </Animated.View>
           )}
           {stage >= 5 && (
-            <Animated.Text
+            <Animated.Text maxFontSizeMultiplier={MAX_FONT_SCALE}
               entering={reduceMotion ? undefined : FadeIn.duration(200)}
               style={{ alignSelf: 'flex-end', marginTop: ob.s(4), marginRight: ob.s(4), fontFamily: Fonts.bodySemi, fontSize: ob.s(11), color: t.inkMuted }}>
               {tr.chat.read}
