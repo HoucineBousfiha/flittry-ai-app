@@ -204,8 +204,10 @@ final class RepliesPanel: UIView {
 
     /// The replies are in: they replace the shimmering cards, one after another. `meanings`: what
     /// each one says in the user's language (replies opened from Translate), shown small under it.
-    func reveal(_ replies: [String], meanings: [String]? = nil) {
-        afterWriting { [weak self] in
+    /// `instant`: replies already written for this mood (kept in memory), shown without the
+    /// "writing" moment.
+    func reveal(_ replies: [String], meanings: [String]? = nil, instant: Bool = false) {
+        afterWriting(instant: instant) { [weak self] in
             guard let self else { return }
             self.replies = replies
             self.revealed = true
@@ -251,9 +253,9 @@ final class RepliesPanel: UIView {
     var shownReplies: [String] { revealed ? replies : [] }
 
     /// Ends the "writing" moment (never shorter than `minimumWriting`), then runs `then`.
-    private func afterWriting(_ then: @escaping () -> Void) {
+    private func afterWriting(instant: Bool = false, _ then: @escaping () -> Void) {
         revealTimer?.invalidate()
-        let wait = max(0, Self.minimumWriting - Date().timeIntervalSince(writingSince))
+        let wait = instant ? 0 : max(0, Self.minimumWriting - Date().timeIntervalSince(writingSince))
         revealTimer = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) { [weak self] _ in
             guard let self else { return }
             self.dotsTimer?.invalidate()

@@ -87,6 +87,8 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         keyboardView.endEmojiSearch()
+        // Replies kept for the pasted message live only while the keyboard is up.
+        keyboardView.forgetReplies()
         clipboardTimer?.invalidate()
         clipboardTimer = nil
     }
