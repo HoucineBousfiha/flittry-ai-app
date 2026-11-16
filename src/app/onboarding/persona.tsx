@@ -35,6 +35,7 @@ import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { useT } from '@/i18n';
 import { Fonts, MoodColors, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 import { Text } from '@/components/AppText';
+import { track } from '@/lib/analytics';
 
 const TURNS = 2;
 const SPIN_MS = 2600;
@@ -219,6 +220,7 @@ export default function Persona() {
 
   const next = () => {
     saveAnswers({ mood });
+    track('mood_picked', { mood, where: 'onboarding' });
     goNext('/onboarding/persona');
   };
 

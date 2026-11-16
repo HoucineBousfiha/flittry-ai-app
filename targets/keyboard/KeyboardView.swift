@@ -144,6 +144,9 @@ final class KeyboardView: UIView {
     private let settingsPanel = KeyboardSettingsPanel()
     /// The AI consent card (App Store 5.1.1(i)), in place of the keys before the first AI action.
     private let consentPanel = ConsentPanel()
+    /// The Full Access setup guide, when an AI action is tapped without it.
+    private let fullAccessPanel = FullAccessPanel()
+    private(set) var showingFullAccess = false
     private(set) var showingConsent = false
     /// Shorten or Expand, in place of the keys too.
     private let textToolPanel = TextToolPanel()
@@ -151,7 +154,7 @@ final class KeyboardView: UIView {
     /// The AI action waiting for the user's answer on the consent card.
     private var pendingAI: (() -> Void)?
     /// A panel (replies, translate, moods or the consent card) is in the keys' place.
-    private var keysCovered: Bool { showingReplies || showingTranslate || showingMoods || showingSettings || showingConsent || showingTextTool }
+    private var keysCovered: Bool { showingReplies || showingTranslate || showingMoods || showingSettings || showingConsent || showingTextTool || showingFullAccess }
     /// A short note in the middle of the keys ("Coming soon").
     private let toast = ToastView()
     private(set) var showingReplies = false
@@ -545,6 +548,7 @@ final class KeyboardView: UIView {
             (report.from, report.to) = self.translatePanel.languagePair
             ReportSender.send(report, dsn: settings?.sentryDsn, environment: settings?.environment, done: done)
         }
+        fullAccessPanel.onClose = { [weak self] in self?.showFullAccess(false) }
         consentPanel.onDecide = { [weak self] agreed in
             guard let self else { return }
             self.haptics.impactOccurred(intensity: 0.6)
@@ -609,6 +613,8 @@ final class KeyboardView: UIView {
     /// Every AI action goes through here: it runs at once with consent, else the consent card
     /// shows first and the action runs only after "I agree" (App Store 5.1.1(i), 5.1.2(i)).
     private func requireAiConsent(_ run: @escaping () -> Void) {
+        // Without Full Access the AI can't be reached: the setup guide instead of a failure.
+        guard hasFullAccess else { showFullAccess(true); return }
         if hasAiConsent { run(); return }
         pendingAI = run
         showConsent(true)
@@ -634,6 +640,29 @@ final class KeyboardView: UIView {
         if on { UIAccessibility.post(notification: .screenChanged, argument: consentPanel) }
     }
 
+    /// The Full Access setup guide in place of the keys, or back to the keys.
+    private func showFullAccess(_ on: Bool) {
+        if on {
+            guard mode == .typing else { return }
+            if showingReplies { showReplies(false) }
+            if showingTranslate { showTranslate(false) }
+            if showingTextTool { showTextTool(nil) }
+            if showingMoods { showMoods(false) }
+            if showingSettings { showSettings(false) }
+            if showingConsent { pendingAI = nil; showConsent(false) }
+            if moodMode { stopMoodMode() }
+            cancelAccents()
+            popup.isHidden = true
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            fullAccessPanel.show(strings: strings)
+            fullAccessPanel.apply(theme: theme)
+        }
+        guard on != showingFullAccess else { return }
+        showingFullAccess = on
+        cover(with: fullAccessPanel, on: on)
+        if on { UIAccessibility.post(notification: .screenChanged, argument: fullAccessPanel) }
+    }
+
     /// Shows the moods in place of the keys, or goes back to the keys.
     private func showMoods(_ on: Bool) {
         if on {
@@ -642,6 +671,7 @@ final class KeyboardView: UIView {
             if showingTranslate { showTranslate(false) }
             if showingTextTool { showTextTool(nil) }
             if showingConsent { pendingAI = nil; showConsent(false) }
+            if showingFullAccess { showFullAccess(false) }
             if moodMode { stopMoodMode() }
             cancelAccents()
             popup.isHidden = true
@@ -663,6 +693,7 @@ final class KeyboardView: UIView {
             if showingTextTool { showTextTool(nil) }
             if showingMoods { showMoods(false) }
             if showingConsent { pendingAI = nil; showConsent(false) }
+            if showingFullAccess { showFullAccess(false) }
             if moodMode { stopMoodMode() }
             cancelAccents()
             popup.isHidden = true
@@ -712,6 +743,7 @@ final class KeyboardView: UIView {
                 : panel === self.settingsPanel ? !self.showingSettings
                 : panel === self.translatePanel ? !self.showingTranslate
                 : panel === self.consentPanel ? !self.showingConsent
+                : panel === self.fullAccessPanel ? !self.showingFullAccess
                 : panel === self.textToolPanel ? !self.showingTextTool
                 : !self.showingReplies
             self.keyViews.forEach { $0.isHidden = self.mode == .emoji || self.keysCovered; $0.alpha = 1 }
@@ -1070,7 +1102,7 @@ final class KeyboardView: UIView {
         keyViews.forEach { addSubview($0); $0.reset(); $0.isHidden = mode == .emoji }
         // Above the keys: the emoji search, the blur, the space bar again, the mood bar and its
         // name, the emoji keyboard (covers everything), then the popups.
-        [pasteBar, suggestionBar, searchResults, languageResults, searchBar, blur, moodBar, moodName, emojiPanel, repliesPanel, translatePanel, textToolPanel, moodsPanel, settingsPanel, consentPanel, optionsPanel, popup, accentsView, toast].forEach { addSubview($0) }
+        [pasteBar, suggestionBar, searchResults, languageResults, searchBar, blur, moodBar, moodName, emojiPanel, repliesPanel, translatePanel, textToolPanel, moodsPanel, settingsPanel, consentPanel, fullAccessPanel, optionsPanel, popup, accentsView, toast].forEach { addSubview($0) }
         updateStrip()
         repliesPanel.isHidden = !showingReplies
         translatePanel.isHidden = !showingTranslate
@@ -1078,6 +1110,7 @@ final class KeyboardView: UIView {
         moodsPanel.isHidden = !showingMoods
         settingsPanel.isHidden = !showingSettings
         consentPanel.isHidden = !showingConsent
+        fullAccessPanel.isHidden = !showingFullAccess
         keyViews.forEach { $0.isHidden = $0.isHidden || keysCovered }
         if let space = keys.firstIndex(of: .space) { insertSubview(keyViews[space], aboveSubview: blur) }
         touchKeys.removeAll()
@@ -1139,6 +1172,7 @@ final class KeyboardView: UIView {
         moodsPanel.apply(theme: theme)
         settingsPanel.apply(theme: theme)
         consentPanel.apply(theme: theme)
+        fullAccessPanel.apply(theme: theme)
         toast.apply(theme: theme)
         accentsView.apply(theme: theme)
         moodBar.apply(theme: theme)
@@ -1207,6 +1241,7 @@ final class KeyboardView: UIView {
         moodsPanel.frame = repliesPanel.frame
         settingsPanel.frame = repliesPanel.frame
         consentPanel.frame = repliesPanel.frame
+        fullAccessPanel.frame = repliesPanel.frame
         optionsPanel.frame = CGRect(x: 0, y: strip.bar, width: bounds.width, height: bounds.height - strip.bar)
         toast.center = CGPoint(x: bounds.midX, y: strip.bar + (bounds.height - strip.bar) / 2)
         let m = metrics
@@ -1604,6 +1639,7 @@ final class KeyboardView: UIView {
             if showingSettings { showSettings(false) }
         // Leaving the letters: the AI action waiting on the card is dropped (nothing is sent).
         if showingConsent { pendingAI = nil; showConsent(false) }
+        if showingFullAccess { showFullAccess(false) }
         let wasSearching = isSearching
         if moodMode { stopMoodMode() }
         mode = next

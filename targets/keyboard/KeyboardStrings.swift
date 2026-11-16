@@ -12,6 +12,14 @@ struct AiConsentText {
     let notNow: String
 }
 
+/// The Full Access setup guide (`FullAccessPanel`): shown when an AI action is tapped without it.
+struct FullAccessGuideText {
+    let title: String
+    let lead: String
+    /// The four steps, in order: Settings, General → Keyboard, Keyboards → Flittry, the switch.
+    let steps: [String]
+}
+
 /// The keyboard's own text, in the app's language (from the shared settings), else the iPhone's
 /// language, else English. Same three languages as the app.
 struct KeyboardStrings {
@@ -158,6 +166,8 @@ struct KeyboardStrings {
     let spiceTitle: String
     /// The AI consent card (App Store 5.1.1(i)): shown before the first reply, rewrite or translation.
     let aiConsent: AiConsentText
+    /// The Full Access setup guide.
+    let fullAccessGuide: FullAccessGuideText
 
     var isRTL: Bool { code == "ar" }
 
@@ -307,6 +317,11 @@ struct KeyboardStrings {
             change: "Change it anytime in the Flittry app: Settings → Privacy & data.",
             agree: "I agree",
             notNow: "Not now"
+        ),
+        fullAccessGuide: FullAccessGuideText(
+            title: "Turn on Full Access",
+            lead: "Flittry’s AI needs it to reach the internet. Typing works without it, and what you type on the keys is never sent.",
+            steps: ["Open Settings", "General → Keyboard", "Keyboards → Flittry", "Allow Full Access"]
         )
     )
 
@@ -432,6 +447,11 @@ struct KeyboardStrings {
             change: "Tu peux changer d’avis dans l’app Flittry : Réglages → Confidentialité et données.",
             agree: "J’accepte",
             notNow: "Plus tard"
+        ),
+        fullAccessGuide: FullAccessGuideText(
+            title: "Active l’accès complet",
+            lead: "L’IA de Flittry en a besoin pour accéder à internet. Le clavier marche sans, et ce que tu tapes sur les touches n’est jamais envoyé.",
+            steps: ["Ouvre Réglages", "Général → Clavier", "Claviers → Flittry", "Autoriser l’accès complet"]
         )
     )
 
@@ -557,6 +577,11 @@ struct KeyboardStrings {
             change: "يمكنك تغيير ذلك في أي وقت من تطبيق Flittry: الإعدادات ← الخصوصية والبيانات.",
             agree: "أوافق",
             notNow: "ليس الآن"
+        ),
+        fullAccessGuide: FullAccessGuideText(
+            title: "فعّل الوصول الكامل",
+            lead: "يحتاجه الذكاء الاصطناعي في Flittry للوصول إلى الإنترنت. الكتابة تعمل بدونه، وما تكتبه على المفاتيح لا يُرسَل أبدًا.",
+            steps: ["افتح الإعدادات", "عام ← لوحة المفاتيح", "لوحات المفاتيح ← Flittry", "اسمح بالوصول الكامل"]
         )
     )
 }

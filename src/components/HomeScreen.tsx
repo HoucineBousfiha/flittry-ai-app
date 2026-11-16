@@ -30,6 +30,7 @@ import { homeBgUri } from '@/lib/imagekit';
 import { useUnreadCount } from '@/lib/inbox';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 import { Text, TextInput } from '@/components/AppText';
+import { track } from '@/lib/analytics';
 
 /**
  * Home (design/home-page-bg-imgs/UI-desing.png): quick access to Flittry. The background follows
@@ -381,6 +382,7 @@ function CustomMoodBubble({ mood, size, selected }: { mood: CustomMood; size: nu
         if (selected) return;
         Haptics.selectionAsync().catch(() => {});
         setActiveCustomMood(mood.id);
+        track('mood_picked', { mood: 'custom', where: 'home' });
       }}
       onLongPress={() => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
@@ -453,6 +455,7 @@ function MoodBubble({ mood, size, selected, locked }: { mood: MoodId; size: numb
     Haptics.selectionAsync().catch(() => {});
     setActiveCustomMood(null);
     if (getAnswers().mood !== mood) saveAndSync({ mood });
+    track('mood_picked', { mood, where: 'home' });
   };
   return (
     <Pressable

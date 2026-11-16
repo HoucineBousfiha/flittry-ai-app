@@ -27,7 +27,7 @@ import { saveAndSync, scheduleSync } from '@/lib/backend';
 import { usePlan } from '@/lib/purchases';
 import { settingsActions } from '@/lib/settingsActions';
 import { setCrashReports, useCrashReports } from '@/lib/crashReports';
-import { setUsageData, useUsageData } from '@/lib/analytics';
+import { setUsageData, track, useUsageData } from '@/lib/analytics';
 import { openNotificationSettings, PREVIEW_NOTIFICATIONS, previewNotification, sendTestNotification, useNotifications, type PreviewNotification } from '@/lib/notifications';
 import { TextLink } from '@/components/onboarding/Buttons';
 import { backgroundUri } from '@/lib/imagekit';
@@ -168,7 +168,16 @@ export function SettingsScreen() {
             <Card>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: ob.space.md }}>
                 {ONBOARDING_MOODS.map((m) => (
-                  <MoodChoice key={m} mood={m} selected={m === mood} locked={m === 'sassy' && !a.adult} onPress={() => saveAndSync({ mood: m })} />
+                  <MoodChoice
+                    key={m}
+                    mood={m}
+                    selected={m === mood}
+                    locked={m === 'sassy' && !a.adult}
+                    onPress={() => {
+                      if (m !== mood && !(m === 'sassy' && !a.adult)) track('mood_picked', { mood: m, where: 'settings' });
+                      saveAndSync({ mood: m });
+                    }}
+                  />
                 ))}
               </View>
             </Card>
