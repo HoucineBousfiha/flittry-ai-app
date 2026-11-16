@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -23,6 +23,7 @@ import { useOB } from '@/components/onboarding/tokens';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { useT } from '@/i18n';
 import { useAccount } from '@/lib/auth';
+import { refreshPlan } from '@/lib/purchases';
 import { successArtUri, successBgUri, type SuccessArt } from '@/lib/imagekit';
 import { Fonts, useTheme } from '@/theme';
 
@@ -45,6 +46,9 @@ const FEATURES_AT = 340;
 const FEATURE_STEP = 60;
 const BUTTON_AT = FEATURES_AT + FEATURE_STEP * 4 + 40;
 const EASE = Easing.out(Easing.cubic);
+/** The short "Activating your Flittry Plus…" step first: at least this long (no flicker), at most the other. */
+const LOADING_MIN = 900;
+const LOADING_MAX = 2500;
 
 /**
  * "Subscription activated": shown over the paywall right after a purchase, before the paywall
@@ -61,6 +65,19 @@ export function PlusSuccess({ onContinue }: { onContinue: () => void }) {
   const account = useAccount();
   const [signIn, setSignIn] = useState(false);
   const reduce = useReducedMotion();
+  // First a short loading step, while the server confirms Plus with RevenueCat (`refreshPlan(true)`);
+  // then the reveal. Never longer than LOADING_MAX: the store already confirmed the purchase.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+    Promise.all([wait(LOADING_MIN), Promise.race([refreshPlan(true), wait(LOADING_MAX)])]).then(() => {
+      if (alive) setReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // The medal (fade and a small grow), one soft glow behind it, the check and the card.
   const medal = useSharedValue(reduce ? 1 : 0);
@@ -68,14 +85,14 @@ export function PlusSuccess({ onContinue }: { onContinue: () => void }) {
   const check = useSharedValue(reduce ? 1 : 0);
   const card = useSharedValue(reduce ? 1 : 0);
   useEffect(() => {
-    if (reduce) return;
+    if (reduce || !ready) return;
     medal.set(withTiming(1, { duration: 250, easing: EASE }));
     ring.set(withDelay(120, withTiming(1, { duration: 500, easing: EASE })));
     check.set(withDelay(CHECK_AT, withTiming(1, { duration: 180, easing: EASE })));
     card.set(withDelay(CARD_AT, withTiming(1, { duration: 260, easing: EASE })));
     const tick = setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}), CHECK_AT);
     return () => clearTimeout(tick);
-  }, [reduce, medal, ring, check, card]);
+  }, [reduce, ready, medal, ring, check, card]);
   const medalStyle = useAnimatedStyle(() => ({ opacity: medal.value, transform: [{ scale: 0.92 + 0.08 * medal.value }] }));
   const ringStyle = useAnimatedStyle(() => ({ opacity: (1 - ring.value) * 0.45, transform: [{ scale: 0.85 + ring.value * 0.3 }] }));
   const checkStyle = useAnimatedStyle(() => ({ opacity: check.value, transform: [{ scale: 0.7 + 0.3 * check.value }] }));
@@ -107,7 +124,9 @@ export function PlusSuccess({ onContinue }: { onContinue: () => void }) {
       {/* The art is purple in both appearances: light text in the status bar. */}
       <StatusBar style="light" />
       <SuccessBackground />
-
+      {!ready && <Activating />}
+      {ready && (
+      <>
       {/* Floating stars around the card */}
       <Deco name="star-gold" px={180} size={ob.s(50)} phase={0} style={{ top: insets.top + ob.s(150), right: ob.s(30) }} />
       <Deco name="star-gold-small" px={130} size={ob.s(36)} phase={1} style={{ top: insets.top + ob.s(430), left: ob.s(10) }} />
@@ -185,6 +204,8 @@ export function PlusSuccess({ onContinue }: { onContinue: () => void }) {
           <PrimaryButton label={tr.paywall.successCta} onPress={onContinue} />
         </Animated.View>
       </View>
+      </>
+      )}
       {signIn && <AuthSheet visible reason="plus" onClose={() => setSignIn(false)} onSignedIn={() => setSignIn(false)} />}
     </Animated.View>
   );
@@ -207,6 +228,23 @@ function Deco({ name, px, size, style, phase }: { name: SuccessArt; px: number; 
   return (
     <Animated.View entering={reduce ? undefined : FadeIn.delay(120 + phase * 40).duration(240)} pointerEvents="none" style={[{ position: 'absolute', width: size, height: size }, style]}>
       <Image source={{ uri: successArtUri(name, px) }} style={{ width: size, height: size }} contentFit="contain" cachePolicy="memory-disk" />
+    </Animated.View>
+  );
+}
+
+/** The short loading step before the reveal: the crown, a spinner and "Activating your Flittry Plus…". */
+function Activating() {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  const reduce = useReducedMotion();
+  const size = ob.s(120);
+  return (
+    <Animated.View entering={reduce ? undefined : FadeIn.duration(200)} style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', gap: ob.s(18) }]} accessibilityLiveRegion="polite">
+      <Image source={{ uri: successArtUri('crown', 400) }} style={{ width: size, height: size * CROWN_RATIO }} contentFit="contain" cachePolicy="memory-disk" />
+      {/* The art is purple in both appearances: the light "on primary" color. */}
+      <ActivityIndicator size="small" color={t.onPrimary} />
+      <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.s(16), color: t.onPrimary, textAlign: 'center' }}>{tr.paywall.successLoading}</Text>
     </Animated.View>
   );
 }

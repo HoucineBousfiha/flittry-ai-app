@@ -712,6 +712,7 @@ export const en = {
     successSignInLine: 'Get your receipts by email and keep Plus on all your iPhones.',
     successSignIn: 'Sign in',
     successCta: 'Let’s go',
+    successLoading: 'Activating your Flittry Plus…',
     successFeatures: {
       translate: 'Translate into 22 languages',
       replies: 'Unlimited AI replies',
