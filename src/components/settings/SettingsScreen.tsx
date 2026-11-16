@@ -27,6 +27,7 @@ import { saveAndSync, scheduleSync } from '@/lib/backend';
 import { usePlan } from '@/lib/purchases';
 import { SOCIAL_LINKS, settingsActions } from '@/lib/settingsActions';
 import { setCrashReports, useCrashReports } from '@/lib/crashReports';
+import { setUsageData, useUsageData } from '@/lib/analytics';
 import { openNotificationSettings, PREVIEW_NOTIFICATIONS, previewNotification, sendTestNotification, useNotifications, type PreviewNotification } from '@/lib/notifications';
 import { TextLink } from '@/components/onboarding/Buttons';
 import { backgroundUri } from '@/lib/imagekit';
@@ -60,6 +61,7 @@ export function SettingsScreen() {
   });
   const backgroundStyle = useAnimatedStyle(() => ({ transform: [{ translateY: scrollY.value }] }));
   const crashReports = useCrashReports();
+  const usageData = useUsageData();
   const [name, setName] = useState(a.name);
   // A name changed elsewhere (filled in from the account at sign-in) shows here too.
   const [savedName, setSavedName] = useState(a.name);
@@ -243,6 +245,17 @@ export function SettingsScreen() {
                 {/* The native switch (Liquid Glass on iOS 26+) is drawn off its frame: this box centers it in the row. */}
                 <View style={{ height: ob.s(44), justifyContent: 'center', alignItems: 'flex-end' }}>
                   <Switch value={crashReports} onValueChange={setCrashReports} trackColor={{ true: t.violetDeep }} accessibilityLabel={s.dataSharing} />
+                </View>
+              </View>
+              {/* Usage data (PostHog): anonymous counts, no text, on by default, off at once. */}
+              <View style={{ minHeight: ob.s(64), paddingVertical: ob.space.sm, flexDirection: 'row', alignItems: 'center', gap: ob.space.md, borderTopWidth: 1, borderTopColor: t.divider }}>
+                <IconTile icon="chart.bar.fill" />
+                <View style={{ flex: 1 }}>
+                  <Text style={label(ob, t)}>{s.usageData}</Text>
+                  <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted }}>{s.usageDataHint}</Text>
+                </View>
+                <View style={{ height: ob.s(44), justifyContent: 'center', alignItems: 'flex-end' }}>
+                  <Switch value={usageData} onValueChange={setUsageData} trackColor={{ true: t.violetDeep }} accessibilityLabel={s.usageData} />
                 </View>
               </View>
               {/* Apple asks that deleting the account is easy to find: it lives in Profile. */}

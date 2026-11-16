@@ -9,6 +9,7 @@ import { checkMoodRemote, deleteAccount, deleteMoodRemote, fetchMoods, linkAccou
 import { refreshPlan } from '@/lib/purchases';
 import { clearCustomMoods, getCustomMood, getCustomMoods, setCustomMoods, type CustomMood } from '@/lib/customMoods';
 import { env } from '@/lib/env';
+import { resetAnalytics } from '@/lib/analytics';
 
 /**
  * Accounts (PLAN: optional Clerk sign-in with Apple, Google or email). Everyone starts as a silent
@@ -130,6 +131,7 @@ function useClerkDeleteAccount() {
     Settings.set({ [LINKED_KEY]: '' });
     // The Clerk account may already be gone: the local session is cleared either way.
     await signOut().catch(() => {});
+    resetAnalytics();
     refreshPlan();
     return true;
   };
@@ -139,7 +141,10 @@ export const useDeleteAccount: () => () => Promise<boolean> = AUTH_READY
   ? useClerkDeleteAccount
   : () => async () => {
       const done = await deleteAccount();
-      if (done) refreshPlan();
+      if (done) {
+        resetAnalytics();
+        refreshPlan();
+      }
       return done;
     };
 
@@ -178,7 +183,8 @@ export function useSignOut() {
     Settings.set({ [LINKED_KEY]: '' });
     clearCustomMoods();
     await signOut();
-    // A new guest now: free plan, and RevenueCat logged in as it.
+    // A new guest now: free plan, RevenueCat logged in as it, a fresh analytics id.
+    resetAnalytics();
     refreshPlan();
   };
 }

@@ -25,6 +25,7 @@ import { getFace } from '@/lib/moodFaces';
 import { MoodFace } from '@/components/moods/MoodFace';
 import type { ReportTarget } from '@/lib/reports';
 import { toolIconUri } from '@/lib/imagekit';
+import { track } from '@/lib/analytics';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 
 /**
@@ -130,11 +131,15 @@ export function WriteSheet({ initialText = '', initialMode = 'their', onClose }:
         }
         if (controller.signal.aborted) return;
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        track('ai_tool_used', { tool: o.tool, mood: o.customId ? 'custom' : o.mood, outcome: 'ok' });
         setResults((r) => ({ ...r, [key]: done }));
       } catch (error) {
         if (controller.signal.aborted) return;
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-        setResults((r) => ({ ...r, [key]: { status: 'error', failure: failureOf(error) } }));
+        const failure = failureOf(error);
+        track('ai_tool_used', { tool: o.tool, mood: o.customId ? 'custom' : o.mood, outcome: failure });
+        if (failure === 'quota') track('free_limit_reached', { where: 'app' });
+        setResults((r) => ({ ...r, [key]: { status: 'error', failure } }));
       }
     });
   };
@@ -582,7 +587,7 @@ function ResultBody({ tool, mood, moodName, result, from }: { tool: Tool; mood: 
         {/* A Plus tool, or the free replies used up: Flittry Plus opens it. */}
         {(result.failure === 'plus' || result.failure === 'quota') && (
           <View style={{ marginTop: ob.s(12), alignSelf: 'stretch' }}>
-            <SmallButton icon="crown.fill" label={s.getPlus} onPress={() => router.push('/paywall')} primary grow />
+            <SmallButton icon="crown.fill" label={s.getPlus} onPress={() => router.push({ pathname: '/paywall', params: { from: result.failure === 'quota' ? 'limit' : 'tool' } })} primary grow />
           </View>
         )}
       </Animated.View>

@@ -719,6 +719,8 @@ export const fr: Strings = {
     privacyInfo: 'Comment Flittry utilise tes données',
     dataSharing: 'Rapports de plantage',
     crashReportsHint: 'Des détails techniques quand quelque chose plante. Jamais tes messages.',
+    usageData: 'Partager les données d’usage',
+    usageDataHint: 'Des mesures anonymes pour améliorer Flittry, comme les écrans que tu termines. Jamais tes messages.',
     deleteAccount: 'Supprimer le compte',
     helpCenter: 'Centre d’aide',
     contactUs: 'Nous contacter',

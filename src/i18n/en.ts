@@ -762,6 +762,8 @@ export const en = {
     privacyInfo: 'How Flittry uses your data',
     dataSharing: 'Crash reports',
     crashReportsHint: 'Technical details when something breaks. Never your messages.',
+    usageData: 'Share usage data',
+    usageDataHint: 'Anonymous counts that help improve Flittry, like which screens you finish. Never your messages.',
     deleteAccount: 'Delete account',
     helpCenter: 'Help center',
     contactUs: 'Contact us',

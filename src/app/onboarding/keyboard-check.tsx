@@ -15,6 +15,7 @@ import { useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
 import { INPUT_ALIGN, useT } from '@/i18n';
 import { useKeyboardStatus } from '@/lib/keyboard';
+import { track } from '@/lib/analytics';
 import { Fonts, useTheme } from '@/theme';
 
 /**
@@ -40,7 +41,10 @@ export default function KeyboardCheck() {
   const [samTyping, setSamTyping] = useState(false);
   const [answered, setAnswered] = useState(false);
   const [copied, setCopied] = useState(false);
-  const next = () => goNext('/onboarding/keyboard-check');
+  const next = () => {
+    track('keyboard_check_done', { added: keyboard.added, full_access: keyboard.fullAccess === true, typed_with_flittry: typingWithFlittry, replied: answered });
+    goNext('/onboarding/keyboard-check');
+  };
   const keyboard = useKeyboardStatus({ poll: !answered });
   const [openedAt] = useState(Date.now);
   const typingWithFlittry = keyboard.lastOpenedAt != null && keyboard.lastOpenedAt >= openedAt;
