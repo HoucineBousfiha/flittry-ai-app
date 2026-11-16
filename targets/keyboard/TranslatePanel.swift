@@ -87,7 +87,7 @@ final class TranslatePanel: UIView {
     private let listen = SoftButton(cornerRadius: 14)
     private let again = SoftButton(cornerRadius: 14)
     private let pickerTitle = UILabel()
-    /// The languages, 3 per row, scrolling (22 of them) in the result card's place.
+    /// The languages, 3 per row, scrolling (more than 20) in the result card's place.
     private let pickerScroll = UIScrollView()
     private var choices: [SoftButton] = []
     private let speech = AVSpeechSynthesizer()

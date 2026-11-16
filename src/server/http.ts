@@ -1,3 +1,4 @@
+import { deferTask } from 'expo-server';
 import type { z } from 'zod';
 
 import { withSentry } from './sentry';
@@ -15,6 +16,19 @@ export class ApiError extends Error {
 }
 
 /** Wraps a route handler: Sentry, and the shared error format. */
+/**
+ * Runs `task` after the response is sent (the server keeps the request alive until it ends), so
+ * the user doesn't wait for it. Where the runtime can't defer (tests, some dev servers), it runs
+ * now and is awaited, as before. For records only: never for the action itself.
+ */
+export async function afterResponse(task: () => Promise<unknown>) {
+  try {
+    deferTask(task);
+  } catch {
+    await task();
+  }
+}
+
 export function route(name: string, handler: (request: Request) => Promise<Response>) {
   return withSentry(name, async (request) => {
     try {

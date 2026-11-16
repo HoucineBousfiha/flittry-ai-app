@@ -132,7 +132,11 @@ export async function requirePlus(userId: string) {
  */
 export async function requirePlan(user: { id: string; timeZone: string | null }, kind: 'reply' | 'plus', deviceHash: string | null = null) {
   const day = localDay(user.timeZone);
-  let [plus, used] = await Promise.all([savedPlus(user.id), freeUsedToday(user.id, deviceHash, day)]);
+  // One round of queries (in parallel): Plus as saved, the user's count and the iPhone's.
+  const [saved, mine, device] = await Promise.all([savedPlus(user.id), usedToday(user.id, day), deviceUsedToday(deviceHash, day)]);
+  let plus = saved;
+  // Free uses: the user's or the iPhone's, whichever is higher (see `freeUsedToday`).
+  let used = Math.max(mine, device);
   if (!plus && (kind === 'plus' || used >= FREE_REPLIES_PER_DAY)) plus = await hasPlus(user.id);
   if (!plus && kind === 'plus') throw new ApiError(402, 'plus_required', 'This is part of Flittry Plus.');
   // Free replies only for an iPhone Apple vouched for (App Attest), once required: a script can't
@@ -140,7 +144,7 @@ export async function requirePlan(user: { id: string; timeZone: string | null },
   if (!plus && attestRequired() && !(await isAttested(deviceHash))) throw new ApiError(403, 'device_not_verified', 'Open Flittry once so it can verify this iPhone.');
   if (!plus && used >= FREE_REPLIES_PER_DAY) throw new ApiError(402, 'quota_reached', 'You used your free replies for today.');
   // Plus's fair use is per account (a purchase follows the account, not the iPhone).
-  if (plus) used = await usedToday(user.id, day);
+  if (plus) used = mine;
   if (plus && used >= PLUS_DAILY_CAP) throw new ApiError(429, 'fair_use_reached', "You've reached today's limit. It resets at midnight.");
   // Free replies left after this one (shown in the keyboard and the app); none to show for Plus.
   return { day, plus, freeLeft: plus ? null : Math.max(0, FREE_REPLIES_PER_DAY - used - 1) };

@@ -18,6 +18,16 @@ export const AI_MODEL = "gpt-6-luna";
  */
 export const REPLIES_MODEL = "gpt-6.1-terra";
 
+/** OpenAI's processing tier: "default", or "priority" (faster answers, a higher price per token). */
+export type ServiceTier = "default" | "priority";
+
+/**
+ * The keyboard's mood replies: priority (Houcine, 2026-11-16), because the user is watching the
+ * keyboard. Same model and replies, measured 5.2 s → 3.8 s on average (writing + moderation).
+ * Everything else stays on "default".
+ */
+export const REPLIES_SERVICE_TIER: ServiceTier = "priority";
+
 /** Thinking off: answers start at once, and it's the cheapest. */
 export const AI_REASONING = { effort: "none" } as const;
 

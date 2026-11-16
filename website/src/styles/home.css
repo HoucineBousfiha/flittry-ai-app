@@ -1128,6 +1128,64 @@
 }
 
 /* ---------- Keyboard tools: one tile per tool behind the grid button ---------- */
+/* The main tools first, each with its 3D icon (the keyboard's own). */
+.tools3d {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+.tool3d {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  padding: 22px 24px 26px;
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+}
+.tool3d img {
+  width: 104px;
+  height: 104px;
+  margin: -6px 0 4px -8px;
+  filter: drop-shadow(0 10px 14px rgba(42, 27, 94, 0.22));
+}
+[dir='rtl'] .tool3d img {
+  margin: -6px -8px 4px 0;
+}
+.tool3d p {
+  color: var(--ink-muted);
+  font-size: 0.9688rem;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tool3d:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--glow-soft);
+  }
+  .tool3d:hover img {
+    transform: translateY(-2px) rotate(-3deg);
+  }
+}
+.tool3d img {
+  transition: transform 0.3s var(--ease-out);
+}
+@media (max-width: 960px) {
+  .tools3d {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .tools3d {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tool3d,
+  .tool3d img {
+    transition-duration: 0.01ms;
+  }
+}
 .tools {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

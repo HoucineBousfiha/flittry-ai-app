@@ -23,11 +23,11 @@ const a = t.about;
 
   <section class="section">
     <div class="wrap">
-      <div class="section__head">
+      <div class="section__head" data-reveal-group>
         <p class="eyebrow">{a.guidesEyebrow}</p>
         <h2 class="h2">{a.guidesH2}</h2>
       </div>
-      <ol class="values">
+      <ol class="values" data-reveal-group data-stagger="90">
         {a.values.map((v) => <li class="glass"><h3 class="h3">{v.title}</h3><p>{v.body}</p></li>)}
       </ol>
     </div>
@@ -35,13 +35,13 @@ const a = t.about;
 
   <section class="section">
     <div class="wrap maker">
-      <div class="maker__copy">
+      <div class="maker__copy" data-reveal-group>
         <p class="eyebrow">{a.whoEyebrow}</p>
         <h2 class="h2">{a.whoH2}</h2>
         <p class="lede">{a.whoLede}</p>
         <p class="muted">{a.whoNote}</p>
       </div>
-      <ul class="maker__links">
+      <ul class="maker__links" data-reveal-group data-stagger="90" data-delay="150">
         <li><a class="glass" href={`mailto:${SITE.email}`}><strong>{a.email}</strong><span>{SITE.email}</span></a></li>
         <li><a class="glass" href={SITE.maker.github} rel="noopener"><strong>GitHub</strong><span>HoucineBousfiha</span></a></li>
         <li><a class="glass" href={SITE.maker.linkedin} rel="noopener"><strong>LinkedIn</strong><span>houcine-bousfiha</span></a></li>
@@ -50,6 +50,6 @@ const a = t.about;
   </section>
 
   <section class="section" style="padding-top:0">
-    <div class="wrap"><p class="note">{a.note}</p></div>
+    <div class="wrap"><p class="note" data-reveal>{a.note}</p></div>
   </section>
 </Base>

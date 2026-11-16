@@ -252,6 +252,23 @@ button {
   padding: 0 18px;
   font-size: 0.9375rem;
 }
+.key--store {
+  gap: 8px;
+}
+.key__icon {
+  flex: none;
+}
+/* "Soon" until the App Store link exists (SITE.appStoreUrl). */
+.key__soon {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--violet-deep);
+  background: rgba(255, 255, 255, 0.92);
+}
 .key[aria-disabled='true'] {
   cursor: default;
 }
@@ -668,6 +685,93 @@ button {
 }
 .faq details > div > * + * {
   margin-top: 0.8em;
+}
+
+/* ---------- Images can't be dragged out, selected or long-pressed to save (see Base.astro) ---------- */
+img,
+canvas {
+  -webkit-user-drag: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* ---------- Nav: a stronger shadow once the page scrolls under it ---------- */
+.nav__bar {
+  transition: box-shadow 320ms var(--ease-out), background-color 320ms var(--ease-out);
+}
+.nav[data-scrolled='true'] .nav__bar {
+  box-shadow: var(--glow-card), 0 8px 26px rgba(42, 27, 94, 0.14);
+}
+
+/* ---------- Scroll reveal: once per block, as it comes into view (Base.astro) ---------- */
+/* Hidden only while waiting; the animation fills backwards, so once it ends the element is back
+   to its own styles (hover lifts and transitions keep working). */
+.reveal-on [data-reveal]:not(.is-in),
+.reveal-on [data-reveal-group]:not(.is-in) > * {
+  opacity: 0;
+}
+.reveal-on [data-reveal].is-in,
+.reveal-on [data-reveal-group].is-in > * {
+  animation: rv-up 760ms var(--ease-out) backwards;
+  animation-delay: calc(var(--d, 0) * 1ms);
+}
+.reveal-on [data-reveal='side'].is-in {
+  animation-name: rv-side;
+}
+[dir='rtl'].reveal-on [data-reveal='side'].is-in {
+  animation-name: rv-side-rtl;
+}
+.reveal-on [data-reveal='zoom'].is-in {
+  animation-name: rv-zoom;
+  animation-duration: 900ms;
+}
+.reveal-on [data-reveal-group='pop'].is-in > * {
+  animation-name: rv-pop;
+  animation-duration: 640ms;
+  animation-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+/* The tools' 3D icons pop in just after their card. */
+.reveal-on .tools3d.is-in > * img {
+  animation: rv-pop 640ms cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+  animation-delay: calc(var(--d, 0) * 1ms + 170ms);
+}
+@keyframes rv-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0);
+  }
+}
+@keyframes rv-side {
+  from {
+    opacity: 0;
+    transform: translate3d(44px, 0, 0);
+  }
+}
+@keyframes rv-side-rtl {
+  from {
+    opacity: 0;
+    transform: translate3d(-44px, 0, 0);
+  }
+}
+@keyframes rv-zoom {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.965);
+  }
+}
+@keyframes rv-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.6);
+  }
+}
+@media print {
+  .reveal-on [data-reveal],
+  .reveal-on [data-reveal-group] > * {
+    opacity: 1 !important;
+    animation: none !important;
+  }
 }
 
 /* ---------- Entrance: the hero only, once ---------- */

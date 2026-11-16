@@ -27,15 +27,18 @@ export async function requireUser(request: Request) {
 /** The user a device token opens: the row it created, or the account it was linked to. */
 export async function userForTokenHash(tokenHash: string) {
   const db = getDb();
-  const [own] = await db.select().from(users).where(eq(users.tokenHash, tokenHash)).limit(1);
-  if (own) return own;
-  const [linked] = await db
-    .select({ user: users })
-    .from(deviceTokens)
-    .innerJoin(users, eq(users.id, deviceTokens.userId))
-    .where(eq(deviceTokens.tokenHash, tokenHash))
-    .limit(1);
-  return linked?.user;
+  // Both lookups at once (one round trip instead of two for signed-in users); the row the token
+  // created wins over a linked account, as before.
+  const [[own], [linked]] = await Promise.all([
+    db.select().from(users).where(eq(users.tokenHash, tokenHash)).limit(1),
+    db
+      .select({ user: users })
+      .from(deviceTokens)
+      .innerJoin(users, eq(users.id, deviceTokens.userId))
+      .where(eq(deviceTokens.tokenHash, tokenHash))
+      .limit(1),
+  ]);
+  return own ?? linked?.user;
 }
 
 /** The account row of a Clerk user, if Flittry has one yet. */

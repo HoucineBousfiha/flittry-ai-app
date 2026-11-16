@@ -96,6 +96,21 @@ enum RepliesClient {
         }
     }
 
+    private static var lastWarmUp = Date.distantPast
+
+    /// Opens the connection to Flittry's server ahead of time (address lookup, encryption) when
+    /// the user is about to ask for something (a message pasted, the tools opened), so the request
+    /// itself starts sooner. A HEAD the server answers at once without running anything (405); no
+    /// token, nothing sent. At most every 20 s. Main queue only.
+    static func warmUp(apiUrl: String?, hasFullAccess: Bool) {
+        guard hasFullAccess, Date().timeIntervalSince(lastWarmUp) > 20, let apiUrl, !apiUrl.isEmpty,
+              let url = URL(string: apiUrl.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/api/replies") else { return }
+        lastWarmUp = Date()
+        var request = URLRequest(url: url, timeoutInterval: 5)
+        request.httpMethod = "HEAD"
+        session.dataTask(with: request).resume()
+    }
+
     /// Translate: the pasted text in `to`, and the text's own language as the server read it.
     struct Translation {
         let text: String
