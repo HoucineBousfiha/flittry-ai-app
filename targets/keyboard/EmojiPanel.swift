@@ -32,6 +32,8 @@ final class EmojiPanelView: UIView {
     private var categoryButtons: [UIButton] = []
     private let categoryHighlight = UIView()
     private let tonePicker = TonePickerView()
+    /// Two people (handshake, couples…): a tone for each, Apple's way; stays open until a pick.
+    private let twoTonePicker = TwoTonePickerView()
     private var toneItem: EmojiItem?
     private var deleteTimer: Timer?
     private var currentSection = 0
@@ -84,7 +86,14 @@ final class EmojiPanelView: UIView {
         [lettersButton, deleteButton].forEach { bar.addSubview($0) }
 
         tonePicker.isHidden = true
-        [searchPill, titleLabel, grid, bar, tonePicker].forEach { addSubview($0) }
+        twoTonePicker.isHidden = true
+        twoTonePicker.onPick = { [weak self] item, emoji in
+            guard let self else { return }
+            EmojiData.shared.setPreferred(emoji, for: item)
+            self.insert(emoji)
+            self.grid.reloadData()
+        }
+        [searchPill, titleLabel, grid, bar, tonePicker, twoTonePicker].forEach { addSubview($0) }
         applyStrings()
         applyTheme()
     }
@@ -135,6 +144,7 @@ final class EmojiPanelView: UIView {
             layout.invalidateLayout()
         }
         bar.frame = CGRect(x: 0, y: bounds.height - barH, width: w, height: barH)
+        twoTonePicker.frame = bounds
         layoutBar()
     }
 
@@ -203,6 +213,7 @@ final class EmojiPanelView: UIView {
         deleteButton.tintColor = theme.ink
         categoryHighlight.backgroundColor = theme.functionKey
         tonePicker.apply(theme: theme)
+        twoTonePicker.apply(theme: theme)
         placeHighlight(animated: false)
     }
 
@@ -269,6 +280,13 @@ final class EmojiPanelView: UIView {
             guard let indexPath = grid.indexPathForItem(at: point), let cell = grid.cellForItem(at: indexPath) else { return }
             let item = sections[indexPath.section].items[indexPath.item]
             guard !item.tones.isEmpty else { return }
+            if item.pairs.count == 25 {
+                // Two people: the two-tone picker opens and stays until the user picks.
+                haptics.impactOccurred(intensity: 0.6)
+                twoTonePicker.show(item: item, selected: EmojiData.shared.preferred(item))
+                bringSubviewToFront(twoTonePicker)
+                return
+            }
             toneItem = item
             haptics.impactOccurred(intensity: 0.6)
             let anchor = grid.convert(cell.frame, to: self)
@@ -420,6 +438,144 @@ final class TonePickerView: UIView {
         guard labels.indices.contains(i) else { return }
         choice = options[i]
         selection.frame = labels[i].frame
+    }
+}
+
+/// Two people with a tone each (🫱🏻‍🫲🏿, couples, holding hands), like Apple's keyboard: a card over
+/// the emojis with the plain yellow one, a big preview, and a row of five tones for each person.
+/// Tapping a tone changes the preview; tapping the preview (or the yellow one) types it; tapping
+/// outside the card closes it.
+final class TwoTonePickerView: UIView, UIGestureRecognizerDelegate {
+    var onPick: ((EmojiItem, String) -> Void)?
+    private let card = UIView()
+    private let plain = UIButton(type: .custom)
+    private let preview = UIButton(type: .custom)
+    private let rows: [[UIButton]] = (0..<2).map { _ in (0..<5).map { _ in UIButton(type: .custom) } }
+    private let marks = [UIView(), UIView()]
+    private var item: EmojiItem?
+    /// Person 1's tone and person 2's (0 light … 4 dark).
+    private var a = 0
+    private var b = 0
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = UIColor.black.withAlphaComponent(0.18)
+        card.layer.cornerRadius = 16
+        card.layer.cornerCurve = .continuous
+        card.layer.shadowOffset = CGSize(width: 0, height: 4)
+        card.layer.shadowRadius = 12
+        card.layer.shadowOpacity = 1
+        card.accessibilityViewIsModal = true
+        addSubview(card)
+        for mark in marks {
+            mark.layer.cornerRadius = 10
+            mark.layer.cornerCurve = .continuous
+            mark.isUserInteractionEnabled = false
+            card.addSubview(mark)
+        }
+        for button in [plain, preview] + rows.flatMap({ $0 }) {
+            button.titleLabel?.font = .systemFont(ofSize: 30)
+            card.addSubview(button)
+        }
+        preview.titleLabel?.font = .systemFont(ofSize: 46)
+        plain.addAction(UIAction { [weak self] _ in self?.pick(plain: true) }, for: .touchUpInside)
+        preview.addAction(UIAction { [weak self] _ in self?.pick(plain: false) }, for: .touchUpInside)
+        for (row, buttons) in rows.enumerated() {
+            for (i, button) in buttons.enumerated() {
+                button.addAction(UIAction { [weak self] _ in self?.choose(row: row, tone: i) }, for: .touchUpInside)
+            }
+        }
+        let outside = UITapGestureRecognizer(target: self, action: #selector(close))
+        outside.delegate = self
+        addGestureRecognizer(outside)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func apply(theme: KeyboardTheme) {
+        card.backgroundColor = theme.popup
+        card.layer.shadowColor = theme.popupShadow.cgColor
+        marks.forEach { $0.backgroundColor = theme.accent.withAlphaComponent(0.25) }
+    }
+
+    /// Opens on `item`, starting from the version the user picked last (else both light).
+    func show(item: EmojiItem, selected: String) {
+        self.item = item
+        if let index = item.pairs.firstIndex(of: selected) {
+            a = index / 5
+            b = index % 5
+        } else if let tone = item.tones.firstIndex(of: selected) {
+            a = tone
+            b = tone
+        } else {
+            a = 0
+            b = 0
+        }
+        plain.setTitle(item.emoji, for: .normal)
+        plain.accessibilityLabel = item.emoji
+        refresh()
+        isHidden = false
+        UIAccessibility.post(notification: .screenChanged, argument: preview)
+    }
+
+    private func refresh() {
+        guard let item, item.pairs.count == 25 else { return }
+        let current = item.pairs[a * 5 + b]
+        preview.setTitle(current, for: .normal)
+        preview.accessibilityLabel = current
+        // Row 1 changes person 1 (keeping person 2), row 2 the other way round.
+        for (i, button) in rows[0].enumerated() {
+            let emoji = item.pairs[i * 5 + b]
+            button.setTitle(emoji, for: .normal)
+            button.accessibilityLabel = emoji
+            button.accessibilityTraits = i == a ? [.button, .selected] : .button
+        }
+        for (i, button) in rows[1].enumerated() {
+            let emoji = item.pairs[a * 5 + i]
+            button.setTitle(emoji, for: .normal)
+            button.accessibilityLabel = emoji
+            button.accessibilityTraits = i == b ? [.button, .selected] : .button
+        }
+        setNeedsLayout()
+    }
+
+    private func choose(row: Int, tone: Int) {
+        if row == 0 { a = tone } else { b = tone }
+        UISelectionFeedbackGenerator().selectionChanged()
+        refresh()
+    }
+
+    private func pick(plain: Bool) {
+        guard let item, item.pairs.count == 25 else { return }
+        onPick?(item, plain ? item.emoji : item.pairs[a * 5 + b])
+        close()
+    }
+
+    @objc private func close() {
+        isHidden = true
+        item = nil
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        !card.frame.contains(touch.location(in: self))
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let cell: CGFloat = 44
+        let pad: CGFloat = 8
+        let width = cell * 5 + pad * 2
+        let height = pad + 56 + 6 + cell + 4 + cell + pad
+        card.frame = CGRect(x: (bounds.width - width) / 2, y: max(4, (bounds.height - height) / 2 - 10), width: width, height: height)
+        card.layer.shadowPath = UIBezierPath(roundedRect: card.bounds, cornerRadius: 16).cgPath
+        plain.frame = CGRect(x: pad, y: pad + 6, width: cell, height: cell)
+        preview.frame = CGRect(x: (width - 72) / 2, y: pad, width: 72, height: 56)
+        for (row, buttons) in rows.enumerated() {
+            let y = pad + 56 + 6 + CGFloat(row) * (cell + 4)
+            for (i, button) in buttons.enumerated() { button.frame = CGRect(x: pad + CGFloat(i) * cell, y: y, width: cell, height: cell) }
+        }
+        marks[0].frame = rows[0][a].frame
+        marks[1].frame = rows[1][b].frame
     }
 }
 

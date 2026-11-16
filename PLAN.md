@@ -127,8 +127,8 @@ Decided with Houcine (2026-11-16), before building: **suggestions bar first**, a
 ## M4 — Keyboard: emoji
 
 - [~] Custom emoji keyboard (`EmojiPanel.swift`, `EmojiData.swift`): all emojis drawn by iOS's own Apple emoji font (no images), Apple's categories and order, Frequently Used, category bar, ABC and delete, long-press skin tones (remembered per emoji), search in English, French and Arabic (names + keywords, accents ignored) typed with Flittry's keys, with results above the search field. Emojis newer than the iPhone's iOS are hidden. Data from Unicode (`node scripts/make-emoji-data.mjs` → `targets/keyboard/Emoji.json`, Emoji 18.0). To be checked on a real iPhone, light/dark and Arabic
-- [ ] Memory and scroll performance check
-- [ ] Two-tone skin picker for couples and handshakes (mixed tones skipped for now)
+- [~] Memory and scroll performance check: code reviewed (2026-11-16): the grid reuses its cells, emojis are drawn by iOS's font (no images), the list loads once off the main thread. Still to measure on a real iPhone (the crash reporter sends iOS memory warnings with the footprint)
+- [x] Two-tone skin picker (2026-11-16), like Apple's: a long press on an emoji with two people (handshake, kiss, couple with heart, holding hands, wrestling, bunny ears: 19, the newer ones only on an iOS that draws them) opens a card with the plain yellow one, a big preview and a row of five tones for each person; tap the preview to type it (remembered per emoji, and Frequently Used finds it). Data: `scripts/make-emoji-data.mjs` now keeps the 25 versions per emoji (`Emoji.json`, +7 KB). To check on a real iPhone
 
 ## M5 — AI replies (panel + backend)
 
@@ -603,3 +603,4 @@ A static site, separate from the app: Astro + React, the hero drawn with Three.j
 - 2026-11-16 — Release setup: `eas.json` (development, preview, production; remote build numbers) and `docs/release-checklist.md` (link EAS, build settings, server deploy, App Store Connect, TestFlight, after approval). Nothing built or deployed.
 - 2026-11-16 — Expo SDK 58 patch updates (21 packages, `npx expo install --fix`); expo-doctor 20/20. Needs a new dev build.
 - 2026-11-16 — Smart typing step 2: auto-correct switch in the keyboard's Settings panel (off by default; on: fix on space, delete to undo), built-in Darija/Arabizi list so they're never fixed (`LocalWords.swift`), 144 keyboard checks.
+- 2026-11-16 — Emoji keyboard: two-tone skin picker for the 19 two-person emojis (Apple's way: a tone per person, preview, tap to type; remembered per emoji); emoji data regenerated with the 25 versions each.
