@@ -273,11 +273,11 @@ A static site, separate from the app: Astro + React, the hero drawn with Three.j
 - [x] Privacy policy and Terms of use (drafts written from what the app does and plans to do)
 - [x] Brand: tokens from `design/Flittry Design System`, Fredoka + Nunito, buttons as keys, images from ImageKit (favicons are local files)
 - [x] Real contact email: flittry.contact@gmail.com (app `EXPO_PUBLIC_SUPPORT_EMAIL`, website `src/lib/site.ts`)
-- [ ] Real site address (`SITE_URL`, `EXPO_PUBLIC_WEBSITE_URL`)
+- [x] Real site address: **flittry.com** (bought on Cloudflare, 2026-11-16): `website/wrangler.jsonc` custom domains flittry.com and www.flittry.com, `SITE_URL` default https://flittry.com (sitemap, canonical links)
 - [ ] App Store link (`appStoreUrl` in `site.ts`; until then the buttons say "See how Flittry works" and the hero says "Coming soon")
 - [ ] Legal review of the Privacy policy and Terms before launch (minimum age, governing law, the list of services once M5, M8 and M10 are built)
 - [x] Choose a host and deploy (Cloudflare); the app links its pages from the paywall, sign-in sheet and Settings
-- [ ] Set `EXPO_PUBLIC_WEBSITE_URL` to the real domain once it exists (the app defaults to the workers.dev address)
+- [x] The app's website address defaults to https://flittry.com (`src/lib/env.ts`; Terms, Privacy, Help, Share)
 - [x] French (`/fr`) and Arabic (`/ar`, right to left, Baloo Bhaijaan 2 + Tajawal) versions of every page, with a language switch in the menu; text in `website/src/i18n` (pages) and `website/src/i18n/legal` (privacy, terms, support); mood names and sample replies taken from the app
 - [ ] Native-speaker read of the French and Arabic website text, and a legal read of the two translated legal pages
 - [ ] Bring the website up to the app (EN/FR/AR): Flittry's tools also in the app (Write sheet, for people who don't use the keyboard), Translate into 22 languages with search (the site says the messages are shown "in yours"), custom moods that really write in their own voice (traits, note) with a real AI preview, Shorten / Expand / Rewrite as built, the Crash reports switch; then deploy (`npm run deploy` in `website/`)
@@ -559,3 +559,4 @@ A static site, separate from the app: Astro + React, the hero drawn with Three.j
 - 2026-11-16 — Plan refreshed against the app: analytics and Plus are live (Decisions, Settings, privacy lines updated), M3 auto-capitals and double-space period ticked, bundled dictionaries replaced by Apple's checker, autocorrect step 2 / memory / tests updated, production host chosen (deployment stays open).
 - 2026-11-16 — Keyboard Settings panel (branch `feat/keyboard-settings`): appearance, writing languages and texting style inside the keyboard, the rest pointed to the app (no button, 4.4.1); the app adopts the keyboard's changes; replies use the keyboard's style. 1 new test (204). Needs `npx expo prebuild -p ios` and a new dev build.
 - 2026-11-16 — Keyboard Settings panel fix (Houcine: it didn't show): the panel hid itself right after opening and the keys stayed on top, because the panel list that decides what stays visible didn't include it. Fixed.
+- 2026-11-16 — flittry.com: the website is set to serve on flittry.com and www.flittry.com (Cloudflare custom domains), its official address and the app's web links point there. Deploy with `npm run deploy` in `website/`.
