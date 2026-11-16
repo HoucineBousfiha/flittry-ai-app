@@ -23,6 +23,7 @@ const ai = vi.hoisted(() => ({
 vi.mock('./openai', () => ({
   AI_MODEL: 'gpt-6-luna',
   REPLIES_MODEL: 'gpt-6.1-terra',
+  REPLIES_SERVICE_TIER: 'priority',
   AI_REASONING: { effort: 'none' },
   MODERATION_MODEL: 'omni-moderation-latest',
   getOpenAI: () => ({ responses: { parse: ai.parse }, moderations: { create: ai.moderate } }),
@@ -163,7 +164,7 @@ describe('POST /api/replies', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ replies: good });
 
-    expect(ai.parse.mock.calls[0][0]).toMatchObject({ model: 'gpt-6.1-terra', reasoning: { effort: 'none' }, store: false });
+    expect(ai.parse.mock.calls[0][0]).toMatchObject({ model: 'gpt-6.1-terra', reasoning: { effort: 'none' }, store: false, service_tier: 'priority', prompt_cache_key: 'flittry-replies' });
     expect(ai.moderate.mock.calls[0][0].input).toEqual(good);
     expect(lastEvent()).toMatchObject({ name: 'flittry/replies.written', data: { userId, mood: 'playful', again: false, outcome: 'written' } });
     expect(JSON.stringify(lastEvent().data)).not.toContain('what are we');

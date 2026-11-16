@@ -25,6 +25,7 @@ const ai = vi.hoisted(() => ({ parse: vi.fn(), moderate: vi.fn(async () => ({ re
 vi.mock('./openai', () => ({
   AI_MODEL: 'gpt-6-luna',
   REPLIES_MODEL: 'gpt-6.1-terra',
+  REPLIES_SERVICE_TIER: 'priority',
   AI_REASONING: { effort: 'none' },
   MODERATION_MODEL: 'omni-moderation-latest',
   getOpenAI: () => ({ responses: { parse: ai.parse }, moderations: { create: ai.moderate } }),
