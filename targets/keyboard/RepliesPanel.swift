@@ -212,7 +212,7 @@ final class RepliesPanel: UIView {
             self.flag.isHidden = false
             for (i, card) in self.cards.enumerated() {
                 card.isHidden = false
-                card.reveal(text: i < replies.count ? replies[i] : "", meaning: meanings.flatMap { i < $0.count ? $0[i] : nil }, delay: 0.12 * Double(i))
+                card.reveal(text: i < replies.count ? replies[i] : "", meaning: meanings.flatMap { i < $0.count ? $0[i] : nil }, delay: 0.07 * Double(i))
             }
             UIAccessibility.post(notification: .layoutChanged, argument: self.cards.first)
         }
@@ -428,7 +428,7 @@ private final class ReplyCard: UIControl {
         isEnabled = !text.isEmpty
         let reduce = UIAccessibility.isReduceMotionEnabled
         label.transform = reduce ? .identity : CGAffineTransform(translationX: 0, y: 6)
-        UIView.animate(withDuration: reduce ? 0 : 0.28, delay: reduce ? 0 : delay, options: [.curveEaseOut]) {
+        UIView.animate(withDuration: reduce ? 0 : 0.22, delay: reduce ? 0 : delay, options: [.curveEaseOut]) {
             self.shimmer.alpha = 0
             self.label.alpha = 1
             self.meaningLabel.alpha = 1

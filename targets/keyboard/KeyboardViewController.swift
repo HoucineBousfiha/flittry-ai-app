@@ -1,7 +1,10 @@
 import UIKit
 
-/// The input view. No key click sound: Flittry gives haptic feedback only.
-final class FlittryInputView: UIInputView {}
+/// The input view. It lets the keys play the iPhone's own click, which iOS only plays when the
+/// user turned keyboard sounds on (and the keyboard has Full Access), like Apple's keyboard.
+final class FlittryInputView: UIInputView, UIInputViewAudioFeedback {
+    var enableInputClicksWhenVisible: Bool { true }
+}
 
 /// Entry point of the Flittry keyboard extension (NSExtensionPrincipalClass in Info.plist).
 /// Typing only for now: the AI panel and moods come later (M5).
@@ -13,6 +16,10 @@ final class KeyboardViewController: UIInputViewController {
     private var clipboardTimer: Timer?
     /// The last key typed was a space (for "double space types a period").
     private var lastWasSpace = false
+    /// The theme last given to the keys: they're only repainted when it changes.
+    private var isDarkTheme: Bool?
+    /// Suggestions are worked out once per burst of changes, right after the key press.
+    private var suggestionsQueued = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -55,6 +62,14 @@ final class KeyboardViewController: UIInputViewController {
         clipboardTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             self?.keyboardView.checkClipboard()
         }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // iOS's edge gestures (Control Center, going Home) hold touches near the screen's edges back
+        // for a moment, so the side keys (q, a, p, l) and the bottom row felt late or missed a fast
+        // tap. Apple's keyboard isn't held back, and neither is Flittry's.
+        view.window?.gestureRecognizers?.forEach { $0.delaysTouchesBegan = false }
     }
 
     override func didReceiveMemoryWarning() {
@@ -103,11 +118,30 @@ final class KeyboardViewController: UIInputViewController {
         case (_, .light): dark = false
         default: dark = traitCollection.userInterfaceStyle == .dark
         }
-        keyboardView.theme = dark ? .dark : .light
+        // Every key is repainted when the theme is set: only when it really changes (this runs on
+        // every key typed).
+        if isDarkTheme != dark {
+            isDarkTheme = dark
+            keyboardView.theme = dark ? .dark : .light
+        }
         keyboardView.returnTitle = Self.returnTitle(for: proxy.returnKeyType ?? .default)
         keyboardView.returnSymbol = Self.returnSymbol(for: proxy.returnKeyType ?? .default)
+        // Capitals at once (the next key typed needs them).
         keyboardView.setAutoShift(shouldCapitalize())
-        updateSuggestions()
+        scheduleSuggestions()
+    }
+
+    /// Apple's spell checker takes a few milliseconds: it runs just after the key press is done
+    /// (the letter is already in), once for a burst of changes (a key typed also sends
+    /// `textDidChange`), so typing never waits on it.
+    private func scheduleSuggestions() {
+        guard !suggestionsQueued else { return }
+        suggestionsQueued = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.suggestionsQueued = false
+            self.updateSuggestions()
+        }
     }
 
     /// Suggestions for the word before the cursor, unless the text field turns spell checking off

@@ -170,6 +170,9 @@ final class KeyboardView: UIView {
 
     /// Which key each finger is on.
     private var touchKeys: [ObjectIdentifier: Int] = [:]
+    /// The order the fingers landed in (typing with two thumbs: the earlier key is typed first).
+    private var touchOrder: [ObjectIdentifier: Int] = [:]
+    private var touchCounter = 0
     private var deleteTimer: Timer?
     private var deleteCount = 0
     private var accentTimer: Timer?
@@ -374,6 +377,8 @@ final class KeyboardView: UIView {
             let copied = self.hasFullAccess && board.hasStrings
                 ? board.string?.trimmingCharacters(in: .whitespacesAndNewlines) : nil
             self.usedClipboard = board.changeCount
+            // Replies come next: the connection to the server is opened now, so they start sooner.
+            RepliesClient.warmUp(apiUrl: self.sharedSettings?.apiUrl, hasFullAccess: self.hasFullAccess)
             self.pasteBar.message = (copied?.isEmpty == false ? copied : nil) ?? self.strings.demoMessage
             self.pasteBar.canPaste = false
             if self.showingTranslate { self.refreshTranslate() }
@@ -928,6 +933,8 @@ final class KeyboardView: UIView {
         touchKeys.values.forEach { if $0 < keyViews.count { keyViews[$0].isPressed = false } }
         touchKeys.removeAll()
         haptics.impactOccurred(intensity: 0.6)
+        // An AI tool comes next: open the connection to the server now.
+        RepliesClient.warmUp(apiUrl: sharedSettings?.apiUrl, hasFullAccess: hasFullAccess)
         optionsPanel.open(from: pasteBar.optionsCenter(in: optionsPanel))
         pasteBar.optionsOpen = true
     }
@@ -984,10 +991,12 @@ final class KeyboardView: UIView {
     }
 
     private func rebuild() {
-        keyViews.forEach { $0.removeFromSuperview() }
         keys = rows().flatMap { $0 }
-        keyViews = keys.map { _ in KeyView() }
-        keyViews.forEach { addSubview($0); $0.isHidden = mode == .emoji }
+        // The keys are reused: switching language, page or shift relabels them instead of making
+        // ~35 new views each time, so the switch is instant.
+        while keyViews.count > keys.count { keyViews.removeLast().removeFromSuperview() }
+        while keyViews.count < keys.count { keyViews.append(KeyView()) }
+        keyViews.forEach { addSubview($0); $0.reset(); $0.isHidden = mode == .emoji }
         // Above the keys: the emoji search, the blur, the space bar again, the mood bar and its
         // name, the emoji keyboard (covers everything), then the popups.
         [pasteBar, suggestionBar, searchResults, languageResults, searchBar, blur, moodBar, moodName, emojiPanel, repliesPanel, translatePanel, textToolPanel, moodsPanel, settingsPanel, consentPanel, optionsPanel, popup, accentsView, toast].forEach { addSubview($0) }
@@ -1001,6 +1010,7 @@ final class KeyboardView: UIView {
         keyViews.forEach { $0.isHidden = $0.isHidden || keysCovered }
         if let space = keys.firstIndex(of: .space) { insertSubview(keyViews[space], aboveSubview: blur) }
         touchKeys.removeAll()
+        touchOrder.removeAll()
         stopDeleteRepeat()
         cancelAccents()
         if moodMode { stopMoodMode() }
@@ -1232,7 +1242,10 @@ final class KeyboardView: UIView {
             let point = touch.location(in: self)
             guard let i = keyIndex(at: point) else { continue }
             let id = ObjectIdentifier(touch)
+            commitHeldKeys()
             touchKeys[id] = i
+            touchCounter += 1
+            touchOrder[id] = touchCounter
             // Mood slider on the space bar (not while typing an emoji search).
             if keys[i] == .space, spaceTouch == nil, mode == .typing {
                 spaceTouch = id
@@ -1264,8 +1277,11 @@ final class KeyboardView: UIView {
                 continue
             }
             // A finger sliding over the letters moves to the key under it, as on Apple's keyboard.
+            // Only once the finger is well inside the other key: a tap that drifts a little across
+            // the edge (a rolling fingertip) still types the key it landed on.
             guard let current = touchKeys[id], case .character = keys[current],
-                  let next = keyIndex(at: point), next != current, case .character = keys[next] else { continue }
+                  let next = keyIndex(at: point), next != current, case .character = keys[next],
+                  isWellInside(point, next) else { continue }
             if id == accentTouch { cancelAccents() }
             release(current, commit: false)
             touchKeys[id] = next
@@ -1287,7 +1303,41 @@ final class KeyboardView: UIView {
             }
             if id == accentTouch { cancelAccents() }
             if let i = touchKeys.removeValue(forKey: id) { release(i, commit: !wasSliding) }
+            touchOrder.removeValue(forKey: id)
         }
+    }
+
+    /// Typing fast with two thumbs, a finger lands while the other is still on a letter or the
+    /// space bar. Like Apple's keyboard, the earlier key is typed right now, so the letters never
+    /// come out swapped ("teh") whichever finger lifts first. Not while a held key does something
+    /// else (picking an accent, sliding between moods); shift and delete act when pressed.
+    private func commitHeldKeys() {
+        let held = touchKeys.sorted { (touchOrder[$0.key] ?? 0) < (touchOrder[$1.key] ?? 0) }
+        for (id, i) in held where i < keys.count {
+            switch keys[i] {
+            case .character:
+                if id == accentTouch {
+                    guard accentsView.isHidden else { continue }
+                    cancelAccents()
+                }
+            case .space:
+                if id == spaceTouch {
+                    guard !moodMode else { continue }
+                    _ = endSpaceTouch(id)
+                }
+            default:
+                continue
+            }
+            touchKeys.removeValue(forKey: id)
+            touchOrder.removeValue(forKey: id)
+            release(i, commit: true)
+        }
+    }
+
+    /// The point is clearly on this key (not just past its edge).
+    private func isWellInside(_ point: CGPoint, _ i: Int) -> Bool {
+        let frame = keyViews[i].restingFrame
+        return frame.insetBy(dx: frame.width * 0.2, dy: frame.height * 0.15).contains(point)
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -1296,6 +1346,7 @@ final class KeyboardView: UIView {
             _ = endSpaceTouch(id)
             if id == accentTouch { cancelAccents() }
             if let i = touchKeys.removeValue(forKey: id) { release(i, commit: false) }
+            touchOrder.removeValue(forKey: id)
         }
     }
 
@@ -1305,6 +1356,11 @@ final class KeyboardView: UIView {
         keyViews[i].isPressed = true
         if feedback {
             haptics.impactOccurred(intensity: 0.5)
+            // Ready for the next key, so the next tap's feedback isn't late.
+            haptics.prepare()
+            // The iPhone's own key click, only when the user has it on (Settings → Sounds &
+            // Haptics → Keyboard Feedback → Sound), like Apple's keyboard.
+            UIDevice.current.playInputClick()
         }
         switch kind {
         case .character:
@@ -1651,6 +1707,8 @@ final class KeyboardView: UIView {
             self?.spaceFlash = nil
             self?.applyTheme()
         }
+        // Capitals and suggestions follow the new language at once.
+        delegate?.keyboardViewSettingsChanged(self)
     }
 
     private func setPage(_ next: KeyboardPage) {
@@ -1700,7 +1758,8 @@ final class KeyView: UIView {
         didSet {
             guard isPressed != oldValue else { return }
             paint()
-            springPress(isPressed)
+            // Down at once, back up quickly without a wobble: a key should feel firm.
+            springPress(isPressed, settle: true)
         }
     }
     /// The space bar while choosing a mood: outlined and glowing in the accent color.
@@ -1731,6 +1790,18 @@ final class KeyView: UIView {
         moodLabel.lineBreakMode = .byTruncatingTail
         moodLabel.isHidden = true
         [moodLabel, label, icon, arrow].forEach { addSubview($0) }
+    }
+
+    /// Back to a plain key before it's reused for another letter (see `rebuild`).
+    func reset() {
+        if isPressed { isPressed = false }
+        if isActive { isActive = false }
+        layer.removeAllAnimations()
+        transform = .identity
+        alpha = 1
+        moodLabel.isHidden = true
+        moodLabel.text = nil
+        accessibilityValue = nil
     }
 
     /// Sets the mood name in the middle of the key (nil hides it). Animated: a quick cross-fade.

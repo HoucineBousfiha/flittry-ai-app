@@ -1,7 +1,7 @@
 import { newestAiConsent } from '@/lib/aiDisclosure';
 import { GENDERS } from '@/lib/answerOptions';
 import { requireUser } from '@/server/auth';
-import { ApiError, readBody, route } from '@/server/http';
+import { afterResponse, ApiError, readBody, route } from '@/server/http';
 import { inngest } from '@/server/inngest/client';
 import { textToolUsed } from '@/server/inngest/events';
 import { deviceOf, requirePlan } from '@/server/plan';
@@ -44,7 +44,7 @@ export const POST = route('/api/text-tools', async (request) => {
     // The keyboard's gender when it sent one (the app's latest), else the saved one.
     const saved = GENDERS.find((g) => g === user.gender) ?? null;
     const result = await runTextTool({ ...input, gender: input.gender !== undefined ? input.gender : saved, isAdult: user.isAdult, voice });
-    await record('written');
+    await afterResponse(() => record('written'));
     return Response.json(result);
   } catch (error) {
     await record(error instanceof ApiError ? error.code : 'error');

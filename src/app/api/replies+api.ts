@@ -1,6 +1,6 @@
 import { newestAiConsent } from '@/lib/aiDisclosure';
 import { requireUser } from '@/server/auth';
-import { ApiError, readBody, route } from '@/server/http';
+import { afterResponse, ApiError, readBody, route } from '@/server/http';
 import { inngest } from '@/server/inngest/client';
 import { repliesWritten } from '@/server/inngest/events';
 import { deviceOf, requirePlan } from '@/server/plan';
@@ -30,11 +30,21 @@ export const POST = route('/api/replies', async (request) => {
   assertAiConsent({ aiConsent: newestAiConsent(user.aiConsent, input.aiConsent) });
   // The user's own mood (saved, or the creator's draft): its note is moderated first. Its 18+ rules
   // come from the profile, not its face, so the Sassy gate is only for Flittry's own Sassy.
-  const found = input.customMoodId ? await savedVoice(user.id, input.customMoodId) : input.customMood ? voiceFromDraft(input.customMood) : null;
-  const voice = found ? await withSafeNote(found, user.isAdult) : null;
-  if (!voice) assertMoodAllowed(input.mood, user.isAdult);
+  // The mood and the plan are looked up at the same time (the user is waiting); their refusals
+  // still come in the same order as before: the mood first, then the plan.
   const device = deviceOf(request);
-  const { day, freeLeft } = await requirePlan(user, input.customMoodId || input.customMood ? 'plus' : 'reply', device);
+  const [voiceCheck, planCheck] = await Promise.allSettled([
+    (async () => {
+      const found = input.customMoodId ? await savedVoice(user.id, input.customMoodId) : input.customMood ? voiceFromDraft(input.customMood) : null;
+      return found ? await withSafeNote(found, user.isAdult) : null;
+    })(),
+    requirePlan(user, input.customMoodId || input.customMood ? 'plus' : 'reply', device),
+  ]);
+  if (voiceCheck.status === 'rejected') throw voiceCheck.reason;
+  const voice = voiceCheck.value;
+  if (!voice) assertMoodAllowed(input.mood, user.isAdult);
+  if (planCheck.status === 'rejected') throw planCheck.reason;
+  const { day, freeLeft } = planCheck.value;
   Sentry.setUser({ id: user.id });
 
   const started = Date.now();
@@ -44,7 +54,8 @@ export const POST = route('/api/replies', async (request) => {
       .catch((error) => Sentry.captureException(error));
   try {
     const result = await writeReplies(input, user, { voice });
-    await record('written');
+    // Recorded once the replies are on their way: the keyboard doesn't wait for the record.
+    await afterResponse(() => record('written'));
     // Only the replies: the model's read of the situation stays on the server.
     // `left`: free replies left today (free plan only), so the keyboard and the app can say so.
     return Response.json({ replies: result.replies, ...(result.meanings ? { meanings: result.meanings } : {}), ...(freeLeft !== null ? { left: freeLeft } : {}) });

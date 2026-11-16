@@ -154,12 +154,17 @@ final class SoftButton: UIButton {
 }
 
 extension UIView {
-    /// Down at once, back up with a small spring. Off with Reduce Motion.
-    func springPress(_ down: Bool, scale: CGFloat = 0.95) {
+    /// Down at once, back up with a small spring (`settle`: quickly, without the spring, for the
+    /// keys). Off with Reduce Motion.
+    func springPress(_ down: Bool, scale: CGFloat = 0.95, settle: Bool = false) {
         if UIAccessibility.isReduceMotionEnabled { return }
         if down {
             UIView.animate(withDuration: 0.07, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
                 self.transform = CGAffineTransform(scaleX: scale, y: scale)
+            }
+        } else if settle {
+            UIView.animate(withDuration: 0.12, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseOut]) {
+                self.transform = .identity
             }
         } else {
             UIView.animate(withDuration: 0.32, delay: 0, usingSpringWithDamping: 0.5, initialSpringVelocity: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {

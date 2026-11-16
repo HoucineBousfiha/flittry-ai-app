@@ -437,6 +437,9 @@ async function write(input: RepliesInput, profile: ReplyProfile, model: string, 
         // Flittry never keeps what users write, and asks OpenAI not to either.
         store: false,
         instructions: SYSTEM_PROMPT,
+        // The same key on every call keeps the (never changing) system prompt in OpenAI's cache,
+        // so the replies start sooner. It changes nothing in what the model writes.
+        prompt_cache_key: 'flittry-replies',
         input: repliesPromptInput(input, profile, voice),
         max_output_tokens: 500,
         text: { format: zodTextFormat(repliesOutput, 'flittry_replies') },
