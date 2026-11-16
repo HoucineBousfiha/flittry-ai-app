@@ -139,7 +139,10 @@ enum ReportSender {
         let event: [String: Any] = [
             "event_id": eventId,
             "timestamp": now.timeIntervalSince1970,
-            "platform": "cocoa",
+            // "other", not "cocoa": Sentry fills in the sender's IP address for "cocoa" events that
+            // don't carry one. Flittry never sends or keeps it (privacy policy; security review).
+            "platform": "other",
+            "user": ["ip_address": NSNull()],
             "level": "info",
             "environment": environment ?? "production",
             "contexts": ["feedback": ["message": message, "source": "flittry-keyboard", "url": "flittry://\(screen)"]],

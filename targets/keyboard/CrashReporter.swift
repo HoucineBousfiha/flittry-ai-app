@@ -92,7 +92,8 @@ enum CrashReporter {
     }
 
     /// iOS says the keyboard uses a lot of memory: recorded with how much, at most once a day.
-    static func memoryWarning(dsn: String?, environment: String?, enabled: Bool, hasFullAccess: Bool) {
+    /// `screen`: what the keyboard was showing; `freed`: what it let go of (to find what fills memory).
+    static func memoryWarning(dsn: String?, environment: String?, enabled: Bool, hasFullAccess: Bool, screen: String = "?", freed: [String] = []) {
         guard enabled, hasFullAccess, let dsn else { return }
         let key = "flittry.lastMemoryWarningReport"
         let last = UserDefaults.standard.double(forKey: key)
@@ -100,7 +101,7 @@ enum CrashReporter {
         guard now - last > 86_400 else { return }
         UserDefaults.standard.set(now, forKey: key)
         let mb = footprintMB() ?? -1
-        var event = baseEvent(level: "warning", environment: environment, extra: ["memory_mb": mb], exception: nil)
+        var event = baseEvent(level: "warning", environment: environment, extra: ["memory_mb": mb, "screen": screen, "freed": freed.joined(separator: ",")], exception: nil)
         event["message"] = ["formatted": "Keyboard memory warning (\(mb) MB)"]
         ReportSender.sendEvent(event, dsn: dsn) { _ in }
     }
@@ -112,7 +113,10 @@ enum CrashReporter {
         var event: [String: Any] = [
             "event_id": UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased(),
             "timestamp": Date().timeIntervalSince1970,
-            "platform": "cocoa",
+            // "other", not "cocoa": Sentry fills in the sender's IP address for "cocoa" events that
+            // don't carry one. Flittry never sends or keeps it (privacy policy; security review).
+            "platform": "other",
+            "user": ["ip_address": NSNull()],
             "level": level,
             "logger": "flittry-keyboard",
             "environment": environment ?? "production",

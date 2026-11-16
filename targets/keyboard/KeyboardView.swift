@@ -810,6 +810,35 @@ final class KeyboardView: UIView {
         ].joined(separator: "|")
     }
 
+    /// What the keyboard is showing, for memory reports ("typing", "emoji", "replies"…).
+    var screenName: String {
+        if mode == .emoji || mode == .emojiSearch { return mode == .emoji ? "emoji" : "emoji_search" }
+        if showingReplies { return "replies" }
+        if showingTranslate { return "translate" }
+        if showingTextTool { return "text_tool" }
+        if showingMoods { return "moods" }
+        if showingSettings { return "settings" }
+        return mode == .languageSearch ? "language_search" : "typing"
+    }
+
+    /// iOS is short of memory: frees what can be rebuilt later (the emoji list unless the emoji
+    /// keyboard is open, the replies kept per mood). Returns what was freed, for the report.
+    @discardableResult
+    func releaseMemory() -> [String] {
+        var freed: [String] = []
+        if mode != .emoji, mode != .emojiSearch, EmojiData.shared.isLoaded {
+            // The panel's copy too, or nothing would actually be freed.
+            emojiPanel.clear()
+            EmojiData.shared.unload()
+            freed.append("emoji_list")
+        }
+        if !showingReplies {
+            forgetReplies()
+            freed.append("reply_memory")
+        }
+        return freed
+    }
+
     /// Forgets the replies kept for the message (the keyboard is going away).
     func forgetReplies() {
         replyMemory.removeAll()

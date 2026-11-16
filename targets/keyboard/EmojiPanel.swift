@@ -105,6 +105,12 @@ final class EmojiPanelView: UIView {
         EmojiData.shared.load { [weak self] in self?.reload() }
     }
 
+    /// Lets go of its copy of the list (memory warning, panel hidden); `prepare` loads it again.
+    func clear() {
+        sections = []
+        grid.reloadData()
+    }
+
     private func reload() {
         let data = EmojiData.shared
         let recents = data.recents.compactMap { emoji in data.item(for: emoji).map { EmojiItem(emoji: emoji, names: $0.names, search: $0.search, tones: []) } }
