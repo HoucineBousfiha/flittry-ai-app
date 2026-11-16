@@ -1,6 +1,31 @@
 import { PLUS_ENTITLEMENT } from '../lib/plans';
 
 import { serverEnv } from './env';
+import { isProduction } from './runtime';
+
+/** A subscription as RevenueCat's API returns it (the fields Flittry reads). */
+type Subscription = {
+  gives_access: boolean;
+  status: string;
+  product_id: string;
+  current_period_ends_at: number | null;
+  auto_renewal_status?: string;
+  store?: string;
+  environment?: string;
+};
+
+/**
+ * Whether a subscription may give Plus here. Production trusts only real store purchases: a sandbox
+ * purchase (TestFlight, local testing) needs `REVENUECAT_ALLOW_SANDBOX=true`, and RevenueCat's Test
+ * Store (free) needs `REVENUECAT_ALLOW_TEST_STORE=true`. Without this, anyone holding a Test Store
+ * key could "buy" Plus for free on their own Flittry account.
+ */
+export function trustedSubscription(sub: Pick<Subscription, 'store' | 'environment'>, env = serverEnv()) {
+  // The Test Store's "purchases" are free: never Plus on the live server, whatever the setting.
+  if (sub.store === 'test_store') return env.REVENUECAT_ALLOW_TEST_STORE === 'true' && !isProduction();
+  if (sub.environment !== 'production') return env.REVENUECAT_ALLOW_SANDBOX === 'true';
+  return true;
+}
 
 /** What RevenueCat says about one customer's Flittry Plus. */
 export type PlusState = {
@@ -61,23 +86,29 @@ export async function fetchPlus(userId: string): Promise<PlusState> {
   const plus = (entitlements.body.items as { entitlement_id: string; expires_at: number | null }[]).find((e) => e.entitlement_id === plusId);
   if (!plus) return NONE;
 
+  // The subscriptions behind it: Plus only from a store and environment Flittry trusts
+  // (`trustedSubscription`). A Plus granted by hand in RevenueCat (promotional) has no subscription
+  // and stays valid.
+  const subs = await get(`/customers/${customer}/subscriptions?limit=20`);
+  if (subs.status !== 200) throw new Error(`RevenueCat subscriptions: ${subs.status}`);
+  const giving = ((subs.body?.items as Subscription[] | undefined) ?? []).filter((s) => s.gives_access);
+  const trusted = giving.filter((s) => trustedSubscription(s));
+  if (giving.length > 0 && trusted.length === 0) return NONE;
+  const current = trusted.sort((a, b) => (b.current_period_ends_at ?? 0) - (a.current_period_ends_at ?? 0))[0];
+
   // Which plan, and whether it's the trial: best effort (Plus is known either way).
   let productId: string | null = null;
   let status = 'active';
   let willRenew: boolean | null = null;
-  try {
-    const subs = await get(`/customers/${customer}/subscriptions?limit=20`);
-    const current = (subs.body?.items as { gives_access: boolean; status: string; product_id: string; current_period_ends_at: number | null; auto_renewal_status?: string }[] | undefined)
-      ?.filter((s) => s.gives_access)
-      .sort((a, b) => (b.current_period_ends_at ?? 0) - (a.current_period_ends_at ?? 0))[0];
-    if (current) {
-      status = current.status;
-      willRenew = current.auto_renewal_status ? current.auto_renewal_status === 'will_renew' || current.auto_renewal_status === 'will_change_product' : null;
+  if (current) {
+    status = current.status;
+    willRenew = current.auto_renewal_status ? current.auto_renewal_status === 'will_renew' || current.auto_renewal_status === 'will_change_product' : null;
+    try {
       const product = await get(`/products/${encodeURIComponent(current.product_id)}`);
       productId = product.body?.store_identifier ?? null;
+    } catch {
+      // Unknown plan: still Plus.
     }
-  } catch {
-    // Unknown plan: still Plus.
   }
   return { active: true, expiresAt: plus.expires_at ?? null, productId, status, willRenew };
 }

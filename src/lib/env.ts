@@ -19,7 +19,9 @@ export const env = {
   /** Clerk (sign-in). Empty until set in `.env`: the app then works as a guest only. */
   clerkPublishableKey: process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '',
   /** Sign in with Apple: on only when the build has the capability (see app.config.js). */
-  appleSignIn: process.env.EXPO_PUBLIC_APPLE_SIGN_IN === 'true',
+  // On unless explicitly 'false': the App Store requires Sign in with Apple next to Google sign-in
+  // (guideline 4.8), so a build that forgot the setting can't ship Google alone (security review).
+  appleSignIn: process.env.EXPO_PUBLIC_APPLE_SIGN_IN !== 'false',
   /**
    * The Flittry website (`website/`), home of the legal and help pages the app links to
    * (`src/lib/links.ts`). Defaults to https://flittry.com (bought 2026-11-16, on Cloudflare).

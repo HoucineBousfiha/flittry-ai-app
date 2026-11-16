@@ -4,18 +4,25 @@ import { sql } from 'drizzle-orm';
 
 import { getDb } from './db';
 import { ApiError } from './http';
+import { isProduction } from './runtime';
 import { guestCreations } from './schema';
 
 /** New guests a network address may create a day: plenty for a family or a school on one Wi-Fi. */
 export const GUESTS_PER_ADDRESS_PER_DAY = 10;
 
 /**
- * The caller's network address, as the host in front of the API passes it (Cloudflare, then the
- * usual proxy headers). Null when there's none (local development, tests): no limit then.
+ * The caller's network address. On the live server only what the host sets and a caller can't
+ * fake (security review, 2026-11-16): Cloudflare's `CF-Connecting-IP` (EAS Hosting runs on
+ * Cloudflare), else the last `X-Forwarded-For` entry, the one the nearest proxy added (the first
+ * entries are whatever the caller sent). Elsewhere (local development, tests) the usual headers.
+ * Null when there's none: no limit then.
  */
-export function clientAddress(request: Request): string | null {
-  const forwarded = request.headers.get('cf-connecting-ip') ?? request.headers.get('x-forwarded-for')?.split(',')[0] ?? request.headers.get('x-real-ip');
-  const address = forwarded?.trim();
+export function clientAddress(request: Request, production = isProduction()): string | null {
+  const cloudflare = request.headers.get('cf-connecting-ip')?.trim();
+  if (cloudflare) return cloudflare;
+  const forwarded = request.headers.get('x-forwarded-for')?.split(',').map((part) => part.trim()).filter(Boolean) ?? [];
+  if (production) return forwarded.at(-1) ?? null;
+  const address = (forwarded[0] ?? request.headers.get('x-real-ip'))?.trim();
   return address ? address : null;
 }
 

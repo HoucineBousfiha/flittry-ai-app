@@ -16,7 +16,7 @@ Your `.env` is not uploaded to the build servers, so everything the app reads at
 npx eas-cli@latest env:set --name EXPO_PUBLIC_API_URL --value https://<your-eas-hosting-address> --environment production --visibility plaintext
 ```
 
-- **Plain text** (the app's public settings, safe in the app): `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_WEBSITE_URL`, `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` (the live key, `pk_live_…`), `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY` (the App Store key, not the Test Store one), `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_POSTHOG_HOST`, `EXPO_PUBLIC_IMAGEKIT_URL_ENDPOINT`, `EXPO_PUBLIC_SUPPORT_EMAIL`, `EXPO_PUBLIC_PRIVACY_EMAIL`, `EXPO_PUBLIC_APP_ATTEST=1`, `EXPO_PUBLIC_APPLE_SIGN_IN` (if used), and `EXPO_PUBLIC_APP_STORE_URL` once the App Store page exists.
+- **Plain text** (the app's public settings, safe in the app): `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_WEBSITE_URL`, `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` (the live key, `pk_live_…`), `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY` (the App Store key, not the Test Store one), `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_POSTHOG_HOST`, `EXPO_PUBLIC_IMAGEKIT_URL_ENDPOINT`, `EXPO_PUBLIC_SUPPORT_EMAIL`, `EXPO_PUBLIC_PRIVACY_EMAIL`, `EXPO_PUBLIC_APP_ATTEST=1`, `EXPO_PUBLIC_APPLE_SIGN_IN=true` (required: the App Store wants Sign in with Apple next to Google; it's on unless set to `false`), and `EXPO_PUBLIC_APP_STORE_URL` once the App Store page exists.
 - **Sensitive** (readable by the build, hidden in logs): `SENTRY_AUTH_TOKEN`, so release builds upload source maps and dSYMs and Sentry's crash reports stay readable. Never with the `EXPO_PUBLIC_` prefix.
 
   ```bash
