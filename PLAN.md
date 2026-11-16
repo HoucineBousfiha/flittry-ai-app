@@ -60,7 +60,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 - [x] "You're all set" no longer says the trial has started (it starts on the paywall): "Your 7 free days are ready, with full access to Flittry Plus." (Houcine, 2026-11-15; EN/FR/AR)
 - [x] Terms of use and Privacy policy URLs for the paywall links (the website's pages, in the app language)
 - [x] Paywall button: keep both, "Try for $0.00" on the two screens before and "Start free trial" on the paywall (Houcine, 2026-11-15)
-- [ ] Mood names in French (Tendre, Espiègle, Rebelle, Cool, Confiant) and Arabic (لطيف, مرح, جريء, هادئ, واثق): keep them, or use the English names as brand names? (`moods` in `src/i18n/fr.ts` and `ar.ts`)
+- [x] Mood names in French (Tendre, Espiègle, Rebelle, Cool, Confiant) and Arabic (لطيف, مرح, جريء, هادئ, واثق): kept as they are (Houcine, 2026-11-16)
 - [ ] Native-speaker read of the French and Arabic text before TestFlight
 - [x] Inngest exception for the AI the user watches (replies, Translate, text tools, the custom-mood check: the route calls the AI, a run records it): agreed by Houcine, 2026-11-15 (`AGENTS.md`)
 - [x] Replies fair-use cap now that they use Terra: **50/day** (Houcine, 2026-11-15)
@@ -597,3 +597,4 @@ A static site, separate from the app: Astro + React, the hero drawn with Three.j
 - 2026-11-16 — Plan synced with what's built (Houcine): keyboard feel ticked (Houcine: solid) with the priority-processing result, Translate shown as "+20 languages", a new decision on how languages are named, and the website section brought up to date (link preview cards, scroll animations, image protection, tools with 3D icons, plans table = paywall, nav App Store button with "Soon", no Darija named).
 - 2026-11-16 — Keyboard keeps each mood's replies for the pasted message in memory: switching back to a mood shows them instantly, no server call or free reply; cleared on a new message and when the keyboard closes.
 - 2026-11-16 — "Selected" and "asleep" mascot images dropped (Houcine): not used.
+- 2026-11-16 — Mood names: the French and Arabic names stay as they are (Houcine); question closed.
