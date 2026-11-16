@@ -16,6 +16,14 @@ const schema = z.object({
   REVENUECAT_PROJECT_ID: optional,
   /** The Authorization header RevenueCat's webhook sends (Integrations → Webhooks). */
   REVENUECAT_WEBHOOK_AUTH: optional,
+  /**
+   * Which purchases count as Plus (security review, 2026-11-16). Off by default, so production only
+   * trusts real App Store purchases. `REVENUECAT_ALLOW_SANDBOX=true`: sandbox purchases too (local
+   * development and TestFlight; turn off at App Store launch). `REVENUECAT_ALLOW_TEST_STORE=true`:
+   * RevenueCat's Test Store (free "purchases"; development only, never in production).
+   */
+  REVENUECAT_ALLOW_SANDBOX: optional,
+  REVENUECAT_ALLOW_TEST_STORE: optional,
   /** Subscription emails (Resend): a sending key, and the sender on the verified flittry.com domain. */
   RESEND_API_KEY: optional,
   EMAIL_FROM: z.preprocess((value) => value || undefined, z.string().default('Flittry <hello@flittry.com>')),

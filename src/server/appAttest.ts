@@ -6,6 +6,7 @@ import { verifyAttestation } from 'node-app-attest';
 import { getDb } from './db';
 import { serverEnv } from './env';
 import { ApiError } from './http';
+import { isProduction } from './runtime';
 import { attestedDevices } from './schema';
 
 /**
@@ -63,7 +64,8 @@ export function checkAttestation(input: { keyId: string; attestation: string; ch
       keyId: input.keyId,
       bundleIdentifier: BUNDLE_ID,
       teamIdentifier: env.APPLE_TEAM_ID,
-      allowDevelopmentEnvironment: env.APP_ATTEST_ALLOW_DEV === 'true',
+      // Development builds' attestations only off the live server (never trusted in production).
+      allowDevelopmentEnvironment: env.APP_ATTEST_ALLOW_DEV === 'true' && !isProduction(),
     });
     return publicKey;
   } catch {

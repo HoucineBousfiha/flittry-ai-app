@@ -40,12 +40,23 @@ export function route(name: string, handler: (request: Request) => Promise<Respo
   });
 }
 
+/**
+ * The biggest request body any route accepts (the largest legitimate one, Apple's attestation, is
+ * ~20 KB). Bigger ones are refused before parsing (security review, 2026-11-16).
+ */
+export const MAX_BODY_BYTES = 64 * 1024;
+
 /** The request body, checked against `schema`. Field names are reported, never the values. */
 export async function readBody<T extends z.ZodType>(request: Request, schema: T): Promise<z.output<T>> {
+  const declared = Number(request.headers.get('content-length') ?? 0);
+  if (declared > MAX_BODY_BYTES) throw new ApiError(413, 'too_large', 'The request is too large.');
   let body: unknown;
   try {
-    body = await request.json();
-  } catch {
+    const text = await request.text();
+    if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) throw new ApiError(413, 'too_large', 'The request is too large.');
+    body = JSON.parse(text);
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
     throw new ApiError(400, 'invalid_json', 'The request body is not valid JSON.');
   }
   const result = schema.safeParse(body);
