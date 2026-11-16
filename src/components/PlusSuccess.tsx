@@ -232,18 +232,16 @@ function Deco({ name, px, size, style, phase }: { name: SuccessArt; px: number; 
   );
 }
 
-/** The short loading step before the reveal: the crown, a spinner and "Activating your Flittry Plus…". */
+/** The short loading step before the reveal: a spinner and "Activating your Flittry Plus…". */
 function Activating() {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
   const reduce = useReducedMotion();
-  const size = ob.s(120);
   return (
-    <Animated.View entering={reduce ? undefined : FadeIn.duration(200)} style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', gap: ob.s(18) }]} accessibilityLiveRegion="polite">
-      <Image source={{ uri: successArtUri('crown', 400) }} style={{ width: size, height: size * CROWN_RATIO }} contentFit="contain" cachePolicy="memory-disk" />
+    <Animated.View entering={reduce ? undefined : FadeIn.duration(200)} style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', gap: ob.s(12) }]} accessibilityLiveRegion="polite">
       {/* The art is purple in both appearances: the light "on primary" color. */}
-      <ActivityIndicator size="small" color={t.onPrimary} />
+      <ActivityIndicator size="large" color={t.onPrimary} />
       <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.s(16), color: t.onPrimary, textAlign: 'center' }}>{tr.paywall.successLoading}</Text>
     </Animated.View>
   );
