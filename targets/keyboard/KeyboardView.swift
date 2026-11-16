@@ -567,6 +567,7 @@ final class KeyboardView: UIView {
             SharedStore.saveEdits(writingLanguages: codes, settings: self.sharedSettings)
             self.updateLanguages()
         }
+        settingsPanel.onAutocorrect = { on in SharedStore.autocorrect = on }
         settingsPanel.onStyle = { [weak self] style in
             guard let self else { return }
             SharedStore.saveEdits(textingStyle: style, settings: self.sharedSettings)
@@ -670,6 +671,7 @@ final class KeyboardView: UIView {
                 appearance: SharedStore.appearance,
                 languages: SharedStore.writingLanguages(settings: sharedSettings) ?? languages.map(\.code),
                 style: SharedStore.textingStyle(settings: sharedSettings) ?? .standard,
+                autocorrect: SharedStore.autocorrect,
                 hasFullAccess: hasFullAccess,
                 strings: strings
             )

@@ -229,6 +229,13 @@ enum SharedStore {
         return settings?.textingStyle
     }
 
+    /// Auto-correct, from the keyboard's Settings panel: off by default (the fix is only suggested).
+    /// The keyboard's own storage, like the appearance.
+    static var autocorrect: Bool {
+        get { UserDefaults.standard.bool(forKey: "flittry.keyboardAutocorrect") }
+        set { UserDefaults.standard.set(newValue, forKey: "flittry.keyboardAutocorrect") }
+    }
+
     /// The keyboard's appearance picked in its Settings panel ("device", "light", "dark").
     static var appearance: String {
         get { UserDefaults.standard.string(forKey: appearanceKey) ?? "device" }

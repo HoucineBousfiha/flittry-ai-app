@@ -42,7 +42,8 @@ final class Suggester {
         }
         let range = NSRange(location: 0, length: (word as NSString).length)
         let unknown = checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0, wrap: false, language: language).location != NSNotFound
-        let misspelled = unknown && !ownWords.contains(word.lowercased())
+        // The user's own words and Darija / Arabizi (`LocalWords`) are never "fixed".
+        let misspelled = unknown && !ownWords.contains(word.lowercased()) && !LocalWords.isLocal(word)
         let fixes = misspelled ? Array((checker.guesses(forWordRange: range, in: word, language: language) ?? []).prefix(3)) : []
         // Completions only once a few letters are in: one or two letters suggest too much at random.
         let completions = word.count >= 2 ? Array((checker.completions(forPartialWordRange: range, in: word, language: language) ?? []).prefix(3)) : []

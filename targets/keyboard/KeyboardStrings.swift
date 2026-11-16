@@ -52,6 +52,10 @@ struct KeyboardStrings {
     let stylePairs: [[String]]
     let settingsLocalOnly: String
     let allSettingsInApp: String
+    /// Auto-correct in the Settings panel: the title, Off / On, and what it does.
+    let autocorrectTitle: String
+    let autocorrectModes: [String]
+    let autocorrectHint: String
     /// Emoji category titles, by id (see Emoji.json).
     let categories: [String: String]
     /// The flag in the replies header (also: long-press a reply).
@@ -204,6 +208,9 @@ struct KeyboardStrings {
         stylePairs: [["haha", "lol"], ["Emojis 😍", "No emojis"], ["Long", "Short"], ["Sweet", "Chaotic"]],
         settingsLocalOnly: "Without Full Access, these changes stay in the keyboard.",
         allSettingsInApp: "You’ll find all your settings in the Flittry app.",
+        autocorrectTitle: "Auto-correct",
+        autocorrectModes: ["Off", "On"],
+        autocorrectHint: "On: a misspelled word is fixed when you type a space. Delete right after to undo. Off: the fix is only suggested above the keys.",
         categories: [
             "recents": "Frequently Used",
             "people": "Smileys & People",
@@ -324,6 +331,9 @@ struct KeyboardStrings {
         stylePairs: [["haha", "mdr"], ["Emojis 😍", "Sans emojis"], ["Long", "Court"], ["Tendre", "Chaotique"]],
         settingsLocalOnly: "Sans l’Accès complet, ces changements restent dans le clavier.",
         allSettingsInApp: "Tous tes réglages sont dans l’app Flittry.",
+        autocorrectTitle: "Correction auto",
+        autocorrectModes: ["Désactivée", "Activée"],
+        autocorrectHint: "Activée : un mot mal écrit est corrigé quand tu tapes une espace. Efface juste après pour annuler. Désactivée : la correction est seulement proposée au-dessus des touches.",
         categories: [
             "recents": "Fréquemment utilisés",
             "people": "Émoticônes et personnes",
@@ -444,6 +454,9 @@ struct KeyboardStrings {
         stylePairs: [["هههه", "لول"], ["إيموجي 😍", "بدون إيموجي"], ["طويل", "قصير"], ["لطيف", "فوضوي"]],
         settingsLocalOnly: "دون «السماح بالوصول الكامل»، تبقى هذه التغييرات في لوحة المفاتيح.",
         allSettingsInApp: "تجد كل إعداداتك في تطبيق Flittry.",
+        autocorrectTitle: "التصحيح التلقائي",
+        autocorrectModes: ["متوقف", "مفعّل"],
+        autocorrectHint: "مفعّل: تُصحَّح الكلمة الخاطئة عند كتابة مسافة. احذف بعدها مباشرة للتراجع. متوقف: يُقترح التصحيح فقط فوق المفاتيح.",
         categories: [
             "recents": "الأكثر استخدامًا",
             "people": "الوجوه والأشخاص",
