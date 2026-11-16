@@ -12,7 +12,7 @@ export const en = {
   city: 'Casablanca',
   legalUpdated: 'November 15, 2026',
   nav: { how: 'How it works', moods: 'Moods', plans: 'Plans', about: 'About', support: 'Support', main: 'Main', home: 'Flittry, home', menu: 'Menu', theme: 'Switch between light and dark', skip: 'Skip to content', language: 'Language' },
-  store: { get: 'Get Flittry for iPhone', see: 'See how Flittry works' },
+  store: { get: 'Get Flittry for iPhone', see: 'See how Flittry works', short: 'Get Flittry', soon: 'Soon', soonA11y: 'Get Flittry, coming soon to the App Store' },
   footer: {
     tagline: 'Your mood. Your words. Your Flittry.',
     product: 'Flittry',

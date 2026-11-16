@@ -14,7 +14,7 @@ export const fr: Dict = {
   city: 'Casablanca',
   legalUpdated: '15 novembre 2026',
   nav: { how: 'Comment ça marche', moods: 'Humeurs', plans: 'Offres', about: 'À propos', support: 'Aide', main: 'Principal', home: 'Flittry, accueil', menu: 'Menu', theme: 'Passer du mode clair au mode sombre', skip: 'Aller au contenu', language: 'Langue' },
-  store: { get: 'Télécharger Flittry pour iPhone', see: 'Voir comment ça marche' },
+  store: { get: 'Télécharger Flittry pour iPhone', see: 'Voir comment ça marche', short: 'Obtenir Flittry', soon: 'Bientôt', soonA11y: 'Obtenir Flittry, bientôt sur l’App Store' },
   footer: {
     tagline: 'Ton humeur. Tes mots. Ton Flittry.',
     product: 'Flittry',

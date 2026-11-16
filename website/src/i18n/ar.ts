@@ -14,7 +14,7 @@ export const ar: Dict = {
   city: 'الدار البيضاء',
   legalUpdated: '15 نوفمبر 2026',
   nav: { how: 'كيف يعمل', moods: 'الأمزجة', plans: 'الخطط', about: 'من نحن', support: 'المساعدة', main: 'الرئيسية', home: 'Flittry، الصفحة الرئيسية', menu: 'القائمة', theme: 'التبديل بين الوضع الفاتح والداكن', skip: 'انتقل إلى المحتوى', language: 'اللغة' },
-  store: { get: 'حمّل Flittry على iPhone', see: 'شاهد كيف يعمل Flittry' },
+  store: { get: 'حمّل Flittry على iPhone', see: 'شاهد كيف يعمل Flittry', short: 'حمّل Flittry', soon: 'قريبًا', soonA11y: 'حمّل Flittry، قريبًا على App Store' },
   footer: {
     tagline: 'مزاجك. كلماتك. Flittry الخاص بك.',
     product: 'Flittry',

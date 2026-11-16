@@ -252,6 +252,23 @@ button {
   padding: 0 18px;
   font-size: 0.9375rem;
 }
+.key--store {
+  gap: 8px;
+}
+.key__icon {
+  flex: none;
+}
+/* "Soon" until the App Store link exists (SITE.appStoreUrl). */
+.key__soon {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--violet-deep);
+  background: rgba(255, 255, 255, 0.92);
+}
 .key[aria-disabled='true'] {
   cursor: default;
 }
