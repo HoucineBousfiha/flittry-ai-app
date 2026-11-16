@@ -137,6 +137,9 @@ struct KeyboardStrings {
     let plusNeeded: String
     let quotaReached: String
     let fairUseReached: String
+    /// The server's switches: the AI paused for a moment, or this version too old.
+    let aiPaused: String
+    let updateRequired: String
     let getPlus: String
     /// Where to go instead (a keyboard may not open apps, App Store 4.4.1).
     let plusInApp: String
@@ -283,6 +286,8 @@ struct KeyboardStrings {
         plusNeeded: "This is part of Flittry Plus.",
         quotaReached: "You used your free replies for today. Get Flittry Plus for more, or come back tomorrow.",
         fairUseReached: "You’ve reached today’s limit. It resets at midnight.",
+        aiPaused: "Flittry’s AI is taking a short break. Try again in a little while.",
+        updateRequired: "Update Flittry in the App Store to keep using the replies and tools.",
         getPlus: "Get Flittry Plus",
         plusInApp: "Open the Flittry app to get Flittry Plus 👑",
         createInApp: "Create your own mood in the Flittry app ✨",
@@ -406,6 +411,8 @@ struct KeyboardStrings {
         plusNeeded: "Ça fait partie de Flittry Plus.",
         quotaReached: "Tu as utilisé tes réponses gratuites du jour. Passe à Flittry Plus pour en avoir plus, ou reviens demain.",
         fairUseReached: "Tu as atteint la limite du jour. Elle repart à zéro à minuit.",
+        aiPaused: "L’IA de Flittry fait une courte pause. Réessaie dans un petit moment.",
+        updateRequired: "Mets Flittry à jour dans l’App Store pour continuer à utiliser les réponses et les outils.",
         getPlus: "Passer à Flittry Plus",
         plusInApp: "Ouvre l’app Flittry pour passer à Flittry Plus 👑",
         createInApp: "Crée ta propre humeur dans l’app Flittry ✨",
@@ -529,6 +536,8 @@ struct KeyboardStrings {
         plusNeeded: "هذه الميزة ضمن Flittry Plus.",
         quotaReached: "استخدمت ردودك المجانية لهذا اليوم. اشترك في Flittry Plus للمزيد، أو عد غدًا.",
         fairUseReached: "وصلت إلى حدّ اليوم. يتجدّد عند منتصف الليل.",
+        aiPaused: "الذكاء الاصطناعي في Flittry يأخذ استراحة قصيرة. حاول مجددًا بعد قليل.",
+        updateRequired: "حدّث Flittry من App Store لتواصل استخدام الردود والأدوات.",
         getPlus: "احصل على Flittry Plus",
         plusInApp: "افتح تطبيق Flittry للحصول على Flittry Plus 👑",
         createInApp: "أنشئ مزاجك الخاص في تطبيق Flittry ✨",

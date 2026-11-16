@@ -1088,6 +1088,8 @@ export const fr: Strings = {
       openSettings: 'Ouvrir Réglages',
     },
   },
+  /** Over everything when this build is too old for the server (`src/components/UpdateRequired.tsx`). */
+  updateRequired: { title: 'Il est temps de mettre Flittry à jour', body: 'Cette version est trop ancienne pour continuer. Mets-la à jour pour retrouver tes réponses, tes humeurs et ton clavier, avec tout ce que tu as enregistré.', button: 'Mettre Flittry à jour' },
   write: {
     title: 'Écrire',
     theySent: 'On me l’a envoyé',
@@ -1123,6 +1125,8 @@ export const fr: Strings = {
       plus: 'Ça fait partie de Flittry Plus.',
       quota: 'Tu as utilisé tes réponses gratuites du jour. Passe à Flittry Plus pour en avoir plus, ou reviens demain.',
       fairUse: 'Tu as atteint la limite du jour. Elle repart à zéro à minuit.',
+      paused: 'L’IA de Flittry fait une courte pause. Réessaie dans un petit moment.',
+      update: 'Mets Flittry à jour pour continuer.',
     },
     freeLeft: (left) => (left === 0 ? 'C’était ta dernière réponse gratuite du jour' : left === 1 ? 'Encore 1 réponse gratuite aujourd’hui' : `Encore ${left} réponses gratuites aujourd’hui`),
     getPlus: 'Passer à Flittry Plus',

@@ -14,7 +14,7 @@ import type { Mood } from '@/lib/answerOptions';
  */
 
 /** Why a tool gave nothing: the server's code, simplified for the screen. */
-export type ToolFailure = 'blocked' | 'adultOnly' | 'alreadyShort' | 'consent' | 'plus' | 'quota' | 'fairUse' | 'failed';
+export type ToolFailure = 'blocked' | 'adultOnly' | 'alreadyShort' | 'consent' | 'plus' | 'quota' | 'fairUse' | 'paused' | 'update' | 'failed';
 
 export function failureOf(error: unknown): ToolFailure {
   if (!(error instanceof BackendError)) return 'failed';
@@ -34,6 +34,11 @@ export function failureOf(error: unknown): ToolFailure {
       return 'quota';
     case 'fair_use_reached':
       return 'fairUse';
+    // The server's switches (src/server/appGate.ts): the AI paused, or this build too old.
+    case 'ai_paused':
+      return 'paused';
+    case 'update_required':
+      return 'update';
     // The server wants this iPhone verified (App Attest): do it now; Try again then works.
     case 'device_not_verified':
       attestDevice(true);

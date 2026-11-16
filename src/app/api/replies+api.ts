@@ -1,5 +1,6 @@
 import { newestAiConsent } from '@/lib/aiDisclosure';
 import { requireUser } from '@/server/auth';
+import { assertAiAvailable } from '@/server/appGate';
 import { afterResponse, ApiError, readBody, route } from '@/server/http';
 import { inngest } from '@/server/inngest/client';
 import { repliesWritten } from '@/server/inngest/events';
@@ -25,6 +26,7 @@ import { Sentry } from '@/server/sentry';
  * successful call counts on the user's day (the `replies-written` run).
  */
 export const POST = route('/api/replies', async (request) => {
+  assertAiAvailable();
   const user = await requireUser(request);
   const input = await readBody(request, repliesBody);
   assertAiConsent({ aiConsent: newestAiConsent(user.aiConsent, input.aiConsent) });

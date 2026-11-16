@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { CUSTOM_MOOD_LIMITS } from '@/lib/answerOptions';
 import { requireAccount } from '@/server/auth';
+import { assertAiAvailable } from '@/server/appGate';
 import { classifyMoodText } from '@/server/customMoodVoice';
 import { readBody, route } from '@/server/http';
 import { requirePlus } from '@/server/plan';
@@ -18,6 +19,7 @@ const body = z.strictObject({
  * only asks OpenAI's moderation, like the AI the user watches (see AGENTS.md). Flittry Plus only.
  */
 export const POST = route('/api/moods/check', async (request) => {
+  assertAiAvailable();
   const { account } = await requireAccount(request);
   const { name, instructions } = await readBody(request, body);
   await requirePlus(account.id);

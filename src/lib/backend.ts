@@ -5,6 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import { adoptAiConsentIfNewer, clearAiConsent, getAiConsent, subscribeAiConsent } from '@/lib/aiConsent';
 import type { AiConsentRecord } from '@/lib/aiDisclosure';
 import { clearCustomMoods } from '@/lib/customMoods';
+import { APP_VERSION, markUpdateRequired } from '@/lib/appGate';
 import { env } from '@/lib/env';
 import { getAnswers, isOnboardingDone, markNeedsSync, markOnboardingSynced, needsOnboardingSync, resetOnboarding, saveAnswers, setOnboardingDone } from '@/components/onboarding/answers';
 import { chosenMood, personaFor, type Answers } from '@/components/onboarding/recap';
@@ -109,9 +110,11 @@ async function call(path: string, init: RequestInit & { token?: string; clerk?: 
     ...rest,
     // Always the live answer: iOS may otherwise reuse a cached GET (an old inbox, for example).
     cache: 'no-store',
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(clerk ? { 'X-Clerk-Session': clerk } : {}), ...(device ? { 'X-Flittry-Device': device } : {}) },
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'X-Flittry-Version': APP_VERSION, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(clerk ? { 'X-Clerk-Session': clerk } : {}), ...(device ? { 'X-Flittry-Device': device } : {}) },
   });
   if (response.status === 401) throw new UnauthorizedError();
+  // Too old for the server (MIN_APP_VERSION): the app asks the user to update.
+  if (response.status === 426) markUpdateRequired();
   if (!response.ok) {
     const code = await response
       .json()

@@ -32,6 +32,7 @@ Only once the app is stable (Decisions → Backend).
 
 1. Server settings on EAS Hosting (the ones without `EXPO_PUBLIC_`): `DATABASE_URL`, `OPENAI_API_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET`, `REVENUECAT_SECRET_API_KEY`, `REVENUECAT_PROJECT_ID`, `REVENUECAT_WEBHOOK_AUTH`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `IMAGEKIT_*`, `FIREBASE_*` (if used), `APPLE_*`, `APP_ATTEST_SECRET`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT=production`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`. Not in production: `INNGEST_DEV`, `ENABLE_MOCK_PURCHASES`, `APP_ATTEST_ALLOW_DEV`, `EMAIL_TEST_RECIPIENT`.
 2. `APP_ATTEST_REQUIRED=true` (free replies only from the real app on a real iPhone).
+   - Two switches you can change later without an app update: `MIN_APP_VERSION` (leave empty at launch; set it to ask older builds to update) and `AI_PAUSED=true` (pauses the AI features with a calm "back soon", e.g. during an OpenAI outage). The app reads them from `GET /api/config`.
 3. Deploy, then point the outside services at the live address:
    - RevenueCat → Integrations → Webhooks: `https://<address>/api/webhooks/revenuecat` (same `Authorization` value).
    - Clerk → Webhooks: `https://<address>/api/webhooks/clerk`.

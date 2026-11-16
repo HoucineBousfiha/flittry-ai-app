@@ -1,6 +1,7 @@
 import { newestAiConsent } from '@/lib/aiDisclosure';
 import { GENDERS } from '@/lib/answerOptions';
 import { requireUser } from '@/server/auth';
+import { assertAiAvailable } from '@/server/appGate';
 import { afterResponse, ApiError, readBody, route } from '@/server/http';
 import { inngest } from '@/server/inngest/client';
 import { translationWritten } from '@/server/inngest/events';
@@ -20,6 +21,7 @@ import { translate, translateBody } from '@/server/translate';
  * `fair_use_reached` past the daily cap); a successful one counts on the user's day.
  */
 export const POST = route('/api/translate', async (request) => {
+  assertAiAvailable();
   const user = await requireUser(request);
   const input = await readBody(request, translateBody);
   assertAiConsent({ aiConsent: newestAiConsent(user.aiConsent, input.aiConsent) });
