@@ -60,12 +60,12 @@ const labText = { moods: t.moods.map(({ name, voice, tagline }) => ({ name, voic
 
   <section class="section" id="how">
     <div class="wrap">
-      <div class="section__head">
+      <div class="section__head" data-reveal-group>
         <p class="eyebrow">{t.how.eyebrow}</p>
         <h2 class="h2">{t.how.h2}</h2>
       </div>
       <!-- The three pictures play one story in a loop: paste, hold and slide, the replies arrive. -->
-      <ol class="steps" data-play="false">
+      <ol class="steps" data-play="false" data-reveal-group data-stagger="110">
         <li class="step glass">
           <div class="step__visual" aria-hidden="true">
             <div class="ui-paste">
@@ -113,12 +113,12 @@ const labText = { moods: t.moods.map(({ name, voice, tagline }) => ({ name, voic
   <!-- What the keyboard can do besides replies: the tools behind the grid button. -->
   <section class="section" id="tools">
     <div class="wrap">
-      <div class="section__head">
+      <div class="section__head" data-reveal-group>
         <p class="eyebrow">{t.tools.eyebrow}</p>
         <h2 class="h2">{t.tools.h2}</h2>
         <p class="lede">{t.tools.lede}</p>
       </div>
-      <ul class="tools3d">
+      <ul class="tools3d" data-reveal-group>
         {
           t.tools.featured.map((tool) => (
             <li class="tool3d glass">
@@ -129,7 +129,7 @@ const labText = { moods: t.moods.map(({ name, voice, tagline }) => ({ name, voic
           ))
         }
       </ul>
-      <ul class="tools">
+      <ul class="tools" data-reveal-group data-stagger="70">
         {
           t.tools.items.map((tool) => (
             <li class="tool glass">
@@ -145,7 +145,7 @@ const labText = { moods: t.moods.map(({ name, voice, tagline }) => ({ name, voic
 
   <section class="section" id="translate">
     <div class="wrap tr">
-      <div class="tr__copy">
+      <div class="tr__copy" data-reveal-group>
         <p class="eyebrow">{t.translateSec.eyebrow}</p>
         <h2 class="h2">{t.translateSec.h2}</h2>
         <p class="lede">{t.translateSec.lede}</p>
@@ -154,7 +154,7 @@ const labText = { moods: t.moods.map(({ name, voice, tagline }) => ({ name, voic
         </ul>
       </div>
       <!-- The Translate panel, drawn in HTML: languages, the translation, its buttons. -->
-      <div class="tr-ui glass" aria-hidden="true">
+      <div class="tr-ui glass" aria-hidden="true" data-reveal="side" data-delay="120">
         <div class="tr-ui__langs">
           <span class="tr-ui__pill"><b>{t.translateSec.ui.fromCode}</b>{t.translateSec.ui.from}<i set:html={ICONS.chevron} /></span>
           <span class="tr-ui__arrow" set:html={ICONS.arrow} />
@@ -176,24 +176,24 @@ const labText = { moods: t.moods.map(({ name, voice, tagline }) => ({ name, voic
 
   <section class="section" id="moods">
     <div class="wrap">
-      <div class="section__head">
+      <div class="section__head" data-reveal-group>
         <p class="eyebrow">{t.moodsSec.eyebrow}</p>
         <h2 class="h2">{t.moodsSec.h2}</h2>
         <p class="lede">{t.moodsSec.lede}</p>
       </div>
-      <MoodLab client:visible t={labText} />
+      <div data-reveal="zoom" data-delay="80"><MoodLab client:visible t={labText} /></div>
     </div>
   </section>
 
   <section class="section" id="own">
     <div class="wrap own">
-      <div class="own__copy">
+      <div class="own__copy" data-reveal-group>
         <p class="eyebrow">{t.own.eyebrow}</p>
         <h2 class="h2">{t.own.h2}</h2>
         <p class="lede">{t.own.lede}</p>
         <p class="muted">{t.own.note}</p>
       </div>
-      <div class="faces glass" aria-hidden="true">
+      <div class="faces glass" aria-hidden="true" data-reveal-group="pop" data-wave data-stagger="45" data-delay="120">
         {faces.map((id) => <img src={IMG.face(id, 160)} alt="" width="160" height="160" loading="lazy" />)}
       </div>
     </div>
@@ -201,14 +201,14 @@ const labText = { moods: t.moods.map(({ name, voice, tagline }) => ({ name, voic
 
   <section class="section" id="privacy">
     <div class="wrap">
-      <div class="band">
+      <div class="band" data-reveal="zoom">
         <div class="band__head">
           <p class="eyebrow">{t.privacy.eyebrow}</p>
           <h2 class="h2">{t.privacy.h2}</h2>
           <p>{t.privacy.p}</p>
           <p><a href={href(lang, '/privacy')}>{t.privacy.link}</a></p>
         </div>
-        <ul class="band__list">
+        <ul class="band__list" data-reveal-group data-stagger="90" data-delay="260">
           {t.privacy.items.map((it) => <li><strong>{it.t}</strong><span>{it.d}</span></li>)}
         </ul>
       </div>
@@ -217,11 +217,11 @@ const labText = { moods: t.moods.map(({ name, voice, tagline }) => ({ name, voic
 
   <section class="section" id="plans">
     <div class="wrap">
-      <div class="section__head">
+      <div class="section__head" data-reveal-group>
         <p class="eyebrow">{t.plans.eyebrow}</p>
         <h2 class="h2">{t.plans.h2}</h2>
       </div>
-      <div class="glass" style="overflow:hidden">
+      <div class="glass" style="overflow:hidden" data-reveal="zoom">
         <table class="plans">
           <thead>
             <tr>
@@ -230,7 +230,7 @@ const labText = { moods: t.moods.map(({ name, voice, tagline }) => ({ name, voic
               <th scope="col" class="plus">{t.plans.plus}</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody data-reveal-group data-stagger="55" data-delay="180">
             {
               t.plans.rows.map((p) => (
                 <tr>
@@ -252,17 +252,17 @@ const labText = { moods: t.moods.map(({ name, voice, tagline }) => ({ name, voic
           </tbody>
         </table>
       </div>
-      <p class="plans__note">{t.plans.note}</p>
+      <p class="plans__note" data-reveal data-delay="200">{t.plans.note}</p>
     </div>
   </section>
 
   <section class="section" id="questions">
     <div class="wrap">
-      <div class="section__head">
+      <div class="section__head" data-reveal-group>
         <p class="eyebrow">{t.faq.eyebrow}</p>
         <h2 class="h2">{t.faq.h2}</h2>
       </div>
-      <div class="faq">
+      <div class="faq" data-reveal-group data-stagger="55">
         {
           t.faq.items.map((f) => (
             <details>
@@ -277,12 +277,12 @@ const labText = { moods: t.moods.map(({ name, voice, tagline }) => ({ name, voic
 
   <section class="section">
     <div class="wrap close">
-      <div class="close__moods" aria-hidden="true">
+      <div class="close__moods" aria-hidden="true" data-reveal-group="pop" data-order="center-last" data-stagger="110">
         {MOODS.map((m) => <img src={IMG.mascot(m.id, 280)} alt="" width="444" height="430" loading="lazy" />)}
       </div>
-      <h2 class="h2">{t.footer.tagline}</h2>
-      <p class="lede">{t.close.lede}</p>
-      {SITE.appStoreUrl ? <StoreButton lang={lang} /> : <a class="key" href={href(lang, '/contact')}>{t.close.ask}</a>}
+      <h2 class="h2" data-reveal data-delay="300">{t.footer.tagline}</h2>
+      <p class="lede" data-reveal data-delay="380">{t.close.lede}</p>
+      <div data-reveal data-delay="460">{SITE.appStoreUrl ? <StoreButton lang={lang} /> : <a class="key" href={href(lang, '/contact')}>{t.close.ask}</a>}</div>
     </div>
   </section>
 </Base>
