@@ -151,7 +151,7 @@ final class KeyboardView: UIView {
     /// The AI action waiting for the user's answer on the consent card.
     private var pendingAI: (() -> Void)?
     /// A panel (replies, translate, moods or the consent card) is in the keys' place.
-    private var keysCovered: Bool { showingReplies || showingTranslate || showingMoods || showingConsent || showingTextTool }
+    private var keysCovered: Bool { showingReplies || showingTranslate || showingMoods || showingSettings || showingConsent || showingTextTool }
     /// A short note in the middle of the keys ("Coming soon").
     private let toast = ToastView()
     private(set) var showingReplies = false
@@ -696,6 +696,7 @@ final class KeyboardView: UIView {
             self.keyViews.forEach { $0.alpha = self.keysCovered ? 0 : 1 }
         } completion: { _ in
             panel.isHidden = panel === self.moodsPanel ? !self.showingMoods
+                : panel === self.settingsPanel ? !self.showingSettings
                 : panel === self.translatePanel ? !self.showingTranslate
                 : panel === self.consentPanel ? !self.showingConsent
                 : panel === self.textToolPanel ? !self.showingTextTool
