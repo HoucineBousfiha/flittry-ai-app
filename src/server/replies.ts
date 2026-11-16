@@ -7,7 +7,7 @@ import type { users } from './schema';
 
 import { ApiError } from './http';
 import { CUSTOM_MOOD_RULES, customMoodDraft, voicePromptInput, type CustomVoice } from './customMoodVoice';
-import { AI_REASONING, MODERATION_MODEL, REPLIES_MODEL, getOpenAI } from './openai';
+import { AI_REASONING, MODERATION_MODEL, REPLIES_MODEL, REPLIES_SERVICE_TIER, type ServiceTier, getOpenAI } from './openai';
 
 /**
  * The keyboard's replies: the user pastes a message they got, picks a mood on the space bar, and
@@ -427,7 +427,7 @@ const MODERATION_MS = 2500;
 /** A second try (after a block or an unusable answer) only when the first took less than this (ms). */
 const RETRY_BEFORE_MS = 4000;
 
-async function write(input: RepliesInput, profile: ReplyProfile, model: string, voice: CustomVoice | null): Promise<Replies> {
+async function write(input: RepliesInput, profile: ReplyProfile, model: string, voice: CustomVoice | null, serviceTier: ServiceTier): Promise<Replies> {
   let response;
   try {
     response = await getOpenAI().responses.parse(
@@ -440,6 +440,7 @@ async function write(input: RepliesInput, profile: ReplyProfile, model: string, 
         // The same key on every call keeps the (never changing) system prompt in OpenAI's cache,
         // so the replies start sooner. It changes nothing in what the model writes.
         prompt_cache_key: 'flittry-replies',
+        service_tier: serviceTier,
         input: repliesPromptInput(input, profile, voice),
         max_output_tokens: 500,
         text: { format: zodTextFormat(repliesOutput, 'flittry_replies') },
@@ -463,11 +464,11 @@ async function write(input: RepliesInput, profile: ReplyProfile, model: string, 
  * `voice`: the user's own mood (already checked by `withSafeNote`). `model`: only the prompt check
  * script changes it, to compare models.
  */
-export async function writeReplies(input: RepliesInput, profile: ReplyProfile, { model = REPLIES_MODEL, voice = null }: { model?: string; voice?: CustomVoice | null } = {}): Promise<Replies> {
+export async function writeReplies(input: RepliesInput, profile: ReplyProfile, { model = REPLIES_MODEL, voice = null, serviceTier = REPLIES_SERVICE_TIER }: { model?: string; voice?: CustomVoice | null; serviceTier?: ServiceTier } = {}): Promise<Replies> {
   const started = Date.now();
   let shown: string[] = [];
   const attempt = async () => {
-    const result = await write({ ...input, previous: [...(input.previous ?? []), ...shown] }, profile, model, voice);
+    const result = await write({ ...input, previous: [...(input.previous ?? []), ...shown] }, profile, model, voice, serviceTier);
     shown = result.replies;
     await assertSafe(result.replies, profile.isAdult);
     return result;
