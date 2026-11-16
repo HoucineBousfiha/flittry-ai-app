@@ -70,13 +70,25 @@ describe('the emails', () => {
     expect(email.text).toContain('Free trial ends: November 23, 2026');
   });
 
-  it('in French and in Arabic (right to left), test purchases marked [Test]', () => {
+  it('in French and in Arabic (right to left); a test purchase looks like a real one (no [Test])', () => {
     const fr = renderSubscriptionEmail('cancelled', details({ sandbox: true }), { appLanguage: 'fr', timeZone: 'Europe/Paris' });
-    expect(fr.subject).toBe('[Test] Ton Flittry Plus ne sera pas renouvelé');
+    expect(fr.subject).toBe('Ton Flittry Plus ne sera pas renouvelé');
     expect(fr.text).toContain('Plus se termine le');
     const ar = renderSubscriptionEmail('renewed', details(), { appLanguage: 'ar', timeZone: 'Africa/Casablanca' });
     expect(ar.html).toContain('dir="rtl"');
     expect(ar.subject).toBe('إيصال Flittry Plus الخاص بك');
+  });
+
+  it('production look: logo from ImageKit, preview line, Manage subscription button, footer links in the language', () => {
+    const fr = renderSubscriptionEmail('renewed', details(), { appLanguage: 'fr', timeZone: 'UTC' });
+    expect(fr.html).toContain('/flittry/brand/wordmark-3d.png');
+    expect(fr.html).toContain('href="https://apps.apple.com/account/subscriptions"');
+    expect(fr.html).toContain('Gérer l’abonnement');
+    expect(fr.html).toContain('https://flittry.com/fr/privacy/');
+    expect(fr.html).toContain('Tu reçois cet e-mail parce que tu as Flittry Plus');
+    const failed = renderSubscriptionEmail('payment_failed', details(), { appLanguage: 'en', timeZone: 'UTC' });
+    expect(failed.html).toContain('href="https://apps.apple.com/account/billing"');
+    expect(renderSubscriptionEmail('ended', details(), { appLanguage: 'en', timeZone: 'UTC' }).html).not.toContain('apps.apple.com');
   });
 
   it('never puts raw text in the HTML (escaped)', () => {

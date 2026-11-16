@@ -18,7 +18,7 @@ export type SubscriptionDetails = {
   /** When the current period (or the trial) ends, or when Plus ends after a cancellation. */
   expiresAt: number | null;
   transactionId: string | null;
-  /** Test Store or App Store sandbox: the subject says [Test]. */
+  /** Test Store or App Store sandbox (kept for the logs; the email itself looks the same). */
   sandbox: boolean;
 };
 
@@ -69,7 +69,10 @@ const T = {
       linked: { subject: 'Your Flittry Plus receipts will come here 💜', title: 'Flittry Plus is on your account', body: 'You signed in, so your Flittry Plus receipts and notices will now come to this email. Here is your plan.' },
       payment_failed: { subject: 'Action needed: your Flittry Plus payment', title: 'Your payment didn’t go through', body: 'Apple couldn’t charge your payment method. Update it in iPhone Settings → your name → Payment & Shipping to keep Flittry Plus.' },
     },
-    test: '[Test] ',
+    manage: 'Manage subscription',
+    updatePayment: 'Update payment method',
+    why: 'You’re receiving this email because you have Flittry Plus on your Flittry account.',
+    links: { site: 'flittry.com', terms: 'Terms', privacy: 'Privacy', support: 'Support' },
   },
   fr: {
     locale: 'fr-FR',
@@ -90,7 +93,10 @@ const T = {
       linked: { subject: 'Tes reçus Flittry Plus arriveront ici 💜', title: 'Flittry Plus est sur ton compte', body: 'Tu t’es connecté : tes reçus et avis Flittry Plus arriveront désormais à cette adresse. Voici ton offre.' },
       payment_failed: { subject: 'Action requise : ton paiement Flittry Plus', title: 'Ton paiement n’est pas passé', body: 'Apple n’a pas pu débiter ton moyen de paiement. Mets-le à jour dans Réglages de l’iPhone → ton nom → Paiement et livraison pour garder Flittry Plus.' },
     },
-    test: '[Test] ',
+    manage: 'Gérer l’abonnement',
+    updatePayment: 'Mettre à jour le paiement',
+    why: 'Tu reçois cet e-mail parce que tu as Flittry Plus sur ton compte Flittry.',
+    links: { site: 'flittry.com', terms: 'Conditions', privacy: 'Confidentialité', support: 'Aide' },
   },
   ar: {
     locale: 'ar',
@@ -111,9 +117,20 @@ const T = {
       linked: { subject: 'ستصلك إيصالات Flittry Plus هنا 💜', title: 'أصبح Flittry Plus على حسابك', body: 'سجّلت الدخول، لذا ستصلك إيصالات Flittry Plus وإشعاراته على هذا البريد من الآن. إليك خطتك.' },
       payment_failed: { subject: 'إجراء مطلوب: دفع Flittry Plus', title: 'لم تتم عملية الدفع', body: 'لم تتمكن Apple من الخصم من وسيلة الدفع. حدّثها في إعدادات iPhone ← اسمك ← الدفع والشحن للاحتفاظ بـ Flittry Plus.' },
     },
-    test: '[تجربة] ',
+    manage: 'إدارة الاشتراك',
+    updatePayment: 'تحديث وسيلة الدفع',
+    why: 'تصلك هذه الرسالة لأن لديك Flittry Plus على حسابك في Flittry.',
+    links: { site: 'flittry.com', terms: 'الشروط', privacy: 'الخصوصية', support: 'المساعدة' },
   },
 } as const;
+
+/** Flittry's website (the footer links), and Apple's pages for the buttons. */
+const SITE = 'https://flittry.com';
+const APPLE_SUBSCRIPTIONS = 'https://apps.apple.com/account/subscriptions';
+const APPLE_BILLING = 'https://apps.apple.com/account/billing';
+/** The 3D wordmark, served by ImageKit (project rule: images through ImageKit). */
+const imagekit = () => (process.env.EXPO_PUBLIC_IMAGEKIT_URL_ENDPOINT || process.env.IMAGEKIT_URL_ENDPOINT || 'https://ik.imagekit.io/ythxcqer8').replace(/\/$/, '');
+const sitePath = (lang: Lang, page: string) => `${SITE}${lang === 'en' ? '' : `/${lang}`}/${page}/`;
 
 const langOf = (appLanguage: string | null | undefined): Lang => (appLanguage === 'fr' || appLanguage === 'ar' ? appLanguage : 'en');
 
@@ -161,25 +178,36 @@ export function renderSubscriptionEmail(kind: SubscriptionEmailKind, details: Su
     if (until) rows.push([trialStart ? t.labels.trialEnds : kind === 'cancelled' || kind === 'ended' ? t.labels.endsOn : t.labels.nextRenewal, until]);
     if (details.transactionId && (kind === 'started' || kind === 'renewed' || kind === 'changed')) rows.push([t.labels.order, details.transactionId]);
   }
-  const subject = (details.sandbox ? t.test : '') + k.subject;
+  const subject = k.subject;
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   const align = lang === 'ar' ? 'right' : 'left';
-  const html = `<!DOCTYPE html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${escape(subject)}</title></head>
-<body style="margin:0;padding:0;background:#F4F2FF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1C1E26;">
+  const logo = imagekit() ? `<img src="${imagekit()}/flittry/brand/wordmark-3d.png?tr=w-320" width="132" alt="Flittry" style="display:block;border:0;width:132px;height:auto;">` : '<span style="font-size:26px;font-weight:800;color:#5B39E3;">Flittry</span>';
+  // The button: Apple's subscriptions page (or billing, when a payment failed); none once Plus has ended.
+  const button = kind === 'ended' ? null : kind === 'payment_failed' ? { label: t.updatePayment, url: APPLE_BILLING } : { label: t.manage, url: APPLE_SUBSCRIPTIONS };
+  const link = (label: string, url: string) => `<a href="${url}" style="color:#6B6E80;text-decoration:underline;">${escape(label)}</a>`;
+  const footerLinks = [link(t.links.site, lang === 'en' ? `${SITE}/` : `${SITE}/${lang}/`), link(t.links.terms, sitePath(lang, 'terms')), link(t.links.privacy, sitePath(lang, 'privacy')), link(t.links.support, sitePath(lang, 'contact'))].join(' &nbsp;·&nbsp; ');
+  const html = `<!DOCTYPE html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escape(subject)}</title></head>
+<body style="margin:0;padding:0;background:#F4F2FF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1C1E26;-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escape(body)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F2FF;padding:32px 12px;"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border-radius:20px;padding:32px 28px;text-align:${align};" dir="${dir}">
-<tr><td style="font-size:26px;font-weight:800;color:#5B39E3;letter-spacing:-0.5px;padding-bottom:20px;">Flittry</td></tr>
-<tr><td style="font-size:22px;font-weight:700;padding-bottom:10px;">${escape(k.title)}</td></tr>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
+<tr><td align="center" style="padding-bottom:18px;">${logo}</td></tr>
+<tr><td style="background:#FFFFFF;border-radius:20px;padding:32px 28px;text-align:${align};" dir="${dir}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+<tr><td style="font-size:22px;line-height:28px;font-weight:700;padding-bottom:10px;">${escape(k.title)}</td></tr>
 <tr><td style="font-size:16px;line-height:24px;color:#3D4050;padding-bottom:22px;">${escape(body)}</td></tr>
-<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E6E3F5;border-radius:14px;">
+<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E6E3F5;border-radius:14px;border-collapse:separate;">
 ${rows.map(([label, value], i) => `<tr><td style="padding:12px 14px;font-size:14px;color:#6B6E80;${i ? 'border-top:1px solid #EFEDF8;' : ''}">${escape(label)}</td><td style="padding:12px 14px;font-size:14px;font-weight:600;text-align:${lang === 'ar' ? 'left' : 'right'};${i ? 'border-top:1px solid #EFEDF8;' : ''}">${escape(value)}</td></tr>`).join('\n')}
 </table></td></tr>
-<tr><td style="font-size:13px;line-height:20px;color:#6B6E80;padding-top:20px;">${escape(t.billedBy)}</td></tr>
+${button ? `<tr><td align="center" style="padding-top:24px;"><a href="${button.url}" style="display:inline-block;background:#5B39E3;color:#FFFFFF;font-size:15px;font-weight:700;text-decoration:none;padding:13px 26px;border-radius:999px;">${escape(button.label)}</a></td></tr>` : ''}
+<tr><td style="font-size:13px;line-height:20px;color:#6B6E80;padding-top:24px;">${escape(t.billedBy)}</td></tr>
 <tr><td style="font-size:13px;line-height:20px;color:#6B6E80;padding-top:8px;">${escape(t.help)}</td></tr>
 <tr><td style="font-size:15px;font-weight:600;padding-top:20px;">${escape(t.signature)}</td></tr>
+</table></td></tr>
+<tr><td align="center" style="padding:20px 16px 0;font-size:12px;line-height:18px;color:#8A8DA0;">${escape(t.why)}</td></tr>
+<tr><td align="center" style="padding:8px 16px 0;font-size:12px;line-height:18px;">${footerLinks}</td></tr>
 </table>
-<p style="font-size:12px;color:#8A8DA0;margin-top:16px;">flittry.com</p>
 </td></tr></table></body></html>`;
-  const text = [k.title, '', body, '', ...rows.map(([label, value]) => `${label}: ${value}`), '', t.billedBy, t.help, '', t.signature, 'flittry.com'].join('\n');
+  const text = [k.title, '', body, '', ...rows.map(([label, value]) => `${label}: ${value}`), '', ...(button ? [`${button.label}: ${button.url}`, ''] : []), t.billedBy, t.help, '', t.signature, '', t.why, `${SITE}`].join('\n');
   return { subject, html, text, lang };
 }
