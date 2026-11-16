@@ -5,6 +5,8 @@ import { accountForClerkUser, userForTokenHash } from './auth';
 import { getDb } from './db';
 import type { CustomMoodInput } from './moods';
 import { assertAdultRules, newerAiConsent, type onboardingBody, type profilePatch } from './profile';
+import { renderSubscriptionEmail, type SubscriptionDetails, type SubscriptionEmailKind } from './emails/subscription';
+import { serverEnv } from './env';
 import { fetchPlus } from './revenuecat';
 import { attestedDevices, customMoods, onboardingAiCalls, dailyUsage, deviceTokens, deviceUsage, notifications, onboardingAnswers, pushTokens, subscriptions, users } from './schema';
 
@@ -371,4 +373,34 @@ export async function countOnboardingAiCall(userId: string, day: string, deviceH
     await db.delete(onboardingAiCalls).where(and(eq(onboardingAiCalls.key, key), sql`${onboardingAiCalls.day} < ${day}::date - 2`));
   }
   return { applied: true };
+}
+
+/**
+ * Sends a Flittry Plus email (the `send-subscription-email` function) with Resend: the receipt for
+ * one subscription moment, in the user's app language. Skipped for users without an email (guests)
+ * or when Resend isn't set up. Resend's Idempotency-Key (RevenueCat's event id) makes a retried run
+ * send it once. Throws when Resend fails, so Inngest retries.
+ */
+export async function sendSubscriptionEmail(userId: string, kind: SubscriptionEmailKind, details: SubscriptionDetails, eventId: string, send: typeof fetch = fetch) {
+  const user = await currentUser(userId);
+  if (!user) return { sent: false, reason: 'no_user' };
+  if (!user.email) return { sent: false, reason: 'no_email' };
+  const env = serverEnv();
+  if (!env.RESEND_API_KEY) return { sent: false, reason: 'resend_not_configured' };
+  const email = renderSubscriptionEmail(kind, details, user);
+  const response = await send('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': `rc-mail-${eventId}` },
+    body: JSON.stringify({
+      from: env.EMAIL_FROM,
+      to: [user.email],
+      reply_to: env.EMAIL_REPLY_TO,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+      tags: [{ name: 'kind', value: kind }, { name: 'lang', value: email.lang }],
+    }),
+  });
+  if (!response.ok) throw new Error(`Resend answered ${response.status}`);
+  return { sent: true, kind, lang: email.lang };
 }

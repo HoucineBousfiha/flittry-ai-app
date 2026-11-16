@@ -16,6 +16,11 @@ const schema = z.object({
   REVENUECAT_PROJECT_ID: optional,
   /** The Authorization header RevenueCat's webhook sends (Integrations → Webhooks). */
   REVENUECAT_WEBHOOK_AUTH: optional,
+  /** Subscription emails (Resend): a sending key, and the sender on the verified flittry.com domain. */
+  RESEND_API_KEY: optional,
+  EMAIL_FROM: z.preprocess((value) => value || undefined, z.string().default('Flittry <hello@flittry.com>')),
+  /** Where replies to those emails go (support). */
+  EMAIL_REPLY_TO: z.preprocess((value) => value || undefined, z.string().default('flittry.contact@gmail.com')),
   /**
    * App Attest (Apple): proves free AI requests come from the real Flittry app on a real iPhone.
    * `APP_ATTEST_SECRET` signs the one-time challenges (any long random string); `APP_ATTEST_REQUIRED=true`

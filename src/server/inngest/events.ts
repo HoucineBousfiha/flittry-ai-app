@@ -187,3 +187,26 @@ export const deviceAttested = eventType('flittry/device.attested', {
  * waits until 2 days before `endsAt`, checks Plus is still set to end, and sends the reminder.
  */
 export const plusCancelled = eventType('flittry/plus.cancelled', { schema: z.object({ userId, endsAt: z.number().int().positive() }) });
+
+/**
+ * A subscription moment to email the user about (RevenueCat's webhook): started, renewed,
+ * cancelled, ended, resumed, restored, changed, payment failed, with the receipt details. The
+ * `send-subscription-email` run sends it (signed-in users only), once per RevenueCat event.
+ */
+export const subscriptionEmailRequested = eventType('flittry/subscription.email-requested', {
+  schema: z.object({
+    userId,
+    kind: z.enum(['started', 'renewed', 'cancelled', 'ended', 'resumed', 'restored', 'changed', 'payment_failed']),
+    eventId: z.string().min(1),
+    details: z.object({
+      productId: z.string().nullable(),
+      price: z.number().nullable(),
+      currency: z.string().nullable(),
+      trial: z.boolean(),
+      purchasedAt: z.number().nullable(),
+      expiresAt: z.number().nullable(),
+      transactionId: z.string().nullable(),
+      sandbox: z.boolean(),
+    }),
+  }),
+});
