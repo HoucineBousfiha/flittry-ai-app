@@ -10,6 +10,7 @@ import type { AiConsentRecord } from '@/lib/aiDisclosure';
 import { getCustomMoods, subscribeCustomMoods } from '@/lib/customMoods';
 import { adoptSpaceBarIfNewer, getSpaceBarMoods, subscribeSpaceBar, type SpaceBarMoods } from '@/lib/spaceBarMoods';
 import { SPICE_LEVELS, type SpiceLevel } from '@/lib/answerOptions';
+import { crashReportsOn, subscribeCrashReports } from '@/lib/crashReports';
 import { env } from '@/lib/env';
 
 /**
@@ -54,6 +55,8 @@ export type KeyboardSettings = {
   onboardingDone: boolean;
   /** Public Sentry DSN (not a secret), for reports sent from the keyboard. Null without Sentry. */
   sentryDsn: string | null;
+  /** Settings → Privacy & data → Crash reports: the keyboard's crash reports follow it. */
+  crashReports: boolean;
   environment: 'development' | 'production';
   /**
    * The account's own moods (newest first; empty for guests), for the keyboard's Moods panel:
@@ -93,6 +96,7 @@ export function keyboardSettings(): KeyboardSettings {
     gender: a.gender,
     onboardingDone: isOnboardingDone(),
     sentryDsn: env.sentryDsn ?? null,
+    crashReports: crashReportsOn(),
     environment: __DEV__ ? 'development' : 'production',
     customMoods: getCustomMoods().map(({ id, name, mascot, face, locked }) => ({ id, name, mascot, face, locked })),
     spaceBarMoods: getSpaceBarMoods(),
@@ -124,6 +128,7 @@ export function startKeyboardSync({ onSpiceAdopted }: { onSpiceAdopted?: () => v
   const stopMoods = subscribeCustomMoods(shareSettingsWithKeyboard);
   const stopSpaceBar = subscribeSpaceBar(shareSettingsWithKeyboard);
   const stopConsent = subscribeAiConsent(shareSettingsWithKeyboard);
+  const stopCrashReports = subscribeCrashReports(shareSettingsWithKeyboard);
   // What changed in the keyboard first: the space bar's order, the AI consent (adopting either
   // shares the settings again).
   const adoptFromKeyboard = () => {
@@ -142,6 +147,7 @@ export function startKeyboardSync({ onSpiceAdopted }: { onSpiceAdopted?: () => v
     stopMoods();
     stopSpaceBar();
     stopConsent();
+    stopCrashReports();
     appState.remove();
   };
 }

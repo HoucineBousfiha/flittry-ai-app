@@ -20,6 +20,11 @@ export function setCrashReports(value: boolean) {
   listeners.forEach((l) => l());
 }
 
+/** Called on each change (the keyboard's copy of the settings follows it). */
+export function subscribeCrashReports(listener: () => void) {
+  return subscribe(listener);
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {

@@ -14,6 +14,8 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // Crash reports first, so a crash while setting up is caught too.
+        CrashReporter.install()
         let input = FlittryInputView(frame: .zero, inputViewStyle: .keyboard)
         input.allowsSelfSizing = true
         inputView = input
@@ -38,6 +40,8 @@ final class KeyboardViewController: UIInputViewController {
         // The app's settings and the status the app shows (both need Full Access, an iOS rule).
         keyboardView.sharedSettings = SharedStore.settings()
         SharedStore.reportOpened(hasFullAccess: hasFullAccess)
+        let settings = keyboardView.sharedSettings
+        CrashReporter.sendPending(dsn: settings?.sentryDsn, environment: settings?.environment, enabled: settings?.crashReports != false, hasFullAccess: hasFullAccess)
         refresh()
         keyboardView.hasFullAccess = hasFullAccess
         keyboardView.checkClipboard()
@@ -47,6 +51,12 @@ final class KeyboardViewController: UIInputViewController {
         clipboardTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             self?.keyboardView.checkClipboard()
         }
+    }
+
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        let settings = keyboardView.sharedSettings
+        CrashReporter.memoryWarning(dsn: settings?.sentryDsn, environment: settings?.environment, enabled: settings?.crashReports != false, hasFullAccess: hasFullAccess)
     }
 
     override func viewWillLayoutSubviews() {

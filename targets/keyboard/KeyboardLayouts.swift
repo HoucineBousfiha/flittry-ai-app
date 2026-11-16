@@ -132,6 +132,22 @@ extension KeyboardLayout {
     }
 }
 
+/// Shift, as on Apple's keyboard: a tap gives one capital, a quick second tap locks capitals
+/// (caps lock), and a tap while on (or locked) turns it off. Plain logic, tested on the Mac
+/// (`npm run test:keyboard`).
+enum ShiftState {
+    case off, once, locked
+
+    /// A tap on shift. `quick`: within 0.35 s of the previous tap.
+    func tapped(quick: Bool) -> ShiftState {
+        if quick, self == .once { return .locked }
+        return self == .off ? .once : .off
+    }
+
+    /// After a letter is typed: one capital only, caps lock stays.
+    var afterLetter: ShiftState { self == .once ? .off : self }
+}
+
 /// Joins Korean jamo into syllables as they are typed (ㅎ + ㅏ + ㄴ → 한), as Apple's keyboard does.
 /// Each call returns how many characters to delete before the cursor and what to insert.
 struct HangulComposer {

@@ -42,10 +42,6 @@ enum KeyboardMode {
     case languageSearch
 }
 
-private enum ShiftState {
-    case off, once, locked
-}
-
 /// Long-press alternatives, as on Apple's keyboard.
 private let accents: [String: [String]] = [
     "a": ["à", "á", "â", "ä", "æ", "ã", "å", "ā"],
@@ -1289,7 +1285,7 @@ final class KeyboardView: UIView {
             hangul.reset()
             delegate?.keyboardView(self, insert: text)
         }
-        if shift == .once { setShift(.off) }
+        setShift(shift.afterLetter)
         // After an apostrophe on the 123 page, back to letters (like Apple's keyboard).
         if page != .letters, text == "'" || text == "’" { setPage(.letters) }
     }
@@ -1510,11 +1506,7 @@ final class KeyboardView: UIView {
 
     private func tapShift() {
         let now = Date()
-        if now.timeIntervalSince(lastShiftTap) < 0.35, shift == .once {
-            setShift(.locked)
-        } else {
-            setShift(shift == .off ? .once : .off)
-        }
+        setShift(shift.tapped(quick: now.timeIntervalSince(lastShiftTap) < 0.35))
         lastShiftTap = now
     }
 

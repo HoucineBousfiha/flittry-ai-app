@@ -17,6 +17,8 @@ struct SharedSettings: Decodable {
     var sentryDsn: String?
     /// "development" or "production", to keep test reports apart in Sentry.
     var environment: String?
+    /// The app's Crash reports switch (Settings → Privacy & data). Nil (older app): on.
+    var crashReports: Bool?
     /// The account's own moods, newest first (empty for guests).
     var customMoods: [SharedCustomMood]?
     /// The space bar's moods in order, as last set in the app (nil: the default five).

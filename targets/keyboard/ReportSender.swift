@@ -76,6 +76,31 @@ enum ReportSender {
         }.resume()
     }
 
+    /// Sends any Sentry event (a crash, a memory warning: `CrashReporter`). `done` on the main queue.
+    static func sendEvent(_ event: [String: Any], dsn: String, done: @escaping (Bool) -> Void) {
+        guard let target = Intake(dsn: dsn),
+              let headerData = try? JSONSerialization.data(withJSONObject: ["event_id": event["event_id"] ?? "", "sent_at": ISO8601DateFormatter().string(from: Date()), "dsn": dsn]),
+              let eventData = try? JSONSerialization.data(withJSONObject: event),
+              let itemHeader = try? JSONSerialization.data(withJSONObject: ["type": "event", "length": eventData.count]) else {
+            DispatchQueue.main.async { done(false) }
+            return
+        }
+        var body = Data()
+        for part in [headerData, itemHeader, eventData] {
+            body.append(part)
+            body.append(0x0A)
+        }
+        var request = URLRequest(url: target.url, timeoutInterval: 15)
+        request.httpMethod = "POST"
+        request.setValue("application/x-sentry-envelope", forHTTPHeaderField: "Content-Type")
+        request.setValue("Sentry sentry_version=7, sentry_key=\(target.publicKey), sentry_client=flittry-keyboard/1.0", forHTTPHeaderField: "X-Sentry-Auth")
+        request.httpBody = body
+        URLSession.shared.dataTask(with: request) { _, response, error in
+            let ok = error == nil && ((response as? HTTPURLResponse).map { (200..<300).contains($0.statusCode) } ?? false)
+            DispatchQueue.main.async { done(ok) }
+        }.resume()
+    }
+
     /// `https://<key>@<host>/<project>` → `https://<host>/api/<project>/envelope/` and the key.
     private struct Intake {
         let url: URL
