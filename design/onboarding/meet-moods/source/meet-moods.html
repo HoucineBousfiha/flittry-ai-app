@@ -70,11 +70,12 @@ const k = KB.w / KB_FILE.W;
 const BAR = { x0: KB.x + KB_FILE.bar[0] * k, x1: KB.x + KB_FILE.bar[2] * k, y0: KB.y + KB_FILE.bar[1] * k, y1: KB.y + KB_FILE.bar[3] * k };
 BAR.cx = (BAR.x0 + BAR.x1) / 2;
 BAR.cy = (BAR.y0 + BAR.y1) / 2;
-/** Where the moods gather at the end: two in the back, three in front, Sassy in the middle. */
+/** Where the moods gather at the end: two in the back, three in front, Sassy in the middle, with room
+ *  between them for their hello bubbles (src/components/onboarding/MoodHellos.tsx, same places). */
 const GROUP = {
-  playful: { x: 148, y: 362, d: 84 }, chill: { x: 256, y: 360, d: 84 },
-  sweet: { x: 82, y: 440, d: 78 }, confident: { x: 320, y: 440, d: 78 },
-  sassy: { x: 201, y: 432, d: 112 },
+  playful: { x: 130, y: 348, d: 84 }, chill: { x: 272, y: 346, d: 84 },
+  sweet: { x: 60, y: 452, d: 78 }, confident: { x: 342, y: 452, d: 78 },
+  sassy: { x: 201, y: 440, d: 112 },
 };
 
 // ───────────────────────── timeline (seconds) ─────────────────────────

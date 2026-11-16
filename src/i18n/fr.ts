@@ -111,6 +111,13 @@ export const fr: Strings = {
     outro: {
       title: 'Ton clavier vient de gagner une personnalité.',
     },
+    hello: {
+      sweet: 'Coucou, moi c’est Tendre !',
+      playful: 'Hé hé ! Moi c’est Espiègle !',
+      sassy: 'Pff, salut. Moi c’est Rebelle.',
+      chill: 'Salut… moi c’est Cool.',
+      confident: 'Bonjour. Je suis Confiant.',
+    },
   },
 
   aha: {

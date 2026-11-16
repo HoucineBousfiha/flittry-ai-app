@@ -114,6 +114,13 @@ export const ar: Strings = {
     outro: {
       title: 'لوحة مفاتيحك صار لها شخصية.',
     },
+    hello: {
+      sweet: 'أهلًا! أنا لطيف',
+      playful: 'هاي هاي! أنا مرح',
+      sassy: 'أوف، أهلًا. أنا جريء',
+      chill: 'أهلًا… أنا هادئ',
+      confident: 'مرحبًا. أنا واثق',
+    },
   },
 
   aha: {

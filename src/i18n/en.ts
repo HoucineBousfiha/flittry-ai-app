@@ -141,6 +141,14 @@ export const en = {
     outro: {
       title: 'Your keyboard just got a personality.',
     },
+    /** Once the scene ends, each mood says hello in its own way, in a bubble next to it (tap a mood to see it again). */
+    hello: {
+      sweet: 'Hi there, I’m Sweet!',
+      playful: 'Heyyy! I’m Playful!',
+      sassy: 'Ugh, hi. I’m Sassy.',
+      chill: 'Hey… I’m Chill.',
+      confident: 'Hello. I’m Confident.',
+    } as Record<MoodId, string>,
   },
 
   aha: {

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
+import { MoodHellos } from '@/components/onboarding/MoodHellos';
 import { MeetMoodsFilm, OUTRO_Y, VIDEO_SIZE, type FilmAct } from '@/components/onboarding/MeetMoodsFilm';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { goNext } from '@/components/onboarding/steps';
@@ -19,7 +20,8 @@ import { ONBOARDING_MOODS } from '@/theme';
  * line under the title follows the scene. It plays once (no tap to replay: going back a step and
  * coming again plays it again). The button opens when it ends ("Skip for now" until then).
  * Reduce Motion and VoiceOver: the scene's last frame and the closing text, the button open, the
- * story read out.
+ * story read out. Once it ends, each mood says hello in a bubble (`MoodHellos`), then the bubbles
+ * fade back and a tap on a mood brings its hello back.
  */
 /** White text on the scene's night sky, with a soft shadow so it holds over the stars. */
 const ON_SCENE = {
@@ -66,6 +68,8 @@ export default function Moods() {
           {(outro || still) && <Outro animate={!still} />}
         </>
       }
+      // Once the scene ends, each mood says hello; tap a mood to see its hello again.
+      overlay={<MoodHellos start={seen} still={still} />}
       // "Skip for now" while the film plays; once it opens, the button does the same.
       onSkip={unlocked ? undefined : () => goNext('/onboarding/moods')}
       contentStyle={{ paddingTop: ob.space.md }}
