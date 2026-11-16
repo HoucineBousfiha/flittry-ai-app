@@ -95,7 +95,8 @@ export function PlusSuccess({ onContinue }: { onContinue: () => void }) {
   const medalW = ob.s(190);
   const k = medalW / BADGE.w;
   const medalH = BADGE.h * k;
-  const crownW = medalW * 0.66;
+  // Slightly smaller than the disc (Houcine, 2026-11-16).
+  const crownW = medalW * 0.6;
   const crownH = crownW * CROWN_RATIO;
   /** How far the medal reaches down into the card. */
   const overlap = medalH * 0.42;
