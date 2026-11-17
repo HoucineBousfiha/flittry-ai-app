@@ -289,7 +289,8 @@ Status: built as **static UI, EN/FR/AR, light + dark** (`src/app/onboarding/*`),
   - [ ] Deploy the API routes to EAS Hosting, then point RevenueCat's webhook (and Clerk's) at the production URL
   - [ ] App Store Connect: the app record (then `submit.production` gets its app id), age rating matching Sassy (18+ gate), App Privacy label, review notes (OpenAI and the consent screen, 4.4.1 Full Access), screenshots and description
   - [ ] TestFlight build (`eas build --profile production`, `eas submit`), then the manual QA pass below
-- [ ] TestFlight release
+- [x] TestFlight release (build 1.0.0 (1), 2026-11-17; full test passed)
+- [~] App Store: submitted for review 2026-11-17 (automatic release). Steps and decisions: `docs/app-store-release.md`
 
 ## M12 — Website (`website/`)
 
@@ -319,6 +320,8 @@ A static site, separate from the app: Astro + React, the hero drawn with Three.j
 ---
 
 ## Change log
+
+- 2026-11-17: release v1 (branch `release/v1`): server live on EAS Hosting (`https://flittry.expo.app`, one catch-all API route), Clerk/RevenueCat/Inngest/Sentry production set up, TestFlight passed, App Store submission sent. Checklist: `docs/app-store-release.md`.
 
 - 2026-11-08 — Plan created after the spec interview. `.env` git-ignored, `.env.example` added.
 - 2026-11-08 — Added implementation rules to `AGENTS.md`: ImageKit for images, light/dark mode, EN/FR/AR.
