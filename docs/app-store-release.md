@@ -13,7 +13,7 @@ The live checklist for the first App Store release. Guide: `release-kit/MOBILE_A
 | URL scheme | `flittryaiapp` |
 | App email | flittry.contact@gmail.com |
 | Domain | flittry.com (Cloudflare; website live in EN/FR/AR; help page is `/support`) |
-| Server URL | _after the first deploy:_ `https://<name>.expo.app` |
+| Server URL | `https://flittry.expo.app` (EAS Hosting) |
 | Languages | English, French, Arabic (full right to left) |
 | Runs on iPad? | **No**: iPhone only (Houcine, 2026-11-16), no iPad screenshots |
 | Subscriptions | Flittry Plus, entitlement `plus`, offering `default`: `flittry_plus_yearly` $19.99 with 7-day free trial (`$rc_annual`), `flittry_plus_weekly` $0.99 (`$rc_weekly`) |
@@ -31,7 +31,7 @@ The live checklist for the first App Store release. Guide: `release-kit/MOBILE_A
 - [~] **7. RevenueCat** production: App Store app "Flittry (App Store)" ✅ (IAP key `UDKF7MZMT4` and ASC API key `2K479CBYVS` Valid credentials, vendor 94991135; key files in `~/Documents/apps/flittry - keys/`); App Store Server Notifications set by RevenueCat in ASC ✅ (check Production + Sandbox V2 in the purchase-test table); products imported and attached to `plus` and to `default` `$rc_annual` / `$rc_weekly` ✅ ("Missing Metadata" until the review screenshot, step 13); `appl_…` key in `.env.production.local` ✅. Left: Small Business start date in RevenueCat (2026-11-13), webhook to the live server (step 10)
 - [x] **8. Resend / DNS**: DKIM ✅, SPF on `send.flittry.com` ✅ (Resend CNAME), root SPF `v=spf1 include:send.flittry.com ~all` ✅ (added 2026-11-17, one record), DMARC `v=DMARC1; p=none;` ✅ (added 2026-11-17)
 - [x] **9. Code and env** (2026-11-17, branch `release/v1`, not committed yet): server export fixed ✅ (iOS `Settings` and `Appearance.setColorScheme` were read during Expo's web render: `src/lib/settings.ts` + `settings.web.ts` stand-in); 23 routes → one catch-all `src/app/api/[...path]+api.ts` + `src/server/router.ts`, handlers in `src/server/routes/` ✅ (server bundle ~159 MB → ~15 MB; `router.test.ts`; 240 tests pass); `deploy:server` and `env:push` scripts ✅; `scripts/push-production-env.mjs` with refuse list and value checks, `--check` mode ✅; `.env.production.local` complete ✅ (placeholders until the deploy: `EXPO_PUBLIC_API_URL`, `INNGEST_SERVE_ORIGIN`, `CLERK_WEBHOOK_SIGNING_SECRET`; `SENTRY_AUTH_TOKEN` to create); App Attest doc bug fixed ✅. Houcine tested the dev server (app, AI reply, Inngest run) ✅; committed `e49ea35`; `eas init` ✅ (project @houcine-expo/flittry-ai-app, ID `65d1aa60-4c50-4715-a6ae-977432765cb8`; app.json keeps only `projectId` and `owner`, the plugins add the keyboard extension themselves)
-- [ ] **10. Deploy** the server to EAS Hosting, then webhooks (RevenueCat, Clerk), Inngest sync, App Store Server Notifications, a Sentry test error
+- [~] **10. Deploy** (env: 29 variables uploaded to EAS production 2026-11-17; name `flittry`) the server to EAS Hosting, then webhooks (RevenueCat, Clerk), Inngest sync, App Store Server Notifications, a Sentry test error
 - [ ] **11. Before the build**: lint, typecheck, tests, `expo-doctor`
 - [ ] **12. Production build + TestFlight**, full test on the iPhone
 - [ ] **13. App Store page** (texts EN/FR/AR, URLs, App Privacy, age rating, screenshots, review notes, subscription screenshot), purchase test, Submit for Review (manual release)
@@ -44,7 +44,7 @@ The live checklist for the first App Store release. Guide: `release-kit/MOBILE_A
 | ~~Server export fails~~ | Fixed: the real cause was iOS-only `Settings` read at load (9) |
 | ~~23 separate API routes (159 MB)~~ | Fixed: one catch-all route, ~15 MB (9) |
 | ~~No `deploy:server` script~~ | Added (9) |
-| `EXPO_PUBLIC_API_URL` and `expo-router` `origin` not set | After the server name is chosen (9–10) |
+| ~~`EXPO_PUBLIC_API_URL` and `expo-router` `origin` not set~~ | Set to `https://flittry.expo.app` (10) |
 | ~~No `.env.production.local`, no upload script~~ | Done (9) |
 | No `expo-updates`, no `runtimeVersion` / `updates.url` / channels | Install and configure (11) |
 | `ios.config.usesNonExemptEncryption` not set | Set to `false` (11) |
