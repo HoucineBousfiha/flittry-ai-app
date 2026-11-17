@@ -237,7 +237,7 @@ Tracking: **No** (no data is used to track people across other companies' apps o
 | Diagnostics → **Crash Data**, **Performance Data**, **Other Diagnostic Data** | App Functionality, Analytics | Yes | Sentry (no message text, no IP) |
 | Other Data → **Other Data Types** | App Functionality | Yes | Onboarding answers (gender for grammar, 18+ confirmation, texting style) |
 
-## Age rating (decision needed: see the release checklist)
+## Age rating: 16+ (Houcine, 2026-11-17)
 
 Honest answers to Apple's questionnaire:
 
@@ -253,8 +253,8 @@ Honest answers to Apple's questionnaire:
 | Age Assurance | **Yes** | The in-app 18+ confirmation for Sassy |
 | Advertising | **No** | |
 
-Expected result: **16+** (frequent mature or suggestive themes). The terms say 13+ (Sassy 18+): see the
-decision in `docs/app-store-release.md`.
+Expected result: **16+** (frequent mature or suggestive themes). No override needed. The terms and privacy
+policy say 16+ since 2026-11-17 (Sassy 18+). If Apple calculates lower, override to 16+ to match the terms.
 
 ## App Review Information
 
