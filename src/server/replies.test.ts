@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { POST as createGuest } from '@/app/api/guest+api';
-import { PATCH as patchProfile } from '@/app/api/profile+api';
-import { POST as postReplies } from '@/app/api/replies+api';
+import { POST as createGuest } from '@/server/routes/guest';
+import { PATCH as patchProfile } from '@/server/routes/profile';
+import { POST as postReplies } from '@/server/routes/replies';
 
 import { AI_CONSENT_VERSION } from '@/lib/aiDisclosure';
 

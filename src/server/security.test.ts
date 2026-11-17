@@ -79,14 +79,14 @@ describe('development switches never work on the live server', () => {
   it('Inngest refuses to run unsigned (INNGEST_DEV) in production', async () => {
     env.SENTRY_ENVIRONMENT = 'production';
     vi.stubEnv('INNGEST_DEV', '1');
-    const { POST } = await import('@/app/api/inngest+api');
+    const { POST } = await import('@/server/routes/inngest');
     const response = await POST(new Request('http://test/api/inngest', { method: 'POST', body: '{}' }));
     expect(response.status).toBe(503);
   });
 
   it('the test notification route is gone in production', async () => {
     env.SENTRY_ENVIRONMENT = 'production';
-    const { POST } = await import('@/app/api/push-test+api');
+    const { POST } = await import('@/server/routes/push-test');
     const response = await POST(new Request('http://test/api/push-test', { method: 'POST' }));
     expect(response.status).toBe(404);
   });

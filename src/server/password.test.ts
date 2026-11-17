@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { POST as changePassword } from '@/app/api/account/password+api';
+import { POST as changePassword } from '@/server/routes/account/password';
 
 import { sent } from './testInngest';
 

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { GET as getConfig } from '@/app/api/config+api';
-import { POST as createGuest } from '@/app/api/guest+api';
-import { POST as postReplies } from '@/app/api/replies+api';
+import { GET as getConfig } from '@/server/routes/config';
+import { POST as createGuest } from '@/server/routes/guest';
+import { POST as postReplies } from '@/server/routes/replies';
 
 import { isOlder } from './appGate';
 

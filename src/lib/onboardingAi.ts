@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Settings } from 'react-native';
 
 import { AI_RECAP_KEY } from '@/components/onboarding/answers';
 import type { Answers } from '@/components/onboarding/recap';
@@ -7,6 +6,7 @@ import { getLanguage } from '@/i18n';
 import { getAiConsent, hasAiConsent } from '@/lib/aiConsent';
 import { postAi } from '@/lib/backend';
 import type { MoodId } from '@/theme';
+import { Settings } from '@/lib/settings';
 
 /**
  * What Flittry writes with AI during onboarding, after the AI consent screen (the backend's

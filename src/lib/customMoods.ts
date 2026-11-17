@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import { Settings } from 'react-native';
 
 import type { RemoteMood } from '@/lib/backend';
+import { Settings } from '@/lib/settings';
 
 /**
  * The signed-in account's own moods (the creator, Your moods). The backend keeps them

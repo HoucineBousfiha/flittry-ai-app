@@ -89,7 +89,7 @@ The living to-do list for Flittry v1. **Check it before starting any work, and u
 
 ## M1 — Backend core
 
-- [x] API routes structure (`src/app/api/*+api.ts`), shared error format `{ error: { code, message } }`, request validation (zod, `src/server/http.ts`)
+- [x] API routes structure (handlers in `src/server/routes/`, one catch-all `src/app/api/[...path]+api.ts` + table `src/server/router.ts` since 2026-11-17, for EAS Hosting), shared error format `{ error: { code, message } }`, request validation (zod, `src/server/http.ts`)
 - [x] Neon connection (serverless driver, `src/server/db.ts`) + Drizzle migrations (`drizzle/`), first migration applied
 - [x] Schema (`src/server/schema.ts`): `users`, `onboarding_answers`, `custom_moods`, `daily_usage`, `subscriptions`, `push_tokens` (no message content, ever)
 - [x] Guest identity: `POST /api/guest` creates the guest and returns a long-lived token (only its hash is stored, the app keeps it in the Keychain), verified on every request. Shared Keychain group for the keyboard comes with M2

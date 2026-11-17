@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { POST as createGuest } from '@/app/api/guest+api';
-import { POST as postTranslate } from '@/app/api/translate+api';
+import { POST as createGuest } from '@/server/routes/guest';
+import { POST as postTranslate } from '@/server/routes/translate';
 
 import { AI_CONSENT_VERSION } from '@/lib/aiDisclosure';
 

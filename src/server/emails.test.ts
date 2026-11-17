@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 
-import { POST as createGuest } from '@/app/api/guest+api';
-import { POST as postWebhook } from '@/app/api/webhooks/revenuecat+api';
+import { POST as createGuest } from '@/server/routes/guest';
+import { POST as postWebhook } from '@/server/routes/webhooks/revenuecat';
 
 import { sendLinkedPlusEmail, sendSubscriptionEmail } from './actions';
 import { emailKindOf, renderSubscriptionEmail, type SubscriptionDetails } from './emails/subscription';

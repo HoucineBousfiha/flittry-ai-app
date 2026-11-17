@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { GET } from '@/app/api/inngest+api';
+import { GET } from '@/server/routes/inngest';
 
 import { functions } from './functions';
 

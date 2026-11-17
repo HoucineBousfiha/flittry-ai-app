@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { POST as postAttest } from '@/app/api/attest+api';
-import { GET as getChallenge } from '@/app/api/attest/challenge+api';
-import { POST as createGuest } from '@/app/api/guest+api';
-import { POST as postReplies } from '@/app/api/replies+api';
+import { POST as postAttest } from '@/server/routes/attest';
+import { GET as getChallenge } from '@/server/routes/attest/challenge';
+import { POST as createGuest } from '@/server/routes/guest';
+import { POST as postReplies } from '@/server/routes/replies';
 
 import { AI_CONSENT_VERSION } from '@/lib/aiDisclosure';
 

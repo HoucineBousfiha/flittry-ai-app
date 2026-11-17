@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import { Settings } from 'react-native';
 
 import { AI_CONSENT_VERSION, isAiConsentValid, type AiConsentRecord } from '@/lib/aiDisclosure';
+import { Settings } from '@/lib/settings';
 
 /**
  * Whether the user agreed that Flittry sends their message to OpenAI (App Store 5.1.1(i), 5.1.2(i)).

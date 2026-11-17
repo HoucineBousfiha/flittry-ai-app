@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { Settings } from 'react-native';
+
+import { Settings } from '@/lib/settings';
 
 /**
  * The Home tips (first time on Home after onboarding): whether they were shown, so they never come

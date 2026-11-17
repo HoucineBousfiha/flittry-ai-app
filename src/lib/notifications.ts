@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { router, type Href } from 'expo-router';
 import { useEffect, useSyncExternalStore } from 'react';
-import { AppState, Linking, Settings } from 'react-native';
+import { AppState, Linking } from 'react-native';
 
 import { isOnboardingDone } from '@/components/onboarding/answers';
 import { getStrings } from '@/i18n';
@@ -11,6 +11,7 @@ import { ALL_NUDGE_IDS, planNudges } from '@/lib/nudges';
 import { trialReminderDate } from '@/lib/trialReminder';
 import { registerPushToken, unregisterPushToken } from '@/lib/backend';
 import { loadInbox, markRead } from '@/lib/inbox';
+import { Settings } from '@/lib/settings';
 
 /**
  * Notifications, kept in step with two things that can change on their own: the iOS permission

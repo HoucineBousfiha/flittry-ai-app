@@ -1,7 +1,7 @@
-import { Settings } from 'react-native';
 
 import { fetchAttestChallenge, sendAttestation } from '@/lib/backend';
 import { Sentry } from '@/lib/sentry';
+import { Settings } from '@/lib/settings';
 
 /**
  * App Attest (Apple): proves to the server, once per iPhone, that this is the real Flittry app on a

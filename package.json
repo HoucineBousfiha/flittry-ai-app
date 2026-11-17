@@ -80,6 +80,8 @@
     "lint": "expo lint",
     "test": "vitest run",
     "test:keyboard": "mkdir -p .build && swiftc -O -o .build/keyboard-tests targets/keyboard/KeyboardLayouts.swift targets/keyboard/KeyboardStrings.swift targets/keyboard/ReportSender.swift targets/keyboard/CrashReporter.swift targets/keyboard/TypingSuggestions.swift targets/keyboard/LocalWords.swift tests/keyboard/Stubs.swift tests/keyboard/main.swift && .build/keyboard-tests",
+    "deploy:server": "EXPO_NO_DOTENV=1 npx eas-cli@latest env:exec production \"npx expo export --platform web --clear\" && EXPO_NO_DOTENV=1 npx eas-cli@latest deploy --prod --environment production --no-source-maps",
+    "env:push": "node scripts/push-production-env.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file=.env ./node_modules/drizzle-kit/bin.cjs migrate",
     "inngest": "npx --ignore-scripts=false inngest-cli@latest dev -u http://localhost:8081/api/inngest"

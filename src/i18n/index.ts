@@ -1,11 +1,12 @@
 import { reloadAppAsync } from 'expo';
 import { getLocales } from 'expo-localization';
 import { useSyncExternalStore } from 'react';
-import { I18nManager, Settings } from 'react-native';
+import { I18nManager } from 'react-native';
 
 import { ar } from './ar';
 import { en, type Strings } from './en';
 import { fr } from './fr';
+import { Settings } from '@/lib/settings';
 
 export type AppLanguage = 'en' | 'fr' | 'ar';
 

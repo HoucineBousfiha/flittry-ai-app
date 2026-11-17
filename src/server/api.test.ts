@@ -1,9 +1,9 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 
-import { POST as createGuest } from '@/app/api/guest+api';
-import { PUT as putOnboarding } from '@/app/api/onboarding+api';
-import { GET as getProfile, PATCH as patchProfile } from '@/app/api/profile+api';
+import { POST as createGuest } from '@/server/routes/guest';
+import { PUT as putOnboarding } from '@/server/routes/onboarding';
+import { GET as getProfile, PATCH as patchProfile } from '@/server/routes/profile';
 
 import { AI_CONSENT_VERSION } from '@/lib/aiDisclosure';
 
