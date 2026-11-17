@@ -36,6 +36,9 @@
             ]
           }
         ]
+      },
+      "config": {
+        "usesNonExemptEncryption": false
       }
     },
     "web": {
@@ -106,6 +109,12 @@
         "projectId": "65d1aa60-4c50-4715-a6ae-977432765cb8"
       }
     },
-    "owner": "houcine-expo"
+    "owner": "houcine-expo",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/65d1aa60-4c50-4715-a6ae-977432765cb8"
+    }
   }
 }
