@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { POST as createGuest } from '@/app/api/guest+api';
-import { DELETE as deleteRoute, GET as listRoute, PATCH as readRoute } from '@/app/api/notifications+api';
+import { POST as createGuest } from '@/server/routes/guest';
+import { DELETE as deleteRoute, GET as listRoute, PATCH as readRoute } from '@/server/routes/notifications';
 
 import { deleteNotifications, listNotifications, markNotificationsRead, saveNotification } from './actions';
 import { sent } from './testInngest';

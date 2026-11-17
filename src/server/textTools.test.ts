@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { POST as createGuest } from '@/app/api/guest+api';
-import { POST as postTextTool } from '@/app/api/text-tools+api';
+import { POST as createGuest } from '@/server/routes/guest';
+import { POST as postTextTool } from '@/server/routes/text-tools';
 
 import { AI_CONSENT_VERSION } from '@/lib/aiDisclosure';
 
 import { ApiError } from './http';
 import { sent } from './testInngest';
 import { givePlus } from './testPlus';
-import { PATCH as patchProfile } from '@/app/api/profile+api';
+import { PATCH as patchProfile } from '@/server/routes/profile';
 
 import { checkTextTool, textToolPromptInput } from './textTools';
 

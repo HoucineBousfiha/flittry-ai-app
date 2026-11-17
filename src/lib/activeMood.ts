@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { Settings } from 'react-native';
+
+import { Settings } from '@/lib/settings';
 
 /**
  * The mood replies are written in, when it's one of the user's own (Home → Reply in the mood). Null:

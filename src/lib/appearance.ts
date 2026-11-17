@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import { Appearance, Settings } from 'react-native';
+import { Appearance } from 'react-native';
+
+import { Settings } from '@/lib/settings';
 
 export type AppearanceMode = 'device' | 'light' | 'dark';
 
@@ -13,7 +15,8 @@ function saved(): AppearanceMode {
 
 let mode = saved();
 
-const apply = () => Appearance.setColorScheme(mode === 'device' ? 'unspecified' : mode);
+// `?.`: React Native Web has no setColorScheme, and the web build is only rendered while exporting the API.
+const apply = () => Appearance.setColorScheme?.(mode === 'device' ? 'unspecified' : mode);
 
 /** Called once at startup, before the first screen draws. */
 export const applySavedAppearance = apply;

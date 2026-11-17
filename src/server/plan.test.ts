@@ -1,13 +1,13 @@
 import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DELETE as deleteAccountRoute } from '@/app/api/account+api';
-import { POST as createGuest } from '@/app/api/guest+api';
-import { GET as getPlan } from '@/app/api/plan+api';
-import { POST as postReplies } from '@/app/api/replies+api';
-import { POST as postTextTool } from '@/app/api/text-tools+api';
-import { POST as postTranslate } from '@/app/api/translate+api';
-import { POST as postWebhook } from '@/app/api/webhooks/revenuecat+api';
+import { DELETE as deleteAccountRoute } from '@/server/routes/account';
+import { POST as createGuest } from '@/server/routes/guest';
+import { GET as getPlan } from '@/server/routes/plan';
+import { POST as postReplies } from '@/server/routes/replies';
+import { POST as postTextTool } from '@/server/routes/text-tools';
+import { POST as postTranslate } from '@/server/routes/translate';
+import { POST as postWebhook } from '@/server/routes/webhooks/revenuecat';
 
 import { AI_CONSENT_VERSION } from '@/lib/aiDisclosure';
 import { FREE_REPLIES_PER_DAY, PLUS_DAILY_CAP } from '@/lib/plans';

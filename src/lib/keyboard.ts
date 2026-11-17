@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from 'expo';
 import { useEffect, useState } from 'react';
-import { AppState, Settings } from 'react-native';
+import { AppState } from 'react-native';
 
 import { getAnswers, getSpiceAt, isOnboardingDone, saveAnswers, subscribeAnswers } from '@/components/onboarding/answers';
 import { LANGUAGES, MAX_LANGUAGES } from '@/components/onboarding/languages';
@@ -14,6 +14,7 @@ import { adoptSpaceBarIfNewer, getSpaceBarMoods, subscribeSpaceBar, type SpaceBa
 import { SPICE_LEVELS, type SpiceLevel } from '@/lib/answerOptions';
 import { crashReportsOn, subscribeCrashReports } from '@/lib/crashReports';
 import { env } from '@/lib/env';
+import { Settings } from '@/lib/settings';
 
 /**
  * The bridge between the app and the Flittry keyboard extension (`modules/flittry-bridge`).

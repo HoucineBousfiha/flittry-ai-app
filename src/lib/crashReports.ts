@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { Settings } from 'react-native';
+
+import { Settings } from '@/lib/settings';
 
 /**
  * Settings → Privacy & data → Crash reports: whether the app sends crash and error reports to

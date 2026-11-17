@@ -3,10 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 
-import { POST as createGuest } from '@/app/api/guest+api';
-import { POST as link } from '@/app/api/account/link+api';
-import { DELETE as deleteRoute, GET as listRoute, POST as saveRoute } from '@/app/api/moods+api';
-import { POST as checkRoute } from '@/app/api/moods/check+api';
+import { POST as createGuest } from '@/server/routes/guest';
+import { POST as link } from '@/server/routes/account/link';
+import { DELETE as deleteRoute, GET as listRoute, POST as saveRoute } from '@/server/routes/moods';
+import { POST as checkRoute } from '@/server/routes/moods/check';
 
 import { deleteCustomMood, saveCustomMood } from './actions';
 import { getDb } from './db';

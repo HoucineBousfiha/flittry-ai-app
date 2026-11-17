@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { POST as createGuest } from '@/app/api/guest+api';
-import { POST as postGlowUp } from '@/app/api/onboarding/glow-up+api';
-import { POST as postRecap } from '@/app/api/onboarding/recap+api';
-import { PATCH as patchProfile } from '@/app/api/profile+api';
+import { POST as createGuest } from '@/server/routes/guest';
+import { POST as postGlowUp } from '@/server/routes/onboarding/glow-up';
+import { POST as postRecap } from '@/server/routes/onboarding/recap';
+import { PATCH as patchProfile } from '@/server/routes/profile';
 
 import { AI_CONSENT_VERSION } from '@/lib/aiDisclosure';
 

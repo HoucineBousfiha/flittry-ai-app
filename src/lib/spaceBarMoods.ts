@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import { Settings } from 'react-native';
 
 import type { CustomMood } from '@/lib/customMoods';
 import { ONBOARDING_MOODS, type MoodId } from '@/theme';
+import { Settings } from '@/lib/settings';
 
 /**
  * The moods on the keyboard's space bar (hold it and slide to switch), in order: up to 5, Flittry

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import { Settings } from 'react-native';
 
 import { EMPTY_ANSWERS, type Answers } from './recap';
+import { Settings } from '@/lib/settings';
 
 /** The longest name the user can give (onboarding and Settings → Your name). */
 export const NAME_MAX_LENGTH = 16;

@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { POST as createGuest } from '@/app/api/guest+api';
-import { DELETE as deleteToken, PUT as putToken } from '@/app/api/push-token+api';
+import { POST as createGuest } from '@/server/routes/guest';
+import { DELETE as deleteToken, PUT as putToken } from '@/server/routes/push-token';
 
 import { getDb } from './db';
 import { removePushToken } from './actions';

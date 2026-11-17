@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react';
-import { Settings } from 'react-native';
 import PostHog from 'posthog-react-native';
 
 import { getLanguage } from '@/i18n';
 import { env } from '@/lib/env';
+import { Settings } from '@/lib/settings';
 
 /**
  * Product analytics (PostHog, EU region: Settings → Privacy & data → "Share usage data", on by

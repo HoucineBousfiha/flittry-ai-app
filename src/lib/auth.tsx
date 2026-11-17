@@ -2,7 +2,7 @@ import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/expo';
 import { tokenCache } from '@clerk/expo/token-cache';
 import * as Crypto from 'expo-crypto';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { PixelRatio, Settings } from 'react-native';
+import { PixelRatio } from 'react-native';
 
 import { getAnswers, NAME_MAX_LENGTH } from '@/components/onboarding/answers';
 import { checkMoodRemote, deleteAccount, deleteMoodRemote, fetchMoods, linkAccount, onTokenReset, restoreAccount, saveAndSync, saveMoodRemote, unlinkAccount, type MoodVerdict, type RemoteMood } from '@/lib/backend';
@@ -10,6 +10,7 @@ import { refreshPlan } from '@/lib/purchases';
 import { clearCustomMoods, getCustomMood, getCustomMoods, setCustomMoods, type CustomMood } from '@/lib/customMoods';
 import { env } from '@/lib/env';
 import { resetAnalytics } from '@/lib/analytics';
+import { Settings } from '@/lib/settings';
 
 /**
  * Accounts (PLAN: optional Clerk sign-in with Apple, Google or email). Everyone starts as a silent

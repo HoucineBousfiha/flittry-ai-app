@@ -1,12 +1,12 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 
-import { POST as createGuest } from '@/app/api/guest+api';
-import { DELETE as deleteAccountRoute, GET as getAccount } from '@/app/api/account+api';
-import { DELETE as unlink, POST as link } from '@/app/api/account/link+api';
-import { PUT as saveOnboarding } from '@/app/api/onboarding+api';
-import { GET as getProfile } from '@/app/api/profile+api';
-import { POST as webhook } from '@/app/api/webhooks/clerk+api';
+import { POST as createGuest } from '@/server/routes/guest';
+import { DELETE as deleteAccountRoute, GET as getAccount } from '@/server/routes/account';
+import { DELETE as unlink, POST as link } from '@/server/routes/account/link';
+import { PUT as saveOnboarding } from '@/server/routes/onboarding';
+import { GET as getProfile } from '@/server/routes/profile';
+import { POST as webhook } from '@/server/routes/webhooks/clerk';
 
 import { deleteAccount, linkDevice, syncClerkUser } from './actions';
 import { hashToken } from './auth';
