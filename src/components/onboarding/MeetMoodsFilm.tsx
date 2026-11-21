@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { meetMoodsFrameUri, meetMoodsVideoUri } from '@/lib/imagekit';
+import { dropLocalMeetMoodsVideo, localMeetMoodsVideo } from '@/lib/meetMoodsVideo';
 
 /**
  * The Meet the Moods scene (design/onboarding/meet-moods: a canvas scene from Houcine's assets),
@@ -16,6 +17,8 @@ import { meetMoodsFrameUri, meetMoodsVideoUri } from '@/lib/imagekit';
  * and dark alike), no text in the video (the page draws all of it), served from ImageKit. It plays
  * once: to see it again, go back a step and come back.
  * Its first frame is shown until the film plays, so the screen never flashes another background.
+ * The film plays from the iPhone when it was downloaded early (`prefetchMeetMoodsVideo`, at app
+ * start), so it starts at once; else it streams from ImageKit.
  * `still`: just the last frame (Reduce Motion, VoiceOver).
  */
 
@@ -47,7 +50,9 @@ export function MeetMoodsFilm({ still, onAct, onOutro, onEnd }: Props) {
   const last = useRef(0);
   /** Already tried once more without the cache (a bad cached copy must never freeze the screen). */
   const retried = useRef(false);
-  const player = useVideoPlayer(still ? null : { uri: meetMoodsVideoUri(), useCaching: true }, (p) => {
+  // The copy on the iPhone if it's there (plays at once), else ImageKit (cached as it plays).
+  const [local] = useState(localMeetMoodsVideo);
+  const player = useVideoPlayer(still ? null : local ? { uri: local } : { uri: meetMoodsVideoUri(), useCaching: true }, (p) => {
     p.muted = true;
     p.loop = false;
     p.timeUpdateEventInterval = 0.05;
@@ -60,6 +65,7 @@ export function MeetMoodsFilm({ still, onAct, onOutro, onEnd }: Props) {
       // then the still frame.
       if (!retried.current && !still) {
         retried.current = true;
+        if (local) dropLocalMeetMoodsVideo();
         player.replaceAsync({ uri: meetMoodsVideoUri(), useCaching: false }).catch(() => {});
         return;
       }
@@ -86,7 +92,8 @@ export function MeetMoodsFilm({ still, onAct, onOutro, onEnd }: Props) {
   });
 
   const frame = (which: 'start' | 'end') => (
-    <Image source={{ uri: meetMoodsFrameUri(which) }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+    // No fade: the frame was downloaded at app start, so it's there the moment the screen opens.
+    <Image source={{ uri: meetMoodsFrameUri(which) }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={0} priority="high" />
   );
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: SCENE_BG }]} pointerEvents="none">

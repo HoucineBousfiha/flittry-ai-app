@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { Appearance } from 'react-native';
 
-import { allSetMascotUri, paywallBgUri, backgroundUri, emojiUri, markUri, mascotUri, wordmarkUri } from '@/lib/imagekit';
+import { allSetMascotUri, paywallBgUri, backgroundUri, emojiUri, markUri, mascotUri, meetMoodsFrameUri, wordmarkUri } from '@/lib/imagekit';
+import { prefetchMeetMoodsVideo } from '@/lib/meetMoodsVideo';
 import { ONBOARDING_MOODS } from '@/theme';
 
 import { BALL_CROP } from './Mascot';
@@ -12,7 +13,8 @@ import { EXPRESSIONS } from './mascotExpressions';
 const MAX_WAIT_MS = 2500;
 
 /**
- * Downloads the onboarding images early, so mascots show instantly on their screens.
+ * Downloads the onboarding images early, so mascots show instantly on their screens (and Meet the
+ * Moods' film, so its scene starts at once).
  * Screen 1's images come first (the returned promise waits for those, up to MAX_WAIT_MS);
  * everything else follows in the background. URLs must match what the screens request.
  */
@@ -25,9 +27,13 @@ export function preloadOnboardingImages(): Promise<unknown> {
     backgroundUri('soft', scheme),
     wordmarkUri(scheme),
     ...ONBOARDING_MOODS.map((mood) => mascotUri(mood, { set: 'hero' })),
+    // Meet the Moods (screen 4): its first frame shows the moment the screen opens (17 KB).
+    meetMoodsFrameUri('start'),
   ];
 
   const rest = [
+    // Meet the Moods' last frame (Reduce Motion, VoiceOver, or the film failing).
+    meetMoodsFrameUri('end'),
     wordmarkUri(other),
     backgroundUri('hero', other),
     backgroundUri('soft', other),
@@ -46,6 +52,9 @@ export function preloadOnboardingImages(): Promise<unknown> {
     ...ringCardUris(),
     ...Object.entries(BALL_CROP).map(([mood, crop]) => mascotUri(mood, { crop })),
   ];
+
+  // Meet the Moods' film (1.1 MB) downloads in the background, so it plays at once on screen 4.
+  prefetchMeetMoodsVideo();
 
   const critical = Image.prefetch(first, 'memory-disk')
     .catch(() => false)

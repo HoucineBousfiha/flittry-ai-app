@@ -9,7 +9,7 @@ import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } 
 
 import { AiConsentSettingsSheet, useAiConsentLabel } from '@/components/aiConsent/AiConsent';
 import { Avatar } from '@/components/Avatar';
-import { NAME_MAX_LENGTH, useAnswers } from '@/components/onboarding/answers';
+import { NAME_MAX_LENGTH, resetOnboarding, useAnswers } from '@/components/onboarding/answers';
 import { LANGUAGES, MAX_LANGUAGES } from '@/components/onboarding/languages';
 import { Mascot } from '@/components/onboarding/Mascot';
 import { chosenMood, picksToStyle, styleToPicks, type StylePicks } from '@/components/onboarding/recap';
@@ -34,6 +34,7 @@ import { openNotificationSettings, PREVIEW_NOTIFICATIONS, previewNotification, s
 import { TextLink } from '@/components/onboarding/Buttons';
 import { backgroundUri } from '@/lib/imagekit';
 import { useKeyboardStatus } from '@/lib/keyboard';
+import { setTourDone } from '@/lib/tour';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 import { Text, TextInput } from '@/components/AppText';
 
@@ -135,6 +136,24 @@ export function SettingsScreen() {
           <PlusSection />
 
           <KeyboardSection />
+          <ChatMemorySection />
+
+          {/* Development builds only: go through onboarding again (answers cleared, like a new user). */}
+          {__DEV__ && (
+            <Section title="Developer">
+              <Card>
+                <Row
+                  icon="arrow.counterclockwise"
+                  label="Replay onboarding (dev)"
+                  onPress={() => {
+                    resetOnboarding();
+                    setTourDone(false);
+                    router.replace('/onboarding/get-started');
+                  }}
+                />
+              </Card>
+            </Section>
+          )}
 
           <Section title={s.appearance}>
             <AppearancePicker />
@@ -421,7 +440,6 @@ export function PlusSection() {
             </View>
           )}
         </Pressable>
-        <ChatMemoryRows />
         <Row icon="arrow.clockwise" label={s.restorePurchases} divider onPress={settingsActions.restorePurchases} />
         <Row icon="creditcard.fill" label={s.manageSubscription} divider external onPress={settingsActions.manageSubscription} />
       </Card>
@@ -430,11 +448,12 @@ export function PlusSection() {
 }
 
 /**
- * Chat Memory (Plus): the switch, what it does, and "Forget my conversations" while it's on.
+ * Chat Memory (Plus), its own section right under Keyboard: the switch, what it does, how many
+ * conversations are remembered, and "Forget my conversations" while it's on.
  * Turning it on shows what it remembers, where it stays and how to stop it, first (the user agrees
  * there: their conversations go to the AI with each request). A free user's tap opens the paywall.
  */
-function ChatMemoryRows() {
+function ChatMemorySection() {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
@@ -476,29 +495,32 @@ function ChatMemoryRows() {
       },
     ]);
   return (
-    <>
-      <View style={{ minHeight: ob.s(64), paddingVertical: ob.space.sm, flexDirection: 'row', alignItems: 'center', gap: ob.space.md, borderTopWidth: 1, borderTopColor: t.divider }}>
-        <IconTile icon="bubble.left.and.text.bubble.right.fill" />
-        <View style={{ flex: 1 }}>
-          <Text style={label(ob, t)}>{s.chatMemory}</Text>
-          <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted }}>{locked ? s.chatMemoryLockedHint : s.chatMemoryHint}</Text>
-          {on && (
-            <Text style={{ marginTop: ob.s(3), fontFamily: Fonts.bodyBold, fontSize: ob.caption.size, color: t.accent }}>
-              {`🧠 ${s.chatMemoryCount(count)}`}
-            </Text>
-          )}
+    <Section title={s.chatMemory}>
+      <Card>
+        <View style={{ minHeight: ob.s(64), paddingVertical: ob.space.sm, flexDirection: 'row', alignItems: 'center', gap: ob.space.md }}>
+          <IconTile icon="bubble.left.and.text.bubble.right.fill" />
+          <View style={{ flex: 1 }}>
+            <Text style={label(ob, t)}>{s.chatMemory}</Text>
+            <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted }}>{locked ? s.chatMemoryLockedHint : s.chatMemoryHint}</Text>
+            {on && (
+              <Text style={{ marginTop: ob.s(3), fontFamily: Fonts.bodyBold, fontSize: ob.caption.size, color: t.accent }}>
+                {`🧠 ${s.chatMemoryCount(count)}`}
+              </Text>
+            )}
+          </View>
+          <View style={{ height: ob.s(44), justifyContent: 'center', alignItems: 'flex-end' }}>
+            {locked ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={`${s.chatMemory}. ${s.plusCta}`} hitSlop={8} onPress={() => toggle(true)}>
+                <SymbolView name="lock.fill" size={ob.s(16)} tintColor={t.inkSoft} />
+              </Pressable>
+            ) : (
+              <Switch value={on} onValueChange={toggle} trackColor={{ true: t.violetDeep }} accessibilityLabel={s.chatMemory} />
+            )}
+          </View>
         </View>
-        <View style={{ height: ob.s(44), justifyContent: 'center', alignItems: 'flex-end' }}>
-          {locked ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`${s.chatMemory}. ${s.plusCta}`} hitSlop={8} onPress={() => toggle(true)}>
-              <SymbolView name="lock.fill" size={ob.s(16)} tintColor={t.inkSoft} />
-            </Pressable>
-          ) : (
-            <Switch value={on} onValueChange={toggle} trackColor={{ true: t.violetDeep }} accessibilityLabel={s.chatMemory} />
-          )}
-        </View>
-      </View>
-      {on && <Row icon="eraser.fill" label={s.chatMemoryForget} divider onPress={forget} />}
+        {on && <Row icon="eraser.fill" label={s.chatMemoryForget} divider onPress={forget} />}
+      </Card>
+      <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.chatMemoryAbout}</Text>
       <Sheet title={s.chatMemoryIntro.title} subtitle={s.chatMemoryIntro.lead} visible={intro} onClose={() => setIntro(false)}>
         {s.chatMemoryIntro.points.map((point, i) => (
           <View key={i} style={{ flexDirection: 'row', gap: ob.space.md, alignItems: 'flex-start' }}>
@@ -520,7 +542,7 @@ function ChatMemoryRows() {
         </Pressable>
         <TextLink label={s.chatMemoryIntro.notNow} onPress={() => setIntro(false)} />
       </Sheet>
-    </>
+    </Section>
   );
 }
 
