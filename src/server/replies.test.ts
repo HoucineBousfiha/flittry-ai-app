@@ -7,7 +7,7 @@ import { POST as postReplies } from '@/server/routes/replies';
 import { AI_CONSENT_VERSION } from '@/lib/aiDisclosure';
 
 import { ApiError } from './http';
-import { checkReplies, isBlocked, isRefusal, repliesPromptInput, type ReplyProfile } from './replies';
+import { agoWords, checkChat, checkReplies, isBlocked, isRefusal, repliesPromptInput, type ReplyProfile } from './replies';
 import { customMoods } from './schema';
 import { getDb } from './testDb';
 import { sent } from './testInngest';
@@ -230,6 +230,85 @@ describe('POST /api/replies', () => {
     const { token } = await newGuest();
     expect((await postReplies(send('POST', '/api/replies', token, body({ message: '   ' })))).status).toBe(400);
     expect((await postReplies(send('POST', '/api/replies', token, body({ message: 'x'.repeat(2001) })))).status).toBe(400);
+  });
+});
+
+describe('Chat Memory', () => {
+  const body = (over: object = {}) => ({ aiConsent: agreed(), mood: 'playful', message: 'ok so what time tmrw?', appLanguage: 'en', ...over });
+  const memory = {
+    chats: [
+      { summary: 'New match from Hinge, woman, playful English, planning a first drink', turns: [{ who: 'them', text: 'drinks this week?', ago: 300 }, { who: 'me', text: 'only if u pick the place', ago: 240 }] },
+      { summary: 'Mom, Moroccan Darija, asking about dinner', turns: [{ who: 'them', text: 'wach ghadi tji l3cha?', ago: 7200 }] },
+    ],
+  };
+  const withChat = (index: number, summary = 'Hinge match, agreed on drinks, now fixing the time') => ({
+    output_parsed: { thread: { why: 'follows the drinks plan', index }, read: R, language: 'casual English', replies: good, meanings: [], summary },
+  });
+  const sentInput = () => JSON.parse(ai.parse.mock.calls[0][0].input);
+
+  it('sends the conversations in words, asks which one continues, and returns the match and summary', async () => {
+    const { token, userId } = await newGuest();
+    ai.parse.mockResolvedValue(withChat(0));
+    const response = await postReplies(send('POST', '/api/replies', token, body({ memory })));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ replies: good, chat: { index: 0, summary: 'Hinge match, agreed on drinks, now fixing the time' } });
+    expect(sentInput().memory.conversations[0]).toMatchObject({ index: 0, lastMessage: '4 min ago', turns: [{ who: 'them', text: 'drinks this week?', ago: '5 min ago' }, { who: 'me' }] });
+    expect(sentInput().memory.conversations[1].lastMessage).toBe('2 h ago');
+    expect(ai.parse.mock.calls[0][0].text.format.name).toBe('flittry_replies_memory');
+    // The record says a conversation was continued, never what was in it.
+    expect(lastEvent()).toMatchObject({ name: 'flittry/replies.written', data: { userId, outcome: 'written', memory: 'continued' } });
+    const recorded = JSON.stringify(lastEvent().data);
+    for (const text of ['drinks', 'Hinge', 'Darija', 'what time']) expect(recorded).not.toContain(text);
+  });
+
+  it('records a new conversation, and keeps the system prompt the same with or without memory', async () => {
+    const { token } = await newGuest();
+    ai.parse.mockResolvedValueOnce(withChat(-1, 'Someone new')).mockResolvedValueOnce(answer(good));
+    const response = await postReplies(send('POST', '/api/replies', token, body({ memory })));
+    expect((await response.json()).chat).toEqual({ index: -1, summary: 'Someone new' });
+    expect(lastEvent().data.memory).toBe('new');
+    await postReplies(send('POST', '/api/replies', token, body()));
+    expect(ai.parse.mock.calls[0][0].instructions).toBe(ai.parse.mock.calls[1][0].instructions);
+    expect(ai.parse.mock.calls[1][0].text.format.name).toBe('flittry_replies');
+    expect(lastEvent().data.memory).toBeUndefined();
+  });
+
+  it('leaves the memory out on the free plan, still writes the replies, and says so', async () => {
+    const guest = (await (await createGuest(send('POST', '/api/guest'))).json()) as { token: string };
+    ai.parse.mockResolvedValue(answer(good));
+    const response = await postReplies(send('POST', '/api/replies', guest.token, body({ memory })));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ replies: good, memory: 'plus_required' });
+    expect(sentInput().memory).toBeUndefined();
+    expect(ai.parse.mock.calls[0][0].text.format.name).toBe('flittry_replies');
+  });
+
+  it('refuses memory that is too long or badly shaped', async () => {
+    const { token } = await newGuest();
+    const turn = { who: 'them', text: 'x'.repeat(600), ago: 10 };
+    const tooMuch = { chats: Array.from({ length: 5 }, () => ({ summary: '', turns: Array.from({ length: 4 }, () => turn) })) };
+    expect((await postReplies(send('POST', '/api/replies', token, body({ memory: tooMuch })))).status).toBe(400);
+    expect((await postReplies(send('POST', '/api/replies', token, body({ memory: { chats: [], known: true } })))).status).toBe(400);
+    expect((await postReplies(send('POST', '/api/replies', token, body({ memory: { chats: Array.from({ length: 6 }, () => ({ summary: '', turns: [] })) } })))).status).toBe(400);
+    expect((await postReplies(send('POST', '/api/replies', token, body({ memory: { chats: [{ summary: '', turns: [{ who: 'boss', text: 'hi', ago: 1 }] }] } })))).status).toBe(400);
+    expect(ai.parse).not.toHaveBeenCalled();
+  });
+
+  it('keeps the match to what was sent: unknown index is new, an already matched message stays put', () => {
+    const parsed = (index: number, summary = 'updated') => ({ read: R, language: 'en', replies: good, meanings: [], thread: { why: '', index }, summary });
+    const m = memory as Parameters<typeof checkChat>[1];
+    expect(checkChat(parsed(1), m)).toEqual({ index: 1, summary: 'updated' });
+    expect(checkChat(parsed(5), m).index).toBe(-1);
+    expect(checkChat(parsed(-3), m).index).toBe(-1);
+    expect(checkChat(parsed(1), { ...m, known: true }).index).toBe(0);
+    // An empty summary keeps the old one.
+    expect(checkChat(parsed(0, '  '), m).summary).toBe(m.chats[0].summary);
+    expect(checkChat(parsed(-1, ''), m).summary).toBe('');
+    expect(Array.from(checkChat(parsed(0, 'y'.repeat(900)), m).summary)).toHaveLength(500);
+  });
+
+  it('says how long ago in words', () => {
+    expect([agoWords(5), agoWords(240), agoWords(7200), agoWords(86_400), agoWords(3 * 86_400)]).toEqual(['just now', '4 min ago', '2 h ago', '1 day ago', '3 days ago']);
   });
 });
 

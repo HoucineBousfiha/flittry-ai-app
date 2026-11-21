@@ -4,7 +4,7 @@ import { assertAiAvailable } from '@/server/appGate';
 import { afterResponse, ApiError, readBody, route } from '@/server/http';
 import { inngest } from '@/server/inngest/client';
 import { repliesWritten } from '@/server/inngest/events';
-import { deviceOf, reserveUse } from '@/server/plan';
+import { deviceOf, hasPlus, reserveUse } from '@/server/plan';
 import { assertAiConsent } from '@/server/profile';
 import { savedVoice, voiceFromDraft, withSafeNote } from '@/server/customMoodVoice';
 import { assertMoodAllowed, repliesBody, writeReplies } from '@/server/replies';
@@ -24,6 +24,11 @@ import { Sentry } from '@/server/sentry';
  * Plan (`src/server/plan.ts`): free users get 3 replies a day (402 `quota_reached`); the user's own
  * moods need Plus (402 `plus_required`); Plus has a fair-use cap (429 `fair_use_reached`). A
  * successful call counts on the user's day (the `replies-written` run).
+ *
+ * Chat Memory (Plus, `memory`): the user's recent conversations from the keyboard. The answer says
+ * which one the message continues and its new summary (`chat`), for the keyboard to save; the
+ * server keeps none of it. On the free plan the memory is left out and the replies are written
+ * without it, with `memory: "plus_required"` so the keyboard turns it off and forgets the chats.
  */
 export const POST = route('/api/replies', async (request) => {
   assertAiAvailable();
@@ -63,21 +68,33 @@ export const POST = route('/api/replies', async (request) => {
       throw error;
     }
   }
-  const { day, freeLeft } = planCheck.value;
+  const { day, freeLeft, plus } = planCheck.value;
   Sentry.setUser({ id: user.id });
+  // Chat Memory is Plus: on the free plan the replies are still written, without it.
+  const memoryAllowed = !input.memory || plus || (await hasPlus(user.id).catch(() => false));
+  const asked = memoryAllowed ? input : { ...input, memory: undefined };
 
   const started = Date.now();
-  const record = (outcome: string) =>
+  const record = (outcome: string, memory?: 'continued' | 'new') =>
     inngest
-      .send(repliesWritten.create({ userId: user.id, mood: voice?.base ?? input.mood, custom: !!voice, again: !!input.previous?.length, outcome, ms: Date.now() - started, day, ...(device ? { device } : {}) }))
+      .send(repliesWritten.create({ userId: user.id, mood: voice?.base ?? input.mood, custom: !!voice, again: !!input.previous?.length, outcome, ms: Date.now() - started, day, ...(device ? { device } : {}), ...(memory ? { memory } : {}) }))
       .catch((error) => Sentry.captureException(error));
   try {
-    const result = await writeReplies(input, user, { voice });
-    // Recorded once the replies are on their way: the keyboard doesn't wait for the record.
-    await afterResponse(() => record('written'));
+    const result = await writeReplies(asked, user, { voice });
+    // Recorded once the replies are on their way: the keyboard doesn't wait for the record. Only
+    // whether a conversation was continued, never the memory itself.
+    const memory = result.chat ? (result.chat.index >= 0 ? 'continued' : 'new') : undefined;
+    await afterResponse(() => record('written', memory));
     // Only the replies: the model's read of the situation stays on the server.
     // `left`: free replies left today (free plan only), so the keyboard and the app can say so.
-    return Response.json({ replies: result.replies, ...(result.meanings ? { meanings: result.meanings } : {}), ...(freeLeft !== null ? { left: freeLeft } : {}) });
+    // `chat`: Chat Memory's match and summary, kept by the keyboard.
+    return Response.json({
+      replies: result.replies,
+      ...(result.meanings ? { meanings: result.meanings } : {}),
+      ...(freeLeft !== null ? { left: freeLeft } : {}),
+      ...(result.chat ? { chat: result.chat } : {}),
+      ...(memoryAllowed ? {} : { memory: 'plus_required' }),
+    });
   } catch (error) {
     // Nothing written: the use goes back.
     await release();

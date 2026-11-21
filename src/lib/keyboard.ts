@@ -13,6 +13,8 @@ import { getCustomMoods, subscribeCustomMoods } from '@/lib/customMoods';
 import { adoptSpaceBarIfNewer, getSpaceBarMoods, subscribeSpaceBar, type SpaceBarMoods } from '@/lib/spaceBarMoods';
 import { SPICE_LEVELS, type SpiceLevel } from '@/lib/answerOptions';
 import { crashReportsOn, subscribeCrashReports } from '@/lib/crashReports';
+import { adoptKeyboardChatMemory, getChatMemory, subscribeChatMemory } from '@/lib/chatMemory';
+import { getPlan, subscribePlan } from '@/lib/purchases';
 import { env } from '@/lib/env';
 import { Settings } from '@/lib/settings';
 
@@ -36,6 +38,9 @@ type NativeBridge = {
   /** Sassy's spice picked in the keyboard (JSON `{ level, at }`). Missing in older builds. */
   getKeyboardSpice?(): string | null;
   getKeyboardEdits?(): string | null;
+  /** Chat Memory's saved conversations (JSON), shared with the keyboard. Missing in older builds. */
+  getChatMemory?(): string | null;
+  setChatMemory?(json: string | null): boolean;
   getStatus(): { added: boolean; fullAccess?: boolean; lastOpenedAt?: number };
 };
 
@@ -85,6 +90,12 @@ export type KeyboardSettings = {
   apiUrl: string | null;
   /** When the spice level last changed in the app (ms); the keyboard's own pick wins if newer. */
   spiceAt: number;
+  /** Flittry Plus as the app knows it; null until the store or the backend answered. */
+  plus: boolean | null;
+  /** Chat Memory's switch (`src/lib/chatMemory.ts`); the keyboard's own wins if newer. */
+  chatMemory: { on: boolean; at: number };
+  /** "Forget my conversations" (ms): the keyboard deletes the conversations saved before. */
+  chatMemoryClearedAt: number;
   /** When this was written, in ms. */
   at: number;
 };
@@ -110,6 +121,9 @@ export function keyboardSettings(): KeyboardSettings {
     aiConsent: getAiConsent(),
     apiUrl: env.apiUrl || null,
     spiceAt: getSpiceAt(),
+    plus: getPlan().known ? getPlan().plus : null,
+    chatMemory: { on: getChatMemory().on, at: getChatMemory().at },
+    chatMemoryClearedAt: getChatMemory().clearedAt,
     at: Date.now(),
   };
 }
@@ -136,6 +150,15 @@ export function startKeyboardSync({ onSpiceAdopted }: { onSpiceAdopted?: () => v
   const stopSpaceBar = subscribeSpaceBar(shareSettingsWithKeyboard);
   const stopConsent = subscribeAiConsent(shareSettingsWithKeyboard);
   const stopCrashReports = subscribeCrashReports(shareSettingsWithKeyboard);
+  const stopChatMemory = subscribeChatMemory(shareSettingsWithKeyboard);
+  // Plus known or changed: the keyboard offers Chat Memory (or forgets the conversations).
+  let lastPlus = getPlan().known ? getPlan().plus : null;
+  const stopPlan = subscribePlan(() => {
+    const plus = getPlan().known ? getPlan().plus : null;
+    if (plus === lastPlus) return;
+    lastPlus = plus;
+    shareSettingsWithKeyboard();
+  });
   // What changed in the keyboard first: the space bar's order, the AI consent (adopting either
   // shares the settings again).
   const adoptFromKeyboard = () => {
@@ -157,6 +180,8 @@ export function startKeyboardSync({ onSpiceAdopted }: { onSpiceAdopted?: () => v
     stopSpaceBar();
     stopConsent();
     stopCrashReports();
+    stopChatMemory();
+    stopPlan();
     appState.remove();
   };
 }
@@ -169,7 +194,7 @@ const EDITS_ADOPTED_KEY = 'flittry.keyboardEditsAdopted';
  * wins). True when something changed (the settings are then shared again by the change).
  */
 function adoptKeyboardEditsIfNewer(): boolean {
-  let edits: { writingLanguages?: unknown; textingStyle?: unknown; at?: unknown };
+  let edits: { writingLanguages?: unknown; textingStyle?: unknown; chatMemory?: unknown; at?: unknown };
   try {
     const json = bridge?.getKeyboardEdits?.();
     if (!json) return false;
@@ -181,6 +206,8 @@ function adoptKeyboardEditsIfNewer(): boolean {
   const adopted = Number(Settings.get(EDITS_ADOPTED_KEY)) || 0;
   if (!at || at <= adopted) return false;
   Settings.set({ [EDITS_ADOPTED_KEY]: at });
+  // Chat Memory turned on or off in the keyboard (its change shares the settings again).
+  const chatMemory = adoptKeyboardChatMemory(edits.chatMemory, at);
   const patch: Partial<Answers> = {};
   const known = new Set(LANGUAGES.map((l) => l.code));
   if (Array.isArray(edits.writingLanguages)) {
@@ -191,7 +218,7 @@ function adoptKeyboardEditsIfNewer(): boolean {
   if (st && (st.laugh === 'haha' || st.laugh === 'lol') && typeof st.emojis === 'boolean' && (st.length === 'long' || st.length === 'short') && (st.vibe === 'sweet' || st.vibe === 'chaotic')) {
     patch.style = { laugh: st.laugh, emojis: st.emojis, length: st.length, vibe: st.vibe };
   }
-  if (!Object.keys(patch).length) return false;
+  if (!Object.keys(patch).length) return chatMemory;
   saveAnswers(patch);
   return true;
 }
@@ -218,6 +245,24 @@ export function readKeyboardSpice(): { level: SpiceLevel; at: number } | null {
     return typeof r.at === 'number' && SPICE_LEVELS.includes(r.level as SpiceLevel) ? { level: r.level as SpiceLevel, at: r.at } : null;
   } catch {
     return null;
+  }
+}
+
+/** Chat Memory's saved conversations as JSON (the keyboard's and the app's), or null. */
+export function readSharedChats(): string | null {
+  try {
+    return bridge?.getChatMemory?.() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Saves Chat Memory's conversations for the keyboard and the app. False when this build can't share. */
+export function writeSharedChats(json: string | null): boolean {
+  try {
+    return bridge?.setChatMemory?.(json) ?? false;
+  } catch {
+    return false;
   }
 }
 

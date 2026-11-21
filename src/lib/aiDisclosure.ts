@@ -19,12 +19,15 @@ export const AI_PROVIDER = 'OpenAI';
  * - the message the user pasted or typed for Flittry, and the text they asked to rewrite or translate;
  * - the mood picked, and the user's own mood's traits and note when one is used;
  * - the settings that shape the reply: writing languages, gender (for grammar), texting style, spice level;
+ * - with Chat Memory on (Flittry Plus, its own explainer when turned on): the user's recent
+ *   conversations as their iPhone keeps them (the messages they pasted, the replies they picked, a
+ *   short summary), with each reply request;
  * - during onboarding, the answers (who they text, what's hardest, tricky-text habit, overthinking,
  *   18+, and whether a name was given, never the name), for the recap, card taglines and glow-up.
  * Never: the name, email, account or device identifiers, IP address (the request comes from our
  * server), contacts, or anything typed on the keys.
  */
-export const AI_SENT_FIELDS = ['message', 'mood', 'customMood', 'writingLanguages', 'gender', 'textingStyle', 'spiceLevel', 'onboardingAnswers'] as const;
+export const AI_SENT_FIELDS = ['message', 'mood', 'customMood', 'writingLanguages', 'gender', 'textingStyle', 'spiceLevel', 'chatMemory', 'onboardingAnswers'] as const;
 
 /** A decision: agreed or not, to which version of the disclosure, and when (ms, device clock). */
 export type AiConsentRecord = { given: boolean; version: number; at: number };

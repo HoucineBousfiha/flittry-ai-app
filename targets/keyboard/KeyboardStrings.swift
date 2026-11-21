@@ -60,6 +60,21 @@ struct KeyboardStrings {
     let stylePairs: [[String]]
     let settingsLocalOnly: String
     let allSettingsInApp: String
+    /// Chat Memory (Plus) in the Settings panel: title, what it does, Off / On, forget, notes.
+    let chatMemoryTitle: String
+    let chatMemoryHint: String
+    let chatMemoryModes: [String]
+    let chatMemoryForget: String
+    let chatMemoryForgotten: String
+    let chatMemoryPlusOnly: String
+    let chatMemoryNeedsFullAccess: String
+    /// Chat Memory in the replies panel: the 🧠 sign, its first-time note, Forget this chat.
+    let chatRemembered: String
+    let chatRememberedFirst: String
+    let forgetThisChat: String
+    let forgotThisChat: String
+    /// How many conversations are remembered (Settings panel).
+    let chatMemoryCount: (Int) -> String
     /// Auto-correct in the Settings panel: the title, Off / On, and what it does.
     let autocorrectTitle: String
     let autocorrectModes: [String]
@@ -221,6 +236,18 @@ struct KeyboardStrings {
         stylePairs: [["haha", "lol"], ["Emojis 😍", "No emojis"], ["Long", "Short"], ["Sweet", "Chaotic"]],
         settingsLocalOnly: "Without Full Access, these changes stay in the keyboard.",
         allSettingsInApp: "You’ll find all your settings in the Flittry app.",
+        chatMemoryTitle: "Chat Memory",
+        chatMemoryHint: "Flittry remembers each conversation (the messages you paste and the replies you pick) so your replies follow the chat. It stays on this iPhone, goes with your requests for replies, and is forgotten after 48 hours.",
+        chatMemoryModes: ["Off", "On"],
+        chatMemoryForget: "Forget my conversations",
+        chatMemoryForgotten: "Conversations forgotten",
+        chatMemoryPlusOnly: "Chat Memory is part of Flittry Plus. Get it in the Flittry app 👑",
+        chatMemoryNeedsFullAccess: "Chat Memory needs Full Access.",
+        chatRemembered: "Flittry remembered this chat",
+        chatRememberedFirst: "🧠 Flittry remembered this chat",
+        forgetThisChat: "Forget this chat",
+        forgotThisChat: "Chat forgotten",
+        chatMemoryCount: { n in n == 0 ? "Nothing remembered yet" : n == 1 ? "Remembering 1 conversation" : "Remembering \(n) conversations" },
         autocorrectTitle: "Auto-correct",
         autocorrectModes: ["Off", "On"],
         autocorrectHint: "On: a misspelled word is fixed when you type a space. Delete right after to undo. Off: the fix is only suggested above the keys.",
@@ -351,6 +378,18 @@ struct KeyboardStrings {
         stylePairs: [["haha", "mdr"], ["Emojis 😍", "Sans emojis"], ["Long", "Court"], ["Tendre", "Chaotique"]],
         settingsLocalOnly: "Sans l’Accès complet, ces changements restent dans le clavier.",
         allSettingsInApp: "Tous tes réglages sont dans l’app Flittry.",
+        chatMemoryTitle: "Mémoire des conversations",
+        chatMemoryHint: "Flittry se souvient de chaque conversation (les messages que tu colles et les réponses que tu choisis) pour que tes réponses suivent la discussion. Elle reste sur cet iPhone, part avec tes demandes de réponses et s’efface après 48 heures.",
+        chatMemoryModes: ["Désactivée", "Activée"],
+        chatMemoryForget: "Oublier mes conversations",
+        chatMemoryForgotten: "Conversations oubliées",
+        chatMemoryPlusOnly: "La mémoire des conversations fait partie de Flittry Plus. Passe à Plus dans l’app Flittry 👑",
+        chatMemoryNeedsFullAccess: "La mémoire des conversations a besoin de l’Accès complet.",
+        chatRemembered: "Flittry s’est souvenu de cette discussion",
+        chatRememberedFirst: "🧠 Flittry s’est souvenu de cette discussion",
+        forgetThisChat: "Oublier cette discussion",
+        forgotThisChat: "Discussion oubliée",
+        chatMemoryCount: { n in n == 0 ? "Rien en mémoire pour l’instant" : n == 1 ? "1 conversation en mémoire" : "\(n) conversations en mémoire" },
         autocorrectTitle: "Correction auto",
         autocorrectModes: ["Désactivée", "Activée"],
         autocorrectHint: "Activée : un mot mal écrit est corrigé quand tu tapes une espace. Efface juste après pour annuler. Désactivée : la correction est seulement proposée au-dessus des touches.",
@@ -481,6 +520,18 @@ struct KeyboardStrings {
         stylePairs: [["هههه", "لول"], ["إيموجي 😍", "بدون إيموجي"], ["طويل", "قصير"], ["لطيف", "فوضوي"]],
         settingsLocalOnly: "دون «السماح بالوصول الكامل»، تبقى هذه التغييرات في لوحة المفاتيح.",
         allSettingsInApp: "تجد كل إعداداتك في تطبيق Flittry.",
+        chatMemoryTitle: "ذاكرة المحادثات",
+        chatMemoryHint: "يتذكّر Flittry كل محادثة (الرسائل التي تلصقها والردود التي تختارها) لتتابع ردودك سياق الدردشة. تبقى على هذا الآيفون، وتُرسَل مع طلبات الردود، وتُمحى بعد 48 ساعة.",
+        chatMemoryModes: ["متوقفة", "مفعّلة"],
+        chatMemoryForget: "امسح محادثاتي",
+        chatMemoryForgotten: "تم مسح المحادثات",
+        chatMemoryPlusOnly: "ذاكرة المحادثات جزء من Flittry Plus. احصل عليه من تطبيق Flittry 👑",
+        chatMemoryNeedsFullAccess: "تحتاج ذاكرة المحادثات إلى «السماح بالوصول الكامل».",
+        chatRemembered: "تذكّر Flittry هذه الدردشة",
+        chatRememberedFirst: "🧠 تذكّر Flittry هذه الدردشة",
+        forgetThisChat: "امسح هذه الدردشة",
+        forgotThisChat: "تم مسح الدردشة",
+        chatMemoryCount: { n in n == 0 ? "لا شيء محفوظ بعد" : n == 1 ? "محادثة واحدة محفوظة" : n == 2 ? "محادثتان محفوظتان" : "\(n) محادثات محفوظة" },
         autocorrectTitle: "التصحيح التلقائي",
         autocorrectModes: ["متوقف", "مفعّل"],
         autocorrectHint: "مفعّل: تُصحَّح الكلمة الخاطئة عند كتابة مسافة. احذف بعدها مباشرة للتراجع. متوقف: يُقترح التصحيح فقط فوق المفاتيح.",

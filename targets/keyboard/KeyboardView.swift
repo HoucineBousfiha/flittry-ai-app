@@ -171,6 +171,10 @@ final class KeyboardView: UIView {
     /// changes and when the keyboard goes away (`forgetReplies`).
     private var replyMemory: [String: RepliesClient.ReplySet] = [:]
     private var replyMemoryMessage: String?
+    /// Chat Memory: the conversation the pasted message was matched to, so asking again (another
+    /// mood, "Write new replies") keeps it there and the picked reply lands in it.
+    /// `remembered`: the replies followed earlier messages of that conversation (the 🧠 sign shows).
+    private var chatMatch: (message: String, chatId: String, remembered: Bool)?
     /// Reading the clipboard needs Full Access (an iOS rule); set by the controller.
     var hasFullAccess = false
     /// The clipboard's changeCount when we last pasted (or saw it empty): a message already
@@ -450,9 +454,17 @@ final class KeyboardView: UIView {
             )
             ReportSender.send(report, dsn: settings?.sentryDsn, environment: settings?.environment, done: done)
         }
+        repliesPanel.onForgetChat = { [weak self] in
+            guard let self, let match = self.chatMatch else { return }
+            let chats = ChatMemory.load(settings: self.sharedSettings, hasFullAccess: self.hasFullAccess)
+            ChatMemory.save(chats.filter { $0.id != match.chatId })
+            self.chatMatch = nil
+            self.toast.show(self.strings.forgotThisChat)
+        }
         repliesPanel.onPick = { [weak self] reply in
             guard let self else { return }
             self.haptics.impactOccurred(intensity: 0.6)
+            self.rememberPick(reply)
             self.delegate?.keyboardView(self, insert: reply)
             // The reply is in the chat: back to the keys, ready for the next message.
             self.pasteBar.message = nil
@@ -572,6 +584,15 @@ final class KeyboardView: UIView {
             self.updateLanguages()
         }
         settingsPanel.onAutocorrect = { on in SharedStore.autocorrect = on }
+        settingsPanel.onChatMemory = { [weak self] on in
+            guard let self else { return }
+            ChatMemory.saveChoice(on, settings: self.sharedSettings)
+            if !on { self.chatMatch = nil }
+        }
+        settingsPanel.onForgetChats = { [weak self] in
+            ChatMemory.erase()
+            self?.chatMatch = nil
+        }
         settingsPanel.onStyle = { [weak self] style in
             guard let self else { return }
             SharedStore.saveEdits(textingStyle: style, settings: self.sharedSettings)
@@ -703,6 +724,9 @@ final class KeyboardView: UIView {
                 languages: SharedStore.writingLanguages(settings: sharedSettings) ?? languages.map(\.code),
                 style: SharedStore.textingStyle(settings: sharedSettings) ?? .standard,
                 autocorrect: SharedStore.autocorrect,
+                chatMemory: ChatMemory.isOn(settings: sharedSettings, hasFullAccess: hasFullAccess),
+                chatCount: ChatMemory.isOn(settings: sharedSettings, hasFullAccess: hasFullAccess) ? ChatMemory.load(settings: sharedSettings, hasFullAccess: hasFullAccess).count : 0,
+                plus: sharedSettings?.plus,
                 hasFullAccess: hasFullAccess,
                 strings: strings
             )
@@ -881,16 +905,35 @@ final class KeyboardView: UIView {
         repliesRequest += 1
         let request = repliesRequest
         let s = strings
+        // Chat Memory (Plus, on): the saved conversations go along, for a message the user pasted
+        // (never the demo message).
+        let memory: ChatMemory.Payload? = {
+            guard pasteBar.message == message, ChatMemory.isOn(settings: sharedSettings, hasFullAccess: hasFullAccess) else { return nil }
+            let chats = ChatMemory.load(settings: sharedSettings, hasFullAccess: hasFullAccess)
+            let matched = chatMatch?.message == message ? chatMatch?.chatId : nil
+            return ChatMemory.payload(chats: chats, message: message, matchedId: matched, now: Date().timeIntervalSince1970 * 1000)
+        }()
         RepliesClient.fetch(
-            .init(mood: mood, message: message, appLanguage: s.code, previous: previous, consent: SharedStore.aiConsent(app: sharedSettings?.aiConsent), spice: mood == .sassy ? sassySpice : nil, gender: sharedSettings?.gender, explainIn: repliesExplainIn, customMoodId: activeCustomMood?.id, textingStyle: SharedStore.textingStyle(settings: sharedSettings)),
+            .init(mood: mood, message: message, appLanguage: s.code, previous: previous, consent: SharedStore.aiConsent(app: sharedSettings?.aiConsent), spice: mood == .sassy ? sassySpice : nil, gender: sharedSettings?.gender, explainIn: repliesExplainIn, customMoodId: activeCustomMood?.id, textingStyle: SharedStore.textingStyle(settings: sharedSettings), memory: memory.map(ChatMemory.json)),
             apiUrl: sharedSettings?.apiUrl,
             hasFullAccess: hasFullAccess
         ) { [weak self] result in
-            guard let self, request == self.repliesRequest, self.showingReplies else { return }
+            guard let self else { return }
+            // Saved even when the panel closed meanwhile: the message did get its replies.
+            if case .success(let set) = result, let memory { self.rememberMatch(set, message: message, payload: memory) }
+            guard request == self.repliesRequest, self.showingReplies else { return }
             switch result {
             case .success(let set):
                 if let memoryKey, self.replyMemoryMessage == message { self.replyMemory[memoryKey] = set }
                 self.repliesPanel.reveal(set.replies, meanings: set.meanings)
+                // Chat Memory: 🧠 when the replies followed a remembered conversation (and, the very
+                // first time, a short note saying so).
+                let remembered = memory != nil && self.chatMatch?.message == message && self.chatMatch?.remembered == true
+                self.repliesPanel.setRemembered(remembered)
+                if remembered, !UserDefaults.standard.bool(forKey: "flittry.chatRememberedShown") {
+                    UserDefaults.standard.set(true, forKey: "flittry.chatRememberedShown")
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.toast.show(self?.strings.chatRememberedFirst ?? "") }
+                }
                 // Free plan: how many free replies are left today, once the replies are in.
                 if let left = set.left {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.toast.show(self?.strings.freeRepliesLeft(left) ?? "") }
@@ -899,6 +942,33 @@ final class KeyboardView: UIView {
                 self.showRepliesFailure(failure, message: message, mood: mood, previous: previous)
             }
         }
+    }
+
+    /// Chat Memory: saves which conversation the message belongs to (a new one or a saved one) and
+    /// its new summary. On the free plan the server refused it: the switch goes off, the chats go.
+    private func rememberMatch(_ set: RepliesClient.ReplySet, message: String, payload: ChatMemory.Payload) {
+        if set.memoryRefused {
+            ChatMemory.saveChoice(false, settings: sharedSettings)
+            chatMatch = nil
+            return
+        }
+        guard let chat = set.chat else { return }
+        // Two moods asked quickly for the same paste: the first answer placed it, the second keeps it there.
+        if !payload.known, chatMatch?.message == message { return }
+        let chats = ChatMemory.load(settings: sharedSettings, hasFullAccess: hasFullAccess)
+        let saved = ChatMemory.record(message: message, index: chat.index, summary: chat.summary, payload: payload, chats: chats, now: Date().timeIntervalSince1970 * 1000)
+        ChatMemory.save(saved.chats)
+        // Remembered: a saved conversation was continued (asked again: it had messages before this one).
+        let remembered = chat.index >= 0 && (!payload.known || !(payload.chats.first?.turns.isEmpty ?? true))
+        chatMatch = (message, saved.chatId, remembered)
+    }
+
+    /// Chat Memory: the reply the user picked is what they (probably) said next in that conversation.
+    private func rememberPick(_ reply: String) {
+        guard let match = chatMatch, match.message == lastReplies?.message,
+              ChatMemory.isOn(settings: sharedSettings, hasFullAccess: hasFullAccess) else { return }
+        let chats = ChatMemory.load(settings: sharedSettings, hasFullAccess: hasFullAccess)
+        ChatMemory.save(ChatMemory.picked(reply: reply, message: match.message, chatId: match.chatId, chats: chats, now: Date().timeIntervalSince1970 * 1000))
     }
 
     /// "Get Flittry Plus": a keyboard may not open apps (App Store 4.4.1), so it says where to get it.
@@ -988,6 +1058,7 @@ final class KeyboardView: UIView {
                 // This mood's replies to this message are already here: shown at once.
                 repliesRequest += 1
                 repliesPanel.reveal(remembered.replies, meanings: remembered.meanings, instant: true)
+                repliesPanel.setRemembered(chatMatch?.message == message && chatMatch?.remembered == true)
             } else {
                 writeReplies(message: message, mood: mood, previous: previous, memoryKey: key)
             }

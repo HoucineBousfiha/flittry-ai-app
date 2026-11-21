@@ -53,6 +53,7 @@ export function Paywall({ inApp = false, from }: { inApp?: boolean; from?: Paywa
     { label: tr.paywall.translate, free: false, plus: true },
     { label: tr.paywall.rewrite, free: false, plus: true },
     { label: tr.paywall.create, free: false, plus: true },
+    { label: tr.paywall.chatMemory, free: false, plus: true },
     { label: tr.paywall.moods, free: true, plus: true },
   ];
   const [plan, setPlan] = useState<Plan>('yearly');

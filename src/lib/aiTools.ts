@@ -66,12 +66,23 @@ function profile() {
   return { aiConsent: getAiConsent(), gender: a.gender, adult: a.adult, spice: a.spice };
 }
 
-/** `left`: free replies left today (free plan only). */
-export type ReplySet = { replies: string[]; meanings?: string[]; left?: number };
+/**
+ * `left`: free replies left today (free plan only). `chat`: Chat Memory's match and summary;
+ * `memory: 'plus_required'`: memory was sent on the free plan and left out.
+ */
+export type ReplySet = { replies: string[]; meanings?: string[]; left?: number; chat?: { index: number; summary: string }; memory?: 'plus_required' };
 
 /** Three replies to `message` in `mood`. `explainIn`: also what each one means (after Translate). */
 export async function writeReplies(
-  { message, mood, previous, explainIn, customMoodId, customMood }: { message: string; mood: Mood; previous?: string[]; explainIn?: TranslateTo; customMoodId?: string; customMood?: CustomMoodDraft },
+  {
+    message,
+    mood,
+    previous,
+    explainIn,
+    customMoodId,
+    customMood,
+    memory,
+  }: { message: string; mood: Mood; previous?: string[]; explainIn?: TranslateTo; customMoodId?: string; customMood?: CustomMoodDraft; memory?: object },
   signal: AbortSignal,
 ): Promise<ReplySet> {
   const p = profile();
@@ -88,6 +99,7 @@ export async function writeReplies(
       ...(explainIn ? { explainIn } : {}),
       ...(customMoodId ? { customMoodId } : {}),
       ...(customMood ? { customMood } : {}),
+      ...(memory ? { memory } : {}),
     },
     signal,
   );

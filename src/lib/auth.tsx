@@ -10,6 +10,7 @@ import { refreshPlan } from '@/lib/purchases';
 import { clearCustomMoods, getCustomMood, getCustomMoods, setCustomMoods, type CustomMood } from '@/lib/customMoods';
 import { env } from '@/lib/env';
 import { resetAnalytics } from '@/lib/analytics';
+import { forgetChatMemory } from '@/lib/chatMemory';
 import { Settings } from '@/lib/settings';
 
 /**
@@ -143,6 +144,7 @@ function useClerkDeleteAccount() {
     // The Clerk account may already be gone: the local session is cleared either way.
     await signOut().catch(() => {});
     resetAnalytics();
+    forgetChatMemory();
     refreshPlan();
     return true;
   };
@@ -154,6 +156,7 @@ export const useDeleteAccount: () => () => Promise<boolean> = AUTH_READY
       const done = await deleteAccount();
       if (done) {
         resetAnalytics();
+        forgetChatMemory();
         refreshPlan();
       }
       return done;
@@ -196,6 +199,7 @@ export function useSignOut() {
     await signOut();
     // A new guest now: free plan, RevenueCat logged in as it, a fresh analytics id.
     resetAnalytics();
+    forgetChatMemory();
     refreshPlan();
   };
 }

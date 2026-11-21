@@ -59,6 +59,8 @@ export function usePlan() {
   return useSyncExternalStore(subscribe, () => state);
 }
 export const getPlan = () => state;
+/** Called on each change of the plan (the keyboard's copy of the settings follows Plus). */
+export const subscribePlan = subscribe;
 
 const enabled = () => Platform.OS === 'ios' && !!env.revenueCatKey;
 

@@ -127,6 +127,8 @@ export const repliesWritten = eventType('flittry/replies.written', {
     ms: z.number().int().nonnegative(),
     day,
     device,
+    /** Chat Memory (Plus): the message continued a saved conversation or started one. Never the text. */
+    memory: z.enum(['continued', 'new']).optional(),
   }),
 });
 

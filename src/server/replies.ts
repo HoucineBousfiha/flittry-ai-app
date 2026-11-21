@@ -24,6 +24,50 @@ import { AI_REASONING, MODERATION_MODEL, REPLIES_MODEL, REPLIES_SERVICE_TIER, ty
 /** The longest pasted message Flittry replies to. */
 export const MESSAGE_MAX = 2000;
 
+/**
+ * Chat Memory (Flittry Plus, `PLAN.md` → M13): the user's recent conversations, kept only on their
+ * iPhone and sent with each request so the replies follow the chat. Each one is a short summary
+ * (written by the model on an earlier call) and its last turns: "them" is a message the user
+ * pasted, "me" the reply they picked (probably sent, maybe edited). Never saved on the server,
+ * never logged, never in a record.
+ */
+export const MEMORY_CHATS = 5;
+export const MEMORY_TURNS = 10;
+const MEMORY_TURN_MAX = 600;
+export const MEMORY_SUMMARY_MAX = 500;
+/** All the conversations' text together, so one request stays cheap and quick. */
+const MEMORY_TOTAL_MAX = 9000;
+/** A conversation older than this is never sent (the keyboard forgets it after 48 h). */
+const MEMORY_AGE_MAX = 7 * 24 * 3600;
+
+const memoryTurn = z.strictObject({
+  who: z.enum(['them', 'me']),
+  text: z.string().trim().min(1).max(MEMORY_TURN_MAX),
+  /** Seconds ago. */
+  ago: z.number().int().min(0).max(MEMORY_AGE_MAX),
+});
+
+export const chatMemory = z
+  .strictObject({
+    chats: z
+      .array(
+        z.strictObject({
+          summary: z.string().trim().max(MEMORY_SUMMARY_MAX),
+          turns: z.array(memoryTurn).max(MEMORY_TURNS),
+        }),
+      )
+      .max(MEMORY_CHATS),
+    /**
+     * The message was already matched to `chats[0]` (the same paste asked again, in another mood or
+     * "Write new replies"): no new decision, so the conversation never changes under the user.
+     */
+    known: z.boolean().optional(),
+  })
+  .refine((m) => !m.known || m.chats.length > 0, 'known needs a conversation')
+  .refine((m) => m.chats.reduce((sum, c) => sum + c.summary.length + c.turns.reduce((t, turn) => t + turn.text.length, 0), 0) <= MEMORY_TOTAL_MAX, 'memory too long');
+
+export type ChatMemory = z.infer<typeof chatMemory>;
+
 const consent = z.strictObject({ given: z.boolean(), version: z.number().int().positive(), at: z.number().int().positive() }).nullable();
 
 /** POST /api/replies. */
@@ -58,6 +102,8 @@ export const repliesBody = z.strictObject({
     .strictObject({ laugh: z.enum(['haha', 'lol']), emojis: z.boolean(), length: z.enum(['long', 'short']), vibe: z.enum(['sweet', 'chaotic']) })
     .nullable()
     .optional(),
+  /** Chat Memory (Flittry Plus): the user's recent conversations. Ignored on the free plan. */
+  memory: chatMemory.optional(),
 });
 
 export type RepliesInput = z.infer<typeof repliesBody>;
@@ -93,9 +139,29 @@ const repliesOutput = z.strictObject({
   meanings: z.array(z.string()),
 });
 
-export type RepliesAnswer = z.infer<typeof repliesOutput>;
+/**
+ * With Chat Memory: which conversation the message continues, decided first (so the replies come
+ * from it), and that conversation's summary brought up to date, written last.
+ */
+const memoryOutput = z.strictObject({
+  thread: z.strictObject({
+    /** Why it is (or isn't) one of the saved conversations, in a few words. Never shown. */
+    why: z.string(),
+    /** The index in "memory.conversations", or -1 for a new conversation. */
+    index: z.number().int(),
+  }),
+  read: situation,
+  language: z.string(),
+  replies: z.array(z.string()),
+  meanings: z.array(z.string()),
+  summary: z.string(),
+});
+
+export type RepliesAnswer = z.infer<typeof repliesOutput> & { thread?: { why: string; index: number }; summary?: string };
+/** Which saved conversation the message continues (-1: a new one), and its new summary. */
+export type ChatMatch = { index: number; summary: string };
 /** The replies, and the model's read of the situation (for the prompt check script; the route sends only the replies). */
-export type Replies = { replies: string[]; meanings?: string[]; read?: RepliesAnswer['read'] };
+export type Replies = { replies: string[]; meanings?: string[]; read?: RepliesAnswer['read']; chat?: ChatMatch };
 
 export const REPLY_COUNT = 3;
 /** Hard limit on one reply. The prompt asks for much shorter; the keyboard's card shows two lines. */
@@ -140,7 +206,7 @@ Impress: the user should read the replies and think "how did it come up with tha
 const CONTEXT = `CONTEXT: READ THE SITUATION LIKE A PRO
 The pasted text is ALWAYS what the OTHER person sent to the user (one message, or a chunk of the chat: several lines, names, "me:", times; then answer their LAST message, using everything before it). The replies are what the USER sends back. Never answer as the other person, never treat the paste as the user's own draft.
 
-You only see this one message, so read it like a detective: the words, the punctuation, the emojis, the length, the time cues, what they ask and what they avoid. Then fill "read" before writing:
+You only see this one message (unless CHAT MEMORY below gives you the chat), so read it like a detective: the words, the punctuation, the emojis, the length, the time cues, what they ask and what they avoid. Then fill "read" before writing:
 - from: who they are to the user (crush, new match, partner, ex, situationship, close friend, group chat, parent or family, boss, coworker, client, stranger). When unsure, pick the most likely from the tone (a "😏" at night is not the boss).
 - theirGender and genderClue: see THE TWO GENDERS below.
 - moment: where this sits in the conversation.
@@ -267,6 +333,28 @@ OUTPUT (JSON)
 - replies: exactly three replies, ready to send as they are.
 - meanings: only when "explainIn" is given and the replies are in another language: one per reply, in the same order, a short, literal translation of that reply into the "explainIn" language, so the user knows what they would send. Otherwise an empty list. The replies themselves stay in the message's language.`;
 
+/**
+ * Chat Memory. Always in the system prompt (so it stays identical and cached), used only when the
+ * input has "memory".
+ */
+const CHAT_MEMORY = `CHAT MEMORY (only when the input has "memory")
+"memory.conversations" are the user's recent chats, saved on their phone: each has a "summary" and its last "turns", oldest first. "them": a message the other person sent (pasted by the user). "me": the reply the user picked from Flittry's suggestions, so probably what they sent (maybe edited). "ago": how long ago.
+
+1. thread: decide FIRST whether the new message continues one of these conversations.
+   - Continue only when it is clearly the same person and the same chat: same language, dialect and script, same register, same people and topics, and the new message makes sense right after that chat's last turn (an answer to the user's last "me", a follow-up, the same plan). Recent makes it likelier (minutes ago: very likely if it fits; hours: it must clearly fit; a day or more: only an obvious follow-up).
+   - The user texts several people at once: a crush, family, friends, a boss. A message that could belong to two chats, or fits none clearly, is a NEW conversation (index -1). When unsure, always -1: mixing two people up is the worst mistake you can make, a fresh start is harmless.
+   - A different language or dialect, a different tone of relationship (family vs flirting, work vs friends), or a clear new opener ("hey, it's Sam from the party") is -1.
+   - "memory.alreadyMatched": true means the user already got replies to this exact message in this conversation: index 0, no new decision.
+   - "why": a few words on what decided it.
+2. When it continues a conversation, use it:
+   - "moment" comes from the real conversation, not a guess: how far along they are, who has been chasing, the energy so far;
+   - stay consistent with what the user already said in their "me" turns (their voice, their plans, their answers) and never contradict it;
+   - never repeat a line or a joke the user already sent; build on the running jokes, names, places and plans instead;
+   - the user's latest "me" turn is usually what this message answers.
+   Use the history with care: a callback that only makes sense if the match is right must be a natural one. Never write "as you said earlier" or quote the history word for word.
+3. With index -1, write as if this were the first message you see from this person (the other conversations don't exist for these replies).
+4. summary: the conversation brought up to date with the new message (the one you matched, or the new one), for the next time. Plain English, at most 300 characters, facts not quotes: who the other person is to the user and their gender clue, the language and script, the stage and energy of the chat, topics, names, plans, running jokes, and what the user has been going for. No replies in it, nothing the user didn't see.`;
+
 const SYSTEM_PROMPT = `You are Flittry, the texting sidekick inside a phone keyboard. The user got a message, pasted it, and picked a mood. You write three replies they can send right away, in that mood, so good they think "omg, i would never have thought of that, and it's exactly me". They are sent from the user's phone as the user's own words: they must read like a real person texting, never like an AI.
 
 ${VOICE}
@@ -277,7 +365,9 @@ ${MOODS_GUIDE}
 
 ${RULES}
 
-${CUSTOM_MOOD_RULES}`;
+${CUSTOM_MOOD_RULES}
+
+${CHAT_MEMORY}`;
 
 /** Only exported for tests and the prompt check script. */
 export const REPLIES_SYSTEM_PROMPT = SYSTEM_PROMPT;
@@ -337,7 +427,29 @@ export function repliesPromptInput(input: RepliesInput, profile: ReplyProfile, v
     textingStyle: styleWords(input.textingStyle !== undefined ? input.textingStyle : profile.textingStyle),
     ...(input.previous?.length ? { previous: input.previous } : {}),
     ...(input.explainIn ? { explainIn: LANGUAGES.find((l) => l.code === input.explainIn)?.english ?? input.explainIn } : {}),
+    ...(input.memory ? { memory: memoryPromptInput(input.memory) } : {}),
   });
+}
+
+/** "just now", "4 min ago", "3 h ago", "2 days ago": easier for the model than seconds. */
+export function agoWords(seconds: number) {
+  if (seconds < 60) return 'just now';
+  if (seconds < 3600) return `${Math.round(seconds / 60)} min ago`;
+  if (seconds < 86_400) return `${Math.round(seconds / 3600)} h ago`;
+  const days = Math.round(seconds / 86_400);
+  return `${days} day${days > 1 ? 's' : ''} ago`;
+}
+
+function memoryPromptInput(memory: ChatMemory) {
+  return {
+    conversations: memory.chats.map((chat, index) => ({
+      index,
+      ...(chat.turns.length ? { lastMessage: agoWords(chat.turns[chat.turns.length - 1].ago) } : {}),
+      summary: chat.summary || '(none yet)',
+      turns: chat.turns.map((turn) => ({ who: turn.who, text: turn.text, ago: agoWords(turn.ago) })),
+    })),
+    ...(memory.known ? { alreadyMatched: true } : {}),
+  };
 }
 
 // --- Checks on what came back ------------------------------------------------------------------
@@ -386,6 +498,19 @@ export function checkReplies(answer: RepliesAnswer, message: string): Replies {
   const meanings = answer.meanings.map((m) => m.trim());
   const usable = meanings.length === REPLY_COUNT && meanings.every((m) => m && Array.from(m).length <= REPLY_MAX);
   return { replies, ...(usable ? { meanings } : {}), read: answer.read };
+}
+
+/**
+ * Which conversation the message continues, kept to what the keyboard sent: an index it doesn't
+ * have is a new conversation, and a message already matched stays in its conversation (index 0).
+ * The summary is trimmed; an empty one keeps the old summary (or none, for a new conversation).
+ */
+export function checkChat(answer: RepliesAnswer, memory: ChatMemory): ChatMatch {
+  const asked = answer.thread?.index ?? -1;
+  const index = memory.known ? 0 : Number.isInteger(asked) && asked >= 0 && asked < memory.chats.length ? asked : -1;
+  const written = (answer.summary ?? '').replace(/\s+/g, ' ').trim();
+  const summary = written ? Array.from(written).slice(0, MEMORY_SUMMARY_MAX).join('') : index >= 0 ? memory.chats[index].summary : '';
+  return { index, summary };
 }
 
 /**
@@ -452,8 +577,9 @@ async function write(input: RepliesInput, profile: ReplyProfile, model: string, 
             prompt_cache_key: 'flittry-replies',
             service_tier: serviceTier,
             input: repliesPromptInput(input, profile, voice),
-            max_output_tokens: 500,
-            text: { format: zodTextFormat(repliesOutput, 'flittry_replies') },
+            // The summary needs room too.
+            max_output_tokens: input.memory ? 750 : 500,
+            text: { format: input.memory ? zodTextFormat(memoryOutput, 'flittry_replies_memory') : zodTextFormat(repliesOutput, 'flittry_replies') },
           },
           { ...WRITE_REQUEST, ...(attempt > 0 ? { timeout: BACKUP_TIMEOUT_MS } : {}), signal },
         ),
@@ -464,7 +590,9 @@ async function write(input: RepliesInput, profile: ReplyProfile, model: string, 
     throw new ApiError(502, 'ai_unavailable', 'The AI service did not answer in time.');
   }
   if (!response.output_parsed) throw unusable('empty');
-  return checkReplies(response.output_parsed as RepliesAnswer, input.message);
+  const parsed = response.output_parsed as RepliesAnswer;
+  const replies = checkReplies(parsed, input.message);
+  return input.memory ? { ...replies, chat: checkChat(parsed, input.memory) } : replies;
 }
 
 /**

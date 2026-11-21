@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Alert, Pressable, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { useAiConsentGate } from '@/components/aiConsent/AiConsent';
@@ -26,6 +26,10 @@ import { MoodFace } from '@/components/moods/MoodFace';
 import type { ReportTarget } from '@/lib/reports';
 import { toolIconUri } from '@/lib/imagekit';
 import { track } from '@/lib/analytics';
+import { setChatMemory, useChatMemory } from '@/lib/chatMemory';
+import { chatMemoryActive, loadChats, memoryBody, payload, picked, record, saveChats, type Payload } from '@/lib/chatMemoryStore';
+import { usePlan } from '@/lib/purchases';
+import { Settings } from '@/lib/settings';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 import { Text, TextInput } from '@/components/AppText';
 
@@ -37,6 +41,10 @@ import { Text, TextInput } from '@/components/AppText';
  * - "I wrote it": Rewrite (in the mood), Shorten, Expand, and "Use it" to keep working on the result.
  * Picking a tool, a mood, a spice or a language runs it at once; each result is kept until the text
  * changes, so going back and forth costs nothing. Same server routes as the keyboard.
+ *
+ * Chat Memory (Plus): replies follow the conversation, with the same saved conversations as the
+ * keyboard (`src/lib/chatMemoryStore.ts`); copying a reply counts as the user's pick. A switch
+ * under the moods shows it and turns it on or off (synced with Settings and the keyboard).
  */
 export type WriteMode = 'their' | 'mine';
 type Tool = 'replies' | 'translate' | 'rewrite' | 'shorten' | 'expand';
@@ -49,7 +57,7 @@ const usesMood = (tool: Tool) => tool === 'replies' || tool === 'rewrite';
 
 type Result =
   | { status: 'loading' }
-  | { status: 'done'; items: string[]; meanings?: string[]; from?: string; shown: string[]; left?: number }
+  | { status: 'done'; items: string[]; meanings?: string[]; from?: string; shown: string[]; left?: number; remembered?: boolean }
   | { status: 'error'; failure: ToolFailure | 'empty' };
 
 const isArabicScript = (text: string) => /[؀-ۿ]/.test(text.slice(0, 40));
@@ -84,6 +92,50 @@ export function WriteSheet({ initialText = '', initialMode = 'their', onClose }:
   const [results, setResults] = useState<Record<string, Result>>({});
   const abort = useRef<AbortController | null>(null);
   const { requireAiConsent, sheet } = useAiConsentGate();
+  /** Chat Memory: the conversation the message was matched to (asked again, it stays there; a copied reply lands in it). */
+  /** `remembered`: the replies followed earlier messages of that conversation (the 🧠 sign shows). */
+  const chatMatch = useRef<{ message: string; chatId: string; remembered: boolean } | null>(null);
+
+  /** Chat Memory: saves where the message belongs and the new summary; on the free plan it turns off. */
+  const rememberMatch = (set: { chat?: { index: number; summary: string }; memory?: string }, message: string, sentMemory: Payload) => {
+    if (set.memory === 'plus_required') {
+      setChatMemory(false);
+      chatMatch.current = null;
+      return;
+    }
+    if (!set.chat) return;
+    // Two moods asked quickly for one message: the first answer placed it.
+    if (!sentMemory.known && chatMatch.current?.message === message) return;
+    const saved = record(message, set.chat.index, set.chat.summary, sentMemory, loadChats(), Date.now());
+    saveChats(saved.chats);
+    // Remembered: a saved conversation was continued (asked again: it had messages before this one).
+    const remembered = set.chat.index >= 0 && (!sentMemory.known || (sentMemory.chats[0]?.turns.length ?? 0) > 0);
+    chatMatch.current = { message, chatId: saved.chatId, remembered };
+  };
+  /** "Forget this chat" (the 🧠 sign): that conversation goes; the next message starts a new one. */
+  const forgetChat = () => {
+    const match = chatMatch.current;
+    if (!match) return;
+    Alert.alert(s.forgetChatTitle, s.forgetChatBody, [
+      { text: tr.inbox.cancel, style: 'cancel' },
+      {
+        text: s.forgetChatConfirm,
+        style: 'destructive',
+        onPress: () => {
+          saveChats(loadChats().filter((c) => c.id !== match.chatId));
+          chatMatch.current = null;
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+          setResults((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.status === 'done' ? { ...v, remembered: false } : v])));
+        },
+      },
+    ]);
+  };
+  /** Chat Memory: the copied reply is what the user (probably) said next. */
+  const rememberPick = (reply: string) => {
+    const match = chatMatch.current;
+    if (!match || match.message !== text.trim() || !chatMemoryActive()) return;
+    saveChats(picked(reply, match.message, match.chatId, loadChats(), Date.now()));
+  };
 
   const keyOf = (o: { tool: Tool; mood: MoodId; customId: string | null; to: TranslateTo; explainIn?: TranslateTo; text: string }) =>
     [o.tool, usesMood(o.tool) ? (o.customId ?? o.mood) : '', o.tool === 'translate' ? o.to : '', o.tool === 'replies' ? (o.explainIn ?? '') : '', o.text.trim()].join('|');
@@ -108,8 +160,15 @@ export function WriteSheet({ initialText = '', initialMode = 'their', onClose }:
       try {
         let done: Result;
         if (o.tool === 'replies') {
-          const set = await writeReplies({ message, mood: o.mood, previous: shown, explainIn: o.explainIn, customMoodId: o.customId ?? undefined }, controller.signal);
-          done = { status: 'done', items: set.replies, meanings: set.meanings, shown, left: set.left };
+          const matched = chatMatch.current?.message === message ? chatMatch.current.chatId : null;
+          const sentMemory = chatMemoryActive() ? payload(loadChats(), message, matched, Date.now()) : null;
+          const set = await writeReplies(
+            { message, mood: o.mood, previous: shown, explainIn: o.explainIn, customMoodId: o.customId ?? undefined, memory: sentMemory ? memoryBody(sentMemory) : undefined },
+            controller.signal,
+          );
+          if (sentMemory) rememberMatch(set, message, sentMemory);
+          const remembered = !!sentMemory && chatMatch.current?.message === message && chatMatch.current.remembered;
+          done = { status: 'done', items: set.replies, meanings: set.meanings, shown, left: set.left, remembered };
         } else if (o.tool === 'translate') {
           const { from, translation } = await translateText({ text: message, to: o.to }, controller.signal);
           // Already in the target (an English message, English app): translate into the user's next
@@ -241,6 +300,7 @@ export function WriteSheet({ initialText = '', initialMode = 'their', onClose }:
                   }}
                 />
                 {mood === 'sassy' && !customId && answers.adult && <SpiceRow value={answers.spice} onPick={pickSpice} />}
+                {tool === 'replies' && <ChatMemoryRow />}
               </Animated.View>
             )}
 
@@ -259,7 +319,15 @@ export function WriteSheet({ initialText = '', initialMode = 'their', onClose }:
             )}
 
             <View style={{ marginTop: ob.s(18) }}>
-              <ResultBody tool={tool} mood={mood} moodName={customMoods.find((m) => m.id === customId)?.name} result={result} from={result?.status === 'done' ? result.from : undefined} />
+              <ResultBody
+                tool={tool}
+                mood={mood}
+                moodName={customMoods.find((m) => m.id === customId)?.name}
+                result={result}
+                from={result?.status === 'done' ? result.from : undefined}
+                onCopied={tool === 'replies' ? rememberPick : undefined}
+                onForgetChat={forgetChat}
+              />
             </View>
           </ScrollView>
 
@@ -568,7 +636,23 @@ function SpiceRow({ value, onPick }: { value: SpiceLevel; onPick: (level: SpiceL
 
 /** What the tool gave (its actions are in the footer): loading, the result, or what went wrong. */
 /** `moodName`: the user's own mood's name, when it's the one writing. */
-function ResultBody({ tool, mood, moodName, result, from }: { tool: Tool; mood: MoodId; moodName?: string; result: Result | undefined; from?: string }) {
+function ResultBody({
+  tool,
+  mood,
+  moodName,
+  result,
+  from,
+  onCopied,
+  onForgetChat,
+}: {
+  tool: Tool;
+  mood: MoodId;
+  moodName?: string;
+  result: Result | undefined;
+  from?: string;
+  onCopied?: (text: string) => void;
+  onForgetChat?: () => void;
+}) {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
@@ -602,10 +686,14 @@ function ResultBody({ tool, mood, moodName, result, from }: { tool: Tool; mood: 
   if (tool === 'replies') {
     return (
       <View style={{ gap: ob.s(8) }}>
-        <Label text={s.tapToCopy} />
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: ob.s(8) }}>
+          <Label text={s.tapToCopy} />
+          {/* Chat Memory: these replies followed a remembered conversation. Tap or hold to forget it. */}
+          {result.remembered && onForgetChat && <RememberedBadge onForget={onForgetChat} />}
+        </View>
         {result.items.map((reply, i) => (
           <Animated.View key={`${reply}-${i}`} entering={FadeInDown.delay(i * 80).duration(240)}>
-            <CopyCard text={reply} meaning={result.meanings?.[i]} />
+            <CopyCard text={reply} meaning={result.meanings?.[i]} onCopied={onCopied} />
           </Animated.View>
         ))}
         {/* Free plan: how many free replies are left today. */}
@@ -694,7 +782,7 @@ function Footer({
 }
 
 /** A result: tap to copy it (a green ✓ and "Copied" for a moment). `meaning`: what it says in the user's language. */
-function CopyCard({ text, meaning, big }: { text: string; meaning?: string; big?: boolean }) {
+function CopyCard({ text, meaning, big, onCopied }: { text: string; meaning?: string; big?: boolean; onCopied?: (text: string) => void }) {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
@@ -710,6 +798,7 @@ function CopyCard({ text, meaning, big }: { text: string; meaning?: string; big?
   const copy = () => {
     Clipboard.setStringAsync(text).catch(() => {});
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    onCopied?.(text);
     setCopied(true);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), 1500);
@@ -753,6 +842,92 @@ function CopyCard({ text, meaning, big }: { text: string; meaning?: string; big?
         </Animated.View>
       )}
     </Pressable>
+  );
+}
+
+/**
+ * Chat Memory, where the replies are written: on or off at a glance (the same switch as Settings
+ * and the keyboard). A free user's tap opens the paywall.
+ */
+function ChatMemoryRow() {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  const s = tr.settings;
+  const card = useCard();
+  const { plus, known } = usePlan();
+  const memory = useChatMemory();
+  const locked = known && !plus;
+  const on = memory.on && !locked;
+  const toggle = (next: boolean) => {
+    if (locked) {
+      router.push({ pathname: '/paywall', params: { from: 'tool' } });
+      return;
+    }
+    Haptics.selectionAsync().catch(() => {});
+    setChatMemory(next);
+  };
+  return (
+    <View style={{ ...card, borderRadius: ob.s(16), paddingVertical: ob.s(8), paddingHorizontal: ob.s(12), flexDirection: 'row', alignItems: 'center', gap: ob.s(10) }}>
+      <SymbolView name="bubble.left.and.text.bubble.right.fill" size={ob.s(18)} tintColor={on ? t.accent : t.inkSoft} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(15), color: t.ink, textAlign: INPUT_ALIGN }}>{s.chatMemory}</Text>
+        <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(12.5), lineHeight: ob.s(17), color: t.inkMuted, textAlign: INPUT_ALIGN }}>
+          {locked ? s.chatMemoryLockedHint : s.chatMemoryHint}
+        </Text>
+      </View>
+      {locked ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${s.chatMemory}. ${tr.write.getPlus}`} hitSlop={10} onPress={() => toggle(true)}>
+          <SymbolView name="lock.fill" size={ob.s(16)} tintColor={t.inkSoft} />
+        </Pressable>
+      ) : (
+        <Switch value={on} onValueChange={toggle} trackColor={{ true: t.violetDeep }} accessibilityLabel={s.chatMemory} />
+      )}
+    </View>
+  );
+}
+
+const REMEMBERED_SHOWN_KEY = 'flittry.chatRememberedShown';
+
+/**
+ * 🧠 "Remembered": the replies followed earlier messages of this conversation. The very first time
+ * it says so in full ("Flittry remembered this chat") and glows; after that, one word. Tap or hold:
+ * forget this chat.
+ */
+function RememberedBadge({ onForget }: { onForget: () => void }) {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  const s = tr.write;
+  const [first] = useState(() => !Settings.get(REMEMBERED_SHOWN_KEY));
+  useEffect(() => {
+    if (first) Settings.set({ [REMEMBERED_SHOWN_KEY]: 1 });
+  }, [first]);
+  return (
+    <Animated.View entering={FadeIn.duration(240)}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={s.rememberedA11y}
+        hitSlop={8}
+        onPress={onForget}
+        onLongPress={onForget}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: ob.s(5),
+          paddingVertical: ob.s(4),
+          paddingHorizontal: ob.s(10),
+          borderRadius: 999,
+          backgroundColor: `${t.accent}1A`,
+          borderWidth: 1,
+          borderColor: `${t.accent}${first ? '80' : '33'}`,
+          boxShadow: first ? `0 0 14px ${t.accent}55` : undefined,
+          opacity: pressed ? 0.6 : 1,
+        })}>
+        <SymbolView name="brain.head.profile" size={ob.s(13)} tintColor={t.accent} weight="semibold" />
+        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(12), color: t.accent }}>{first ? s.rememberedFirst : s.remembered}</Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 

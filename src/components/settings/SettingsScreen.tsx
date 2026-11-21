@@ -1,10 +1,10 @@
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
-import { router, type Href } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { useState, type ReactNode } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Alert, AppState, Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import { AiConsentSettingsSheet, useAiConsentLabel } from '@/components/aiConsent/AiConsent';
@@ -27,6 +27,8 @@ import { saveAndSync, scheduleSync } from '@/lib/backend';
 import { usePlan } from '@/lib/purchases';
 import { settingsActions } from '@/lib/settingsActions';
 import { setCrashReports, useCrashReports } from '@/lib/crashReports';
+import { forgetChatMemory, setChatMemory, useChatMemory } from '@/lib/chatMemory';
+import { loadChats } from '@/lib/chatMemoryStore';
 import { setUsageData, track, useUsageData } from '@/lib/analytics';
 import { openNotificationSettings, PREVIEW_NOTIFICATIONS, previewNotification, sendTestNotification, useNotifications, type PreviewNotification } from '@/lib/notifications';
 import { TextLink } from '@/components/onboarding/Buttons';
@@ -419,10 +421,106 @@ export function PlusSection() {
             </View>
           )}
         </Pressable>
+        <ChatMemoryRows />
         <Row icon="arrow.clockwise" label={s.restorePurchases} divider onPress={settingsActions.restorePurchases} />
         <Row icon="creditcard.fill" label={s.manageSubscription} divider external onPress={settingsActions.manageSubscription} />
       </Card>
     </Section>
+  );
+}
+
+/**
+ * Chat Memory (Plus): the switch, what it does, and "Forget my conversations" while it's on.
+ * Turning it on shows what it remembers, where it stays and how to stop it, first (the user agrees
+ * there: their conversations go to the AI with each request). A free user's tap opens the paywall.
+ */
+function ChatMemoryRows() {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  const s = tr.settings;
+  const { plus, known } = usePlan();
+  const memory = useChatMemory();
+  const [intro, setIntro] = useState(false);
+  // Plus ended: shown off (the keyboard has already forgotten the conversations).
+  const locked = known && !plus;
+  const on = memory.on && !locked;
+  // How many conversations are remembered (the keyboard's and the Write sheet's), read again when
+  // Settings opens, when the app comes back and after a change. Never what they say.
+  const [count, setCount] = useState(0);
+  // `clearedAt` in the deps: forgetting runs it again (useFocusEffect reruns when it changes).
+  const recount = useCallback(() => setCount(on && memory.clearedAt >= 0 ? loadChats().length : 0), [on, memory.clearedAt]);
+  useFocusEffect(recount);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && recount());
+    return () => sub.remove();
+  }, [recount]);
+  const toggle = (next: boolean) => {
+    if (locked) {
+      router.push({ pathname: '/paywall', params: { from: 'settings' } } as Href);
+      return;
+    }
+    if (next) setIntro(true);
+    else setChatMemory(false);
+  };
+  const forget = () =>
+    Alert.alert(s.chatMemoryForgetTitle, s.chatMemoryForgetBody, [
+      { text: tr.inbox.cancel, style: 'cancel' },
+      {
+        text: s.chatMemoryForgetConfirm,
+        style: 'destructive',
+        onPress: () => {
+          forgetChatMemory();
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        },
+      },
+    ]);
+  return (
+    <>
+      <View style={{ minHeight: ob.s(64), paddingVertical: ob.space.sm, flexDirection: 'row', alignItems: 'center', gap: ob.space.md, borderTopWidth: 1, borderTopColor: t.divider }}>
+        <IconTile icon="bubble.left.and.text.bubble.right.fill" />
+        <View style={{ flex: 1 }}>
+          <Text style={label(ob, t)}>{s.chatMemory}</Text>
+          <Text style={{ fontFamily: Fonts.body, fontSize: ob.caption.size, color: t.inkMuted }}>{locked ? s.chatMemoryLockedHint : s.chatMemoryHint}</Text>
+          {on && (
+            <Text style={{ marginTop: ob.s(3), fontFamily: Fonts.bodyBold, fontSize: ob.caption.size, color: t.accent }}>
+              {`🧠 ${s.chatMemoryCount(count)}`}
+            </Text>
+          )}
+        </View>
+        <View style={{ height: ob.s(44), justifyContent: 'center', alignItems: 'flex-end' }}>
+          {locked ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`${s.chatMemory}. ${s.plusCta}`} hitSlop={8} onPress={() => toggle(true)}>
+              <SymbolView name="lock.fill" size={ob.s(16)} tintColor={t.inkSoft} />
+            </Pressable>
+          ) : (
+            <Switch value={on} onValueChange={toggle} trackColor={{ true: t.violetDeep }} accessibilityLabel={s.chatMemory} />
+          )}
+        </View>
+      </View>
+      {on && <Row icon="eraser.fill" label={s.chatMemoryForget} divider onPress={forget} />}
+      <Sheet title={s.chatMemoryIntro.title} subtitle={s.chatMemoryIntro.lead} visible={intro} onClose={() => setIntro(false)}>
+        {s.chatMemoryIntro.points.map((point, i) => (
+          <View key={i} style={{ flexDirection: 'row', gap: ob.space.md, alignItems: 'flex-start' }}>
+            <IconTile icon={(['brain.head.profile', 'sparkles', 'iphone', 'clock.arrow.circlepath'] as const)[i] ?? 'sparkles'} />
+            <Text style={{ flex: 1, fontFamily: Fonts.body, fontSize: ob.s(16), lineHeight: ob.s(22), color: t.ink }}>{point}</Text>
+          </View>
+        ))}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            setChatMemory(true);
+            setIntro(false);
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+          }}
+          style={({ pressed }) => ({ marginTop: ob.space.lg, minHeight: ob.s(54), borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: ob.space.lg, backgroundImage: t.primaryGradient, backgroundColor: t.violetDeep, opacity: pressed ? 0.8 : 1 })}>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(17), color: t.onPrimary }}>
+            {s.chatMemoryIntro.turnOn}
+          </Text>
+        </Pressable>
+        <TextLink label={s.chatMemoryIntro.notNow} onPress={() => setIntro(false)} />
+      </Sheet>
+    </>
   );
 }
 

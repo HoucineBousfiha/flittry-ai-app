@@ -2,7 +2,8 @@ import UIKit
 
 /// The keyboard's Settings panel (the Settings tile in the options grid), in the keys' place like
 /// the Moods panel. A keyboard may not open the app (App Store 4.4.1), so the settings people need
-/// while typing are here: the keyboard's appearance, the writing languages, the texting style; a
+/// while typing are here: the keyboard's appearance, Chat Memory (Plus, right under it), the
+/// writing languages, the texting style, auto-correct; a
 /// line says the rest is in the Flittry app (no button). Decided with Houcine, 2026-11-16.
 ///
 /// Changes apply at once in the keyboard. The appearance stays in the keyboard's own storage; the
@@ -19,6 +20,10 @@ final class KeyboardSettingsPanel: UIView {
     var onAutocorrect: ((Bool) -> Void)?
     /// A short note to show (the 4th language).
     var onNote: ((String) -> Void)?
+    /// Chat Memory turned on or off (only offered with Plus and Full Access).
+    var onChatMemory: ((Bool) -> Void)?
+    /// "Forget my conversations".
+    var onForgetChats: (() -> Void)?
 
     static let appearances = ["device", "light", "dark"]
     /// Every language the keyboard can type, by name.
@@ -35,6 +40,16 @@ final class KeyboardSettingsPanel: UIView {
     private let autocorrectHint = UILabel()
     private let autocorrectButtons = (0..<2).map { _ in SoftButton(cornerRadius: 12) }
     private var autocorrect = false
+    private let chatMemoryLabel = UILabel()
+    private let chatMemoryHint = UILabel()
+    private let chatMemoryButtons = (0..<2).map { _ in SoftButton(cornerRadius: 12) }
+    private let forgetButton = SoftButton(cornerRadius: 12)
+    private var chatMemory = false
+    /// How many conversations are remembered (shown under the switch while it's on).
+    private var chatCount = 0
+    private let chatCountLabel = UILabel()
+    /// Plus as the app knows it (nil: unknown, the switch is offered and the server decides).
+    private var plus: Bool?
     private let localNote = UILabel()
     private let footer = UILabel()
     private let appearanceButtons = (0..<3).map { _ in SoftButton(cornerRadius: 12) }
@@ -55,18 +70,32 @@ final class KeyboardSettingsPanel: UIView {
         title.accessibilityTraits = .header
         close.setImage(UIImage(systemName: "keyboard.chevron.compact.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)), for: .normal)
         close.addAction(UIAction { [weak self] _ in self?.onClose?() }, for: .touchUpInside)
-        for label in [appearanceLabel, languagesLabel, styleLabel, autocorrectLabel] {
+        for label in [appearanceLabel, languagesLabel, styleLabel, autocorrectLabel, chatMemoryLabel] {
             label.font = .flittry(11, .heavy)
             label.accessibilityTraits = .header
         }
-        for label in [languagesHint, localNote, footer, autocorrectHint] {
+        for label in [languagesHint, localNote, footer, autocorrectHint, chatMemoryHint] {
             label.font = .flittry(12, .medium)
             label.numberOfLines = 0
         }
         footer.textAlignment = .center
         scroll.showsVerticalScrollIndicator = false
         scroll.delaysContentTouches = false
-        [appearanceLabel, languagesLabel, languagesHint, styleLabel, autocorrectLabel, autocorrectHint, localNote, footer].forEach { scroll.addSubview($0) }
+        [appearanceLabel, languagesLabel, languagesHint, styleLabel, autocorrectLabel, autocorrectHint, chatMemoryLabel, chatMemoryHint, localNote, footer].forEach { scroll.addSubview($0) }
+        for (i, button) in chatMemoryButtons.enumerated() {
+            button.titleLabel?.font = .flittry(14, .semibold)
+            button.titleLabel?.adjustsFontSizeToFitWidth = true
+            button.titleLabel?.minimumScaleFactor = 0.75
+            button.addAction(UIAction { [weak self] _ in self?.pickChatMemory(i == 1) }, for: .touchUpInside)
+            scroll.addSubview(button)
+        }
+        chatCountLabel.font = .flittry(13, .bold)
+        scroll.addSubview(chatCountLabel)
+        forgetButton.titleLabel?.font = .flittry(14, .semibold)
+        forgetButton.titleLabel?.adjustsFontSizeToFitWidth = true
+        forgetButton.titleLabel?.minimumScaleFactor = 0.75
+        forgetButton.addAction(UIAction { [weak self] _ in self?.forgetChats() }, for: .touchUpInside)
+        scroll.addSubview(forgetButton)
         for (i, button) in autocorrectButtons.enumerated() {
             button.titleLabel?.font = .flittry(14, .semibold)
             button.titleLabel?.adjustsFontSizeToFitWidth = true
@@ -102,8 +131,11 @@ final class KeyboardSettingsPanel: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    func show(appearance: String, languages: [String], style: TextingStyleChoice, autocorrect: Bool, hasFullAccess: Bool, strings: KeyboardStrings) {
+    func show(appearance: String, languages: [String], style: TextingStyleChoice, autocorrect: Bool, chatMemory: Bool, chatCount: Int, plus: Bool?, hasFullAccess: Bool, strings: KeyboardStrings) {
         self.appearance = appearance
+        self.chatMemory = chatMemory
+        self.chatCount = chatCount
+        self.plus = plus
         self.autocorrect = autocorrect
         self.languages = languages
         self.style = style
@@ -112,7 +144,13 @@ final class KeyboardSettingsPanel: UIView {
         isRTL = strings.isRTL
         semanticContentAttribute = isRTL ? .forceRightToLeft : .forceLeftToRight
         let alignment: NSTextAlignment = isRTL ? .right : .left
-        [title, appearanceLabel, languagesLabel, languagesHint, styleLabel, autocorrectLabel, autocorrectHint, localNote].forEach { $0.textAlignment = alignment }
+        [title, appearanceLabel, languagesLabel, languagesHint, styleLabel, autocorrectLabel, autocorrectHint, chatMemoryLabel, chatMemoryHint, localNote].forEach { $0.textAlignment = alignment }
+        chatMemoryLabel.text = "\(strings.chatMemoryTitle.uppercased())  👑"
+        chatMemoryHint.text = strings.chatMemoryHint
+        for (i, button) in chatMemoryButtons.enumerated() { button.setTitle(strings.chatMemoryModes[safe: i] ?? "", for: .normal) }
+        forgetButton.setTitle(strings.chatMemoryForget, for: .normal)
+        chatCountLabel.textAlignment = alignment
+        updateCount()
         title.text = strings.settingsTitle
         close.accessibilityLabel = strings.backToKeys
         appearanceLabel.text = strings.keyboardAppearance.uppercased()
@@ -137,8 +175,9 @@ final class KeyboardSettingsPanel: UIView {
         self.theme = theme
         title.textColor = theme.ink
         close.style = .function(theme)
-        [appearanceLabel, languagesLabel, styleLabel, autocorrectLabel].forEach { $0.textColor = theme.ink.withAlphaComponent(0.5) }
-        [languagesHint, localNote, footer, autocorrectHint].forEach { $0.textColor = theme.ink.withAlphaComponent(0.6) }
+        [appearanceLabel, languagesLabel, styleLabel, autocorrectLabel, chatMemoryLabel].forEach { $0.textColor = theme.ink.withAlphaComponent(0.5) }
+        [languagesHint, localNote, footer, autocorrectHint, chatMemoryHint].forEach { $0.textColor = theme.ink.withAlphaComponent(0.6) }
+        chatCountLabel.textColor = theme.accent
         paint()
     }
 
@@ -151,6 +190,9 @@ final class KeyboardSettingsPanel: UIView {
         }
         for (i, button) in appearanceButtons.enumerated() { set(button, on: Self.appearances[i] == appearance) }
         for (i, button) in autocorrectButtons.enumerated() { set(button, on: (i == 1) == autocorrect) }
+        for (i, button) in chatMemoryButtons.enumerated() { set(button, on: (i == 1) == chatMemory) }
+        set(forgetButton, on: false)
+        forgetButton.isHidden = !chatMemory
         for (i, button) in languageButtons.enumerated() { set(button, on: languages.contains(layoutCodes[i])) }
         let picked = [style.laugh == "haha" ? 0 : 1, style.emojis ? 0 : 1, style.length == "long" ? 0 : 1, style.vibe == "sweet" ? 0 : 1]
         for (pair, buttons) in styleButtons.enumerated() {
@@ -173,6 +215,42 @@ final class KeyboardSettingsPanel: UIView {
         autocorrect = on
         paint()
         onAutocorrect?(on)
+    }
+
+    /// Chat Memory: Plus and Full Access first (a keyboard can't open the app, so a note says where).
+    private func pickChatMemory(_ on: Bool) {
+        guard on != chatMemory else { return }
+        if on, plus == false {
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            onNote?(strings.chatMemoryPlusOnly)
+            return
+        }
+        if on, !hasFullAccess {
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            onNote?(strings.chatMemoryNeedsFullAccess)
+            return
+        }
+        UISelectionFeedbackGenerator().selectionChanged()
+        chatMemory = on
+        if !on { chatCount = 0 }
+        updateCount()
+        paint()
+        setNeedsLayout()
+        onChatMemory?(on)
+    }
+
+    /// "Remembering 3 conversations" with 🧠, while Chat Memory is on.
+    private func updateCount() {
+        chatCountLabel.text = "🧠  " + strings.chatMemoryCount(chatCount)
+        chatCountLabel.isHidden = !chatMemory
+    }
+
+    private func forgetChats() {
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        chatCount = 0
+        updateCount()
+        onForgetChats?()
+        onNote?(strings.chatMemoryForgotten)
     }
 
     private func toggleLanguage(_ code: String) {
@@ -240,6 +318,19 @@ final class KeyboardSettingsPanel: UIView {
             button.frame = mirrored(CGRect(x: side + CGFloat(i) * (third + 6), y: y, width: third, height: 36))
         }
         y += 36 + 14
+        // Chat Memory (Plus), right under the appearance: Off / On, what it does, and Forget my
+        // conversations while on.
+        let half = (width - 6) / 2
+        place(chatMemoryLabel, height: 14)
+        for (i, button) in chatMemoryButtons.enumerated() {
+            button.frame = mirrored(CGRect(x: side + CGFloat(i) * (half + 6), y: y, width: half, height: 34))
+        }
+        y += 34 + 6
+        place(chatMemoryHint, height: chatMemoryHint.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height, gap: chatMemory ? 8 : 14)
+        if chatMemory {
+            place(chatCountLabel, height: 18, gap: 6)
+            place(forgetButton, height: 34, gap: 14)
+        }
         // Writing languages: chips that wrap.
         place(languagesLabel, height: 14, gap: 2)
         place(languagesHint, height: languagesHint.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height)
@@ -253,7 +344,6 @@ final class KeyboardSettingsPanel: UIView {
         y += 32 + 14
         // Texting style: four this-or-that rows.
         place(styleLabel, height: 14)
-        let half = (width - 6) / 2
         for buttons in styleButtons {
             for (option, button) in buttons.enumerated() {
                 button.frame = mirrored(CGRect(x: side + CGFloat(option) * (half + 6), y: y, width: half, height: 34))

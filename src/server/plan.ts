@@ -108,7 +108,7 @@ export async function planFor(user: { id: string; timeZone: string | null }, ref
 }
 
 /** Plus, from the database, else from RevenueCat (a purchase not saved yet: the run then saves it). */
-async function hasPlus(userId: string) {
+export async function hasPlus(userId: string) {
   if (await savedPlus(userId)) return true;
   const answer = await askRevenueCat(userId);
   if (answer?.active) await syncSubscriptionSoon(userId);

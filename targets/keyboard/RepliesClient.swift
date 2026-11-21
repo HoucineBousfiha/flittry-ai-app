@@ -52,6 +52,8 @@ enum RepliesClient {
         var customMoodId: String? = nil
         /// The texting style the keyboard knows (changed in its Settings panel, or the app's).
         var textingStyle: TextingStyleChoice? = nil
+        /// Chat Memory (Plus): the saved conversations (`ChatMemory.json`). Nil: off.
+        var memory: [String: Any]? = nil
     }
 
     /// Three replies and, when asked (from Translate), what each one means in the user's language.
@@ -60,6 +62,10 @@ enum RepliesClient {
         let meanings: [String]?
         /// Free replies left today (free plan only; nil with Plus).
         var left: Int? = nil
+        /// Chat Memory: which conversation the message continues (-1: a new one) and its new summary.
+        var chat: (index: Int, summary: String)? = nil
+        /// Chat Memory was sent on the free plan: the server left it out (the keyboard turns it off).
+        var memoryRefused = false
     }
 
     private static let genders: Set<String> = ["woman", "man", "nonbinary", "none"]
@@ -93,10 +99,15 @@ enum RepliesClient {
         if let explainIn = request.explainIn, TranslatePanel.languages.contains(explainIn) { body["explainIn"] = explainIn }
         if let id = request.customMoodId, UUID(uuidString: id) != nil { body["customMoodId"] = id.lowercased() }
         if let style = request.textingStyle { body["textingStyle"] = ["laugh": style.laugh, "emojis": style.emojis, "length": style.length, "vibe": style.vibe] }
+        if let memory = request.memory { body["memory"] = memory }
         post("/api/replies", body: body, apiUrl: apiUrl, hasFullAccess: hasFullAccess, as: RepliesAnswer.self, done: done) { answer in
             let replies = answer.replies.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
             let meanings = answer.meanings?.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            return replies.isEmpty ? nil : ReplySet(replies: replies, meanings: meanings?.count == replies.count ? meanings : nil, left: answer.left)
+            guard !replies.isEmpty else { return nil }
+            var set = ReplySet(replies: replies, meanings: meanings?.count == replies.count ? meanings : nil, left: answer.left)
+            if let chat = answer.chat { set.chat = (chat.index, chat.summary) }
+            set.memoryRefused = answer.memory == "plus_required"
+            return set
         }
     }
 
@@ -190,7 +201,10 @@ enum RepliesClient {
         task.resume()
     }
 
-    private struct RepliesAnswer: Decodable { let replies: [String]; let meanings: [String]?; let left: Int? }
+    private struct RepliesAnswer: Decodable {
+        struct Chat: Decodable { let index: Int; let summary: String }
+        let replies: [String]; let meanings: [String]?; let left: Int?; let chat: Chat?; let memory: String?
+    }
     private struct TranslationAnswer: Decodable { let from: String; let translation: String }
     private struct TextToolAnswer: Decodable { let text: String }
     private struct ErrorAnswer: Decodable {

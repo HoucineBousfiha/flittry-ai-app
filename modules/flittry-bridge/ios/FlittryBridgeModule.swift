@@ -9,6 +9,8 @@ import ExpoModulesCore
 /// - The keyboard writes `flittry.spaceBarMoods` when the user reorders the space bar's moods there.
 /// - The keyboard writes `flittry.aiConsentKeyboard` when the user agrees (or not) to the AI there.
 /// - The keyboard writes `flittry.spiceKeyboard` when the user picks Sassy's spice there.
+/// - Chat Memory's conversations live in `flittry.chatMemory` (JSON list), written by the keyboard
+///   and by the app's Write sheet (`targets/keyboard/ChatMemory.swift`, `src/lib/chatMemoryStore.ts`).
 /// - The guest token is shared through the Keychain (expo-secure-store with `accessGroup`), not here.
 ///
 /// Keep the keys in step with `targets/keyboard/SharedStore.swift`.
@@ -26,6 +28,8 @@ public class FlittryBridgeModule: Module {
     private static let spiceKey = "flittry.spiceKeyboard"
     /// Writing languages and texting style changed in the keyboard's Settings panel (`SharedStore.saveEdits`).
     private static let editsKey = "flittry.keyboardEdits"
+    /// Chat Memory's saved conversations (JSON `[SavedChat]`), shared by the keyboard and the app.
+    private static let chatMemoryKey = "flittry.chatMemory"
 
     public func definition() -> ModuleDefinition {
         Name("FlittryBridge")
@@ -61,6 +65,18 @@ public class FlittryBridgeModule: Module {
         /// The writing languages and texting style changed in the keyboard, else nil.
         Function("getKeyboardEdits") { () -> String? in
             Self.sharedDefaults()?.string(forKey: Self.editsKey)
+        }
+
+        /// Chat Memory's saved conversations, else nil.
+        Function("getChatMemory") { () -> String? in
+            Self.sharedDefaults()?.string(forKey: Self.chatMemoryKey)
+        }
+
+        /// Saves Chat Memory's conversations (nil or empty: deletes them). False without the App Group.
+        Function("setChatMemory") { (json: String?) -> Bool in
+            guard let shared = Self.sharedDefaults() else { return false }
+            if let json, !json.isEmpty { shared.set(json, forKey: Self.chatMemoryKey) } else { shared.removeObject(forKey: Self.chatMemoryKey) }
+            return true
         }
 
         /// Whether the keyboard is added in iOS Settings, and what it last reported about Full Access.

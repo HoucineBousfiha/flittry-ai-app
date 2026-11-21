@@ -15,12 +15,19 @@ final class RepliesPanel: UIView {
     var onReport: ((ReportReason, String, @escaping (Bool) -> Void) -> Void)?
     /// Sassy's spice picked in the header ("teasing", "bold", "fire").
     var onSpice: ((String) -> Void)?
+    /// Chat Memory: "Forget this chat" was tapped (the replies came from a remembered conversation).
+    var onForgetChat: (() -> Void)?
     var strings = KeyboardStrings.en { didSet { applyStrings() } }
 
     private let mascot = UIImageView()
     private let title = UILabel()
     private let close = SoftButton()
     private let flag = SoftButton()
+    /// Chat Memory: 🧠 when these replies followed a remembered conversation. Tap or hold: "Forget this chat".
+    private let memory = SoftButton()
+    private let forgetPill = SoftButton(cornerRadius: 15)
+    private var remembered = false
+    private var forgetTimer: Timer?
     private let reasons = ReportReasonsView()
     /// Sassy's spice levels, next to the flag (only while Sassy writes, for adults).
     private let spice = SpiceControl()
@@ -60,11 +67,25 @@ final class RepliesPanel: UIView {
             guard let self else { return }
             self.startReport(self.cards.map(\.text).filter { !$0.isEmpty }.joined(separator: " / "))
         }, for: .touchUpInside)
+        memory.setImage(UIImage(systemName: "brain.head.profile", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)), for: .normal)
+        memory.isHidden = true
+        memory.addAction(UIAction { [weak self] _ in self?.toggleForget() }, for: .touchUpInside)
+        memory.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(heldMemory(_:))))
+        forgetPill.titleLabel?.font = .flittry(13, .bold)
+        forgetPill.titleLabel?.adjustsFontSizeToFitWidth = true
+        forgetPill.titleLabel?.minimumScaleFactor = 0.7
+        forgetPill.isHidden = true
+        forgetPill.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            self.setRemembered(false)
+            self.onForgetChat?()
+        }, for: .touchUpInside)
         title.adjustsFontSizeToFitWidth = true
         title.minimumScaleFactor = 0.6
         spice.isHidden = true
         spice.onPick = { [weak self] level in self?.onSpice?(level) }
-        [mascot, title, spice, flag, close].forEach { addSubview($0) }
+        [mascot, title, spice, memory, flag, close, forgetPill].forEach { addSubview($0) }
         cards = (0..<3).map { _ in ReplyCard() }
         for card in cards {
             card.onTap = { [weak self, weak card] in
@@ -99,6 +120,9 @@ final class RepliesPanel: UIView {
 
     private func applyStrings() {
         flag.accessibilityLabel = strings.report
+        memory.accessibilityLabel = strings.chatRemembered
+        memory.accessibilityHint = strings.forgetThisChat
+        forgetPill.setTitle(strings.forgetThisChat, for: .normal)
         reasons.setReasons(strings.reportReasons)
     }
 
@@ -111,6 +135,8 @@ final class RepliesPanel: UIView {
         close.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .bold)), for: .normal)
         close.accessibilityLabel = strings.reportCancel
         flag.isHidden = true
+        memory.isHidden = true
+        hideForget()
         spice.isHidden = true
         reasons.reset()
         reasons.isHidden = false
@@ -140,7 +166,43 @@ final class RepliesPanel: UIView {
         reasons.isHidden = true
         cards.forEach { $0.isHidden = false }
         flag.isHidden = !revealed
+        memory.isHidden = !(revealed && remembered)
         spice.isHidden = spice.level == nil
+    }
+
+    /// Chat Memory: shows 🧠 when the replies on screen followed a remembered conversation.
+    func setRemembered(_ on: Bool) {
+        remembered = on
+        memory.isHidden = !(on && revealed && reporting == nil)
+        if !on { hideForget() }
+        setNeedsLayout()
+    }
+
+    /// 🧠 tapped: "Forget this chat" shows in the title's place for a few seconds (tap 🧠 again to hide it).
+    private func toggleForget() {
+        guard remembered else { return }
+        if !forgetPill.isHidden { hideForget(); return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        forgetPill.isHidden = false
+        title.isHidden = true
+        setNeedsLayout()
+        forgetTimer?.invalidate()
+        forgetTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: false) { [weak self] _ in self?.hideForget() }
+        UIAccessibility.post(notification: .layoutChanged, argument: forgetPill)
+    }
+
+    @objc private func heldMemory(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began, forgetPill.isHidden else { return }
+        toggleForget()
+    }
+
+    private func hideForget() {
+        forgetTimer?.invalidate()
+        guard !forgetPill.isHidden else { return }
+        forgetPill.isHidden = true
+        title.isHidden = false
+        spice.isHidden = spice.level == nil || reporting != nil
+        setNeedsLayout()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -150,6 +212,10 @@ final class RepliesPanel: UIView {
         title.textColor = theme.ink
         close.style = .function(theme)
         flag.style = .function(theme)
+        memory.style = .function(theme)
+        memory.tintColor = theme.accent
+        forgetPill.style = .primary(theme)
+        forgetPill.setTitleColor(theme.onPrimary, for: .normal)
         cards.forEach { $0.apply(theme: theme) }
         reasons.apply(theme: theme)
         spice.apply(theme: theme)
@@ -168,6 +234,9 @@ final class RepliesPanel: UIView {
         writingSince = Date()
         reasons.isHidden = true
         flag.isHidden = true
+        remembered = false
+        memory.isHidden = true
+        hideForget()
         hideNote()
         cards.forEach { $0.isHidden = false }
         reasons.isRTL = rtl
@@ -212,6 +281,7 @@ final class RepliesPanel: UIView {
             self.replies = replies
             self.revealed = true
             self.flag.isHidden = false
+            self.memory.isHidden = !self.remembered
             for (i, card) in self.cards.enumerated() {
                 card.isHidden = false
                 card.reveal(text: i < replies.count ? replies[i] : "", meaning: meanings.flatMap { i < $0.count ? $0[i] : nil }, delay: 0.07 * Double(i))
@@ -277,6 +347,7 @@ final class RepliesPanel: UIView {
     /// Stops the animations (going back to the keys).
     func stop() {
         endReport()
+        hideForget()
         revealTimer?.invalidate()
         dotsTimer?.invalidate()
         mascot.layer.removeAllAnimations()
@@ -290,18 +361,28 @@ final class RepliesPanel: UIView {
         var mascotFrame = CGRect(x: side, y: 2, width: 30, height: 30)
         var closeFrame = CGRect(x: bounds.width - side - 30, y: 2, width: 30, height: 30)
         var flagFrame = CGRect(x: closeFrame.minX - 8 - 30, y: 2, width: 30, height: 30)
+        // 🧠 sits before the flag when shown.
+        let memoryWidth: CGFloat = memory.isHidden ? 0 : 30
+        var memoryFrame = CGRect(x: flagFrame.minX - (memoryWidth > 0 ? 8 + memoryWidth : 0), y: 2, width: memoryWidth, height: 30)
         let spiceWidth = spice.level == nil ? 0 : spice.preferredWidth
-        var spiceFrame = CGRect(x: flagFrame.minX - 8 - spiceWidth, y: 2, width: spiceWidth, height: 30)
-        let titleEnd = spiceWidth > 0 ? spiceFrame.minX : flagFrame.minX
+        var spiceFrame = CGRect(x: memoryFrame.minX - 8 - spiceWidth, y: 2, width: spiceWidth, height: 30)
+        let titleEnd = spiceWidth > 0 ? spiceFrame.minX : memoryFrame.minX
         var titleFrame = CGRect(x: mascotFrame.maxX + 8, y: 2, width: max(0, titleEnd - mascotFrame.maxX - 16), height: 30)
+        // "Forget this chat" takes the title's place (and the spice's, while it shows).
+        var pillFrame = CGRect(x: mascotFrame.maxX + 8, y: 2, width: max(0, memoryFrame.minX - mascotFrame.maxX - 16), height: 30)
         if isRTL {
             mascotFrame.origin.x = bounds.width - mascotFrame.maxX
             closeFrame.origin.x = bounds.width - closeFrame.maxX
             flagFrame.origin.x = bounds.width - flagFrame.maxX
             spiceFrame.origin.x = bounds.width - spiceFrame.maxX
             titleFrame.origin.x = bounds.width - titleFrame.maxX
+            memoryFrame.origin.x = bounds.width - memoryFrame.maxX
+            pillFrame.origin.x = bounds.width - pillFrame.maxX
         }
         spice.frame = spiceFrame
+        memory.frame = memoryFrame
+        forgetPill.frame = pillFrame
+        if !forgetPill.isHidden { spice.isHidden = true }
         // bounds + center: it bobs while "writing"; a face is drawn bigger (MoodArt).
         mascot.bounds = CGRect(x: 0, y: 0, width: mascotFrame.width * mascotScale, height: mascotFrame.height * mascotScale)
         mascot.center = CGPoint(x: mascotFrame.midX, y: mascotFrame.midY)

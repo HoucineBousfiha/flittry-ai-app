@@ -31,6 +31,12 @@ struct SharedSettings: Decodable {
     var spiceAt: Double?
     /// The texting style picked in the app (the keyboard's Settings panel shows and changes it).
     var textingStyle: TextingStyleChoice?
+    /// Flittry Plus, as the app knows it (nil: an older app, or not known yet).
+    var plus: Bool?
+    /// The Chat Memory switch as set in the app (the keyboard's own wins if newer: `ChatMemory.choice`).
+    var chatMemory: ChatMemoryChoice?
+    /// "Forget my conversations" in the app (ms): saved conversations from before are deleted.
+    var chatMemoryClearedAt: Double?
     /// When the app wrote these settings (ms): a change made in the keyboard after it wins.
     var at: Double?
 }
@@ -54,6 +60,8 @@ struct TextingStyleChoice: Codable, Equatable {
 struct KeyboardEdits: Codable, Equatable {
     var writingLanguages: [String]?
     var textingStyle: TextingStyleChoice?
+    /// The Chat Memory switch (nil: never changed in the keyboard).
+    var chatMemory: Bool?
     var at: Double
 }
 
@@ -204,12 +212,13 @@ enum SharedStore {
             .max { $0.at < $1.at }
     }
 
-    /// Saves a change from the Settings panel (the other field kept as it was).
-    static func saveEdits(writingLanguages: [String]? = nil, textingStyle: TextingStyleChoice? = nil, settings: SharedSettings?) {
-        let current = keyboardEdits()
+    /// Saves a change from the Settings panel. The other fields keep their current value (the
+    /// newest of the keyboard's and the app's), so a new time never brings back an older choice.
+    static func saveEdits(writingLanguages: [String]? = nil, textingStyle: TextingStyleChoice? = nil, chatMemory: Bool? = nil, settings: SharedSettings?) {
         let edits = KeyboardEdits(
-            writingLanguages: writingLanguages ?? current?.writingLanguages ?? settings?.writingLanguages,
-            textingStyle: textingStyle ?? current?.textingStyle ?? settings?.textingStyle,
+            writingLanguages: writingLanguages ?? Self.writingLanguages(settings: settings),
+            textingStyle: textingStyle ?? Self.textingStyle(settings: settings),
+            chatMemory: chatMemory ?? ChatMemory.choice(settings: settings)?.on,
             at: Date().timeIntervalSince1970 * 1000
         )
         guard let data = try? JSONEncoder().encode(edits), let json = String(data: data, encoding: .utf8) else { return }
