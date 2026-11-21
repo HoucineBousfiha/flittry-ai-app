@@ -66,3 +66,9 @@ export function subscribeChatMemory(listener: () => void) {
 export function useChatMemory(): State {
   return useSyncExternalStore(subscribeChatMemory, () => state);
 }
+
+const UNLOCKED_SHOWN_KEY = 'flittry.chatMemoryUnlockedShown';
+
+/** The "Unlocked with Plus" screen was shown (once, after Subscription activated). */
+export const chatMemoryUnlockedShown = () => Settings.get(UNLOCKED_SHOWN_KEY) === 1;
+export const markChatMemoryUnlockedShown = () => Settings.set({ [UNLOCKED_SHOWN_KEY]: 1 });

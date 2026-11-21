@@ -603,13 +603,14 @@ export const fr: Strings = {
     stars: (n) => `${n} étoile${n > 1 ? 's' : ''}`,
   },
 
-  chatMemoryOnboarding: {
+  chatMemoryExplainer: {
+    plus: 'Flittry Plus',
+    unlocked: 'Débloqué avec Plus',
     title: 'Flittry **se souvient** de la discussion',
     subtitle: 'Pour que chaque réponse colle à la discussion.',
     about: 'Colle chaque nouveau message reçu. Flittry suit la discussion, et tes réponses tombent toujours juste.',
     private: 'Reste sur ton iPhone',
-    turnOn: 'Activer la mémoire',
-    notNow: 'Pas maintenant',
+    done: 'Compris',
   },
   notifications: {
     title: 'Autorise Flittry à\nt’envoyer des **notifications**',
@@ -744,6 +745,7 @@ export const fr: Strings = {
     chatMemoryForgetTitle: 'Oublier tes conversations ?',
     chatMemoryForgetBody: 'Flittry repart de zéro avec chaque discussion. La mémoire reste activée.',
     chatMemoryForgetConfirm: 'Oublier',
+    chatMemoryHowItWorks: 'Comment ça marche',
     chatMemoryAbout: 'Flittry se souvient des messages que tu colles et des réponses que tu choisis, pour que chaque réponse colle à la discussion. Tout reste sur cet iPhone et s’efface après 48 heures.',
     chatMemoryCount: (n: number) => (n === 0 ? 'Rien en mémoire pour l’instant' : n === 1 ? '1 conversation en mémoire' : `${n} conversations en mémoire`),
     chatMemoryIntro: {

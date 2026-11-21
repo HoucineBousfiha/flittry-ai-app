@@ -1,56 +1,21 @@
-import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 
-import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { Sparkle } from '@/components/onboarding/Sparkle';
-import { goNext } from '@/components/onboarding/steps';
 import { useOB } from '@/components/onboarding/tokens';
-import { Title, emphasize } from '@/components/onboarding/Typography';
-import { isRTL, useT } from '@/i18n';
-import { setChatMemory } from '@/lib/chatMemory';
+import { isRTL } from '@/i18n';
 import { Fonts, useTheme } from '@/theme';
 import { Text } from '@/components/AppText';
 
 /**
- * Chat Memory (Flittry Plus), right after the user tried the keyboard. A 5-second motion loop
- * explains it without words: three chat messages land, each sends a glowing dot into Flittry's
- * memory (a brain that fills three slots); a new message arrives, the memory lights up and a reply
- * pops out of it, with a sparkle and a ✓. Then it fades and plays again. One title, one line, a
- * gray sentence under the film saying what it remembers, one privacy note. Turning it on here is the user's yes; it works once Plus is on.
+ * Chat Memory's 5-second motion loop, drawn with shapes (no words): three chat messages land, each
+ * sends a glowing dot into Flittry's memory (a brain on a violet core that fills three slots); a new
+ * message with a "?" arrives, the memory flashes, a beam draws down and a reply pops out with a
+ * sparkle and a ✓. Then it fades and plays again. Reduce Motion: the finished picture, still.
+ * Used by the Chat Memory screen (`src/app/chat-memory.tsx`).
  */
-export default function Memory() {
-  const t = useTheme();
-  const ob = useOB();
-  const tr = useT();
-  const m = tr.chatMemoryOnboarding;
-  const next = () => goNext('/onboarding/memory');
-  const turnOn = () => {
-    setChatMemory(true);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    next();
-  };
-
-  return (
-    <OnboardingPage header={false} contentStyle={{ justifyContent: 'center', gap: ob.space.lg }} primary={{ label: m.turnOn, onPress: turnOn }} secondary={{ label: m.notNow, onPress: next }}>
-      <View>
-        <Title>{emphasize(m.title, { color: t.accent })}</Title>
-        <Text style={{ marginTop: ob.s(8), fontFamily: Fonts.bodySemi, fontSize: ob.s(18), lineHeight: ob.s(24), color: t.inkMuted, textAlign: 'center' }}>{m.subtitle}</Text>
-      </View>
-      <MemoryFilm />
-      <View style={{ gap: ob.s(10) }}>
-        {/* What it does, in one gray sentence, under the film. */}
-        <Text style={{ fontFamily: Fonts.body, fontSize: ob.s(15), lineHeight: ob.s(21), color: t.inkMuted, textAlign: 'center', paddingHorizontal: ob.s(8) }}>{m.about}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: ob.s(6) }}>
-          <SymbolView name="lock.fill" size={ob.s(12)} tintColor={t.inkMuted} />
-          <Text style={{ fontFamily: Fonts.bodySemi, fontSize: ob.caption.size, color: t.inkMuted }}>{m.private}</Text>
-        </View>
-      </View>
-    </OnboardingPage>
-  );
-}
 
 // --- The motion film -----------------------------------------------------------------------------
 
@@ -87,7 +52,7 @@ function progress(clock: number, start: number, duration: number) {
   return p * fade;
 }
 
-function MemoryFilm() {
+export function MemoryFilm() {
   const ob = useOB();
   const reduce = useReducedMotion();
   const clock = useSharedValue(reduce ? 4200 : 0);

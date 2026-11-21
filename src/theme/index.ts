@@ -65,6 +65,8 @@ const light = {
   danger: '#F2354B',
   /** Done / copied (the keyboard's green). */
   success: '#1F9D57',
+  /** Flittry Plus's gold (its crown), the keyboard's too (`KeyboardTheme.gold`). */
+  gold: '#F5B83D',
   row: 'rgba(255,255,255,0.58)',
   rowBorder: 'rgba(255,255,255,0.95)',
   rowShadow: '0 6px 16px rgba(122,77,240,0.10), inset 0 1px 0 rgba(255,255,255,1)',
@@ -124,6 +126,7 @@ const dark: Theme = {
   /** Alerts and destructive actions: the unread dot, Delete. */
   danger: '#FF4D61',
   success: '#34C77B',
+  gold: '#FFD36B',
   row: 'rgba(42,31,79,0.66)',
   rowBorder: 'rgba(203,178,249,0.14)',
   rowShadow: '0 6px 16px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.06)',

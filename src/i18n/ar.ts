@@ -606,13 +606,14 @@ export const ar: Strings = {
     stars: (n) => (n === 1 ? 'نجمة واحدة' : n === 2 ? 'نجمتان' : `${n} نجوم`),
   },
 
-  chatMemoryOnboarding: {
+  chatMemoryExplainer: {
+    plus: 'Flittry Plus',
+    unlocked: 'مفتوحة مع Plus',
     title: 'Flittry **يتذكّر** الدردشة',
     subtitle: 'لتناسب كل ردودك سياق المحادثة.',
     about: 'الصق كل رسالة جديدة تصلك. يتابع Flittry الدردشة، فتأتي ردودك دائمًا في محلّها.',
     private: 'تبقى على آيفونك',
-    turnOn: 'فعّل ذاكرة المحادثات',
-    notNow: 'ليس الآن',
+    done: 'فهمت',
   },
   notifications: {
     title: 'اسمح لتطبيق Flittry بإرسال\n**الإشعارات** إليك',
@@ -747,6 +748,7 @@ export const ar: Strings = {
     chatMemoryForgetTitle: 'مسح محادثاتك؟',
     chatMemoryForgetBody: 'سيبدأ Flittry من جديد مع كل دردشة. تبقى الذاكرة مفعّلة.',
     chatMemoryForgetConfirm: 'امسح',
+    chatMemoryHowItWorks: 'كيف تعمل',
     chatMemoryAbout: 'يتذكّر Flittry الرسائل التي تلصقها والردود التي تختارها، لتناسب كل ردودك سياق المحادثة. تبقى على هذا الآيفون وتُمحى بعد 48 ساعة.',
     chatMemoryCount: (n: number) => (n === 0 ? 'لا شيء محفوظ بعد' : n === 1 ? 'محادثة واحدة محفوظة' : n === 2 ? 'محادثتان محفوظتان' : `${n} محادثات محفوظة`),
     chatMemoryIntro: {

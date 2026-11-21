@@ -78,6 +78,8 @@ function RootLayout() {
           <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           {/* "Subscription activated" after Settings → Restore purchases (it fades in by itself). */}
           <Stack.Screen name="plus-activated" options={{ presentation: 'fullScreenModal', animation: 'none' }} />
+          {/* Chat Memory, how it works: once after Plus starts (unlocked), and from Settings. */}
+          <Stack.Screen name="chat-memory" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         </Stack>
       )}
       {/* Too old for the server: "Please update" over everything. */}

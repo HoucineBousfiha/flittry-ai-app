@@ -518,6 +518,7 @@ function ChatMemorySection() {
             )}
           </View>
         </View>
+        <Row icon="play.circle.fill" label={s.chatMemoryHowItWorks} divider onPress={() => router.push('/chat-memory' as Href)} />
         {on && <Row icon="eraser.fill" label={s.chatMemoryForget} divider onPress={forget} />}
       </Card>
       <Text style={{ marginTop: ob.space.sm, marginHorizontal: ob.s(4), fontFamily: Fonts.body, fontSize: ob.caption.size, lineHeight: ob.caption.line, color: t.inkMuted }}>{s.chatMemoryAbout}</Text>

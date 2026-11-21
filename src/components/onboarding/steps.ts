@@ -27,8 +27,6 @@ export const STEPS = [
   '/onboarding/persona',
   '/onboarding/keyboard-setup',
   '/onboarding/keyboard-check',
-  // Chat Memory (Plus), right after the user tried the keyboard's replies: what it adds to them.
-  '/onboarding/memory',
   '/onboarding/review',
   '/onboarding/notifications',
   '/onboarding/all-set',
@@ -36,7 +34,7 @@ export const STEPS = [
   '/onboarding/paywall',
 ] as const satisfies readonly Href[];
 
-/** Screen 15 ("Your turn, for real") was dropped and the Flittry card was merged into the persona screen, and Flittry Squad was removed; age got its own screen after gender; the AI consent screen comes right after Texting style; Chat Memory comes after the keyboard check (2026-11-21): 24 screens. */
+/** Screen 15 ("Your turn, for real") was dropped and the Flittry card was merged into the persona screen, and Flittry Squad was removed; age got its own screen after gender; the AI consent screen comes right after Texting style: 23 screens (Chat Memory isn't one: it's a Plus feature, shown once Plus is on, 2026-11-21). */
 export const TOTAL_STEPS = STEPS.length;
 
 /** Screens without the progress bar (the paywall has its own close button). */

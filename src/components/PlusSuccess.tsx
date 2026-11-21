@@ -25,7 +25,8 @@ import { useT } from '@/i18n';
 import { useAccount } from '@/lib/auth';
 import { refreshPlan } from '@/lib/purchases';
 import { successArtUri, successBgUri, type SuccessArt } from '@/lib/imagekit';
-import { getChatMemory, setChatMemory, useChatMemory } from '@/lib/chatMemory';
+import { chatMemoryUnlockedShown, getChatMemory, setChatMemory, useChatMemory } from '@/lib/chatMemory';
+import { router } from 'expo-router';
 import { Fonts, useTheme } from '@/theme';
 import { Text } from '@/components/AppText';
 
@@ -110,6 +111,14 @@ export function PlusSuccess({ onContinue }: { onContinue: () => void }) {
   useEffect(() => {
     if (ready && getChatMemory().at === 0) setChatMemory(true);
   }, [ready]);
+
+  // "Let's go": then, the first time and if it's on, Chat Memory as the feature Plus just unlocked
+  // (once the paywall or this screen has gone away).
+  const finish = () => {
+    const showMemory = !chatMemoryUnlockedShown() && getChatMemory().on;
+    onContinue();
+    if (showMemory) setTimeout(() => router.push({ pathname: '/chat-memory', params: { unlocked: '1' } }), 450);
+  };
 
   const features: { icon: SFSymbol; label: string }[] = [
     // In this order (Houcine, 2026-11-16): replies, the writing tools, Translate, own moods.
@@ -230,7 +239,7 @@ export function PlusSuccess({ onContinue }: { onContinue: () => void }) {
               <TextLink label={tr.paywall.successSignIn} onPress={() => setSignIn(true)} underline />
             </View>
           )}
-          <PrimaryButton label={tr.paywall.successCta} onPress={onContinue} />
+          <PrimaryButton label={tr.paywall.successCta} onPress={finish} />
         </Animated.View>
       </View>
       </>
