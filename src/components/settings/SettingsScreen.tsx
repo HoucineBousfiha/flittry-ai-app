@@ -1,3 +1,4 @@
+import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
@@ -39,8 +40,17 @@ import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 import { Text, TextInput } from '@/components/AppText';
 
 const PAIRS: (keyof StylePicks)[] = ['emoji', 'length', 'vibe', 'laugh'];
-/** From app.json, plus the iOS build number once EAS sets one. */
-export const APP_VERSION = [Constants.expoConfig?.version, Constants.expoConfig?.ios?.buildNumber && `(${Constants.expoConfig.ios.buildNumber})`].filter(Boolean).join(' ');
+/**
+ * The version installed on this iPhone and its build number ("1.1.0 (4)"), read from the app itself:
+ * EAS sets the build number (it isn't in app.json), and on TestFlight it tells builds apart.
+ * Falls back to app.json (web, tests).
+ */
+export const APP_VERSION = [
+  Application.nativeApplicationVersion ?? Constants.expoConfig?.version,
+  Application.nativeBuildVersion ? `(${Application.nativeBuildVersion})` : null,
+]
+  .filter(Boolean)
+  .join(' ');
 /** Lets the sheet finish closing before the app restarts. */
 const RESTART_DELAY_MS = 450;
 

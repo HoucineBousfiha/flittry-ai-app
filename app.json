@@ -2,11 +2,8 @@
   "expo": {
     "name": "Flittry",
     "slug": "flittry-ai-app",
-    "platforms": [
-      "ios",
-      "web"
-    ],
-    "version": "1.0.0",
+    "platforms": ["ios", "web"],
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/brand/ios/icon-light.png",
     "scheme": "flittryaiapp",
@@ -30,10 +27,7 @@
         "NSPrivacyAccessedAPITypes": [
           {
             "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
-            "NSPrivacyAccessedAPITypeReasons": [
-              "CA92.1",
-              "1C8F.1"
-            ]
+            "NSPrivacyAccessedAPITypeReasons": ["CA92.1", "1C8F.1"]
           }
         ]
       },
@@ -74,11 +68,7 @@
       [
         "expo-localization",
         {
-          "supportedLocales": [
-            "en",
-            "fr",
-            "ar"
-          ]
+          "supportedLocales": ["en", "fr", "ar"]
         }
       ],
       "expo-secure-store",
