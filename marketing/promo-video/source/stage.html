@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flittry promo: Stage Fright (32s)</title>
+<!--
+  "Stage Fright": a guy on stage has to answer his ex's text in front of everyone, panics, the five moods drop in
+  from the rafters to help, he nails it... then the stage glitches: it was a simulation of his phone. Then the real app.
+  1080×1920, 30 fps, 32 s. Photo: Jacob Mejicanos on Unsplash (Unsplash License). Render: marketing/promo-video/render.sh stage
+-->
+<style>
+@font-face { font-family: Fredoka; font-weight: 600; src: url(../../../node_modules/@expo-google-fonts/fredoka/600SemiBold/Fredoka_600SemiBold.ttf); }
+@font-face { font-family: Fredoka; font-weight: 700; src: url(../../../node_modules/@expo-google-fonts/fredoka/700Bold/Fredoka_700Bold.ttf); }
+@font-face { font-family: Nunito; font-weight: 700; src: url(../../../node_modules/@expo-google-fonts/nunito/700Bold/Nunito_700Bold.ttf); }
+@font-face { font-family: Nunito; font-weight: 800; src: url(../../../node_modules/@expo-google-fonts/nunito/800ExtraBold/Nunito_800ExtraBold.ttf); }
+@font-face { font-family: Nunito; font-weight: 900; src: url(../../../node_modules/@expo-google-fonts/nunito/900Black/Nunito_900Black.ttf); }
+:root { --ink:#2A1B5E; --ink-muted:#5D5288; --violet:#7A4DF0; --violet-deep:#5B39E3; --lilac:#DCBAFC;
+  --mood-sweet:#F880AE; --mood-sassy:#FA4C60; --mood-playful:#6CD17E; --mood-chill:#66BAFA; --mood-confident:#5B39E3; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { width:1080px; height:1920px; overflow:hidden; background:#000; }
+body { font-family:Nunito, ui-rounded, system-ui, sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased; }
+.emoji { font-family:"Apple Color Emoji"; font-weight:400; }
+.abs { position:absolute; }
+#cam { position:absolute; inset:0; transform-origin:540px 960px; }
+#bgBrand { position:absolute; inset:0; background:radial-gradient(900px 800px at 540px 900px, rgba(250,76,96,.2), transparent 70%), linear-gradient(180deg,#1C0F4A 0%,#2E1890 30%,#4A2BC9 58%,#7A55EE 82%,#B597F7 100%); }
+.star { position:absolute; border-radius:50%; background:#fff; box-shadow:0 0 6px rgba(255,255,255,.8); }
+.cloud { position:absolute; border-radius:50%; background:radial-gradient(circle at 40% 30%,#FFFFFF 0%,#F1E8FF 45%,#D7C3FB 80%,rgba(203,178,249,0) 100%); }
+.cap { position:absolute; left:40px; right:40px; text-align:center; font:700 104px/1.02 Fredoka; color:#fff; text-shadow:0 8px 40px rgba(10,4,30,.85); }
+.hl { background:linear-gradient(100deg,#FFE1F4 0%,#EFC3FD 45%,#CBB2F9 100%); -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:none; filter:drop-shadow(0 8px 26px rgba(239,195,253,.45)); }
+.gold { background:linear-gradient(100deg,#FFF4C8 0%,#FFCF5C 55%,#F5A623 100%); -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:none; filter:drop-shadow(0 6px 22px rgba(255,200,90,.45)); }
+/* stage */
+#stage { position:absolute; left:0; top:0; width:1080px; height:1920px; overflow:hidden; transform-origin:540px 960px; background:#000; }
+#photo { position:absolute; left:-100px; top:0; width:1280px; height:1920px; object-fit:cover; transform-origin:566px 900px; }
+#led { position:absolute; left:80px; right:80px; top:330px; text-align:center; color:#fff; }
+#led .who { font:900 40px/1 Nunito; letter-spacing:6px; opacity:.85; }
+#led .txt { font:800 66px/1.15 Nunito; margin-top:18px; text-shadow:0 0 30px rgba(255,255,255,.8), 0 0 80px rgba(203,178,249,.9); }
+.say { position:absolute; background:#fff; color:var(--ink); font:800 52px/1.1 Nunito; padding:24px 36px; border-radius:44px; border-bottom-left-radius:10px; white-space:nowrap; box-shadow:0 20px 50px rgba(0,0,0,.5); }
+.head { position:absolute; border-radius:50% 50% 40% 40%; background:#05030B; }
+.whisper { position:absolute; background:#fff; color:var(--ink); font:800 32px/1 Nunito; padding:16px 22px; border-radius:26px; white-space:nowrap; box-shadow:0 14px 30px rgba(0,0,0,.45); }
+.rope { position:absolute; width:4px; background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.7)); }
+.m { position:absolute; filter:drop-shadow(0 22px 26px rgba(10,4,30,.5)); }
+/* phone */
+#phone { position:absolute; left:0; top:0; width:1080px; height:1920px; overflow:hidden; transform-origin:540px 960px;
+  background:radial-gradient(800px 600px at 540px 600px,rgba(122,77,240,.22),transparent 70%),linear-gradient(180deg,#140A33 0%,#1E1150 100%); }
+.bubble { position:absolute; font:800 46px/1.25 Nunito; padding:30px 42px; border-radius:52px; white-space:nowrap; }
+.in { background:#fff; color:var(--ink); border-bottom-left-radius:14px; box-shadow:0 24px 60px rgba(0,0,0,.4); }
+.out { background:linear-gradient(135deg,#8F66FF 0%,#7A4DF0 45%,#5B39E3 100%); color:#fff; border-bottom-right-radius:14px; box-shadow:0 24px 70px rgba(91,57,227,.6); }
+.key { position:absolute; background:#fff; border-radius:16px; display:grid; place-items:center; font:700 44px/1 Nunito; color:var(--ink); box-shadow:0 4px 0 rgba(122,77,240,.25),0 8px 14px rgba(20,8,60,.18); }
+.key.alt { background:#E4D9FF; font-size:30px; }
+.pill { position:absolute; font:900 40px/1 Nunito; padding:30px 54px; border-radius:999px; white-space:nowrap; }
+.hud { position:absolute; left:0; right:0; text-align:center; font:700 56px/1.3 Menlo, monospace; color:#B8FF9E; letter-spacing:4px; text-shadow:0 0 20px rgba(120,255,120,.8); }
+#sub { position:absolute; left:70px; right:70px; text-align:center; font:800 42px/1.3 Nunito; color:#fff; }
+#sub span { background:rgba(0,0,0,.72); padding:8px 18px; border-radius:10px; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+</style>
+</head>
+<body>
+<div id="cam">
+  <div id="bgBrand"></div>
+  <div id="stars"></div>
+  <svg id="trail" class="abs" width="1080" height="1920" style="left:0;top:0"></svg>
+  <div id="clouds"></div>
+
+  <!-- the stage -->
+  <div id="stage">
+    <img id="photo" src="../photos/stage.jpg">
+    <div id="grade" class="abs" style="inset:0;background:linear-gradient(180deg,rgba(60,30,160,.55),rgba(122,77,240,.6));mix-blend-mode:color"></div>
+    <div id="red" class="abs" style="inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(230,20,60,.15) 20%,rgba(200,10,50,.7) 100%);mix-blend-mode:normal;opacity:0"></div>
+    <div id="spot" class="abs" style="inset:0;background:radial-gradient(ellipse 34% 60% at 52% 55%,transparent 40%,rgba(0,0,0,.85) 100%)"></div>
+    <div id="led"><div class="who">EX <span class="emoji">🚩</span> · 2:13 AM</div><div class="txt" id="ledTxt">i still think about you sometimes <span class="emoji">👀</span></div></div>
+    <div id="sayBox"></div>
+    <div id="sweat"></div>
+    <div id="crew"></div>
+    <div id="audience"></div>
+    <div id="confetti"></div>
+    <div id="dark" class="abs" style="inset:0;background:#000"></div>
+  </div>
+  <div id="glitch" class="abs" style="inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.08) 0 3px,transparent 3px 7px);opacity:0"></div>
+  <div id="sim" class="hud" style="top:800px;left:140px;right:140px;padding:30px 0;background:rgba(0,10,0,.75);border:4px solid #B8FF9E;border-radius:20px">SIMULATION<br>COMPLETE ✓</div>
+
+  <!-- the real phone -->
+  <div id="phone">
+    <div class="abs" style="left:0;right:0;top:0;height:330px;background:rgba(255,255,255,.06);border-bottom:2px solid rgba(255,255,255,.08)"></div>
+    <div class="abs" style="left:0;right:0;top:120px;text-align:center">
+      <div class="emoji" style="width:120px;height:120px;margin:0 auto;border-radius:50%;background:linear-gradient(135deg,#4A2BC9,#FA4C60);display:grid;place-items:center;font-size:62px">🚩</div>
+      <div style="font:900 36px/1 Nunito;color:#fff;margin-top:14px">Ex</div>
+    </div>
+    <div id="inB" class="bubble in" style="left:50px;top:400px">i still think about you sometimes <span class="emoji">👀</span></div>
+    <div id="outB" class="bubble out" style="right:50px;top:560px">I know. I'm hard to forget <span class="emoji">😏🔥</span></div>
+    <div id="deliv" class="abs" style="right:70px;top:690px;font:800 28px/1 Nunito;color:rgba(255,255,255,.6)">Delivered</div>
+    <div id="dots" class="bubble in" style="left:50px;top:760px;display:flex;gap:14px;padding:34px 38px"><b class="d"></b><b class="d"></b><b class="d"></b></div>
+    <div id="in2" class="bubble in" style="left:50px;top:760px">…okay wow <span class="emoji">🥵</span></div>
+    <div id="prev" class="abs" style="left:60px;right:60px;top:705px;height:190px;border-radius:44px;background:#fff;box-shadow:0 30px 70px rgba(0,0,0,.45);overflow:hidden">
+      <div id="prevBar" class="abs" style="left:0;top:0;bottom:0;width:16px"></div>
+      <div id="prevName" class="abs" style="left:50px;top:36px;font:900 28px/1 Nunito;letter-spacing:4px;color:var(--ink-muted)"></div>
+      <div id="prevText" class="abs" style="left:50px;right:30px;top:86px;font:800 50px/1.2 Nunito;color:var(--ink);white-space:nowrap"></div>
+    </div>
+    <div id="field2" class="abs" style="left:30px;right:30px;top:1110px;height:116px;border-radius:999px;background:#fff;display:flex;align-items:center;padding:0 22px 0 40px">
+      <span style="font:800 44px/1 Nunito;color:var(--violet);margin-right:18px">✦</span>
+      <span id="field2Text" style="font:800 46px/1 Nunito;color:var(--ink);white-space:nowrap"></span>
+      <span style="flex:1"></span><span id="send" style="width:84px;height:84px;border-radius:50%;background:var(--violet);display:grid;place-items:center;color:#fff;font:900 46px/1 Nunito">↑</span>
+    </div>
+    <div id="kb" class="abs" style="left:0;right:0;top:1250px;height:670px;background:linear-gradient(180deg,#EEE6FF,#DDD0FF);border-radius:50px 50px 0 0"></div>
+    <div id="arc"></div>
+    <div id="thumb" class="abs emoji" style="font-size:170px;line-height:1;filter:drop-shadow(0 20px 24px rgba(0,0,0,.4))">👆</div>
+  </div>
+  <div id="frame" class="abs" style="left:0;top:0;width:1080px;height:1920px;transform-origin:540px 960px;border:22px solid #0E0A1A;border-radius:150px;box-shadow:0 0 0 6px #4A3D73,0 60px 160px rgba(0,0,0,.7)">
+    <div class="abs" style="left:50%;top:28px;width:300px;height:80px;margin-left:-150px;border-radius:40px;background:#0E0A1A"></div>
+  </div>
+
+  <!-- captions -->
+  <div id="capA" class="cap" style="top:1560px;font-size:84px">POV: you have to <span class="gold">reply.</span></div>
+  <div id="capB" class="cap" style="top:1420px;font-size:84px">Every text feels<br>like <span class="hl">this.</span></div>
+  <div id="capF" class="cap" style="top:560px;font-size:96px"></div>
+
+  <!-- end card -->
+  <img id="wm" class="abs" src="../../../design/Flittry Logo Kit/wordmark/flittry-wordmark-dark-mode@3x.png" style="left:240px;top:400px;width:600px">
+  <div id="squad"></div>
+  <div id="capG" class="cap" style="top:1110px;font-size:92px">Every text is a <span class="hl">stage.</span><br><span class="gold" style="font-size:76px">Flittry's got your back.</span></div>
+  <div id="cta" class="pill" style="left:50%;top:1420px;background:#fff;color:var(--violet-deep);box-shadow:0 12px 0 rgba(91,57,227,.4),0 30px 70px rgba(10,4,30,.5)">Free on the App Store</div>
+  <div id="cta2" class="abs" style="left:0;right:0;top:1580px;text-align:center;font:900 34px/1 Nunito;letter-spacing:6px;color:#FFD983">LINK IN BIO ✦</div>
+  <div id="sub"></div>
+</div>
+<style>.d{width:22px;height:22px;border-radius:50%;background:var(--violet);display:block}</style>
+
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eOut = k => 1 - Math.pow(1 - k, 3), eIn = k => k * k * k;
+const eIO = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const eBack = k => { const c = 1.70158, c3 = c + 1; return 1 + c3 * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const spring = k => k <= 0 ? 0 : 1 - Math.exp(-6 * k) * Math.cos(10 * k);
+const css = (el, o) => { for (const k in o) el.style[k] = o[k]; };
+const show = (el, op, tr = '') => { el.style.opacity = op; el.style.visibility = op > .001 ? 'visible' : 'hidden'; el.style.transform = tr; };
+let seed = 13; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const M = n => `../../../design/mascots/expressions/${n}.png`;
+const emo = s => s.replace(/(\p{Extended_Pictographic}+)/gu, '<span class="emoji">$1</span>');
+const EVENTS = []; const ev = (t, s, v = 1) => EVENTS.push({ t: +t.toFixed(3), s, v });
+
+// voice lines: [clip, start, duration, subtitle]
+const VO = [['g1', 2.6, 4.51, ''], ['g2', 7.4, 3.78, ''], ['s1', 11.55, 1.49, ''], ['s2', 13.75, 1.08, ''], ['g3', 15.0, 1.46, ''],
+  ['v1', 18.75, 2.23, 'In real life? It\'s just a text.'], ['v2', 21.3, 2.99, 'Hold space. Slide to a mood. Send.'], ['v3', 27.6, 1.92, '']];
+window.VO = VO.map(([n, t]) => [n, t]);
+
+// static decor
+for (let i = 0; i < 90; i++) { const d = document.createElement('div'); d.className = 'star'; const r = 2 + rnd() * 3;
+  css(d, { left: rnd() * 1080 + 'px', top: Math.pow(rnd(), 1.4) * 1300 + 'px', width: r + 'px', height: r + 'px', opacity: .3 + rnd() * .6 }); $('stars').appendChild(d); }
+for (let x = -100; x < 1200; x += 130) { const c = document.createElement('div'); c.className = 'cloud'; const w = 300 + rnd() * 200;
+  css(c, { left: x - w / 2 + 'px', top: 1930 + rnd() * 60 - w / 2 + 'px', width: w + 'px', height: w * .82 + 'px' }); $('clouds').appendChild(c); }
+// audience: rows of heads in the dark, seen from behind
+(() => { let h = ''; for (let row = 0; row < 2; row++) for (let i = 0; i < 9; i++) { const w = 150 + rnd() * 40, x = -40 + i * 135 + (row ? 65 : 0) + rnd() * 20, y = row ? 1790 : 1700;
+  h += `<div class="head" style="left:${x}px;top:${y - (row ? 0 : 10) + rnd() * 20}px;width:${w}px;height:${w * 1.15}px;background:${row ? '#030208' : '#0B0716'}"></div>`; }
+  $('audience').innerHTML = h; })();
+
+// stammering lines from the mic
+const SAY = [['um…', 2.9, 640, 820], ['hi.', 4.05, 700, 960], ['so… uh…', 5.3, 620, 1100], ['I— I also…', 7.6, 600, 820], ['no wait—', 8.9, 640, 960], ['who is—', 10.0, 600, 1100]];
+const SAYE = SAY.map(([w]) => { const d = document.createElement('div'); d.className = 'say'; d.textContent = w; $('sayBox').appendChild(d); return d; });
+const BIG = document.createElement('div'); BIG.className = 'say'; BIG.style.cssText += 'font-size:58px;padding:30px 44px;background:linear-gradient(135deg,#8F66FF,#5B39E3);color:#fff;border-bottom-left-radius:44px;border-bottom-right-radius:10px';
+BIG.innerHTML = emo("I know. I'm hard to forget 😏"); $('sayBox').appendChild(BIG);
+SAY.forEach(([, t]) => ev(t, 'blip', .5));
+// sweat drops
+const SW = [...Array(7)].map((_, i) => { const d = document.createElement('div'); d.className = 'abs emoji'; d.textContent = '💦'; d.style.fontSize = 50 + rnd() * 30 + 'px';
+  d._x = 470 + rnd() * 220; d._t = 5.0 + i * .75; $('sweat').appendChild(d); return d; });
+
+// the crew: five moods drop from the rafters on ropes (Sassy last, center front, on top)
+const CREW = [['sweet-3', 175, 1290, 190, 'say it sweet 🥹', 'l'], ['playful-3', 190, 960, 190, 'make them laugh 😜', 'l'],
+  ['chill-4', 890, 960, 190, 'keep it chill 😌', 'r'], ['confident-2', 905, 1290, 190, 'own it 😎', 'r'], ['sassy-2', 540, 1480, 260, '', 'c']];
+const CR = CREW.map(([f, x, y, w, wh, side], i) => { const rope = document.createElement('div'); rope.className = 'rope'; $('crew').appendChild(rope);
+  const im = document.createElement('img'); im.className = 'm'; im.src = M(f); im.style.width = w + 'px'; $('crew').appendChild(im);
+  let b = null; if (wh) { b = document.createElement('div'); b.className = 'whisper'; b.innerHTML = emo(wh); $('crew').appendChild(b); }
+  return { rope, im, b, x, y, w, side, t0: 11.7 + (i === 4 ? .45 : i * .1) }; });
+const CARD = document.createElement('div'); CARD.className = 'whisper';
+CARD.style.cssText += 'font-size:40px;padding:24px 32px;border:5px solid var(--mood-sassy);box-shadow:0 0 50px rgba(250,76,96,.6),0 20px 40px rgba(0,0,0,.5)';
+CARD.innerHTML = '<div style="font:900 22px/1 Nunito;letter-spacing:3px;color:var(--mood-sassy);margin-bottom:10px">SASSY · SAY THIS</div>' + emo("I know. I'm hard to forget 😏");
+$('crew').appendChild(CARD);
+CR.forEach(c => ev(c.t0 + .25, 'pop', .8)); ev(11.7, 'whooshS', .7);
+[0, 1, 2, 3].forEach(i => ev(12.6 + i * .2, 'blip', .4));
+// confetti
+const CF = [...Array(70)].map(() => { const d = document.createElement('div'); d.className = 'abs';
+  const c = ['#F880AE', '#6CD17E', '#FA4C60', '#66BAFA', '#7A4DF0', '#FFCF5C', '#fff'][Math.floor(rnd() * 7)];
+  css(d, { width: 14 + rnd() * 14 + 'px', height: 22 + rnd() * 20 + 'px', background: c, borderRadius: '4px' });
+  d._x = rnd() * 1080; d._vx = (rnd() - .5) * 700; d._vy = -900 - rnd() * 900; d._r = rnd() * 720; $('confetti').appendChild(d); return d; });
+
+// phone keyboard + arc
+(() => { const top = 1290, kw = 92, gap = 12, kh = 100, rows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']; let h = '';
+  rows.forEach((r, i) => { const off = i === 0 ? 22 : i === 1 ? 22 + (kw + gap) / 2 : 22 + (kw + gap) * 1.5;
+    [...r].forEach((c, j) => { h += `<div class="key" style="left:${off + j * (kw + gap)}px;top:${top + i * (kh + 16)}px;width:${kw}px;height:${kh}px">${c}</div>`; }); });
+  const yb = top + 3 * (kh + 16);
+  h += `<div class="key alt" style="left:22px;top:${yb}px;width:150px;height:${kh}px">123</div>`;
+  h += `<div class="key" id="k_space" style="left:190px;top:${yb}px;width:700px;height:${kh}px;font-size:36px;color:var(--ink-muted)"><span id="spaceLbl">space</span></div>`;
+  h += `<div class="key alt" style="left:908px;top:${yb}px;width:150px;height:${kh}px">return</div>`;
+  $('kb').insertAdjacentHTML('afterend', `<div class="abs" style="inset:0;pointer-events:none">${h}</div>`); })();
+const MOODS = [['Sweet', 'sweet-3', 'var(--mood-sweet)', 'aw. I hope you\'re doing okay 🥹'], ['Playful', 'playful-3', 'var(--mood-playful)', 'only sometimes? rude 😜'],
+  ['Sassy', 'sassy-1', 'var(--mood-sassy)', 'I know. I\'m hard to forget 😏🔥'], ['Chill', 'chill-4', 'var(--mood-chill)', 'it happens. sleep well 😌'], ['Confident', 'confident-2', 'var(--mood-confident)', 'I bet. Goodnight.']];
+const ring = document.createElement('div'); css(ring, { position: 'absolute', width: '200px', height: '200px', borderRadius: '50%', background: 'rgba(255,255,255,.18)' }); $('arc').appendChild(ring);
+const ARC = MOODS.map(([n, f], i) => { const im = document.createElement('img'); im.className = 'm'; im.src = M(f); im.style.width = '150px';
+  im._x = 540 + (i - 2) * 190; im._y = 1120 - [0, 30, 60, 30, 0][i]; $('arc').appendChild(im); return im; });
+$('arc').appendChild(ARC[2]);
+const SEL = [[22.3, 0], [22.75, 1], [23.2, 2]];
+const STREAM = ['I', ' know.', " I'm", ' hard', ' to', ' forget', ' 😏🔥'], ST0 = 23.8, STD = .12;
+// end squad + trail
+const SQ = [['sweet-3', 150, 200], ['playful-3', 345, 215], ['chill-4', 735, 215], ['confident-2', 930, 200], ['sassy-2', 540, 300]];
+const SQI = SQ.map(([f, x, w]) => { const im = document.createElement('img'); im.className = 'm'; im.src = M(f); im.style.width = w + 'px'; $('squad').appendChild(im); return im; });
+const TP = 'M -60 1050 C 200 900, 380 1130, 560 1000 S 900 820, 1140 960', TL = 1500;
+$('trail').innerHTML = `<defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#FFD983"/><stop offset=".5" stop-color="#FFB7E6"/><stop offset="1" stop-color="#FFE7A8"/></linearGradient><filter id="b1"><feGaussianBlur stdDeviation="16"/></filter></defs>
+  <path id="tr1" d="${TP}" fill="none" stroke="url(#tg)" stroke-width="40" opacity=".35" filter="url(#b1)" stroke-dasharray="${TL}"/><path id="tr2" d="${TP}" fill="none" stroke="#FFF8E6" stroke-width="6" stroke-linecap="round" stroke-dasharray="${TL}"/>`;
+
+// heartbeat: speeds up as the panic grows
+const BEATS = []; (() => { let t = 3.2; while (t < 11.2) { BEATS.push(t); ev(t, 'heart', .5 + .5 * seg(t, 3, 11)); t += lerp(.85, .38, seg(t, 3, 10.5)); } })();
+// cues
+ev(0, 'murmur'); ev(.35, 'clunk'); ev(1.1, 'ding', .7); ev(5.8, 'crickets', .6); ev(6.4, 'cough');
+ev(10.55, 'feedback'); ev(11.3, 'scratch'); ev(13.9, 'sparkle', .6);
+ev(16.45, 'cheer'); ev(16.45, 'confetti'); ev(16.5, 'boom', .6);
+ev(18.3, 'rewind'); ev(18.35, 'glitch', .5); ev(19.0, 'whooshS', .6);
+ev(21.55, 'thock'); [0, 1, 3, 4, 2].forEach((m, k) => ev(21.7 + k * .08, 'pop', .6)); SEL.forEach(([t], i) => ev(t, 'mood' + i));
+STREAM.forEach((w, i) => ev(ST0 + i * STD, 'tick', .6)); ev(24.95, 'thock'); ev(25.0, 'whoosh'); ev(26.3, 'ding');
+ev(26.9, 'whoosh', .7); ev(27.1, 'boom'); [0, 1, 2, 3].forEach(i => ev(27.2 + i * .12, 'pop', .8)); ev(27.7, 'pop'); ev(27.95, 'sparkle'); ev(30.0, 'thock', .7);
+window.EVENTS = EVENTS.sort((a, b) => a.t - b.t);
+window.READY = true;
+
+function pop(el, t, a, b, extra = '') { const k = seg(t, a, a + .3), o = 1 - seg(t, b, b + .2); show(el, Math.min(1, k * 2) * o, `scale(${lerp(.8, 1, eBack(k))}) ${extra}`); }
+
+function render(t) {
+  // camera: heartbeat punch-ins, feedback shake, glitch
+  let cx = 0, cy = 0, sc = 1 + .012 * Math.sin(t * .6), filt = '';
+  for (const b of BEATS) if (t >= b && t < b + .25) sc += .025 * (1 - (t - b) / .25) * (.5 + seg(t, 3, 11));
+  if (t > 10.55 && t < 11.3) { const a = 26 * (1 - seg(t, 10.55, 11.3)); cx = Math.sin(t * 130) * a; cy = Math.cos(t * 110) * a * .5; }
+  if (t > 18.3 && t < 19.0) { cx = (rnd() - .5) * 50; filt = 'drop-shadow(12px 0 0 rgba(255,0,90,.85)) drop-shadow(-12px 0 0 rgba(0,240,255,.85)) contrast(1.3)'; }
+  if (t > 27.1 && t < 27.45) cy = Math.sin(t * 100) * 12 * (1 - seg(t, 27.1, 27.45));
+  css($('cam'), { transform: `translate(${cx}px,${cy}px) scale(${sc})`, filter: filt });
+
+  // ---- stage ----
+  const panic = t < 11.3 ? seg(t, 4.5, 11.0) : 1 - seg(t, 11.3, 12.3);
+  const freeze = t >= 11.3 && t < 11.55;
+  show($('dark'), 1 - seg(t, .35, .55));
+  const zoomIn = t < 11.3 ? lerp(1.0, 1.28, eIO(seg(t, 2.5, 11.0))) : lerp(1.28, 1.0, eIO(seg(t, 11.3, 12.4)));
+  css($('photo'), { transform: `scale(${zoomIn})`, filter: `brightness(${1 + .25 * Math.max(0, Math.sin(t * 7)) * (t > 16.45 && t < 18.3 ? 1 : 0)}) ${freeze ? 'grayscale(1)' : ''}` });
+  show($('red'), panic * .85 * (.75 + .25 * Math.sin(t * 9)));
+  show($('spot'), 1 - .6 * seg(t, 16.45, 16.9));
+  // LED wall: the text, then the reply
+  const led = $('led'); pop(led, t, 1.05, 99, `translateY(${Math.sin(t * 2) * 4}px)`);
+  $('ledTxt').innerHTML = t >= 16.45 ? emo('…okay wow 🥵') : emo('i still think about you sometimes 👀');
+  if (t >= 16.45 && t < 16.75) led.style.transform = `scale(${eBack(seg(t, 16.45, 16.75))})`;
+  // stammer bubbles
+  SAYE.forEach((d, i) => { const [w, a, x, y] = SAY[i]; const end = i < 3 ? 7.3 : 11.3; const k = seg(t, a, a + .25);
+    show(d, t >= a && t < end ? Math.min(1, k * 2) * (1 - seg(t, end - .2, end)) : 0, `scale(${lerp(.5, 1, eBack(k))}) rotate(${(i % 2 ? 4 : -4) + Math.sin(t * 20 + i) * panic * 2}deg)`);
+    css(d, { left: x + 'px', top: y + 'px' }); });
+  const bk = seg(t, 15.0, 15.3);
+  show(BIG, t >= 15.0 && t < 18.3 ? 1 : 0, `translateX(-50%) scale(${lerp(.4, 1, eBack(bk))})`); css(BIG, { left: '540px', top: '700px' });
+  // sweat
+  SW.forEach((d, i) => { const k = (t - d._t) / 1.1; show(d, t > d._t && k < 1 && t < 11.3 ? 1 - k : 0, `rotate(${(i % 2 ? 20 : -20)}deg)`); css(d, { left: d._x + (i % 2 ? k * 60 : -k * 60) + 'px', top: 760 + k * 260 + 'px' }); });
+  // the crew drops in
+  const onCrew = t >= 11.6 && t < 18.3;
+  CR.forEach((c, i) => { const k = seg(t, c.t0, c.t0 + .7); const y = lerp(-300, c.y, spring(k)) + Math.sin(t * 2.5 + i) * 8;
+    show(c.im, onCrew && t >= c.t0 ? 1 : 0, `rotate(${Math.sin(t * 3 + i) * 6 * (1 - k * .5)}deg)`);
+    css(c.im, { left: c.x - c.w / 2 + 'px', top: y - c.w / 2 + 'px' });
+    show(c.rope, onCrew && t >= c.t0 ? 1 - seg(t, 14.8, 15.2) : 0); css(c.rope, { left: c.x - 2 + 'px', top: '0px', height: Math.max(0, y - c.w / 2 + 10) + 'px' });
+    if (c.b) { const bk = seg(t, 12.6 + i * .2, 12.85 + i * .2); show(c.b, onCrew ? Math.min(1, bk * 2) * (1 - seg(t, 14.6, 14.9)) : 0, `scale(${eBack(bk)})`);
+      const bx = c.side === 'l' ? 40 : 1040; css(c.b, { left: c.side === 'l' ? bx + 'px' : 'auto', right: c.side === 'r' ? 1080 - bx + 'px' : 'auto', top: c.y - c.w / 2 - 70 + 'px' }); } });
+  const ck = seg(t, 13.9, 14.2);
+  show(CARD, t >= 13.9 && t < 15.0 ? 1 - seg(t, 14.8, 15.0) : 0, `translateX(-50%) scale(${eBack(ck)}) rotate(-2deg)`); css(CARD, { left: '540px', top: '1150px' });
+  // confetti
+  CF.forEach(d => { const k = t - 16.45; show(d, k > 0 && t < 18.3 ? 1 : 0, `rotate(${d._r + k * 400}deg)`);
+    css(d, { left: 540 + d._vx * k * .6 + (d._x - 540) * .2 + 'px', top: 1700 + d._vy * k + 900 * k * k + 'px' }); });
+
+  // ---- the switch: stage shrinks into a phone, the phone becomes real ----
+  const shrink = eIO(seg(t, 18.9, 19.6)), swap = seg(t, 19.7, 20.0), grow = eIO(seg(t, 20.3, 20.8));
+  const s = t < 20.3 ? lerp(1, .5, shrink) : lerp(.5, 1, grow);
+  const r = t < 20.3 ? shrink : 1 - grow;
+  show($('stage'), t < 20.0 ? 1 - swap : 0, `scale(${s})`); css($('stage'), { borderRadius: r * 130 + 'px' });
+  show($('frame'), t > 18.9 && t < 20.8 ? (t < 20.3 ? shrink : 1 - grow) : 0, `scale(${s * 1.04})`);
+  show($('glitch'), t > 18.3 && t < 19.0 ? .9 : 0);
+  pop($('sim'), t, 18.4, 19.4);
+  show($('bgBrand'), t > 18.9 ? 1 : 0); show($('stars'), t > 18.9 ? 1 : 0);
+
+  // ---- phone (20 → 27) ----
+  const pOut = eIn(seg(t, 26.7, 27.1));
+  show($('phone'), t >= 19.7 && t < 27.1 ? seg(t, 19.7, 20.0) : 0, `scale(${(t < 20.3 ? .5 : lerp(.5, 1, grow)) * (1 - pOut * .9)}) rotate(${pOut * 20}deg)`);
+  css($('phone'), { borderRadius: (t < 20.3 ? 130 : (1 - grow) * 130) + 'px' });
+  let sel = -1; for (const [a, i] of SEL) if (t >= a) sel = i;
+  const arcIn = t >= 21.65 && t < 24.0, back = seg(t, 23.7, 24.0);
+  ARC.forEach((im, i) => { const o = [0, 1, 4, 2, 3][i]; const k = eBack(seg(t, 21.7 + o * .08, 22.05 + o * .08)); const isS = sel === i, sz = (isS ? 1.4 : 1) * (1 - back);
+    show(im, arcIn ? Math.min(1, k * 2) : 0, `scale(${sz * k})`); css(im, { left: im._x - 75 + 'px', top: lerp(1700, im._y, k) - (isS ? 26 : 0) - 75 + 'px' }); });
+  if (sel >= 0 && arcIn) { const im = ARC[sel], col = MOODS[sel][2]; css(ring, { left: im._x - 100 + 'px', top: im._y - 126 + 'px', boxShadow: `0 0 0 8px #fff,0 0 0 14px ${col},0 0 70px ${col}` }); show(ring, 1 - back); } else show(ring, 0);
+  if (sel >= 0 && t < 23.85) { const [n, , col, txt] = MOODS[sel]; $('prevBar').style.background = col; $('prevName').textContent = n.toUpperCase(); $('prevText').innerHTML = emo(txt);
+    const since = t - SEL.filter(([a]) => t >= a).slice(-1)[0][0]; const k = eBack(seg(since, 0, .22)); show($('prev'), 1 - seg(t, 23.65, 23.85), `translateY(${(1 - k) * 30}px) scale(${lerp(.94, 1, k)})`); } else show($('prev'), 0);
+  $('spaceLbl').innerHTML = arcIn && sel >= 0 ? `← ${MOODS[sel][0]} →` : 'space';
+  css($('k_space'), { boxShadow: arcIn ? `inset 0 3px 8px rgba(91,57,227,.3),0 0 0 5px ${sel >= 0 ? MOODS[sel][2] : 'var(--violet)'}` : '', color: arcIn ? 'var(--violet-deep)' : 'var(--ink-muted)', fontSize: arcIn ? '44px' : '36px' });
+  const th = $('thumb'); let tx = 540, ty = 1960, tOp = 0;
+  if (t > 21.3 && t < 24.1) { let px = 540; for (const [a, i] of SEL) if (t >= a) px = 540 + (i - 2) * 150; tx = px; ty = lerp(1950, 1700, eOut(seg(t, 21.3, 21.55))) + seg(t, 23.8, 24.1) * 250; tOp = 1 - seg(t, 23.8, 24.1); }
+  if (t > 24.5 && t < 25.5) { const k = eOut(seg(t, 24.5, 24.85)); tx = lerp(1100, 950, k); ty = lerp(1500, 1150, k) + (t > 24.93 && t < 25.03 ? 14 : 0); tOp = 1 - seg(t, 25.2, 25.5); }
+  show(th, tOp); css(th, { left: tx - 85 + 'px', top: ty - 10 + 'px' });
+  const ns = t >= ST0 && t < 25.0 ? STREAM.filter((w, i) => t >= ST0 + i * STD).join('') : '';
+  $('field2Text').innerHTML = emo(ns); show($('field2'), arcIn && t < 23.85 ? 0 : 1);
+  css($('send'), { transform: `scale(${t > 24.55 && t < 24.95 ? 1 + .12 * Math.sin((t - 24.55) * 20) : 1})` });
+  const fly = seg(t, 25.0, 25.35);
+  show($('outB'), t >= 25.0 ? 1 : 0, `translateY(${(1 - eOut(fly)) * 560}px) scale(${lerp(.6, 1, eBack(fly))})`);
+  show($('deliv'), seg(t, 25.45, 25.6));
+  show($('dots'), t >= 25.65 && t < 26.3 ? 1 : 0, `scale(${eBack(seg(t, 25.65, 25.85))})`);
+  [...$('dots').children].forEach((d, i) => d.style.opacity = .3 + .7 * (.5 + .5 * Math.sin(t * 10 - i)));
+  show($('in2'), t >= 26.3 ? 1 : 0, `scale(${eBack(seg(t, 26.3, 26.55))}) rotate(-2deg)`);
+
+  // captions
+  pop($('capA'), t, .9, 2.55);
+  pop($('capB'), t, 8.4, 11.2);
+  const capF = $('capF'); let cf = '', ca = 0;
+  if (t >= 21.35 && t < 22.25) { cf = 'Hold space.'; ca = 21.35; } else if (t >= 22.25 && t < 23.75) { cf = 'Slide to a <span class="hl">mood.</span>'; ca = 22.25; }
+  else if (t >= 24.6 && t < 26.2) { cf = '<span class="gold">Send.</span>'; ca = 24.6; }
+  capF.innerHTML = cf; css(capF, { top: (t < 24 ? 560 : 940) + 'px' }); show(capF, cf ? 1 : 0, `scale(${lerp(.7, 1, eBack(seg(t, ca, ca + .25)))})`);
+  const cur = VO.find(([, a, d, txt]) => txt && t >= a - .05 && t < a + d + .25 && !(t >= 21.3 && t < 27));
+  const sub = $('sub'); sub.innerHTML = cur ? `<span>${cur[3]}</span>` : ''; css(sub, { top: '1600px' }); show(sub, cur ? 1 : 0);
+
+  // ---- end card (27 → 32) ----
+  const hOn = t >= 27.05;
+  show($('clouds'), hOn ? 1 : 0, `translateY(${(1 - eOut(seg(t, 27.1, 27.9))) * 200}px)`);
+  const tk = eIO(seg(t, 27.3, 28.6)); ['tr1', 'tr2'].forEach(id => $(id).style.strokeDashoffset = TL * (1 - tk)); show($('trail'), hOn ? 1 : 0);
+  show($('wm'), hOn ? Math.min(1, seg(t, 27.95, 28.15) * 1.5) : 0, `scale(${eBack(seg(t, 27.95, 28.35))}) translateY(${Math.sin(t * 2) * 6}px)`);
+  SQI.forEach((im, i) => { const [f, x, w] = SQ[i]; const a = 27.2 + (i === 4 ? .5 : i * .12); const k = seg(t, a, a + .45);
+    show(im, hOn && k > 0 ? 1 : 0, `rotate(${Math.sin(t * 2 + i) * 4}deg)`); css(im, { left: x - w / 2 + 'px', top: (i === 4 ? 730 : 790) - (1 - spring(k)) * 900 + Math.sin(t * 2.4 + i) * 10 + 'px' }); });
+  pop($('capG'), t, 28.3, 99);
+  show($('cta'), t >= 30.0 ? 1 : 0, `translateX(-50%) scale(${eBack(seg(t, 30.0, 30.3)) * (1 + .03 * Math.sin(t * 6))})`);
+  show($('cta2'), seg(t, 30.3, 30.6));
+}
+window.render = render; render(0);
+</script>
+</body>
+</html>

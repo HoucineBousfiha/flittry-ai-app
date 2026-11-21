@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flittry promo (30s)</title>
+<!--
+  30-second vertical promo (1080×1920, 30 fps). Every frame is drawn by render(t) from one clock,
+  and the same timeline exports window.EVENTS (sound cues) so clicks, pops and whooshes land on the frame.
+  Render: marketing/promo-video/render.sh
+-->
+<style>
+@font-face { font-family: Fredoka; font-weight: 600; src: url(../../../node_modules/@expo-google-fonts/fredoka/600SemiBold/Fredoka_600SemiBold.ttf); }
+@font-face { font-family: Fredoka; font-weight: 700; src: url(../../../node_modules/@expo-google-fonts/fredoka/700Bold/Fredoka_700Bold.ttf); }
+@font-face { font-family: Nunito; font-weight: 700; src: url(../../../node_modules/@expo-google-fonts/nunito/700Bold/Nunito_700Bold.ttf); }
+@font-face { font-family: Nunito; font-weight: 800; src: url(../../../node_modules/@expo-google-fonts/nunito/800ExtraBold/Nunito_800ExtraBold.ttf); }
+@font-face { font-family: Nunito; font-weight: 900; src: url(../../../node_modules/@expo-google-fonts/nunito/900Black/Nunito_900Black.ttf); }
+:root {
+  --ink: #2A1B5E; --ink-muted: #5D5288; --violet: #7A4DF0; --violet-deep: #5B39E3;
+  --lavender: #CBB2F9; --lilac: #DCBAFC; --pastel-pink: #EFC3FD;
+  --mood-sweet: #F880AE; --mood-sassy: #FA4C60; --mood-playful: #6CD17E; --mood-chill: #66BAFA; --mood-confident: #5B39E3;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0B0620; }
+body { font-family: Nunito, ui-rounded, system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+.emoji { font-family: "Apple Color Emoji"; font-weight: 400; }
+.abs { position: absolute; }
+#cam { position: absolute; inset: 0; transform-origin: 540px 960px; }
+.bg { position: absolute; inset: 0; }
+#bgNight { background: radial-gradient(900px 700px at 540px 700px, rgba(122,77,240,.25), transparent 70%), linear-gradient(180deg,#07030F 0%,#120A2E 60%,#1C0F4A 100%); }
+#bgBrand { background: radial-gradient(900px 800px at 540px 900px, rgba(250,76,96,.20), transparent 70%), linear-gradient(180deg,#1C0F4A 0%,#2E1890 30%,#4A2BC9 58%,#7A55EE 82%,#B597F7 100%); }
+.star { position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.8); }
+.cloud { position: absolute; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #FFFFFF 0%, #F1E8FF 45%, #D7C3FB 80%, rgba(203,178,249,0) 100%); }
+.cap { position: absolute; left: 40px; right: 40px; text-align: center; font: 700 112px/1 Fredoka; color: #fff; letter-spacing: -1px;
+  text-shadow: 0 8px 40px rgba(10,4,30,.75), 0 2px 0 rgba(10,4,30,.4); white-space: nowrap; }
+.hl { background: linear-gradient(100deg,#FFE1F4 0%,#EFC3FD 45%,#CBB2F9 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 8px 26px rgba(239,195,253,.45)); }
+.gold { background: linear-gradient(100deg,#FFF4C8 0%,#FFCF5C 55%,#F5A623 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 6px 22px rgba(255,200,90,.45)); }
+.word { display: inline-block; }
+
+/* phone / chat */
+#phone { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; transform-origin: 540px 960px;
+  background: radial-gradient(800px 600px at 540px 600px, rgba(122,77,240,.22), transparent 70%), linear-gradient(180deg,#140A33 0%,#1E1150 100%); }
+.bubble { position: absolute; font: 800 46px/1.25 Nunito; padding: 30px 42px; border-radius: 52px; white-space: nowrap; }
+.in { background: #fff; color: var(--ink); border-bottom-left-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.4); }
+.out { background: linear-gradient(135deg,#8F66FF 0%,#7A4DF0 45%,#5B39E3 100%); color: #fff; border-bottom-right-radius: 14px; box-shadow: 0 24px 70px rgba(91,57,227,.6), inset 0 2px 0 rgba(255,255,255,.35); }
+.key { position: absolute; background: #fff; border-radius: 16px; display: grid; place-items: center; font: 700 44px/1 Nunito; color: var(--ink);
+  box-shadow: 0 4px 0 rgba(122,77,240,.25), 0 8px 14px rgba(20,8,60,.18); }
+.key.alt { background: #E4D9FF; font-size: 30px; }
+#pop { position: absolute; width: 120px; height: 150px; border-radius: 22px; background: #fff; display: grid; place-items: center; font: 800 70px/1 Nunito; color: var(--ink);
+  box-shadow: 0 10px 30px rgba(20,8,60,.35); }
+.m { position: absolute; filter: drop-shadow(0 22px 26px rgba(10,4,30,.45)); }
+.tile { position: absolute; width: 150px; height: 150px; border-radius: 40px; display: grid; place-items: center;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 20px 40px rgba(0,0,0,.4); }
+.tile svg { width: 86px; height: 86px; }
+.greet { position: absolute; font: 800 48px/1 Nunito; padding: 26px 34px; border-radius: 40px; white-space: nowrap; }
+.pill { position: absolute; font: 900 40px/1 Nunito; padding: 30px 54px; border-radius: 999px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="cam">
+  <div class="bg" id="bgNight"></div>
+  <div class="bg" id="bgBrand"></div>
+  <div id="stars"></div>
+  <svg id="trail" class="abs" width="1080" height="1920" style="left:0;top:0"></svg>
+  <div id="clouds"></div>
+
+  <!-- A · lock screen -->
+  <div id="clock" class="abs" style="left:0;right:0;top:300px;text-align:center;color:#fff">
+    <div style="font:800 40px/1 Nunito;opacity:.75;letter-spacing:1px">Tuesday, November 18</div>
+    <div style="font:600 260px/1 Fredoka;margin-top:14px;letter-spacing:-4px">2:13</div>
+  </div>
+  <div id="notif" class="abs" style="left:50px;right:50px;top:0;border-radius:52px;background:rgba(245,240,255,.93);padding:34px 40px;box-shadow:0 30px 80px rgba(0,0,0,.5)">
+    <div style="display:flex;align-items:center;gap:22px">
+      <span id="notifIcon" style="width:84px;height:84px;border-radius:22px;background:linear-gradient(180deg,#5BF675,#0CBD2A);display:grid;place-items:center"></span>
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;font:800 30px/1 Nunito;color:var(--ink-muted)"><span>MESSAGES</span><span>now</span></div>
+        <div style="font:900 44px/1 Nunito;color:var(--ink);margin-top:12px">Ex <span class="emoji">🚩</span></div>
+      </div>
+    </div>
+    <div style="font:700 44px/1.3 Nunito;color:var(--ink);margin-top:20px">i still think about you sometimes <span class="emoji">👀</span></div>
+  </div>
+  <div id="capA1" class="cap" style="top:1130px">They texted.</div>
+  <div id="capA2" class="cap" style="top:1260px"><span class="hl">You froze.</span></div>
+
+  <!-- chat (B, D, E, F) -->
+  <div id="phone">
+    <div class="abs" style="left:0;right:0;top:0;height:330px;background:rgba(255,255,255,.06);border-bottom:2px solid rgba(255,255,255,.08)"></div>
+    <div class="abs" style="left:50px;top:205px;font:700 70px/1 Nunito;color:var(--lilac)">‹</div>
+    <div class="abs" style="left:0;right:0;top:120px;text-align:center">
+      <div style="width:120px;height:120px;margin:0 auto;border-radius:50%;background:linear-gradient(135deg,#4A2BC9,#FA4C60);display:grid;place-items:center;font-size:62px" class="emoji">🚩</div>
+      <div style="font:900 36px/1 Nunito;color:#fff;margin-top:14px">Ex</div>
+    </div>
+    <div id="inB" class="bubble in" style="left:50px;top:400px">i still think about you sometimes <span class="emoji">👀</span></div>
+    <div id="outB" class="bubble out" style="right:50px;top:560px">I know. I'm hard to forget <span class="emoji">😏🔥</span></div>
+    <div id="deliv" class="abs" style="right:70px;top:690px;font:800 28px/1 Nunito;color:rgba(255,255,255,.6)">Delivered</div>
+    <div id="dots" class="bubble in" style="left:50px;top:760px;display:flex;gap:14px;padding:34px 38px"><b class="d"></b><b class="d"></b><b class="d"></b></div>
+    <div id="in2" class="bubble in" style="left:50px;top:760px">…okay wow <span class="emoji">🥵</span></div>
+
+    <!-- mood preview (D) -->
+    <div id="prev" class="abs" style="left:60px;right:60px;top:705px;height:190px;border-radius:44px;background:#fff;box-shadow:0 30px 70px rgba(0,0,0,.45);overflow:hidden">
+      <div id="prevBar" class="abs" style="left:0;top:0;bottom:0;width:16px"></div>
+      <div id="prevName" class="abs" style="left:50px;top:36px;font:900 28px/1 Nunito;letter-spacing:4px;color:var(--ink-muted)"></div>
+      <div id="prevText" class="abs" style="left:50px;right:30px;top:86px;font:800 52px/1.2 Nunito;color:var(--ink);white-space:nowrap"></div>
+    </div>
+
+    <!-- input field -->
+    <div id="field" class="abs" style="left:30px;right:30px;top:1110px;height:116px;border-radius:999px;background:#fff;display:flex;align-items:center;padding:0 22px 0 40px;box-shadow:0 10px 30px rgba(0,0,0,.3)">
+      <span id="spark" style="font:800 44px/1 Nunito;color:var(--violet);margin-right:18px;display:none">✦</span>
+      <span id="fieldText" style="font:800 46px/1 Nunito;color:var(--ink);white-space:nowrap"></span><span id="caret" style="width:4px;height:56px;background:var(--violet);margin-left:4px;border-radius:2px"></span>
+      <span style="flex:1"></span>
+      <span id="send" style="width:84px;height:84px;border-radius:50%;background:var(--violet);display:grid;place-items:center;color:#fff;font:900 46px/1 Nunito;box-shadow:0 6px 0 rgba(60,30,160,.5)">↑</span>
+    </div>
+
+    <!-- keyboard -->
+    <div id="kb" class="abs" style="left:0;right:0;top:1250px;height:670px;background:linear-gradient(180deg,#EEE6FF,#DDD0FF);border-radius:50px 50px 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.35)"></div>
+    <div id="arc"></div>
+    <div id="pop" style="display:none"></div>
+    <div id="thumb" class="abs emoji" style="font-size:170px;line-height:1;left:0;top:0;filter:drop-shadow(0 20px 24px rgba(0,0,0,.4))">👆</div>
+  </div>
+
+  <div id="capB" class="cap" style="top:820px"></div>
+
+  <!-- C · stop -->
+  <div id="flash" class="abs" style="inset:0;background:#fff;opacity:0"></div>
+  <div id="stop" class="cap" style="top:560px;font-size:260px;color:#fff;text-shadow:0 0 60px rgba(250,76,96,.9),0 14px 0 rgba(120,10,40,.5)">STOP.</div>
+  <div id="sassyGlow" class="abs" style="left:190px;top:780px;width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,rgba(250,76,96,.55),transparent 65%)"></div>
+  <img id="sassyBig" class="m" src="../../../design/mascots/expressions/sassy-2.png" style="left:270px;top:880px;width:540px">
+  <div id="capC" class="cap" style="top:1500px;font-size:92px">Let <span class="hl">Flittry</span> handle it.</div>
+
+  <!-- F · any app / languages -->
+  <div id="tiles"></div>
+  <div id="greets"></div>
+  <div id="capF1" class="cap" style="top:200px;font-size:100px">Works in <span class="gold">any app.</span></div>
+  <div id="capF2" class="cap" style="top:200px;font-size:100px"><span class="hl">+20</span> languages.</div>
+
+  <!-- G · end card -->
+  <img id="wm" class="abs" src="../../../design/Flittry Logo Kit/wordmark/flittry-wordmark-dark-mode@3x.png" style="left:240px;top:430px;width:600px">
+  <div id="squad"></div>
+  <div id="capG" class="cap" style="top:1160px;font-size:96px;line-height:1.05;white-space:normal">Never stuck on a <span class="gold">text</span> again.</div>
+  <div id="cta" class="pill" style="left:50%;top:1420px;background:#fff;color:var(--violet-deep);box-shadow:0 12px 0 rgba(91,57,227,.4),0 30px 70px rgba(10,4,30,.5)">Free on the App Store</div>
+  <div id="cta2" class="abs" style="left:0;right:0;top:1580px;text-align:center;font:900 34px/1 Nunito;letter-spacing:6px;color:#FFD983">LINK IN BIO ✦</div>
+</div>
+<div id="vign" class="abs" style="inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 60%,rgba(5,2,15,.45) 100%)"></div>
+<style>.d{width:22px;height:22px;border-radius:50%;background:var(--violet);display:block}</style>
+
+<script>
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eOut = k => 1 - Math.pow(1 - k, 3);
+const eIn = k => k * k * k;
+const eIO = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const eBack = k => { const c = 1.70158, c3 = c + 1; return 1 + c3 * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const spring = k => k <= 0 ? 0 : 1 - Math.exp(-7 * k) * Math.cos(11 * k);
+const css = (el, o) => { for (const k in o) el.style[k] = o[k]; };
+const show = (el, op, tr = '') => { el.style.opacity = op; el.style.visibility = op > 0.001 ? 'visible' : 'hidden'; el.style.transform = tr; };
+let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const M = n => `../../../design/mascots/expressions/${n}.png`;
+const EVENTS = [];   // sound cues: {t, s}
+const ev = (t, s, v = 1) => EVENTS.push({ t: +t.toFixed(3), s, v });
+
+// ---------- static build ----------
+const stars = []; for (let i = 0; i < 90; i++) { const d = document.createElement('div'); d.className = 'star'; const r = 2 + rnd() * 3;
+  css(d, { left: rnd() * 1080 + 'px', top: Math.pow(rnd(), 1.4) * 1300 + 'px', width: r + 'px', height: r + 'px' }); d._p = rnd() * 6; $('stars').appendChild(d); stars.push(d); }
+for (let x = -100; x < 1200; x += 130) { const c = document.createElement('div'); c.className = 'cloud'; const w = 300 + rnd() * 200;
+  css(c, { left: x - w / 2 + 'px', top: 1930 + rnd() * 60 - w / 2 + 'px', width: w + 'px', height: w * .82 + 'px' }); $('clouds').appendChild(c); }
+const IM = 'M5.285 0A5.273 5.273 0 0 0 0 5.285v13.43A5.273 5.273 0 0 0 5.285 24h13.43A5.273 5.273 0 0 0 24 18.715V5.285A5.273 5.273 0 0 0 18.715 0ZM12 4.154a8.809 7.337 0 0 1 8.809 7.338A8.809 7.337 0 0 1 12 18.828a8.809 7.337 0 0 1-2.775-.369 8.809 7.337 0 0 1-4.927 1.92 8.809 7.337 0 0 0 1.744-2.96 8.809 7.337 0 0 1-2.85-5.928A8.809 7.337 0 0 1 12 4.154z';
+$('notifIcon').innerHTML = `<svg viewBox="0 0 24 24" width="84" height="84"><path fill="#fff" d="${IM}"/></svg>`;
+
+// keyboard keys
+const KEYS = {}; const kb = document.createElement('div');
+(() => { const top = 1290, kw = 92, gap = 12, kh = 100, rows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']; let h = '';
+  rows.forEach((r, i) => { const off = i === 0 ? 22 : i === 1 ? 22 + (kw + gap) / 2 : 22 + (kw + gap) * 1.5;
+    [...r].forEach((c, j) => { const x = off + j * (kw + gap), y = top + i * (kh + 16); KEYS[c] = [x + kw / 2, y + kh / 2];
+      h += `<div class="key" id="k_${c}" style="left:${x}px;top:${y}px;width:${kw}px;height:${kh}px">${c}</div>`; }); });
+  const y3 = top + 2 * (kh + 16); KEYS['del'] = [1058 - 70, y3 + kh / 2];
+  h += `<div class="key alt" id="k_del" style="left:${1058 - 140}px;top:${y3}px;width:140px;height:${kh}px;font-size:44px">⌫</div>`;
+  h += `<div class="key alt" style="left:22px;top:${y3}px;width:140px;height:${kh}px;font-size:44px">⇧</div>`;
+  const yb = top + 3 * (kh + 16); KEYS[' '] = [540, yb + kh / 2]; KEYS['space'] = KEYS[' '];
+  h += `<div class="key alt" style="left:22px;top:${yb}px;width:150px;height:${kh}px">123</div>`;
+  h += `<div class="key" id="k_space" style="left:190px;top:${yb}px;width:700px;height:${kh}px;font-size:36px;color:var(--ink-muted)"><span id="spaceLbl">space</span></div>`;
+  h += `<div class="key alt" style="left:908px;top:${yb}px;width:150px;height:${kh}px">return</div>`;
+  h += `<div class="abs" style="left:60px;top:${yb + 140}px;font-size:56px" class="emoji"><span class="emoji">😀</span></div><div class="abs" style="right:60px;top:${yb + 140}px;font:800 56px/1 Nunito;color:var(--ink-muted)">🎙</div>`;
+  $('phone').insertAdjacentHTML('beforeend', `<div id="keys" class="abs" style="inset:0;pointer-events:none">${h}</div>`);
+})();
+
+// mood arc (D)
+const MOODS = [
+  ['Sweet', 'sweet-3', 'var(--mood-sweet)', 'aw. I hope you\'re doing okay <span class="emoji">🥹</span>'],
+  ['Playful', 'playful-3', 'var(--mood-playful)', 'only sometimes? rude <span class="emoji">😜</span>'],
+  ['Sassy', 'sassy-1', 'var(--mood-sassy)', 'I know. I\'m hard to forget <span class="emoji">😏🔥</span>'],
+  ['Chill', 'chill-4', 'var(--mood-chill)', 'it happens. sleep well <span class="emoji">😌</span>'],
+  ['Confident', 'confident-2', 'var(--mood-confident)', 'I bet. Goodnight.'],
+];
+const ARC = MOODS.map(([n, f], i) => { const im = document.createElement('img'); im.className = 'm'; im.src = M(f); im.style.width = '150px';
+  im._x = 540 + (i - 2) * 190; im._y = 1120 - [0, 30, 60, 30, 0][i]; $('arc').appendChild(im); return im; });
+// draw Sassy last (on top)
+$('arc').appendChild(ARC[2]);
+const ring = document.createElement('div'); css(ring, { position: 'absolute', width: '200px', height: '200px', borderRadius: '50%', background: 'rgba(255,255,255,.18)' }); $('arc').insertBefore(ring, $('arc').firstChild);
+
+// app tiles (F)
+const APPS = [
+  ['linear-gradient(180deg,#5BF675,#0CBD2A)', '#fff', IM],
+  ['linear-gradient(180deg,#60F27A,#22C35A)', '#fff', null, 'whatsapp'],
+  ['radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285AEB 90%)', '#fff', null, 'instagram'],
+  ['#FFFC00', '#111', null, 'snapchat'],
+  ['linear-gradient(45deg,#FD267A,#FF6036)', '#fff', null, 'tinder'],
+  ['#000', '#fff', null, 'tiktok'],
+  ['#000', '#fff', null, 'x'],
+  ['rgba(255,255,255,.14)', '#fff', 'PLUS'],
+];
+const SLOTS = [[150, 560], [150, 820], [150, 1080], [150, 1340], [930, 560], [930, 820], [930, 1080], [930, 1340]];
+const TILES = APPS.map(([bg, fg], i) => { const d = document.createElement('div'); d.className = 'tile'; d.style.background = bg;
+  if (APPS[i][2] === 'PLUS') { d.style.border = '4px dashed rgba(255,255,255,.8)'; d.style.boxShadow = 'none'; d.innerHTML = '<span style="font:900 90px/1 Nunito;color:#fff">+</span>'; }
+  $('tiles').appendChild(d); return d; });
+// fill logo paths from the pinned-post logos
+Promise.all(APPS.map(a => a[3] ? fetch(`../../instagram-pinned/logos/${a[3]}.svg`).then(r => r.text()).catch(() => '') : Promise.resolve(''))).then(svgs => {
+  APPS.forEach((a, i) => { const p = a[2] && a[2] !== 'PLUS' ? a[2] : (svgs[i].match(/<path d="([^"]+)"/) || [])[1];
+    if (p && a[2] !== 'PLUS') TILES[i].innerHTML = `<svg viewBox="0 0 24 24"><path fill="${a[1]}" d="${p}"/></svg>`; });
+  window.READY = true; });
+const GREETS = [['Hello!', 0], ['Salut !', 1], ['¡Hola!', 0], ['مرحبا', 1], ['Ciao!', 1], ['Olá!', 0], ['こんにちは', 1], ['안녕!', 0]];
+const GR = GREETS.map(([w, o]) => { const d = document.createElement('div'); d.className = 'greet ' + (o ? 'out' : 'in'); d.textContent = w; $('greets').appendChild(d); return d; });
+
+// end-card squad: Sweet · Playful · Sassy · Chill · Confident (Sassy center, biggest, on top)
+const SQ = [['sweet-3', 150, 200], ['playful-3', 345, 215], ['chill-4', 735, 215], ['confident-2', 930, 200], ['sassy-2', 540, 300]];
+const SQI = SQ.map(([f, x, w]) => { const im = document.createElement('img'); im.className = 'm'; im.src = M(f); im.style.width = w + 'px'; $('squad').appendChild(im); return im; });
+
+// golden trail (G)
+const TP = 'M -60 1050 C 200 900, 380 1130, 560 1000 S 900 820, 1140 960';
+$('trail').innerHTML = `<defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#FFD983"/><stop offset=".5" stop-color="#FFB7E6"/><stop offset="1" stop-color="#FFE7A8"/></linearGradient>
+  <filter id="b1"><feGaussianBlur stdDeviation="16"/></filter></defs>
+  <path id="tr1" d="${TP}" fill="none" stroke="url(#tg)" stroke-width="40" opacity=".35" filter="url(#b1)"/>
+  <path id="tr2" d="${TP}" fill="none" stroke="#FFF8E6" stroke-width="6" stroke-linecap="round"/>`;
+const TL = 1500; ['tr1', 'tr2'].forEach(id => { $(id).style.strokeDasharray = TL; });
+
+// ---------- typing script (B) and stream (E) ----------
+const TYPING = [];   // [t, text] states
+(() => {
+  let t = 3.25, s = '';
+  const type = (str, dt) => { for (const ch of [...str]) { s += ch; TYPING.push([t, s, ch]); ev(t, ch === ' ' ? 'space' : 'key'); t += dt; } };
+  const del = dt => { while (s.length) { s = [...s].slice(0, -1).join(''); TYPING.push([t, s, 'del']); ev(t, 'del'); t += dt; } };
+  type('omg me too 🥹', .065); t += .25; del(.035); t = Math.max(t, 4.62);
+  type("who's this? 💀", .055); t += .2; del(.032); t = Math.max(t, 5.9);
+  type('k.', .12);
+})();
+const typedAt = t => { let s = '', ch = null, tt = -9; for (const [a, b, c] of TYPING) if (a <= t) { s = b; ch = c; tt = a; } return [s, ch, tt]; };
+const STREAM = ["I", " know.", " I'm", " hard", " to", " forget", " 😏🔥"]; const ST0 = 15.85, STD = .16;
+STREAM.forEach((w, i) => ev(ST0 + i * STD, 'tick', .6));
+const SEL = [[10.95, 0], [11.75, 1], [12.55, 2], [13.35, 3], [14.15, 4], [14.95, 2]];
+SEL.forEach(([t], i) => ev(t, 'mood' + (i < 5 ? i : 5)));
+
+// other cues
+ev(.22, 'buzz'); ev(.3, 'ding', .9); ev(7.0, 'glitch'); ev(7.28, 'boom'); ev(8.05, 'sparkle', .8);
+ev(10.2, 'thock'); [0, 1, 3, 4, 2].forEach((m, k) => ev(10.38 + k * .09, 'pop', .7));
+ev(15.5, 'whooshS', .5); ev(17.45, 'thock'); ev(17.48, 'whoosh'); ev(19.1, 'ding');
+for (let i = 0; i < 8; i++) ev(20.35 + i * .11, 'pop', .75);
+ev(21.5, 'whooshS', .6); for (let i = 0; i < 8; i++) ev(21.62 + i * .09, 'pop', .65);
+ev(23.5, 'whoosh'); ev(24.0, 'boom');
+[0, 1, 2, 3].forEach(i => ev(24.12 + i * .12, 'pop', .8)); ev(24.62, 'pop', 1); ev(24.85, 'sparkle');
+ev(27.0, 'thock', .7);
+window.EVENTS = EVENTS.sort((a, b) => a.t - b.t);
+
+// ---------- frame ----------
+function caption(el, t, a, b, words = true) {   // pop-in, then out
+  const k = seg(t, a, a + .28), o = 1 - seg(t, b, b + .2);
+  show(el, Math.min(k * 1.5, 1) * o, `translateY(${(1 - eBack(k)) * 40}px) scale(${lerp(.85, 1, eBack(k))})`);
+}
+function render(t) {
+  // camera: buzz shake, glitch
+  let cx = 0, cy = 0, sc = 1, filt = '';
+  if (t > .22 && t < .9) { const a = (1 - seg(t, .22, .9)) * 10; cx = Math.sin(t * 90) * a; }
+  if (t > 7.0 && t < 7.3) { cx = (rnd() - .5) * 40; cy = (rnd() - .5) * 20; filt = 'drop-shadow(10px 0 0 rgba(255,0,90,.85)) drop-shadow(-10px 0 0 rgba(0,240,255,.85)) contrast(1.3)'; }
+  if (t > 7.28 && t < 7.7) { const a = (1 - seg(t, 7.28, 7.7)) * 22; cx += Math.sin(t * 120) * a; cy += Math.cos(t * 95) * a * .5; }
+  if (t > 24 && t < 24.4) { const a = (1 - seg(t, 24, 24.4)) * 14; cy += Math.sin(t * 100) * a; }
+  sc = 1 + .015 * Math.sin(t * .6);   // slow breathing zoom keeps it alive
+  css($('cam'), { transform: `translate(${cx}px,${cy}px) scale(${sc})`, filter: filt });
+
+  // backgrounds
+  show($('bgBrand'), seg(t, 7.25, 7.3) * (1 - 0) );
+  stars.forEach(s => s.style.opacity = .3 + .5 * (.5 + .5 * Math.sin(t * 2 + s._p)));
+  show($('clouds'), seg(t, 24, 24.5), `translateY(${(1 - eOut(seg(t, 24, 24.8))) * 200}px)`);
+  const tk = eIO(seg(t, 24.3, 25.6)); ['tr1', 'tr2'].forEach(id => $(id).style.strokeDashoffset = TL * (1 - tk)); show($('trail'), t > 24 ? 1 : 0);
+
+  // A · lock screen
+  const aOut = seg(t, 2.85, 3.15);
+  show($('clock'), seg(t, 0, .3) * (1 - aOut), `scale(${1 + aOut * .3})`);
+  const ny = lerp(-320, 640, spring(seg(t, .28, 1.4)));
+  show($('notif'), (t > .25 ? 1 : 0) * (1 - aOut), `translateY(${ny}px) scale(${1 - aOut * .1})`);
+  caption($('capA1'), t, 1.35, 2.85); caption($('capA2'), t, 1.95, 2.85);
+
+  // phone visibility & F shrink
+  const pIn = seg(t, 2.95, 3.25), pOff = seg(t, 7.25, 7.26), pBack = seg(t, 9.95, 10.25);
+  const fk = eIO(seg(t, 20.0, 20.5)), fOut = eIn(seg(t, 23.5, 23.95));
+  let pScale = lerp(1.08, 1, eOut(pIn)) * lerp(1, .46, fk) * (1 - fOut * .9);
+  let pOp = pIn * (1 - pOff) + (t >= 9.95 ? pBack : 0); if (t >= 9.95) pOp = pBack; pOp *= (1 - seg(t, 23.75, 23.95));
+  show($('phone'), pOp, `translateY(${fk * 40}px) scale(${pScale}) rotate(${fOut * 25}deg)`);
+  css($('phone'), { borderRadius: fk * 110 + 'px', boxShadow: fk > 0 ? `0 0 0 ${fk * 14}px rgba(255,255,255,.9), 0 40px 120px rgba(10,4,30,.7), 0 0 160px rgba(122,77,240,${fk * .7})` : 'none' });
+
+  // chat content states
+  const inD = t >= 9.95 && t < 15.6, inE = t >= 15.5;
+  show($('inB'), 1, `translateY(${(1 - eBack(seg(t, 3.0, 3.35))) * -120}px)`);
+  // typing (B)
+  const [typed, ch, tt] = typedAt(t);
+  let fieldTxt = t < 7.3 ? typed : '';
+  const ns = t >= ST0 ? STREAM.filter((w, i) => t >= ST0 + i * STD).join('') : '';
+  if (inE && t < 17.45) fieldTxt = ns;
+  $('fieldText').innerHTML = fieldTxt.replace(/(\p{Extended_Pictographic}+)/gu, '<span class="emoji">$1</span>');
+  $('caret').style.opacity = (Math.floor(t * 2.4) % 2 === 0 || (t - tt) < .5) && !(inE && t > 17.45) ? 1 : 0;
+  $('spark').style.display = inE && t > 15.7 && t < 17.5 ? 'inline' : 'none';
+  show($('field'), (t < 10.0 ? 1 : 0) + (inE ? seg(t, 15.5, 15.75) : 0), inD ? 'translateY(60px)' : '');
+  const sendK = t > 16.95 && t < 17.45 ? 1 + .12 * Math.sin((t - 16.95) * 20) : (t > 17.45 && t < 17.55 ? .85 : 1);
+  css($('send'), { transform: `scale(${sendK})`, background: inE && t > 16.9 && t < 17.6 ? 'linear-gradient(135deg,#FA4C60,#7A4DF0)' : 'var(--violet)' });
+  // key highlight + popup
+  Object.keys(KEYS).forEach(k => { const el = $('k_' + (k === ' ' ? 'space' : k)); if (el) el.style.background = el.classList.contains('alt') ? '#E4D9FF' : '#fff'; });
+  const pop = $('pop');
+  if (t >= 3.2 && t < 7.0 && t - tt < .09 && ch) {
+    const key = ch === 'del' ? 'del' : ch.toLowerCase();
+    if (KEYS[key]) { const el = $('k_' + (key === ' ' ? 'space' : key)); if (el) el.style.background = '#CDBBFF';
+      if (key.length === 1 && key !== ' ' && /[a-z]/.test(key)) { pop.style.display = 'grid'; pop.textContent = key; css(pop, { left: KEYS[key][0] - 60 + 'px', top: KEYS[key][1] - 190 + 'px' }); } else pop.style.display = 'none';
+    } else pop.style.display = 'none';
+  } else pop.style.display = 'none';
+
+  // B captions
+  const capB = $('capB'); let cb = '', ca = 0, cbEnd = 0;
+  if (t >= 3.2 && t < 4.05) { cb = 'You type.'; ca = 3.2; }
+  else if (t >= 4.05 && t < 4.6) { cb = '<span class="hl">Delete.</span>'; ca = 4.05; }
+  else if (t >= 4.6 && t < 6.6) { cb = 'Type again.'; ca = 4.6; }
+  else if (t >= 15.7 && t < 17.2) { cb = '<span class="hl">Flittry</span> writes it.'; ca = 15.7; }
+  else if (t >= 17.2 && t < 19.0) { cb = 'You hit <span class="gold">send.</span>'; ca = 17.2; }
+  else if (t >= 19.3 && t < 19.95) { cb = '<span class="gold">Done.</span> <span class="emoji">😏</span>'; ca = 19.3; }
+  else if (t >= 10.1 && t < 10.95) { cb = 'Hold space.'; ca = 10.1; }
+  else if (t >= 10.95 && t < 15.5) { cb = 'Slide to your <span class="hl">mood.</span>'; ca = 10.95; }
+  capB.innerHTML = cb; const ck = seg(t, ca, ca + .25);
+  const capTop = inD ? 560 : (inE ? 940 : 820);
+  css(capB, { top: capTop + 'px', fontSize: inD ? '96px' : '112px' });
+  show(capB, cb ? 1 : 0, `scale(${lerp(.7, 1, eBack(ck))}) rotate(${(1 - ck) * -4}deg)`);
+  show($('inB'), t < 10 || t >= 15.5 ? 1 : .55, $('inB').style.transform);
+
+  // D · hold & slide
+  const arcIn = t >= 10.3 && t < 15.85;
+  let sel = -1; for (const [a, i] of SEL) if (t >= a) sel = i;
+  const back = seg(t, 15.5, 15.8);
+  ARC.forEach((im, i) => { const order = [0, 1, 4, 2, 3][i];   // Sassy (2) rises last
+    const k = eBack(seg(t, 10.38 + order * .09, 10.38 + order * .09 + .35));
+    const isSel = sel === i, s = (isSel ? 1.4 : 1) * (1 - back);
+    const y = lerp(1700, im._y, k) - (isSel ? 26 : 0) + Math.sin(t * 3 + i) * 5;
+    show(im, arcIn ? Math.min(1, k * 2) : 0, `scale(${s * k})`); css(im, { left: im._x - 75 + 'px', top: y - 75 + 'px' }); });
+  if (sel >= 0 && arcIn) { const im = ARC[sel], col = MOODS[sel][2];
+    css(ring, { left: im._x - 100 + 'px', top: im._y - 126 + 'px', boxShadow: `0 0 0 8px #fff, 0 0 0 14px ${col}, 0 0 70px ${col}` }); show(ring, 1 - back, `scale(${1 + .04 * Math.sin(t * 8)})`); } else show(ring, 0);
+  // preview card
+  const prev = $('prev');
+  if (inD && sel >= 0) { const [n, , col, txt] = MOODS[sel]; const since = t - SEL.filter(([a]) => t >= a).slice(-1)[0][0];
+    $('prevBar').style.background = col; $('prevName').textContent = n.toUpperCase(); $('prevText').innerHTML = txt;
+    const k = eBack(seg(since, 0, .25)); show(prev, 1, `translateY(${(1 - k) * 30}px) scale(${lerp(.94, 1, k)})`);
+    css(prev, { boxShadow: `0 30px 70px rgba(0,0,0,.45), 0 0 0 ${n === 'Sassy' && t > 14.95 ? 8 : 0}px var(--mood-sassy)` });
+  } else show(prev, 0);
+  // space bar label
+  $('spaceLbl').innerHTML = arcIn && sel >= 0 ? `← ${MOODS[sel][0]} →` : 'space';
+  css($('k_space'), { boxShadow: arcIn && t < 15.5 ? `inset 0 3px 8px rgba(91,57,227,.3), 0 0 0 5px ${sel >= 0 ? MOODS[sel][2] : 'var(--violet)'}` : '', color: arcIn ? 'var(--violet-deep)' : 'var(--ink-muted)', fontSize: arcIn ? '44px' : '36px', fontWeight: 800 });
+  // thumb
+  const th = $('thumb'); let tx = 540, ty = 1960, tOp = 0;
+  if (t > 9.95 && t < 15.7) { const kIn = eOut(seg(t, 9.95, 10.2)); const sx = sel >= 0 ? 540 + (sel - 2) * 150 : 540;
+    const prevX = (() => { let px = 540; for (const [a, i] of SEL) if (t >= a + .0) px = 540 + (i - 2) * 150; return px; })();
+    tx = prevX; ty = lerp(1950, 1700, kIn) + (t > 10.18 && t < 10.26 ? 12 : 0); tOp = 1 - seg(t, 15.4, 15.7); ty += seg(t, 15.4, 15.7) * 250; }
+  if (t > 16.9 && t < 18.0) { const k = eOut(seg(t, 16.9, 17.3)); tx = lerp(1100, 950, k); ty = lerp(1500, 1150, k) + (t > 17.42 && t < 17.52 ? 14 : 0); tOp = 1 - seg(t, 17.7, 18.0); }
+  show(th, tOp, ''); css(th, { left: tx - 85 + 'px', top: ty - 10 + 'px' });
+
+  // E · send & reply
+  const fly = seg(t, 17.48, 17.85);
+  show($('outB'), t >= 17.48 ? 1 : 0, `translateY(${(1 - eOut(fly)) * 560}px) scale(${lerp(.6, 1, eBack(fly))})`);
+  show($('deliv'), seg(t, 17.9, 18.1));
+  show($('dots'), t >= 18.25 && t < 19.1 ? 1 : 0, `scale(${eBack(seg(t, 18.25, 18.45))})`);
+  [...$('dots').children].forEach((d, i) => d.style.opacity = .3 + .7 * (.5 + .5 * Math.sin(t * 10 - i)));
+  show($('in2'), t >= 19.1 ? 1 : 0, `scale(${eBack(seg(t, 19.1, 19.35))}) rotate(${-2}deg)`);
+  // in B/D hide E-only bits
+  if (t < 15.5) { show($('outB'), 0); show($('deliv'), 0); show($('dots'), 0); show($('in2'), 0); }
+
+  // C · stop + Sassy
+  show($('flash'), t > 7.25 && t < 7.5 ? 1 - seg(t, 7.25, 7.5) : 0);
+  const sk = seg(t, 7.28, 7.55);
+  show($('stop'), t >= 7.28 && t < 9.95 ? 1 - seg(t, 9.7, 9.95) : 0, `scale(${lerp(2.6, 1, eBack(sk))}) rotate(${lerp(-12, -4, sk)}deg) translateY(${-seg(t, 7.95, 8.4) * 40}px)`);
+  const mk = seg(t, 8.0, 8.55), mOut = eIn(seg(t, 9.7, 10.0));
+  show($('sassyBig'), t >= 8.0 && t < 10.0 ? 1 : 0, `translateY(${(1 - eBack(mk)) * 900 + mOut * 300}px) scale(${1 - mOut * .7}) rotate(${Math.sin(t * 3) * 4}deg)`);
+  show($('sassyGlow'), t >= 8.0 && t < 10.0 ? seg(t, 8.1, 8.6) * (1 - mOut) : 0, `scale(${1 + .06 * Math.sin(t * 5)})`);
+  caption($('capC'), t, 8.45, 9.8);
+
+  // F · tiles and greetings
+  const gIn = t >= 21.5;
+  TILES.forEach((d, i) => { const [x, y] = SLOTS[i]; const k = eBack(seg(t, 20.35 + i * .11, 20.35 + i * .11 + .3)); const out = eIn(seg(t, 21.45, 21.7));
+    const bob = Math.sin(t * 3 + i) * 8;
+    show(d, t >= 20.35 && t < 21.7 ? 1 - out : 0, `scale(${k * (1 + out * .4)}) rotate(${(i % 2 ? 6 : -6) * (1 - k) + Math.sin(t * 2 + i) * 4}deg)`);
+    css(d, { left: x - 75 + (x < 540 ? -out * 200 : out * 200) + 'px', top: y - 75 + bob + 'px' }); });
+  GR.forEach((d, i) => { const [x, y] = SLOTS[i]; const k = eBack(seg(t, 21.62 + i * .09, 21.62 + i * .09 + .3));
+    show(d, gIn && t < 23.95 ? Math.min(1, k * 2) * (1 - seg(t, 23.6, 23.9)) : 0,
+      `translate(-50%,-50%) scale(${k * (1 - fOut)}) rotate(${(i % 2 ? 4 : -4)}deg)`);
+    css(d, { left: lerp(x, 540, fOut) + (x < 540 ? 30 : -30) + 'px', top: lerp(y, 960, fOut) + Math.sin(t * 3 + i) * 8 + 'px' }); });
+  caption($('capF1'), t, 20.3, 21.5); caption($('capF2'), t, 21.6, 23.5);
+
+  // G · end card
+  const gOn = t >= 24.0;
+  show($('wm'), gOn ? Math.min(1, seg(t, 24.85, 25.05) * 1.5) : 0, `scale(${eBack(seg(t, 24.85, 25.25))}) translateY(${Math.sin(t * 2) * 6}px)`);
+  SQI.forEach((im, i) => { const [f, x, w] = SQ[i]; const k = seg(t, 24.12 + (i === 4 ? .5 : i * .12), 24.12 + (i === 4 ? .5 : i * .12) + .45);
+    const y = (i === 4 ? 760 : 820) - (1 - spring(k)) * 900 + Math.sin(t * 2.4 + i) * 10;
+    show(im, gOn && k > 0 ? 1 : 0, `rotate(${Math.sin(t * 2 + i) * 4}deg)`); css(im, { left: x - w / 2 + 'px', top: y + 'px' }); });
+  caption($('capG'), t, 25.35, 99);
+  const ck2 = seg(t, 27.0, 27.3);
+  show($('cta'), t >= 27.0 ? 1 : 0, `translateX(-50%) scale(${eBack(ck2) * (1 + .03 * Math.sin(t * 6))})`);
+  show($('cta2'), seg(t, 27.4, 27.7));
+}
+window.render = render;
+render(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flittry promo: Planet Phone (34s)</title>
+<!--
+  "Planet Phone": a nature-documentary parody. A narrator observes Homo textiens freezing on a 2 AM text;
+  Flittry is the species that evolved to help. 1080×1920, 30 fps, 34 s. Drawn by render(t); sound cues in window.EVENTS.
+  Render: marketing/promo-video/render.sh doc
+-->
+<style>
+@font-face { font-family: Fredoka; font-weight: 600; src: url(../../../node_modules/@expo-google-fonts/fredoka/600SemiBold/Fredoka_600SemiBold.ttf); }
+@font-face { font-family: Fredoka; font-weight: 700; src: url(../../../node_modules/@expo-google-fonts/fredoka/700Bold/Fredoka_700Bold.ttf); }
+@font-face { font-family: Nunito; font-weight: 700; src: url(../../../node_modules/@expo-google-fonts/nunito/700Bold/Nunito_700Bold.ttf); }
+@font-face { font-family: Nunito; font-weight: 800; src: url(../../../node_modules/@expo-google-fonts/nunito/800ExtraBold/Nunito_800ExtraBold.ttf); }
+@font-face { font-family: Nunito; font-weight: 900; src: url(../../../node_modules/@expo-google-fonts/nunito/900Black/Nunito_900Black.ttf); }
+:root { --ink:#2A1B5E; --ink-muted:#5D5288; --violet:#7A4DF0; --violet-deep:#5B39E3; --lilac:#DCBAFC;
+  --mood-sweet:#F880AE; --mood-sassy:#FA4C60; --mood-playful:#6CD17E; --mood-chill:#66BAFA; --mood-confident:#5B39E3; --doc:#FFCF5C; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { width:1080px; height:1920px; overflow:hidden; background:#000; }
+body { font-family:Nunito, ui-rounded, system-ui, sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased; }
+.emoji { font-family:"Apple Color Emoji"; font-weight:400; }
+.abs { position:absolute; }
+.mono { font-family:Menlo, monospace; font-weight:700; }
+#cam { position:absolute; inset:0; transform-origin:540px 960px; }
+#bgBrand { position:absolute; inset:0; background:radial-gradient(900px 800px at 540px 900px, rgba(250,76,96,.2), transparent 70%), linear-gradient(180deg,#1C0F4A 0%,#2E1890 30%,#4A2BC9 58%,#7A55EE 82%,#B597F7 100%); }
+.star { position:absolute; border-radius:50%; background:#fff; box-shadow:0 0 6px rgba(255,255,255,.8); }
+.cloud { position:absolute; border-radius:50%; background:radial-gradient(circle at 40% 30%,#FFFFFF 0%,#F1E8FF 45%,#D7C3FB 80%,rgba(203,178,249,0) 100%); }
+/* night vision */
+#nv { position:absolute; inset:0; overflow:hidden; background:#000; }
+#nvImg { position:absolute; left:0; top:-30px; width:1080px; transform-origin:520px 560px;
+  filter: grayscale(1) sepia(1) hue-rotate(65deg) saturate(3.2) brightness(1.15) contrast(1.35); }
+#scan { position:absolute; inset:0; background:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 2px, transparent 2px 5px); mix-blend-mode:multiply; }
+#nvVig { position:absolute; inset:0; background:radial-gradient(ellipse 70% 55% at 50% 45%, transparent 55%, rgba(0,0,0,.92) 100%); }
+.hud { position:absolute; color:#B8FF9E; font:700 34px/1 Menlo, monospace; letter-spacing:2px; text-shadow:0 0 12px rgba(120,255,120,.6); }
+.bracket { position:absolute; width:70px; height:70px; border-color:#B8FF9E; border-style:solid; filter:drop-shadow(0 0 8px rgba(120,255,120,.7)); }
+/* documentary lower third */
+.l3 { position:absolute; left:60px; padding:26px 36px 26px 44px; background:rgba(10,8,20,.82); border-left:12px solid var(--doc); }
+.l3 b { display:block; font:700 64px/1 Fredoka; color:#fff; letter-spacing:2px; }
+.l3 i { display:block; font:800 32px/1.2 Nunito; font-style:italic; color:var(--doc); margin-top:12px; }
+#sub { position:absolute; left:70px; right:70px; text-align:center; font:800 42px/1.3 Nunito; color:#fff; }
+#sub span { background:rgba(0,0,0,.72); padding:8px 18px; border-radius:10px; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+.cap { position:absolute; left:40px; right:40px; text-align:center; font:700 112px/1 Fredoka; color:#fff; text-shadow:0 8px 40px rgba(10,4,30,.75); white-space:nowrap; }
+.hl { background:linear-gradient(100deg,#FFE1F4 0%,#EFC3FD 45%,#CBB2F9 100%); -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:none; filter:drop-shadow(0 8px 26px rgba(239,195,253,.45)); }
+.gold { background:linear-gradient(100deg,#FFF4C8 0%,#FFCF5C 55%,#F5A623 100%); -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:none; filter:drop-shadow(0 6px 22px rgba(255,200,90,.45)); }
+.bubble { position:absolute; font:800 46px/1.25 Nunito; padding:30px 42px; border-radius:52px; white-space:nowrap; }
+.in { background:#fff; color:var(--ink); border-bottom-left-radius:14px; box-shadow:0 24px 60px rgba(0,0,0,.4); }
+.out { background:linear-gradient(135deg,#8F66FF 0%,#7A4DF0 45%,#5B39E3 100%); color:#fff; border-bottom-right-radius:14px; box-shadow:0 24px 70px rgba(91,57,227,.6); }
+.key { position:absolute; background:#fff; border-radius:16px; display:grid; place-items:center; font:700 44px/1 Nunito; color:var(--ink); box-shadow:0 4px 0 rgba(122,77,240,.25),0 8px 14px rgba(20,8,60,.18); }
+.key.alt { background:#E4D9FF; font-size:30px; }
+.m { position:absolute; filter:drop-shadow(0 22px 26px rgba(10,4,30,.45)); }
+.gc { position:absolute; left:40px; display:flex; align-items:flex-end; gap:16px; }
+.gc .av { width:84px; height:84px; border-radius:50%; display:grid; place-items:center; font-size:48px; flex:none; }
+.gc .msg { background:#fff; color:var(--ink); font:800 40px/1.2 Nunito; padding:22px 30px; border-radius:36px; border-bottom-left-radius:10px; white-space:nowrap; box-shadow:0 14px 30px rgba(0,0,0,.35); }
+.gc .who { font:900 22px/1 Nunito; color:var(--ink-muted); letter-spacing:1px; margin-bottom:8px; }
+.pill { position:absolute; font:900 40px/1 Nunito; padding:30px 54px; border-radius:999px; white-space:nowrap; }
+.row { display:flex; justify-content:space-between; font:800 34px/1.2 Nunito; color:var(--ink); padding:16px 0; border-top:2px dashed rgba(42,27,94,.18); }
+.row span:first-child { color:var(--ink-muted); }
+</style>
+</head>
+<body>
+<div id="cam">
+  <div id="bgBrand"></div>
+  <div id="stars"></div>
+  <svg id="trail" class="abs" width="1080" height="1920" style="left:0;top:0"></svg>
+  <div id="clouds"></div>
+
+  <!-- A–D · night vision field camera -->
+  <div id="nv">
+    <img id="nvImg" src="../../instagram-pinned/photos/woman-neon.jpg">
+    <div id="scan"></div><div id="nvVig"></div>
+    <div class="bracket" id="b1" style="border-width:6px 0 0 6px"></div><div class="bracket" id="b2" style="border-width:6px 6px 0 0"></div>
+    <div class="bracket" id="b3" style="border-width:0 0 6px 6px"></div><div class="bracket" id="b4" style="border-width:0 6px 6px 0"></div>
+    <div class="hud" id="tag" style="font-size:26px">SUBJECT 01</div>
+    <div class="hud" style="left:60px;top:230px"><span id="rec" style="color:#FF5A5A">●</span> CAM 02 · NIGHT</div>
+    <div class="hud" id="tc" style="right:60px;top:230px">02:13:07</div>
+    <div class="hud" id="stats" style="left:60px;top:300px;font-size:28px;line-height:1.5"></div>
+  </div>
+  <div id="notif" class="abs" style="left:60px;right:60px;top:0;border-radius:44px;background:rgba(245,240,255,.94);padding:28px 36px;box-shadow:0 30px 80px rgba(0,0,0,.6)">
+    <div style="font:900 34px/1 Nunito;color:var(--ink)">Ex <span class="emoji">🚩</span> <span style="float:right;font:800 26px/1 Nunito;color:var(--ink-muted)">now</span></div>
+    <div style="font:700 40px/1.3 Nunito;color:var(--ink);margin-top:12px">i still think about you sometimes <span class="emoji">👀</span></div>
+  </div>
+  <div id="l3a" class="l3" style="top:1120px"><b>HOMO TEXTIENS</b><i>the overthinker · nocturnal</i></div>
+  <div id="field" class="abs" style="left:60px;right:60px;top:1150px;height:116px;border-radius:999px;background:#fff;display:flex;align-items:center;padding:0 22px 0 40px;box-shadow:0 14px 40px rgba(0,0,0,.5)">
+    <span id="fieldText" style="font:800 46px/1 Nunito;color:var(--ink);white-space:nowrap"></span><span id="caret" style="width:4px;height:56px;background:var(--violet);margin-left:4px;border-radius:2px"></span>
+    <span style="flex:1"></span><span style="width:84px;height:84px;border-radius:50%;background:var(--violet);display:grid;place-items:center;color:#fff;font:900 46px/1 Nunito">↑</span>
+  </div>
+  <div id="lbl" class="abs" style="left:60px;top:1060px;background:var(--doc);color:#1a1300;font:900 30px/1 Nunito;letter-spacing:3px;padding:14px 22px;border-radius:8px"></div>
+  <div id="later" class="cap" style="top:640px;font-size:120px;line-height:1.05;white-space:normal"><span class="gold">47 minutes</span><br>later…</div>
+
+  <!-- D · group chat -->
+  <div id="gcard" class="abs" style="left:40px;right:40px;top:300px;height:1150px;border-radius:56px;background:linear-gradient(180deg,#F6F2FF,#E9E0FF);box-shadow:0 40px 120px rgba(0,0,0,.6);overflow:hidden">
+    <div style="padding:40px 50px 30px;border-bottom:2px solid rgba(42,27,94,.1);font:900 44px/1 Nunito;color:var(--ink)">the group chat <span class="emoji">👯</span><div style="font:800 26px/1 Nunito;color:var(--ink-muted);margin-top:10px">5 friends · all typing</div></div>
+    <div id="gmsgs"></div>
+  </div>
+  <div id="stamp" class="abs" style="left:150px;top:820px;padding:24px 50px;border:12px solid #FA4C60;border-radius:24px;font:700 120px/1 Fredoka;color:#FA4C60;letter-spacing:4px;background:rgba(255,255,255,.85)">BAD ADVICE</div>
+
+  <!-- E · new species -->
+  <div id="flash" class="abs" style="inset:0;background:#fff;opacity:0"></div>
+  <div id="species" class="abs" style="left:110px;right:110px;top:330px;border-radius:40px;background:#FFFDF6;padding:40px 50px 30px;box-shadow:0 40px 120px rgba(10,4,30,.6);border:3px solid #E9DCB8">
+    <div style="font:900 30px/1 Nunito;letter-spacing:5px;color:#B07A00;text-align:center">✦ NEW SPECIES DISCOVERED ✦</div>
+    <div style="height:440px;margin:26px 0 18px;border-radius:28px;background:radial-gradient(circle at 50% 55%,rgba(250,76,96,.28),transparent 60%),linear-gradient(180deg,#F3ECFF,#E6DAFF);position:relative">
+      <img id="spImg" src="../../../design/mascots/expressions/sassy-2.png" style="position:absolute;left:50%;top:40px;width:360px;margin-left:-180px;filter:drop-shadow(0 26px 30px rgba(10,4,30,.35))">
+    </div>
+    <div style="font:700 66px/1 Fredoka;color:var(--ink);text-align:center;margin-bottom:12px">Flittry <span style="font:800 34px/1 Nunito;font-style:italic;color:var(--ink-muted)">(Sassy)</span></div>
+    <div class="row"><span>Habitat</span><span>your keyboard</span></div>
+    <div class="row"><span>Diet</span><span>awkward texts</span></div>
+    <div class="row"><span>Danger level</span><span>dangerously charming <span class="emoji">😏</span></span></div>
+  </div>
+
+  <!-- F–G · the adaptation (chat + keyboard) -->
+  <div id="phone" class="abs" style="left:0;top:0;width:1080px;height:1920px;overflow:hidden;background:radial-gradient(800px 600px at 540px 600px,rgba(122,77,240,.22),transparent 70%),linear-gradient(180deg,#140A33 0%,#1E1150 100%)">
+    <div id="inB" class="bubble in" style="left:50px;top:400px">i still think about you sometimes <span class="emoji">👀</span></div>
+    <div id="outB" class="bubble out" style="right:50px;top:560px">I know. I'm hard to forget <span class="emoji">😏🔥</span></div>
+    <div id="deliv" class="abs" style="right:70px;top:690px;font:800 28px/1 Nunito;color:rgba(255,255,255,.6)">Delivered</div>
+    <div id="dots" class="bubble in" style="left:50px;top:760px;display:flex;gap:14px;padding:34px 38px"><b class="d"></b><b class="d"></b><b class="d"></b></div>
+    <div id="in2" class="bubble in" style="left:50px;top:760px">…okay wow <span class="emoji">🥵</span></div>
+    <div id="prev" class="abs" style="left:60px;right:60px;top:780px;height:190px;border-radius:44px;background:#fff;box-shadow:0 30px 70px rgba(0,0,0,.45);overflow:hidden">
+      <div id="prevBar" class="abs" style="left:0;top:0;bottom:0;width:16px"></div>
+      <div id="prevName" class="abs" style="left:50px;top:36px;font:900 28px/1 Nunito;letter-spacing:4px;color:var(--ink-muted)"></div>
+      <div id="prevText" class="abs" style="left:50px;right:30px;top:86px;font:800 50px/1.2 Nunito;color:var(--ink);white-space:nowrap"></div>
+    </div>
+    <div id="field2" class="abs" style="left:30px;right:30px;top:1110px;height:116px;border-radius:999px;background:#fff;display:flex;align-items:center;padding:0 22px 0 40px">
+      <span style="font:800 44px/1 Nunito;color:var(--violet);margin-right:18px">✦</span>
+      <span id="field2Text" style="font:800 46px/1 Nunito;color:var(--ink);white-space:nowrap"></span>
+      <span style="flex:1"></span><span id="send" style="width:84px;height:84px;border-radius:50%;background:var(--violet);display:grid;place-items:center;color:#fff;font:900 46px/1 Nunito">↑</span>
+    </div>
+    <div id="kb" class="abs" style="left:0;right:0;top:1250px;height:670px;background:linear-gradient(180deg,#EEE6FF,#DDD0FF);border-radius:50px 50px 0 0"></div>
+    <div id="arc"></div>
+    <div id="thumb" class="abs emoji" style="font-size:170px;line-height:1;filter:drop-shadow(0 20px 24px rgba(0,0,0,.4))">👆</div>
+    <div id="bloom"></div>
+  </div>
+  <div id="l3b" class="l3" style="top:250px"><b id="l3bT"></b><i id="l3bS"></i></div>
+
+  <!-- H · end card -->
+  <img id="wm" class="abs" src="../../../design/Flittry Logo Kit/wordmark/flittry-wordmark-dark-mode@3x.png" style="left:240px;top:400px;width:600px">
+  <div id="squad"></div>
+  <div id="capH" class="cap" style="top:1130px;font-size:100px;line-height:1.05;white-space:normal">Survival of the<br><span class="gold">wittiest.</span></div>
+  <div id="cta" class="pill" style="left:50%;top:1420px;background:#fff;color:var(--violet-deep);box-shadow:0 12px 0 rgba(91,57,227,.4),0 30px 70px rgba(10,4,30,.5)">Free on the App Store</div>
+  <div id="cta2" class="abs" style="left:0;right:0;top:1580px;text-align:center;font:900 34px/1 Nunito;letter-spacing:6px;color:#FFD983">LINK IN BIO ✦</div>
+
+  <div id="sub"></div>
+</div>
+<canvas id="grain" width="540" height="960" class="abs" style="left:0;top:0;width:1080px;height:1920px;opacity:.07;mix-blend-mode:screen;pointer-events:none"></canvas>
+<style>.d{width:22px;height:22px;border-radius:50%;background:var(--violet);display:block}</style>
+
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eOut = k => 1 - Math.pow(1 - k, 3), eIn = k => k * k * k;
+const eIO = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const eBack = k => { const c = 1.70158, c3 = c + 1; return 1 + c3 * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const spring = k => k <= 0 ? 0 : 1 - Math.exp(-7 * k) * Math.cos(11 * k);
+const css = (el, o) => { for (const k in o) el.style[k] = o[k]; };
+const show = (el, op, tr = '') => { el.style.opacity = op; el.style.visibility = op > .001 ? 'visible' : 'hidden'; el.style.transform = tr; };
+let seed = 9; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const M = n => `../../../design/mascots/expressions/${n}.png`;
+const emo = s => s.replace(/(\p{Extended_Pictographic}+)/gu, '<span class="emoji">$1</span>');
+const EVENTS = []; const ev = (t, s, v = 1) => EVENTS.push({ t: +t.toFixed(3), s, v });
+
+// narration (start times; durations from the sped-up clips)
+const VO = [['n1', .5, 4.75, 'Two A.M. Deep in the urban wild… a human receives a text.'],
+  ['n2', 5.6, 3.93, 'Observe. It types. It deletes. It types again.'],
+  ['n3', 9.8, 3.63, 'Forty-seven minutes have passed. The creature has not blinked.'],
+  ['n4', 13.8, 4.5, 'Its friends gather to help. This rarely ends well.'],
+  ['n5', 18.9, 2.26, 'But nature… has evolved a solution.'],
+  ['n6', 21.8, 4.2, 'The human holds the space bar. Slides to a mood. And sends.'],
+  ['n7', 26.4, 3.08, 'A perfect reply. Nature is healing.'],
+  ['n8', 30.2, 2.33, '']];
+window.VO = VO.map(([n, t]) => [n, t]);
+
+// static: stars, clouds, grain tiles
+for (let i = 0; i < 90; i++) { const d = document.createElement('div'); d.className = 'star'; const r = 2 + rnd() * 3;
+  css(d, { left: rnd() * 1080 + 'px', top: Math.pow(rnd(), 1.4) * 1300 + 'px', width: r + 'px', height: r + 'px', opacity: .3 + rnd() * .6 }); $('stars').appendChild(d); }
+for (let x = -100; x < 1200; x += 130) { const c = document.createElement('div'); c.className = 'cloud'; const w = 300 + rnd() * 200;
+  css(c, { left: x - w / 2 + 'px', top: 1930 + rnd() * 60 - w / 2 + 'px', width: w + 'px', height: w * .82 + 'px' }); $('clouds').appendChild(c); }
+const g = $('grain').getContext('2d'); const GR = [];
+for (let k = 0; k < 6; k++) { const im = g.createImageData(540, 960); for (let i = 0; i < im.data.length; i += 4) { const v = rnd() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } GR.push(im); }
+
+// keyboard
+const KEYS = {};
+(() => { const top = 1290, kw = 92, gap = 12, kh = 100, rows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']; let h = '';
+  rows.forEach((r, i) => { const off = i === 0 ? 22 : i === 1 ? 22 + (kw + gap) / 2 : 22 + (kw + gap) * 1.5;
+    [...r].forEach((c, j) => { const x = off + j * (kw + gap), y = top + i * (kh + 16); h += `<div class="key" style="left:${x}px;top:${y}px;width:${kw}px;height:${kh}px">${c}</div>`; }); });
+  const yb = top + 3 * (kh + 16);
+  h += `<div class="key alt" style="left:22px;top:${yb}px;width:150px;height:${kh}px">123</div>`;
+  h += `<div class="key" id="k_space" style="left:190px;top:${yb}px;width:700px;height:${kh}px;font-size:36px;color:var(--ink-muted)"><span id="spaceLbl">space</span></div>`;
+  h += `<div class="key alt" style="left:908px;top:${yb}px;width:150px;height:${kh}px">return</div>`;
+  $('kb').insertAdjacentHTML('afterend', `<div class="abs" style="inset:0;pointer-events:none">${h}</div>`);
+})();
+const MOODS = [['Sweet', 'sweet-3', 'var(--mood-sweet)', 'aw. I hope you\'re doing okay 🥹'], ['Playful', 'playful-3', 'var(--mood-playful)', 'only sometimes? rude 😜'],
+  ['Sassy', 'sassy-1', 'var(--mood-sassy)', 'I know. I\'m hard to forget 😏🔥'], ['Chill', 'chill-4', 'var(--mood-chill)', 'it happens. sleep well 😌'], ['Confident', 'confident-2', 'var(--mood-confident)', 'I bet. Goodnight.']];
+const ring = document.createElement('div'); css(ring, { position: 'absolute', width: '200px', height: '200px', borderRadius: '50%', background: 'rgba(255,255,255,.18)' }); $('arc').appendChild(ring);
+const ARC = MOODS.map(([n, f], i) => { const im = document.createElement('img'); im.className = 'm'; im.src = M(f); im.style.width = '150px';
+  im._x = 540 + (i - 2) * 190; im._y = 1120 - [0, 30, 60, 30, 0][i]; $('arc').appendChild(im); return im; });
+$('arc').appendChild(ARC[2]);
+const BLOOM = [...'🌸🌷🌼🦋🌸🌺🦋🌼🌷🌸🦋🌺'].map((e, i) => { const d = document.createElement('div'); d.className = 'abs emoji'; d.textContent = e;
+  d._x = 60 + rnd() * 960; d._s = 70 + rnd() * 60; d._d = rnd() * .5; d._v = 300 + rnd() * 500; css(d, { fontSize: d._s + 'px' }); $('bloom').appendChild(d); return d; });
+
+// group chat
+const GC = [['💅', '#F880AE', 'Mia', 'ignore it. power move 💅'], ['🧢', '#66BAFA', 'Jay', 'send a meme 💀'], ['👻', '#6CD17E', 'Sam', 'reply "k." and log off'],
+  ['🐸', '#FFCF5C', 'Leo', 'CALL THEM RIGHT NOW'], ['✈️', '#CBB2F9', 'Zoe', 'move to another country tbh']];
+const GCE = GC.map(([a, c, w, m], i) => { const d = document.createElement('div'); d.className = 'gc'; d.style.top = 190 + i * 180 + 'px';
+  d.innerHTML = `<span class="av emoji" style="background:${c}">${a}</span><div><div class="who">${w.toUpperCase()}</div><div class="msg">${emo(m)}</div></div>`; $('gcard').appendChild(d); return d; });
+
+// end squad (Sassy center, last, biggest)
+const SQ = [['sweet-3', 150, 200], ['playful-3', 345, 215], ['chill-4', 735, 215], ['confident-2', 930, 200], ['sassy-2', 540, 300]];
+const SQI = SQ.map(([f, x, w]) => { const im = document.createElement('img'); im.className = 'm'; im.src = M(f); im.style.width = w + 'px'; $('squad').appendChild(im); return im; });
+const TP = 'M -60 1050 C 200 900, 380 1130, 560 1000 S 900 820, 1140 960', TL = 1500;
+$('trail').innerHTML = `<defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#FFD983"/><stop offset=".5" stop-color="#FFB7E6"/><stop offset="1" stop-color="#FFE7A8"/></linearGradient><filter id="b1"><feGaussianBlur stdDeviation="16"/></filter></defs>
+  <path id="tr1" d="${TP}" fill="none" stroke="url(#tg)" stroke-width="40" opacity=".35" filter="url(#b1)" stroke-dasharray="${TL}"/><path id="tr2" d="${TP}" fill="none" stroke="#FFF8E6" stroke-width="6" stroke-linecap="round" stroke-dasharray="${TL}"/>`;
+
+// typing (B)
+const TYPING = [];
+(() => { let t = 5.75, s = '';
+  const type = (str, dt) => { for (const ch of [...str]) { s += ch; TYPING.push([t, s, 'type']); ev(t, ch === ' ' ? 'space' : 'key'); t += dt; } };
+  const del = dt => { while (s.length) { s = [...s].slice(0, -1).join(''); TYPING.push([t, s, 'del']); ev(t, 'del'); t += dt; } };
+  type('omg me too 🥹', .07); t += .25; del(.035); t = Math.max(t, 7.2); type("who's this? 💀", .06); t += .2; del(.032); t = Math.max(t, 8.85); type('k.', .14); })();
+const typedAt = t => { let s = '', m = '', tt = -9; for (const [a, b, c] of TYPING) if (a <= t) { s = b; m = c; tt = a; } return [s, m, tt]; };
+const SEL = [[22.75, 0], [23.2, 1], [23.65, 2]];
+const STREAM = ['I', ' know.', " I'm", ' hard', ' to', ' forget', ' 😏🔥'], ST0 = 24.15, STD = .12;
+
+// sound cues
+ev(.3, 'crickets'); ev(1.2, 'beep', .8); ev(2.35, 'buzz', .7); ev(2.45, 'ding', .8); ev(5.5, 'beep', .6);
+for (let i = 0; i < 18; i++) ev(10.0 + i * .17, 'tickTL', .5);   // time-lapse clock ticks
+GC.forEach((x, i) => ev(14.1 + i * .42, 'pop', .8)); ev(16.55, 'scratch'); ev(16.65, 'gasp', .8);
+ev(18.6, 'whooshS', .6); ev(19.05, 'chime'); ev(19.3, 'sparkle', .6);
+ev(21.95, 'thock'); [0, 1, 3, 4, 2].forEach((m, k) => ev(22.1 + k * .08, 'pop', .6)); SEL.forEach(([t], i) => ev(t, 'mood' + i));
+STREAM.forEach((w, i) => ev(ST0 + i * STD, 'tick', .6)); ev(25.35, 'thock'); ev(25.4, 'whoosh');
+ev(27.9, 'ding'); ev(28.55, 'tada'); ev(29.8, 'whoosh', .7); ev(30.0, 'boom');
+[0, 1, 2, 3].forEach(i => ev(30.1 + i * .12, 'pop', .8)); ev(30.6, 'pop'); ev(30.85, 'sparkle'); ev(32.6, 'thock', .7);
+window.EVENTS = EVENTS.sort((a, b) => a.t - b.t);
+window.READY = true;
+
+function tcAt(t) {   // fake camera clock: real time, then a 47-minute time-lapse
+  let s = 2 * 3600 + 13 * 60 + 7 + t; if (t > 10) s += Math.min(1, (t - 10) / 3.3) ** 1.5 * 47 * 60; if (t > 13.3) s = 2 * 3600 + 60 * 60 + 19 + (t - 13.3);
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = Math.floor(s) % 60; return [h, m, ss].map(x => String(x).padStart(2, '0')).join(':');
+}
+function pop(el, t, a, b, extra = '') { const k = seg(t, a, a + .3), o = 1 - seg(t, b, b + .2); show(el, Math.min(1, k * 2) * o, `scale(${lerp(.8, 1, eBack(k))}) ${extra}`); }
+
+function render(t) {
+  // camera
+  let cx = 0, cy = 0;
+  if (t > 2.35 && t < 2.9) cx = Math.sin(t * 90) * 8 * (1 - seg(t, 2.35, 2.9));
+  if (t > 16.55 && t < 16.9) { cx = Math.sin(t * 120) * 18; cy = Math.cos(t * 90) * 8; }
+  if (t > 30 && t < 30.35) cy = Math.sin(t * 100) * 12 * (1 - seg(t, 30, 30.35));
+  css($('cam'), { transform: `translate(${cx}px,${cy}px) scale(${1 + .012 * Math.sin(t * .6)})` });
+
+  // grain (strong on the field cam, faint after)
+  $('grain').getContext('2d').putImageData(GR[Math.floor(t * 30) % GR.length], 0, 0);
+  $('grain').style.opacity = t < 18.6 ? .12 : .04;
+
+  // night vision A–D
+  const nvOn = t < 18.75;
+  const zoom = t < 5.5 ? lerp(1.0, 1.12, seg(t, 0, 5.5)) : t < 9.7 ? lerp(1.12, 1.45, eIO(seg(t, 5.5, 9.0))) : 1.45 + .01 * Math.sin(t * 30) * (t < 13.3 ? 1 : 0);
+  show($('nv'), nvOn ? seg(t, 0, .6) * (1 - seg(t, 18.6, 18.75)) : 0);
+  css($('nvImg'), { transform: `scale(${zoom}) translate(${t > 9.7 && t < 13.3 ? Math.sin(t * 40) * 3 : 0}px,0)`,
+    filter: `grayscale(1) sepia(1) hue-rotate(65deg) saturate(3.2) brightness(${1.15 + (t > 9.7 && t < 13.3 ? .25 * Math.sin(t * 25) : 0)}) contrast(1.35)` });
+  $('rec').style.opacity = Math.floor(t * 2) % 2 ? .2 : 1;
+  $('tc').textContent = tcAt(t);
+  const st = $('stats'); st.innerHTML = t > 9.9 && t < 13.7 ? `BLINKS ........ 0<br>REPLIES SENT .. 0<br>HEART RATE .... ${Math.round(lerp(80, 142, seg(t, 9.9, 13.3)))}` : '';
+  // brackets around the face
+  const bx = 360, by = 470, bw = 340 * (t > 5.5 ? lerp(1, 1.25, eIO(seg(t, 5.5, 9))) : 1), bh = 380 * (t > 5.5 ? lerp(1, 1.25, eIO(seg(t, 5.5, 9))) : 1);
+  const bOn = seg(t, 1.0, 1.3) * (t < 13.6 ? 1 : 0), pulse = 1 + .03 * Math.sin(t * 8);
+  [['b1', 0, 0], ['b2', 1, 0], ['b3', 0, 1], ['b4', 1, 1]].forEach(([id, sx, sy]) => { const ox = (sx ? 1 : -1) * (bw / 2) * pulse * lerp(1.5, 1, eOut(seg(t, 1, 1.4))), oy = (sy ? 1 : -1) * (bh / 2) * pulse * lerp(1.5, 1, eOut(seg(t, 1, 1.4)));
+    show($(id), bOn); css($(id), { left: 540 + ox - (sx ? 70 : 0) + 'px', top: by + bh / 2 + oy - (sy ? 70 : 0) + 'px' }); });
+  show($('tag'), bOn); css($('tag'), { left: 540 - bw / 2 + 'px', top: by - 40 + 'px' });
+
+  // A: notification + lower third
+  show($('notif'), t > 2.3 && t < 5.4 ? 1 - seg(t, 5.2, 5.4) : 0, `translateY(${lerp(-300, 330, spring(seg(t, 2.35, 3.4)))}px)`);
+  pop($('l3a'), t, 1.4, 5.3, `translateX(${(1 - eOut(seg(t, 1.4, 1.8))) * -120}px)`);
+
+  // B: typing in the field + doc label
+  const [typed, mode, tt] = typedAt(t);
+  const fOn = t >= 5.6 && t < 13.7;
+  show($('field'), fOn ? seg(t, 5.6, 5.85) * (1 - seg(t, 13.5, 13.7)) : 0, `translateY(${(1 - eOut(seg(t, 5.6, 5.9))) * 60}px)`);
+  $('fieldText').innerHTML = emo(t < 13.7 ? typed : '');
+  $('caret').style.opacity = Math.floor(t * 2.4) % 2 === 0 || t - tt < .5 ? 1 : 0;
+  const lbl = $('lbl'); const lt = t >= 5.7 && t < 9.6 ? (mode === 'del' && t - tt < .4 ? 'DELETING…' : t - tt < .4 ? 'TYPING…' : 'HESITATING…') : '';
+  lbl.textContent = lt; show(lbl, lt ? 1 : 0, `rotate(-2deg)`);
+
+  // C: time-lapse title
+  pop($('later'), t, 9.85, 13.3, `rotate(-3deg)`);
+
+  // D: group chat + stamp
+  const gOn = t >= 13.7 && t < 18.75;
+  show($('gcard'), gOn ? seg(t, 13.7, 13.9) * (1 - seg(t, 18.4, 18.7)) : 0, `translateY(${(1 - eOut(seg(t, 13.7, 14.05))) * 900}px) rotate(${-1.5 + Math.sin(t) * .5}deg)`);
+  GCE.forEach((d, i) => { const k = seg(t, 14.1 + i * .42, 14.4 + i * .42); show(d, Math.min(1, k * 2), `scale(${eBack(k)})`); d.style.transformOrigin = '0 100%'; });
+  const sk = seg(t, 16.55, 16.75);
+  show($('stamp'), t >= 16.55 && t < 18.7 ? 1 - seg(t, 18.4, 18.7) : 0, `scale(${lerp(2.4, 1, eBack(sk))}) rotate(-12deg)`);
+
+  // E: flash → new species card
+  show($('flash'), t > 18.6 && t < 18.95 ? 1 - seg(t, 18.6, 18.95) : 0);
+  const ek = seg(t, 18.75, 19.35);
+  show($('species'), t >= 18.75 && t < 21.75 ? Math.min(1, ek * 2) * (1 - seg(t, 21.5, 21.75)) : 0, `translateY(${(1 - spring(ek)) * 300}px) rotate(${lerp(8, -2, eOut(ek)) + Math.sin(t * 2) * .8}deg) scale(${1 - seg(t, 21.5, 21.75) * .2})`);
+  css($('spImg'), { transform: `translateY(${Math.sin(t * 3) * 10}px) rotate(${Math.sin(t * 2) * 5}deg)` });
+  show($('bgBrand'), t >= 18.6 ? 1 : 0); show($('stars'), t >= 18.6 ? 1 : 0);
+
+  // F–G: phone
+  const pOn = t >= 21.6 && t < 29.95;
+  const pOut = eIn(seg(t, 29.55, 29.95));
+  show($('phone'), pOn ? seg(t, 21.6, 21.85) : 0, `scale(${lerp(1.06, 1, eOut(seg(t, 21.6, 21.9))) * (1 - pOut * .9)}) rotate(${pOut * 20}deg)`);
+  let sel = -1; for (const [a, i] of SEL) if (t >= a) sel = i;
+  const arcIn = t >= 22.05 && t < 24.4, back = seg(t, 24.05, 24.35);
+  ARC.forEach((im, i) => { const o = [0, 1, 4, 2, 3][i]; const k = eBack(seg(t, 22.1 + o * .08, 22.45 + o * .08)); const isS = sel === i, s = (isS ? 1.4 : 1) * (1 - back);
+    show(im, arcIn ? Math.min(1, k * 2) : 0, `scale(${s * k})`); css(im, { left: im._x - 75 + 'px', top: lerp(1700, im._y, k) - (isS ? 26 : 0) - 75 + 'px' }); });
+  if (sel >= 0 && arcIn) { const im = ARC[sel], col = MOODS[sel][2]; css(ring, { left: im._x - 100 + 'px', top: im._y - 126 + 'px', boxShadow: `0 0 0 8px #fff,0 0 0 14px ${col},0 0 70px ${col}` }); show(ring, 1 - back); } else show(ring, 0);
+  if (sel >= 0 && t < 24.2) { const [n, , col, txt] = MOODS[sel]; $('prevBar').style.background = col; $('prevName').textContent = n.toUpperCase(); $('prevText').innerHTML = emo(txt);
+    const since = t - SEL.filter(([a]) => t >= a).slice(-1)[0][0]; const k = eBack(seg(since, 0, .22)); show($('prev'), 1 - seg(t, 24.0, 24.2), `translateY(${(1 - k) * 30}px) scale(${lerp(.94, 1, k)})`); } else show($('prev'), 0);
+  $('spaceLbl').innerHTML = arcIn && sel >= 0 ? `← ${MOODS[sel][0]} →` : 'space';
+  css($('k_space'), { boxShadow: arcIn ? `inset 0 3px 8px rgba(91,57,227,.3),0 0 0 5px ${sel >= 0 ? MOODS[sel][2] : 'var(--violet)'}` : '', color: arcIn ? 'var(--violet-deep)' : 'var(--ink-muted)', fontSize: arcIn ? '44px' : '36px' });
+  const th = $('thumb'); let tx = 540, ty = 1960, tOp = 0;
+  if (t > 21.7 && t < 24.5) { let px = 540; for (const [a, i] of SEL) if (t >= a) px = 540 + (i - 2) * 150; tx = px; ty = lerp(1950, 1700, eOut(seg(t, 21.7, 21.95))) + seg(t, 24.2, 24.5) * 250; tOp = 1 - seg(t, 24.2, 24.5); }
+  if (t > 24.9 && t < 25.9) { const k = eOut(seg(t, 24.9, 25.25)); tx = lerp(1100, 950, k); ty = lerp(1500, 1150, k) + (t > 25.33 && t < 25.43 ? 14 : 0); tOp = 1 - seg(t, 25.6, 25.9); }
+  show(th, tOp); css(th, { left: tx - 85 + 'px', top: ty - 10 + 'px' });
+  const ns = t >= ST0 && t < 25.4 ? STREAM.filter((w, i) => t >= ST0 + i * STD).join('') : '';
+  $('field2Text').innerHTML = emo(ns);
+  show($('field2'), arcIn && t < 24.2 ? 0 : 1);
+  css($('send'), { transform: `scale(${t > 24.95 && t < 25.35 ? 1 + .12 * Math.sin((t - 24.95) * 20) : 1})` });
+  const fly = seg(t, 25.4, 25.75);
+  show($('outB'), t >= 25.4 ? 1 : 0, `translateY(${(1 - eOut(fly)) * 560}px) scale(${lerp(.6, 1, eBack(fly))})`);
+  show($('deliv'), seg(t, 25.85, 26.05));
+  show($('dots'), t >= 26.9 && t < 27.9 ? 1 : 0, `scale(${eBack(seg(t, 26.9, 27.1))})`);
+  [...$('dots').children].forEach((d, i) => d.style.opacity = .3 + .7 * (.5 + .5 * Math.sin(t * 10 - i)));
+  show($('in2'), t >= 27.9 ? 1 : 0, `scale(${eBack(seg(t, 27.9, 28.15))}) rotate(-2deg)`);
+  BLOOM.forEach((d, i) => { const k = seg(t, 28.55 + d._d, 30); const y = 1950 - k * d._v * 2.2; show(d, t > 28.55 + d._d ? 1 : 0, `rotate(${Math.sin(t * 3 + i) * 20}deg) scale(${eBack(seg(t, 28.55 + d._d, 28.85 + d._d))})`);
+    css(d, { left: d._x + Math.sin(t * 2 + i) * 30 + 'px', top: y + 'px' }); });
+  // doc lower third over the adaptation
+  const l3 = $('l3b'); let L = null;
+  if (t >= 22.0 && t < 25.3) L = ['ADAPTATION', 'observed in the wild', 22.0, 25.1];
+  else if (t >= 26.1 && t < 29.6) L = ['STATUS: THRIVING', 'a perfect reply · rarely seen', 26.1, 29.4];
+  if (L) { $('l3bT').textContent = L[0]; $('l3bS').textContent = L[1]; pop(l3, t, L[2], L[3], `translateX(${(1 - eOut(seg(t, L[2], L[2] + .4))) * -120}px)`); } else show(l3, 0);
+
+  // H: end card
+  const hOn = t >= 29.95;
+  show($('clouds'), hOn ? 1 : 0, `translateY(${(1 - eOut(seg(t, 30, 30.8))) * 200}px)`);
+  const tk = eIO(seg(t, 30.2, 31.5)); ['tr1', 'tr2'].forEach(id => $(id).style.strokeDashoffset = TL * (1 - tk)); show($('trail'), hOn ? 1 : 0);
+  show($('wm'), hOn ? Math.min(1, seg(t, 30.85, 31.05) * 1.5) : 0, `scale(${eBack(seg(t, 30.85, 31.25))}) translateY(${Math.sin(t * 2) * 6}px)`);
+  SQI.forEach((im, i) => { const [f, x, w] = SQ[i]; const a = 30.1 + (i === 4 ? .5 : i * .12); const k = seg(t, a, a + .45);
+    show(im, hOn && k > 0 ? 1 : 0, `rotate(${Math.sin(t * 2 + i) * 4}deg)`); css(im, { left: x - w / 2 + 'px', top: (i === 4 ? 730 : 790) - (1 - spring(k)) * 900 + Math.sin(t * 2.4 + i) * 10 + 'px' }); });
+  pop($('capH'), t, 31.2, 99);
+  show($('cta'), t >= 32.6 ? 1 : 0, `translateX(-50%) scale(${eBack(seg(t, 32.6, 32.9)) * (1 + .03 * Math.sin(t * 6))})`);
+  show($('cta2'), seg(t, 32.9, 33.2));
+
+  // narrator subtitles (top on the phone scenes, bottom elsewhere)
+  const cur = VO.find(([, a, d, txt]) => txt && t >= a - .05 && t < a + d + .25);
+  const sub = $('sub'); sub.innerHTML = cur ? `<span>${cur[3]}</span>` : '';
+  css(sub, { top: (t >= 21.6 && t < 30) ? '1010px' : (t >= 13.7 && t < 18.75 ? '1500px' : '1600px') });
+  if (t >= 21.6 && t < 30) sub.style.top = (t < 24.4 ? 590 : 900) + 'px';
+  show(sub, cur ? 1 : 0);
+}
+window.render = render; render(0);
+</script>
+</body>
+</html>

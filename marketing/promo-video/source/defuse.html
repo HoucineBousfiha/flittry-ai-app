@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flittry promo: Defuse (32s)</title>
+<!--
+  "DEFUSE": an action-movie parody. A phone is wired to a countdown; the text is "we need to talk."
+  Wrong answers make the timer jump; five wires in the five mood colours; Sassy says cut the red one; defused.
+  Then the real app, and "Defuse any text." 1080×1920, 30 fps, 32 s. Render: marketing/promo-video/render.sh defuse
+-->
+<style>
+@font-face { font-family: Fredoka; font-weight: 600; src: url(../../../node_modules/@expo-google-fonts/fredoka/600SemiBold/Fredoka_600SemiBold.ttf); }
+@font-face { font-family: Fredoka; font-weight: 700; src: url(../../../node_modules/@expo-google-fonts/fredoka/700Bold/Fredoka_700Bold.ttf); }
+@font-face { font-family: Nunito; font-weight: 700; src: url(../../../node_modules/@expo-google-fonts/nunito/700Bold/Nunito_700Bold.ttf); }
+@font-face { font-family: Nunito; font-weight: 800; src: url(../../../node_modules/@expo-google-fonts/nunito/800ExtraBold/Nunito_800ExtraBold.ttf); }
+@font-face { font-family: Nunito; font-weight: 900; src: url(../../../node_modules/@expo-google-fonts/nunito/900Black/Nunito_900Black.ttf); }
+:root { --ink:#2A1B5E; --ink-muted:#5D5288; --violet:#7A4DF0; --violet-deep:#5B39E3; --lilac:#DCBAFC;
+  --mood-sweet:#F880AE; --mood-sassy:#FA4C60; --mood-playful:#6CD17E; --mood-chill:#66BAFA; --mood-confident:#5B39E3; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { width:1080px; height:1920px; overflow:hidden; background:#000; }
+body { font-family:Nunito, ui-rounded, system-ui, sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased; }
+.emoji { font-family:"Apple Color Emoji"; font-weight:400; }
+.abs { position:absolute; }
+#cam { position:absolute; inset:0; transform-origin:540px 960px; }
+#room { position:absolute; inset:0; background:radial-gradient(900px 900px at 540px 900px,#2A1530 0%,#120814 55%,#050207 100%); }
+#calm { position:absolute; inset:0; background:radial-gradient(900px 800px at 540px 900px, rgba(250,76,96,.2), transparent 70%), linear-gradient(180deg,#1C0F4A 0%,#2E1890 30%,#4A2BC9 58%,#7A55EE 82%,#B597F7 100%); }
+.beam { position:absolute; width:1400px; height:300px; left:-160px; top:810px; transform-origin:700px 150px;
+  background:linear-gradient(90deg,transparent 0%,rgba(255,40,60,.35) 45%,rgba(255,60,80,.55) 50%,rgba(255,40,60,.35) 55%,transparent 100%); filter:blur(30px); }
+.star { position:absolute; border-radius:50%; background:#fff; box-shadow:0 0 6px rgba(255,255,255,.8); }
+.cloud { position:absolute; border-radius:50%; background:radial-gradient(circle at 40% 30%,#FFFFFF 0%,#F1E8FF 45%,#D7C3FB 80%,rgba(203,178,249,0) 100%); }
+.cap { position:absolute; left:30px; right:30px; text-align:center; font:700 100px/1.02 Fredoka; color:#fff; letter-spacing:2px; text-shadow:0 0 40px rgba(255,40,60,.7), 0 8px 30px rgba(0,0,0,.8); }
+.hl { background:linear-gradient(100deg,#FFE1F4 0%,#EFC3FD 45%,#CBB2F9 100%); -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:none; filter:drop-shadow(0 8px 26px rgba(239,195,253,.45)); }
+.gold { background:linear-gradient(100deg,#FFF4C8 0%,#FFCF5C 55%,#F5A623 100%); -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:none; filter:drop-shadow(0 6px 22px rgba(255,200,90,.45)); }
+/* device */
+#device { position:absolute; inset:0; transform-origin:540px 1000px; }
+#ph { position:absolute; left:310px; top:280px; width:460px; height:800px; border-radius:70px; background:#0E0A1A; border:14px solid #24203A;
+  box-shadow:0 0 0 4px #4A3D73, 0 40px 120px rgba(0,0,0,.8); overflow:hidden; }
+#scr { position:absolute; inset:0; background:linear-gradient(180deg,#140A33,#1E1150); }
+.mb { position:absolute; font:800 34px/1.25 Nunito; padding:20px 28px; border-radius:36px; white-space:nowrap; }
+.in { background:#fff; color:var(--ink); border-bottom-left-radius:10px; }
+.out { background:linear-gradient(135deg,#8F66FF,#5B39E3); color:#fff; border-bottom-right-radius:10px; }
+#timer { position:absolute; left:270px; top:1400px; width:540px; height:200px; border-radius:30px;
+  background:linear-gradient(180deg,#3A3446,#1B1724); border:6px solid #57506A; box-shadow:0 30px 80px rgba(0,0,0,.7), inset 0 2px 0 rgba(255,255,255,.15); }
+#lcd { position:absolute; left:30px; right:30px; top:28px; bottom:28px; border-radius:16px; background:#160404; display:grid; place-items:center;
+  font:700 104px/1 Menlo, monospace; color:#FF2D3D; letter-spacing:4px; text-shadow:0 0 24px rgba(255,45,61,.9); }
+.bolt { position:absolute; width:22px; height:22px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#aaa,#444); }
+#xmark { position:absolute; left:540px; top:640px; font:700 520px/1 Fredoka; color:#FF2D3D; text-shadow:0 0 60px rgba(255,45,61,.8); }
+.m { position:absolute; filter:drop-shadow(0 18px 22px rgba(0,0,0,.6)); }
+/* app phone */
+#phone { position:absolute; left:0; top:0; width:1080px; height:1920px; overflow:hidden; transform-origin:540px 960px;
+  background:radial-gradient(800px 600px at 540px 600px,rgba(122,77,240,.22),transparent 70%),linear-gradient(180deg,#140A33 0%,#1E1150 100%); }
+.bubble { position:absolute; font:800 46px/1.25 Nunito; padding:30px 42px; border-radius:52px; white-space:nowrap; }
+.bin { background:#fff; color:var(--ink); border-bottom-left-radius:14px; box-shadow:0 24px 60px rgba(0,0,0,.4); }
+.bout { background:linear-gradient(135deg,#8F66FF 0%,#7A4DF0 45%,#5B39E3 100%); color:#fff; border-bottom-right-radius:14px; box-shadow:0 24px 70px rgba(91,57,227,.6); }
+.key { position:absolute; background:#fff; border-radius:16px; display:grid; place-items:center; font:700 44px/1 Nunito; color:var(--ink); box-shadow:0 4px 0 rgba(122,77,240,.25),0 8px 14px rgba(20,8,60,.18); }
+.key.alt { background:#E4D9FF; font-size:30px; }
+.pill { position:absolute; font:900 40px/1 Nunito; padding:30px 54px; border-radius:999px; white-space:nowrap; }
+</style>
+</head>
+<body>
+<div id="cam">
+  <div id="room"></div>
+  <div class="beam" id="beam1"></div><div class="beam" id="beam2"></div>
+  <div id="calm"></div>
+  <div id="stars"></div>
+  <svg id="trail" class="abs" width="1080" height="1920" style="left:0;top:0"></svg>
+  <div id="clouds"></div>
+
+  <div id="device">
+    <svg id="wires" class="abs" width="1080" height="1920" style="left:0;top:0;overflow:visible"></svg>
+    <div id="ph"><div id="scr">
+      <div class="abs" style="left:0;right:0;top:40px;text-align:center"><div class="emoji" style="width:80px;height:80px;margin:0 auto;border-radius:50%;background:linear-gradient(135deg,#4A2BC9,#FA4C60);display:grid;place-items:center;font-size:42px">🚩</div>
+        <div style="font:900 26px/1 Nunito;color:#fff;margin-top:8px">Ex</div></div>
+      <div class="mb in" style="left:24px;top:200px">we need to talk.</div>
+      <div id="sent" class="mb out" style="right:24px;top:310px;font-size:30px">talk over dinner?<br>you're buying <span class="emoji">😏</span></div>
+      <div id="deal" class="mb in" style="left:24px;top:470px">…deal <span class="emoji">😅❤️</span></div>
+      <div id="pfield" class="abs" style="left:20px;right:20px;top:650px;height:84px;border-radius:999px;background:#fff;display:flex;align-items:center;padding:0 16px 0 28px">
+        <span id="ptext" style="font:800 34px/1 Nunito;color:var(--ink);white-space:nowrap"></span><span id="pcaret" style="width:3px;height:40px;background:var(--violet);margin-left:3px"></span>
+        <span style="flex:1"></span><span style="width:60px;height:60px;border-radius:50%;background:var(--violet);display:grid;place-items:center;color:#fff;font:900 32px/1 Nunito">↑</span></div>
+      <div id="redflash" class="abs" style="inset:0;background:rgba(255,30,50,.45);opacity:0"></div>
+    </div></div>
+    <div id="timer"><div id="lcd">00:30</div>
+      <div class="bolt" style="left:10px;top:10px"></div><div class="bolt" style="right:10px;top:10px"></div><div class="bolt" style="left:10px;bottom:10px"></div><div class="bolt" style="right:10px;bottom:10px"></div></div>
+    <div id="crew"></div>
+    <div id="scissors" class="abs emoji" style="font-size:200px;line-height:1">✂️</div>
+    <div id="sparks"></div>
+    <div id="hearts"></div>
+  </div>
+  <div id="xmark">✕</div>
+  <div id="flash" class="abs" style="inset:0;background:#fff;opacity:0"></div>
+  <div id="cap" class="cap" style="top:1640px"></div>
+  <div id="stamp" class="abs" style="left:50%;top:860px;padding:22px 50px;border:12px solid #FFCF5C;border-radius:24px;font:700 130px/1 Fredoka;color:#FFCF5C;letter-spacing:6px;background:rgba(20,10,40,.85);box-shadow:0 0 80px rgba(255,207,92,.5)">DEFUSED.</div>
+
+  <!-- the real app -->
+  <div id="phone">
+    <div class="abs" style="left:0;right:0;top:0;height:330px;background:rgba(255,255,255,.06);border-bottom:2px solid rgba(255,255,255,.08)"></div>
+    <div class="abs" style="left:0;right:0;top:120px;text-align:center">
+      <div class="emoji" style="width:120px;height:120px;margin:0 auto;border-radius:50%;background:linear-gradient(135deg,#4A2BC9,#FA4C60);display:grid;place-items:center;font-size:62px">🚩</div>
+      <div style="font:900 36px/1 Nunito;color:#fff;margin-top:14px">Ex</div></div>
+    <div id="inB" class="bubble bin" style="left:50px;top:400px">we need to talk.</div>
+    <div id="outB" class="bubble bout" style="right:50px;top:560px">talk over dinner? you're buying <span class="emoji">😏</span></div>
+    <div id="deliv" class="abs" style="right:70px;top:690px;font:800 28px/1 Nunito;color:rgba(255,255,255,.6)">Delivered</div>
+    <div id="dots" class="bubble bin" style="left:50px;top:760px;display:flex;gap:14px;padding:34px 38px"><b class="d"></b><b class="d"></b><b class="d"></b></div>
+    <div id="in2" class="bubble bin" style="left:50px;top:760px">…deal <span class="emoji">😅❤️</span></div>
+    <div id="prev" class="abs" style="left:60px;right:60px;top:705px;height:190px;border-radius:44px;background:#fff;box-shadow:0 30px 70px rgba(0,0,0,.45);overflow:hidden">
+      <div id="prevBar" class="abs" style="left:0;top:0;bottom:0;width:16px"></div>
+      <div id="prevName" class="abs" style="left:50px;top:36px;font:900 28px/1 Nunito;letter-spacing:4px;color:var(--ink-muted)"></div>
+      <div id="prevText" class="abs" style="left:50px;right:30px;top:86px;font:800 48px/1.2 Nunito;color:var(--ink);white-space:nowrap"></div>
+    </div>
+    <div id="field2" class="abs" style="left:30px;right:30px;top:1110px;height:116px;border-radius:999px;background:#fff;display:flex;align-items:center;padding:0 22px 0 40px">
+      <span style="font:800 44px/1 Nunito;color:var(--violet);margin-right:18px">✦</span>
+      <span id="field2Text" style="font:800 44px/1 Nunito;color:var(--ink);white-space:nowrap"></span>
+      <span style="flex:1"></span><span id="send" style="width:84px;height:84px;border-radius:50%;background:var(--violet);display:grid;place-items:center;color:#fff;font:900 46px/1 Nunito">↑</span>
+    </div>
+    <div id="kb" class="abs" style="left:0;right:0;top:1250px;height:670px;background:linear-gradient(180deg,#EEE6FF,#DDD0FF);border-radius:50px 50px 0 0"></div>
+    <div id="arc"></div>
+    <div id="thumb" class="abs emoji" style="font-size:170px;line-height:1;filter:drop-shadow(0 20px 24px rgba(0,0,0,.4))">👆</div>
+  </div>
+  <div id="capE" class="cap" style="top:560px;font-size:96px;text-shadow:0 8px 40px rgba(10,4,30,.85)"></div>
+
+  <!-- end card -->
+  <img id="wm" class="abs" src="../../../design/Flittry Logo Kit/wordmark/flittry-wordmark-dark-mode@3x.png" style="left:240px;top:400px;width:600px">
+  <div id="squad"></div>
+  <div id="capG" class="cap" style="top:1140px;font-size:110px;text-shadow:0 8px 40px rgba(10,4,30,.85)">Defuse <span class="gold">any text.</span></div>
+  <div id="cta" class="pill" style="left:50%;top:1420px;background:#fff;color:var(--violet-deep);box-shadow:0 12px 0 rgba(91,57,227,.4),0 30px 70px rgba(10,4,30,.5)">Free on the App Store</div>
+  <div id="cta2" class="abs" style="left:0;right:0;top:1580px;text-align:center;font:900 34px/1 Nunito;letter-spacing:6px;color:#FFD983">LINK IN BIO ✦</div>
+</div>
+<div class="abs" style="inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.5) 100%)"></div>
+<style>.d{width:22px;height:22px;border-radius:50%;background:var(--violet);display:block}</style>
+
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eOut = k => 1 - Math.pow(1 - k, 3), eIn = k => k * k * k;
+const eIO = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const eBack = k => { const c = 1.70158, c3 = c + 1; return 1 + c3 * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const spring = k => k <= 0 ? 0 : 1 - Math.exp(-6 * k) * Math.cos(10 * k);
+const css = (el, o) => { for (const k in o) el.style[k] = o[k]; };
+const show = (el, op, tr = '') => { el.style.opacity = op; el.style.visibility = op > .001 ? 'visible' : 'hidden'; el.style.transform = tr; };
+let seed = 17; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const M = n => `../../../design/mascots/expressions/${n}.png`;
+const emo = s => s.replace(/(\p{Extended_Pictographic}+)/gu, '<span class="emoji">$1</span>');
+const EVENTS = []; const ev = (t, s, v = 1) => EVENTS.push({ t: +t.toFixed(3), s, v });
+window.VO = [['n1', .5], ['n2', 4.5], ['h1', 9.2], ['s1', 13.3], ['n3', 20.4], ['n4', 27.4]];
+
+// static decor
+for (let i = 0; i < 90; i++) { const d = document.createElement('div'); d.className = 'star'; const r = 2 + rnd() * 3;
+  css(d, { left: rnd() * 1080 + 'px', top: Math.pow(rnd(), 1.4) * 1300 + 'px', width: r + 'px', height: r + 'px', opacity: .3 + rnd() * .6 }); $('stars').appendChild(d); }
+for (let x = -100; x < 1200; x += 130) { const c = document.createElement('div'); c.className = 'cloud'; const w = 300 + rnd() * 200;
+  css(c, { left: x - w / 2 + 'px', top: 1930 + rnd() * 60 - w / 2 + 'px', width: w + 'px', height: w * .82 + 'px' }); $('clouds').appendChild(c); }
+
+// five wires in the mood colours, from the phone to the timer (Sassy red in the middle)
+const WIRES = [['var(--mood-sweet)', '#F880AE', -2], ['var(--mood-playful)', '#6CD17E', -1], ['var(--mood-sassy)', '#FA4C60', 0], ['var(--mood-chill)', '#66BAFA', 1], ['var(--mood-confident)', '#5B39E3', 2]];
+const wp = i => { const x0 = 540 + i * 60, x1 = 540 + i * 90, bx = 540 + i * 210; return { x0, x1, bx, d: `M ${x0} 1070 C ${x0} 1200, ${bx} 1180, ${bx} 1250 S ${x1} 1320, ${x1} 1400` }; };
+const mid = i => { const { bx } = wp(i); return [bx, 1250]; };
+(() => { let h = ''; WIRES.forEach(([, c, i]) => { const { d } = wp(i);
+  h += `<path d="${d}" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="30" stroke-linecap="round" transform="translate(0,8)"/>`;
+  h += i === 0 ? `<path id="redA" d="${d}" fill="none" stroke="${c}" stroke-width="24" stroke-linecap="round"/><path id="redB" d="${d}" fill="none" stroke="${c}" stroke-width="24" stroke-linecap="round"/>`
+               : `<path d="${d}" fill="none" stroke="${c}" stroke-width="24" stroke-linecap="round"/>`;
+  h += `<path d="${d}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="6" stroke-linecap="round" transform="translate(-5,-4)"/>`; });
+  $('wires').innerHTML = h; })();
+const redLen = $('redA').getTotalLength();
+// the crew sits on its wires
+const CREWF = ['sweet-3', 'playful-3', 'sassy-2', 'chill-4', 'confident-2'];
+const CR = CREWF.map((f, k) => { const im = document.createElement('img'); im.className = 'm'; im.src = M(f); const w = k === 2 ? 210 : 150; im.style.width = w + 'px'; im._w = w; im._i = k - 2; $('crew').appendChild(im); return im; });
+$('crew').appendChild(CR[2]);
+const SPK = [...Array(10)].map(() => { const d = document.createElement('div'); d.className = 'abs emoji'; d.textContent = '✨'; d.style.fontSize = 40 + rnd() * 30 + 'px'; d._a = rnd() * Math.PI * 2; d._v = 150 + rnd() * 250; $('sparks').appendChild(d); return d; });
+const HRT = [...Array(26)].map(() => { const d = document.createElement('div'); d.className = 'abs emoji'; d.textContent = ['❤️', '💖', '💜', '🩷', '✨'][Math.floor(rnd() * 5)];
+  d.style.fontSize = 50 + rnd() * 60 + 'px'; d._a = rnd() * Math.PI * 2; d._v = 400 + rnd() * 700; d._r = (rnd() - .5) * 90; $('hearts').appendChild(d); return d; });
+
+// wrong answers
+const WRONG = [['ok', 5.0], ['k.', 6.2], ['what did I do??', 7.4]];
+const TYP = []; WRONG.forEach(([w, tEnd]) => { const n = [...w].length, dt = Math.min(.08, .5 / n); [...w].forEach((c, i) => { const t = tEnd - .55 + i * dt; TYP.push([t, [...w].slice(0, i + 1).join('')]); ev(t, 'key'); }); TYP.push([tEnd, '']); ev(tEnd, 'buzzer'); });
+const typedAt = t => { let s = ''; for (const [a, b] of TYP) if (a <= t) s = b; return t > 8.6 ? '' : s; };
+
+// countdown (movie time): real seconds, jumps on wrong answers, stretched near the end, frozen at 00:01
+function secsAt(t) {
+  if (t < 1.0) return 30;
+  let s = 30 - (t - 1.0);
+  if (t >= 5.0) s -= 6; if (t >= 6.2) s -= 7; if (t >= 7.4) s -= 5;
+  if (t >= 8.6) s = Math.max(1, lerp(6.4, 1, seg(t, 8.6, 16.0)));
+  return t >= 16.0 ? 1 : Math.max(1, s);
+}
+let last = 30; for (let f = 30; f < 16 * 30; f++) { const t = f / 30, s = Math.ceil(secsAt(t)); if (s !== last && t > 1) { ev(t, 'beep', .7); last = s; } }
+for (let t = 9.0; t < 16.0; t += lerp(.5, .18, seg(t, 9, 16))) ev(t, 'beep', .45);
+
+// cues
+ev(.2, 'braam'); ev(1.0, 'siren', .5); ev(1.0, 'ding', .6);
+ev(13.0, 'whooshS', .6); [0, 1, 3, 4, 2].forEach((k, i) => ev(13.05 + i * .1, 'pop', .7));
+ev(15.2, 'whooshS', .5); ev(15.4, 'swell'); ev(16.0, 'snip'); ev(16.02, 'sparkle', .7);
+ev(16.9, 'whoosh'); ev(17.8, 'ding'); ev(18.25, 'boom', .7); ev(18.25, 'confetti', .8);
+ev(19.2, 'whooshS', .6);
+const SEL = [[21.3, 0], [21.75, 1], [22.2, 2]];
+const MOODS = [['Sweet', 'sweet-3', 'var(--mood-sweet)', 'of course. everything okay? 🥹'], ['Playful', 'playful-3', 'var(--mood-playful)', 'uh oh. am I in trouble? 😜'],
+  ['Sassy', 'sassy-1', 'var(--mood-sassy)', 'talk over dinner? you\'re buying 😏'], ['Chill', 'chill-4', 'var(--mood-chill)', 'sure. call me when you\'re free 😌'], ['Confident', 'confident-2', 'var(--mood-confident)', 'sure. 8pm, my place.']];
+const STREAM = ['talk', ' over', ' dinner?', " you're", ' buying', ' 😏'], ST0 = 22.85, STD = .12;
+ev(20.6, 'thock'); [0, 1, 3, 4, 2].forEach((m, k) => ev(20.75 + k * .08, 'pop', .6)); SEL.forEach(([t], i) => ev(t, 'mood' + i));
+STREAM.forEach((w, i) => ev(ST0 + i * STD, 'tick', .6)); ev(23.95, 'thock'); ev(24.0, 'whoosh'); ev(25.3, 'ding');
+ev(26.4, 'whoosh', .7); ev(26.6, 'boom'); [0, 1, 2, 3].forEach(i => ev(26.7 + i * .12, 'pop', .8)); ev(27.2, 'pop'); ev(27.45, 'sparkle'); ev(29.6, 'thock', .7);
+window.EVENTS = EVENTS.sort((a, b) => a.t - b.t);
+
+// app keyboard + arc
+(() => { const top = 1290, kw = 92, gap = 12, kh = 100, rows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']; let h = '';
+  rows.forEach((r, i) => { const off = i === 0 ? 22 : i === 1 ? 22 + (kw + gap) / 2 : 22 + (kw + gap) * 1.5;
+    [...r].forEach((c, j) => { h += `<div class="key" style="left:${off + j * (kw + gap)}px;top:${top + i * (kh + 16)}px;width:${kw}px;height:${kh}px">${c}</div>`; }); });
+  const yb = top + 3 * (kh + 16);
+  h += `<div class="key alt" style="left:22px;top:${yb}px;width:150px;height:${kh}px">123</div>`;
+  h += `<div class="key" id="k_space" style="left:190px;top:${yb}px;width:700px;height:${kh}px;font-size:36px;color:var(--ink-muted)"><span id="spaceLbl">space</span></div>`;
+  h += `<div class="key alt" style="left:908px;top:${yb}px;width:150px;height:${kh}px">return</div>`;
+  $('kb').insertAdjacentHTML('afterend', `<div class="abs" style="inset:0;pointer-events:none">${h}</div>`); })();
+const ring = document.createElement('div'); css(ring, { position: 'absolute', width: '200px', height: '200px', borderRadius: '50%', background: 'rgba(255,255,255,.18)' }); $('arc').appendChild(ring);
+const ARC = MOODS.map(([n, f], i) => { const im = document.createElement('img'); im.className = 'm'; im.src = M(f); im.style.width = '150px';
+  im._x = 540 + (i - 2) * 190; im._y = 1120 - [0, 30, 60, 30, 0][i]; $('arc').appendChild(im); return im; });
+$('arc').appendChild(ARC[2]);
+// end squad + trail
+const SQ = [['sweet-3', 150, 200], ['playful-3', 345, 215], ['chill-4', 735, 215], ['confident-2', 930, 200], ['sassy-2', 540, 300]];
+const SQI = SQ.map(([f, x, w]) => { const im = document.createElement('img'); im.className = 'm'; im.src = M(f); im.style.width = w + 'px'; $('squad').appendChild(im); return im; });
+const TP = 'M -60 1050 C 200 900, 380 1130, 560 1000 S 900 820, 1140 960', TL = 1500;
+$('trail').innerHTML = `<defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#FFD983"/><stop offset=".5" stop-color="#FFB7E6"/><stop offset="1" stop-color="#FFE7A8"/></linearGradient><filter id="b1"><feGaussianBlur stdDeviation="16"/></filter></defs>
+  <path id="tr1" d="${TP}" fill="none" stroke="url(#tg)" stroke-width="40" opacity=".35" filter="url(#b1)" stroke-dasharray="${TL}"/><path id="tr2" d="${TP}" fill="none" stroke="#FFF8E6" stroke-width="6" stroke-linecap="round" stroke-dasharray="${TL}"/>`;
+window.READY = true;
+
+function pop(el, t, a, b, extra = '') { const k = seg(t, a, a + .3), o = 1 - seg(t, b, b + .2); show(el, Math.min(1, k * 2) * o, `scale(${lerp(.8, 1, eBack(k))}) ${extra}`); }
+
+function render(t) {
+  const defused = t >= 16.0;
+  // camera: punch-ins on beeps, shakes on buzzers, slow push in, freeze at the snip
+  let cx = 0, cy = 0, sc = 1 + .012 * Math.sin(t * .6), filt = '';
+  for (const [, tb] of WRONG) if (t >= tb && t < tb + .35) { const a = 22 * (1 - (t - tb) / .35); cx = Math.sin(t * 130) * a; }
+  if (t > 9.2 && t < 16) { cx += Math.sin(t * 60) * 3 * seg(t, 9.2, 15); }
+  if (t > .2 && t < .7) { const a = 14 * (1 - seg(t, .2, .7)); cy = Math.sin(t * 90) * a; }
+  if (t > 26.6 && t < 26.95) cy = Math.sin(t * 100) * 12 * (1 - seg(t, 26.6, 26.95));
+  if (t >= 16.0 && t < 16.8) filt = 'saturate(.2) contrast(1.2)';
+  css($('cam'), { transform: `translate(${cx}px,${cy}px) scale(${sc})`, filter: filt });
+
+  // room & alarm beams → calm brand sky after defuse
+  show($('room'), 1);
+  const alarm = t < 16 ? seg(t, .9, 1.4) : 1 - seg(t, 16.8, 17.6);
+  ['beam1', 'beam2'].forEach((id, i) => show($(id), alarm * (t < 1 ? 0 : 1), `rotate(${t * 140 + i * 180}deg)`));
+  show($('calm'), seg(t, 17.0, 18.0)); show($('stars'), seg(t, 17.0, 18.0));
+
+  // device: intro, zoom to the wires, out to the app
+  const lightsOn = seg(t, .2, .9) * (Math.random ? 1 : 1);
+  const flick = t < 1.0 ? (Math.floor(t * 14) % 3 === 0 ? .3 : 1) : 1;
+  const zoom = t < 8.6 ? lerp(.95, 1.0, seg(t, 0, 8.6)) : t < 16 ? lerp(1.0, 1.38, eIO(seg(t, 8.6, 10.0))) : lerp(1.38, 1.0, eIO(seg(t, 16.6, 17.6)));
+  const dOut = eIn(seg(t, 19.0, 19.5));
+  show($('device'), t < 19.5 ? lightsOn * flick * (1 - dOut) : 0, `scale(${zoom * (1 - dOut * .6)}) translateY(${t > 8.6 && t < 17.6 ? -lerp(0, 160, eIO(seg(t, 8.6, 10))) * (1 - eIO(seg(t, 16.6, 17.6))) : 0}px)`);
+  // timer
+  const sec = secsAt(t); const whole = Math.floor(sec), cc = Math.floor((sec - whole) * 100);
+  $('lcd').textContent = defused ? (t < 16.9 ? '00:01' : '♥ ♥ ♥') : `00:${String(whole).padStart(2, '0')}.${String(t < 1 ? 0 : cc).padStart(2, '0')}`;
+  css($('lcd'), { color: t >= 16.9 ? '#FF7AB0' : '#FF2D3D', opacity: !defused && sec < 6 && Math.floor(t * 6) % 2 ? .55 : 1, fontSize: t >= 16.9 ? '96px' : '92px' });
+  // phone screen: typed wrong answers, red flash
+  $('ptext').textContent = typedAt(t);
+  $('pcaret').style.opacity = Math.floor(t * 2.4) % 2 === 0 ? 1 : 0;
+  let rf = 0; for (const [, tb] of WRONG) if (t >= tb && t < tb + .45) rf = 1 - (t - tb) / .45; $('redflash').style.opacity = rf;
+  show($('sent'), t >= 16.9 ? 1 : 0, `translateY(${(1 - eOut(seg(t, 16.9, 17.2))) * 300}px) scale(${lerp(.6, 1, eBack(seg(t, 16.9, 17.2)))})`);
+  show($('deal'), t >= 17.8 ? 1 : 0, `scale(${eBack(seg(t, 17.8, 18.05))})`);
+  // big red X on wrong answers
+  let xk = -1; for (const [, tb] of WRONG) if (t >= tb && t < tb + .5) xk = (t - tb) / .5;
+  show($('xmark'), xk >= 0 ? 1 - seg(xk, .6, 1) : 0, `translate(-50%,-50%) scale(${xk >= 0 ? lerp(2, 1, eBack(seg(xk, 0, .35))) : 1}) rotate(-8deg)`);
+  // red wire cut
+  const cut = seg(t, 16.0, 16.4);
+  if (defused) { $('redA').style.strokeDasharray = `${redLen * .84} ${redLen}`; $('redB').style.strokeDasharray = `0 ${redLen * .9} ${redLen}`; $('redB').style.strokeDashoffset = 0;
+    $('redA').setAttribute('transform', `translate(${-cut * 26},${-cut * 6})`); $('redB').setAttribute('transform', `translate(${cut * 26},${cut * 10})`); }
+  else { $('redA').style.strokeDasharray = 'none'; $('redB').style.strokeDasharray = '0 99999'; $('redA').removeAttribute('transform'); $('redB').removeAttribute('transform'); }
+  // the crew hops onto its wires
+  CR.forEach((im, k) => { const i = im._i, [x, y] = mid(i); const a = 13.05 + [0, 1, 4, 2, 3][k] * .1; const kk = seg(t, a, a + .5);
+    const yy = y - im._w * .62 + (1 - spring(kk)) * -500 + Math.sin(t * 4 + k) * 6;
+    show(im, t >= a && t < 19.2 ? 1 : 0, `rotate(${Math.sin(t * 3 + k) * 6}deg) scale(${k === 2 && t > 13.3 && t < 15.5 ? 1 + .06 * Math.sin(t * 12) : 1})`);
+    css(im, { left: x - im._w / 2 + 'px', top: yy + 'px' }); });
+  // scissors
+  const rx = 540, ry = 1368; const sk = eOut(seg(t, 15.2, 15.95));
+  show($('scissors'), t >= 15.2 && t < 17.0 ? 1 - seg(t, 16.6, 17.0) : 0, `rotate(${t < 16 ? -30 : -10}deg) scale(${t >= 16 && t < 16.12 ? .85 : 1})`);
+  css($('scissors'), { left: lerp(1100, rx + 10, sk) + 'px', top: lerp(1700, ry - 60, sk) + 'px' });
+  SPK.forEach(d => { const k = t - 16.0; show(d, k > 0 && k < .9 ? 1 - k / .9 : 0); css(d, { left: rx - 20 + Math.cos(d._a) * d._v * k + 'px', top: ry - 20 + Math.sin(d._a) * d._v * k + 'px' }); });
+  HRT.forEach(d => { const k = t - 18.25; show(d, k > 0 && k < 1.6 ? 1 - seg(k, 1.1, 1.6) : 0, `rotate(${d._r * k}deg)`);
+    css(d, { left: 540 + Math.cos(d._a) * d._v * k + 'px', top: 1000 + Math.sin(d._a) * d._v * k + 500 * k * k + 'px' }); });
+  show($('flash'), t > 16.0 && t < 16.25 ? 1 - seg(t, 16.0, 16.25) : 0);
+  const stk = seg(t, 18.25, 18.5);
+  show($('stamp'), t >= 18.25 && t < 19.3 ? 1 - seg(t, 19.0, 19.3) : 0, `translateX(-50%) scale(${lerp(2.4, 1, eBack(stk))}) rotate(-8deg)`);
+
+  // trailer captions
+  const cap = $('cap'); let c = '', ca = 0;
+  if (t >= .6 && t < 1.7) { c = '2:13 AM.'; ca = .6; } else if (t >= 1.7 && t < 2.7) { c = 'ONE TEXT.'; ca = 1.7; } else if (t >= 2.7 && t < 4.4) { c = '30 SECONDS.'; ca = 2.7; }
+  else if (t >= 4.5 && t < 6.0) { c = 'ONE WRONG WORD…'; ca = 4.5; } else if (t >= 6.0 && t < 8.6) { c = '…AND IT\'S <span style="color:#FF2D3D">OVER.</span>'; ca = 6.0; }
+  else if (t >= 9.2 && t < 13.0) { c = 'WHICH WIRE?!'; ca = 9.2; } else if (t >= 13.3 && t < 15.9) { c = '<span class="hl">Cut the red one.</span>'; ca = 13.3; }
+  cap.innerHTML = c; css(cap, { fontSize: c.length > 30 ? '84px' : '100px' }); show(cap, c ? 1 : 0, `scale(${lerp(1.4, 1, eOut(seg(t, ca, ca + .2)))})`);
+
+  // ---- the real app ----
+  const grow = eIO(seg(t, 19.3, 19.8)), pOut = eIn(seg(t, 26.2, 26.6));
+  show($('phone'), t >= 19.3 && t < 26.6 ? seg(t, 19.3, 19.5) : 0, `scale(${lerp(.4, 1, grow) * (1 - pOut * .9)}) rotate(${pOut * 20}deg)`);
+  css($('phone'), { borderRadius: (1 - grow) * 130 + 'px' });
+  let sel = -1; for (const [a, i] of SEL) if (t >= a) sel = i;
+  const arcIn = t >= 20.7 && t < 23.0, back = seg(t, 22.7, 23.0);
+  ARC.forEach((im, i) => { const o = [0, 1, 4, 2, 3][i]; const k = eBack(seg(t, 20.75 + o * .08, 21.1 + o * .08)); const isS = sel === i, sz = (isS ? 1.4 : 1) * (1 - back);
+    show(im, arcIn ? Math.min(1, k * 2) : 0, `scale(${sz * k})`); css(im, { left: im._x - 75 + 'px', top: lerp(1700, im._y, k) - (isS ? 26 : 0) - 75 + 'px' }); });
+  if (sel >= 0 && arcIn) { const im = ARC[sel], col = MOODS[sel][2]; css(ring, { left: im._x - 100 + 'px', top: im._y - 126 + 'px', boxShadow: `0 0 0 8px #fff,0 0 0 14px ${col},0 0 70px ${col}` }); show(ring, 1 - back); } else show(ring, 0);
+  if (sel >= 0 && t < 22.85) { const [n, , col, txt] = MOODS[sel]; $('prevBar').style.background = col; $('prevName').textContent = n.toUpperCase(); $('prevText').innerHTML = emo(txt);
+    const since = t - SEL.filter(([a]) => t >= a).slice(-1)[0][0]; const k = eBack(seg(since, 0, .22)); show($('prev'), 1 - seg(t, 22.65, 22.85), `translateY(${(1 - k) * 30}px) scale(${lerp(.94, 1, k)})`); } else show($('prev'), 0);
+  $('spaceLbl').innerHTML = arcIn && sel >= 0 ? `← ${MOODS[sel][0]} →` : 'space';
+  css($('k_space'), { boxShadow: arcIn ? `inset 0 3px 8px rgba(91,57,227,.3),0 0 0 5px ${sel >= 0 ? MOODS[sel][2] : 'var(--violet)'}` : '', color: arcIn ? 'var(--violet-deep)' : 'var(--ink-muted)', fontSize: arcIn ? '44px' : '36px' });
+  const th = $('thumb'); let tx = 540, ty = 1960, tOp = 0;
+  if (t > 20.35 && t < 23.1) { let px = 540; for (const [a, i] of SEL) if (t >= a) px = 540 + (i - 2) * 150; tx = px; ty = lerp(1950, 1700, eOut(seg(t, 20.35, 20.6))) + seg(t, 22.8, 23.1) * 250; tOp = 1 - seg(t, 22.8, 23.1); }
+  if (t > 23.5 && t < 24.5) { const k = eOut(seg(t, 23.5, 23.85)); tx = lerp(1100, 950, k); ty = lerp(1500, 1150, k) + (t > 23.93 && t < 24.03 ? 14 : 0); tOp = 1 - seg(t, 24.2, 24.5); }
+  show(th, tOp); css(th, { left: tx - 85 + 'px', top: ty - 10 + 'px' });
+  $('field2Text').innerHTML = emo(t >= ST0 && t < 24.0 ? STREAM.filter((w, i) => t >= ST0 + i * STD).join('') : ''); show($('field2'), arcIn && t < 22.85 ? 0 : 1);
+  css($('send'), { transform: `scale(${t > 23.55 && t < 23.95 ? 1 + .12 * Math.sin((t - 23.55) * 20) : 1})` });
+  const fly = seg(t, 24.0, 24.35);
+  show($('outB'), t >= 24.0 ? 1 : 0, `translateY(${(1 - eOut(fly)) * 560}px) scale(${lerp(.6, 1, eBack(fly))})`);
+  show($('deliv'), seg(t, 24.45, 24.6));
+  show($('dots'), t >= 24.65 && t < 25.3 ? 1 : 0, `scale(${eBack(seg(t, 24.65, 24.85))})`);
+  [...$('dots').children].forEach((d, i) => d.style.opacity = .3 + .7 * (.5 + .5 * Math.sin(t * 10 - i)));
+  show($('in2'), t >= 25.3 ? 1 : 0, `scale(${eBack(seg(t, 25.3, 25.55))}) rotate(-2deg)`);
+  const capE = $('capE'); let ce = '', cea = 0;
+  if (t >= 20.4 && t < 21.3) { ce = 'Hold space.'; cea = 20.4; } else if (t >= 21.3 && t < 22.8) { ce = 'Slide to a <span class="hl">mood.</span>'; cea = 21.3; }
+  else if (t >= 23.5 && t < 25.2) { ce = '<span class="gold">Send.</span>'; cea = 23.5; }
+  capE.innerHTML = ce; css(capE, { top: (t < 23 ? 560 : 940) + 'px' }); show(capE, ce ? 1 : 0, `scale(${lerp(.7, 1, eBack(seg(t, cea, cea + .25)))})`);
+
+  // ---- end card ----
+  const hOn = t >= 26.6;
+  show($('clouds'), hOn ? 1 : 0, `translateY(${(1 - eOut(seg(t, 26.6, 27.4))) * 200}px)`);
+  const tk = eIO(seg(t, 26.8, 28.1)); ['tr1', 'tr2'].forEach(id => $(id).style.strokeDashoffset = TL * (1 - tk)); show($('trail'), hOn ? 1 : 0);
+  if (hOn) { show($('calm'), 1); show($('stars'), 1); }
+  show($('wm'), hOn ? Math.min(1, seg(t, 27.45, 27.65) * 1.5) : 0, `scale(${eBack(seg(t, 27.45, 27.85))}) translateY(${Math.sin(t * 2) * 6}px)`);
+  SQI.forEach((im, i) => { const [f, x, w] = SQ[i]; const a = 26.7 + (i === 4 ? .5 : i * .12); const k = seg(t, a, a + .45);
+    show(im, hOn && k > 0 ? 1 : 0, `rotate(${Math.sin(t * 2 + i) * 4}deg)`); css(im, { left: x - w / 2 + 'px', top: (i === 4 ? 730 : 790) - (1 - spring(k)) * 900 + Math.sin(t * 2.4 + i) * 10 + 'px' }); });
+  pop($('capG'), t, 28.2, 99);
+  show($('cta'), t >= 29.6 ? 1 : 0, `translateX(-50%) scale(${eBack(seg(t, 29.6, 29.9)) * (1 + .03 * Math.sin(t * 6))})`);
+  show($('cta2'), seg(t, 29.9, 30.2));
+}
+window.render = render; render(0);
+</script>
+</body>
+</html>
