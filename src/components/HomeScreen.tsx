@@ -1,9 +1,9 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { AppState, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getAnswers, resetOnboarding, useAnswers } from '@/components/onboarding/answers';
@@ -21,7 +21,9 @@ import { TabSlide } from '@/components/TabTransition';
 import { AuthSheet } from '@/components/auth/AuthSheet';
 import { setActiveCustomMood, useActiveCustomMood } from '@/lib/activeMood';
 import { takeSaveOffer, useAccount } from '@/lib/auth';
-import { openMoodCreator } from '@/lib/purchases';
+import { openMoodCreator, usePlan } from '@/lib/purchases';
+import { useChatMemory } from '@/lib/chatMemory';
+import { loadChats } from '@/lib/chatMemoryStore';
 import { useCustomMoods, type CustomMood } from '@/lib/customMoods';
 import { getFace } from '@/lib/moodFaces';
 import { setTourDone, useTourDone } from '@/lib/tour';
@@ -67,6 +69,8 @@ export function HomeScreen({ tips }: { tips?: boolean } = {}) {
             <Header />
             {/* The Flittry logo and slogan, where the old title used to be. */}
             <BrandHeader size="hero" width={ob.s(190)} style={{ marginTop: ob.space.lg }} />
+            {/* Plus: Chat Memory at a glance (how many chats it remembers, or a way to turn it on). */}
+            <ChatMemoryStatus />
             {/* Flittry's chat bubble, drawn in the background image. */}
             <Pressable style={{ flex: 1 }} onPress={Keyboard.dismiss} accessible={false} />
             <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(34), lineHeight: ob.s(isArabicLaunch ? 54 : 40), textAlign: 'center', ...heading }}>{tr.home.title}</Text>
@@ -84,6 +88,43 @@ export function HomeScreen({ tips }: { tips?: boolean } = {}) {
       </TabSlide>
     </View>
     </HomeTour>
+  );
+}
+
+/**
+ * Chat Memory on Home, for Plus users only: "🧠 Remembering 2 conversations" while it's on, "🧠 Turn
+ * on Chat Memory" while it's off. Read again when Home shows and when the app comes back (the
+ * keyboard adds chats meanwhile). A tap opens Settings, where its switch and Forget are.
+ */
+function ChatMemoryStatus() {
+  const t = useTheme();
+  const ob = useOB();
+  const tr = useT();
+  const { plus, known } = usePlan();
+  const memory = useChatMemory();
+  const on = memory.on && plus;
+  const [count, setCount] = useState(0);
+  // `clearedAt` in the deps: forgetting runs it again.
+  const recount = useCallback(() => setCount(on && memory.clearedAt >= 0 ? loadChats().length : 0), [on, memory.clearedAt]);
+  useFocusEffect(recount);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && recount());
+    return () => sub.remove();
+  }, [recount]);
+  if (!known || !plus) return null;
+  const label = on ? tr.settings.chatMemoryCount(count) : tr.home.chatMemoryOff;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}. ${tr.home.chatMemoryA11y}`}
+      onPress={() => router.push('/settings' as Href)}
+      style={({ pressed }) => ({ alignSelf: 'center', marginTop: ob.space.sm, opacity: pressed ? 0.7 : 1 })}>
+      <Glass style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(6), paddingVertical: ob.s(6), paddingHorizontal: ob.s(12), borderRadius: 999 }}>
+        <SymbolView name="brain.head.profile" size={ob.s(14)} weight="semibold" tintColor={t.accent} />
+        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(13), color: t.ink }}>{label}</Text>
+        <SymbolView name={isRTL ? 'chevron.left' : 'chevron.right'} size={ob.s(10)} weight="bold" tintColor={t.inkSoft} />
+      </Glass>
+    </Pressable>
   );
 }
 

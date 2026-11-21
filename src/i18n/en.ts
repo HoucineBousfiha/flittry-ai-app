@@ -650,7 +650,7 @@ export const en = {
   chatMemoryOnboarding: {
     title: 'Flittry **remembers** the chat',
     subtitle: 'So every reply fits the conversation.',
-    about: 'Flittry remembers the messages you paste and the replies you pick, so your next replies fit the conversation.',
+    about: 'Paste each new message they send. Flittry follows the chat, so your replies always fit.',
     private: 'Stays on your iPhone',
     turnOn: 'Turn on Chat Memory',
     notNow: 'Not now',
@@ -736,6 +736,7 @@ export const en = {
       replies: 'Unlimited AI replies',
       tools: 'Rewrite, shorten and expand',
       create: 'Create your own moods',
+      chatMemory: 'Chat Memory: replies that follow the chat',
     },
   },
 
@@ -1152,6 +1153,8 @@ export const en = {
   },
 
   home: {
+    chatMemoryOff: 'Turn on Chat Memory',
+    chatMemoryA11y: 'Chat Memory. Opens Settings.',
     title: 'Got a text?',
     subtitle: 'Paste it, pick a mood. Flittry finds the words.',
     inputPlaceholder: 'Paste the message you got…',
@@ -1217,6 +1220,7 @@ export const en = {
     getPlus: 'Get Flittry Plus',
     remembered: 'Remembered',
     rememberedFirst: 'Flittry remembered this chat',
+    rememberedTip: 'Keep pasting each new message: Flittry follows the chat.',
     rememberedA11y: 'Flittry remembered this chat. Double tap to forget it.',
     forgetChatTitle: 'Forget this chat?',
     forgetChatBody: 'Flittry will treat the next message as a new conversation.',

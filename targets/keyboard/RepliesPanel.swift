@@ -28,6 +28,12 @@ final class RepliesPanel: UIView {
     private let forgetPill = SoftButton(cornerRadius: 15)
     private var remembered = false
     private var forgetTimer: Timer?
+    /// A one-line tip under the replies (Chat Memory's nudge), with one button.
+    private let tip = UIView()
+    private let tipLabel = UILabel()
+    private let tipButton = SoftButton(cornerRadius: 13)
+    private var tipAction: (() -> Void)?
+    private var tipIsPlus = false
     private let reasons = ReportReasonsView()
     /// Sassy's spice levels, next to the flag (only while Sassy writes, for adults).
     private let spice = SpiceControl()
@@ -86,6 +92,22 @@ final class RepliesPanel: UIView {
         spice.isHidden = true
         spice.onPick = { [weak self] level in self?.onSpice?(level) }
         [mascot, title, spice, memory, flag, close, forgetPill].forEach { addSubview($0) }
+        tip.isHidden = true
+        tip.layer.cornerRadius = 14
+        tip.layer.cornerCurve = .continuous
+        tipLabel.font = .flittry(13, .semibold)
+        tipLabel.numberOfLines = 2
+        tipLabel.adjustsFontSizeToFitWidth = true
+        tipLabel.minimumScaleFactor = 0.8
+        tipButton.titleLabel?.font = .flittry(13, .bold)
+        tipButton.addAction(UIAction { [weak self] _ in
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            let action = self?.tipAction
+            self?.hideTip()
+            action?()
+        }, for: .touchUpInside)
+        tip.addSubview(tipLabel)
+        tip.addSubview(tipButton)
         cards = (0..<3).map { _ in ReplyCard() }
         for card in cards {
             card.onTap = { [weak self, weak card] in
@@ -101,6 +123,7 @@ final class RepliesPanel: UIView {
         reasons.isHidden = true
         reasons.onPick = { [weak self] reason in self?.send(reason) }
         addSubview(reasons)
+        addSubview(tip)
         note.font = .flittry(16, .semibold)
         note.numberOfLines = 3
         note.textAlignment = .center
@@ -137,6 +160,7 @@ final class RepliesPanel: UIView {
         flag.isHidden = true
         memory.isHidden = true
         hideForget()
+        hideTip()
         spice.isHidden = true
         reasons.reset()
         reasons.isHidden = false
@@ -175,6 +199,29 @@ final class RepliesPanel: UIView {
         remembered = on
         memory.isHidden = !(on && revealed && reporting == nil)
         if !on { hideForget() }
+        setNeedsLayout()
+    }
+
+    /// A tip under the replies (Chat Memory's nudge): one line and a button. `plus`: the button is
+    /// "Get Flittry Plus"'s purple and gold. Hidden when the replies change.
+    func showTip(_ text: String, button: String, plus: Bool, action: @escaping () -> Void) {
+        tipLabel.text = text
+        tipIsPlus = plus
+        tipButton.showPlus(plus, theme: theme, normal: .primary(theme), symbol: nil, font: .flittry(13, .bold))
+        tipButton.setTitle(plus ? " " + button : button, for: .normal)
+        tipAction = action
+        tip.alpha = 0
+        tip.isHidden = false
+        setNeedsLayout()
+        layoutIfNeeded()
+        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.25) { self.tip.alpha = 1 }
+        UIAccessibility.post(notification: .announcement, argument: text)
+    }
+
+    func hideTip() {
+        guard !tip.isHidden else { return }
+        tip.isHidden = true
+        tipAction = nil
         setNeedsLayout()
     }
 
@@ -217,6 +264,10 @@ final class RepliesPanel: UIView {
         forgetPill.style = .primary(theme)
         forgetPill.setTitleColor(theme.onPrimary, for: .normal)
         cards.forEach { $0.apply(theme: theme) }
+        tip.backgroundColor = theme.accent.withAlphaComponent(0.14)
+        tipLabel.textColor = theme.ink
+        tipButton.showPlus(tipIsPlus, theme: theme, normal: .primary(theme), symbol: nil, font: .flittry(13, .bold))
+        if !tipIsPlus { tipButton.setTitleColor(theme.onPrimary, for: .normal) }
         reasons.apply(theme: theme)
         spice.apply(theme: theme)
         note.textColor = theme.ink
@@ -237,6 +288,7 @@ final class RepliesPanel: UIView {
         remembered = false
         memory.isHidden = true
         hideForget()
+        hideTip()
         hideNote()
         cards.forEach { $0.isHidden = false }
         reasons.isRTL = rtl
@@ -395,7 +447,22 @@ final class RepliesPanel: UIView {
         noteButton.frame = CGRect(x: (bounds.width - buttonW) / 2, y: bounds.height - buttonH - 14, width: buttonW, height: buttonH)
         note.frame = CGRect(x: side + 12, y: header + 4, width: width - 24, height: noteButton.frame.minY - header - 12)
         let gap: CGFloat = 7
-        let cardH = (bounds.height - header - 6 - gap * 2) / 3
+        // The tip takes a row under the cards while it shows.
+        let tipH: CGFloat = tip.isHidden ? 0 : 40
+        if !tip.isHidden {
+            tip.frame = CGRect(x: side, y: bounds.height - tipH - 2, width: width, height: tipH)
+            let buttonWidth = min(width * 0.4, max(72, (tipButton.titleLabel?.intrinsicContentSize.width ?? 60) + 28))
+            var buttonFrame = CGRect(x: tip.bounds.width - buttonWidth - 5, y: 5, width: buttonWidth, height: tipH - 10)
+            var labelFrame = CGRect(x: 12, y: 0, width: buttonFrame.minX - 20, height: tipH)
+            if isRTL {
+                buttonFrame.origin.x = tip.bounds.width - buttonFrame.maxX
+                labelFrame.origin.x = tip.bounds.width - labelFrame.maxX
+            }
+            tipButton.frame = buttonFrame
+            tipLabel.frame = labelFrame
+            tipLabel.textAlignment = isRTL ? .right : .left
+        }
+        let cardH = (bounds.height - header - 6 - gap * 2 - (tipH > 0 ? tipH + gap : 0)) / 3
         for (i, card) in cards.enumerated() {
             card.frame = CGRect(x: side, y: header + 4 + CGFloat(i) * (cardH + gap), width: width, height: cardH)
         }

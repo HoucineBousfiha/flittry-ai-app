@@ -686,11 +686,7 @@ function ResultBody({
   if (tool === 'replies') {
     return (
       <View style={{ gap: ob.s(8) }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: ob.s(8) }}>
-          <Label text={s.tapToCopy} />
-          {/* Chat Memory: these replies followed a remembered conversation. Tap or hold to forget it. */}
-          {result.remembered && onForgetChat && <RememberedBadge onForget={onForgetChat} />}
-        </View>
+        <RepliesHeader remembered={!!result.remembered && !!onForgetChat} onForget={onForgetChat} />
         {result.items.map((reply, i) => (
           <Animated.View key={`${reply}-${i}`} entering={FadeInDown.delay(i * 80).duration(240)}>
             <CopyCard text={reply} meaning={result.meanings?.[i]} onCopied={onCopied} />
@@ -890,44 +886,57 @@ function ChatMemoryRow() {
 const REMEMBERED_SHOWN_KEY = 'flittry.chatRememberedShown';
 
 /**
- * 🧠 "Remembered": the replies followed earlier messages of this conversation. The very first time
- * it says so in full ("Flittry remembered this chat") and glows; after that, one word. Tap or hold:
- * forget this chat.
+ * "Tap one to copy it", and Chat Memory's 🧠 sign when the replies followed a remembered
+ * conversation (tap or hold it to forget that chat). The very first time, the sign says it in full
+ * ("Flittry remembered this chat") and glows, and a gray line teaches the habit that makes it work:
+ * keep pasting each new message. After that, one word.
  */
-function RememberedBadge({ onForget }: { onForget: () => void }) {
+function RepliesHeader({ remembered, onForget }: { remembered: boolean; onForget?: () => void }) {
   const t = useTheme();
   const ob = useOB();
   const tr = useT();
   const s = tr.write;
   const [first] = useState(() => !Settings.get(REMEMBERED_SHOWN_KEY));
   useEffect(() => {
-    if (first) Settings.set({ [REMEMBERED_SHOWN_KEY]: 1 });
-  }, [first]);
+    if (first && remembered) Settings.set({ [REMEMBERED_SHOWN_KEY]: 1 });
+  }, [first, remembered]);
   return (
-    <Animated.View entering={FadeIn.duration(240)}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={s.rememberedA11y}
-        hitSlop={8}
-        onPress={onForget}
-        onLongPress={onForget}
-        style={({ pressed }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: ob.s(5),
-          paddingVertical: ob.s(4),
-          paddingHorizontal: ob.s(10),
-          borderRadius: 999,
-          backgroundColor: `${t.accent}1A`,
-          borderWidth: 1,
-          borderColor: `${t.accent}${first ? '80' : '33'}`,
-          boxShadow: first ? `0 0 14px ${t.accent}55` : undefined,
-          opacity: pressed ? 0.6 : 1,
-        })}>
-        <SymbolView name="brain.head.profile" size={ob.s(13)} tintColor={t.accent} weight="semibold" />
-        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(12), color: t.accent }}>{first ? s.rememberedFirst : s.remembered}</Text>
-      </Pressable>
-    </Animated.View>
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: ob.s(8) }}>
+        <Label text={s.tapToCopy} />
+        {remembered && onForget && (
+          <Animated.View entering={FadeIn.duration(240)}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={s.rememberedA11y}
+              hitSlop={8}
+              onPress={onForget}
+              onLongPress={onForget}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: ob.s(5),
+                paddingVertical: ob.s(4),
+                paddingHorizontal: ob.s(10),
+                borderRadius: 999,
+                backgroundColor: `${t.accent}1A`,
+                borderWidth: 1,
+                borderColor: `${t.accent}${first ? '80' : '33'}`,
+                boxShadow: first ? `0 0 14px ${t.accent}55` : undefined,
+                opacity: pressed ? 0.6 : 1,
+              })}>
+              <SymbolView name="brain.head.profile" size={ob.s(13)} tintColor={t.accent} weight="semibold" />
+              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: ob.s(12), color: t.accent }}>{first ? s.rememberedFirst : s.remembered}</Text>
+            </Pressable>
+          </Animated.View>
+        )}
+      </View>
+      {remembered && first && (
+        <Animated.View entering={FadeIn.delay(300).duration(240)}>
+          <Text style={{ marginBottom: ob.s(8), fontFamily: Fonts.body, fontSize: ob.s(13), lineHeight: ob.s(18), color: t.inkMuted, textAlign: INPUT_ALIGN }}>{s.rememberedTip}</Text>
+        </Animated.View>
+      )}
+    </View>
   );
 }
 

@@ -606,7 +606,7 @@ export const fr: Strings = {
   chatMemoryOnboarding: {
     title: 'Flittry **se souvient** de la discussion',
     subtitle: 'Pour que chaque réponse colle à la discussion.',
-    about: 'Flittry se souvient des messages que tu colles et des réponses que tu choisis, pour que tes prochaines réponses collent à la discussion.',
+    about: 'Colle chaque nouveau message reçu. Flittry suit la discussion, et tes réponses tombent toujours juste.',
     private: 'Reste sur ton iPhone',
     turnOn: 'Activer la mémoire',
     notNow: 'Pas maintenant',
@@ -692,6 +692,7 @@ export const fr: Strings = {
       replies: 'Réponses IA illimitées',
       tools: 'Réécrire, raccourcir et développer',
       create: 'Crée tes propres humeurs',
+      chatMemory: 'Mémoire des conversations : des réponses qui suivent la discussion',
     },
   },
 
@@ -1106,6 +1107,8 @@ export const fr: Strings = {
   },
 
   home: {
+    chatMemoryOff: 'Activer la mémoire des conversations',
+    chatMemoryA11y: 'Mémoire des conversations. Ouvre les Réglages.',
     title: 'Un message reçu ?',
     subtitle: 'Colle-le, choisis une humeur. Flittry trouve les mots.',
     inputPlaceholder: 'Colle le message reçu…',
@@ -1170,6 +1173,7 @@ export const fr: Strings = {
     getPlus: 'Passer à Flittry Plus',
     remembered: 'Retenu',
     rememberedFirst: 'Flittry s’est souvenu de cette discussion',
+    rememberedTip: 'Continue de coller chaque nouveau message : Flittry suit la discussion.',
     rememberedA11y: 'Flittry s’est souvenu de cette discussion. Touche deux fois pour l’oublier.',
     forgetChatTitle: 'Oublier cette discussion ?',
     forgetChatBody: 'Flittry traitera le prochain message comme une nouvelle conversation.',

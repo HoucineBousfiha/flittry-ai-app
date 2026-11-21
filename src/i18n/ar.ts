@@ -609,7 +609,7 @@ export const ar: Strings = {
   chatMemoryOnboarding: {
     title: 'Flittry **يتذكّر** الدردشة',
     subtitle: 'لتناسب كل ردودك سياق المحادثة.',
-    about: 'يتذكّر Flittry الرسائل التي تلصقها والردود التي تختارها، لتناسب ردودك التالية سياق المحادثة.',
+    about: 'الصق كل رسالة جديدة تصلك. يتابع Flittry الدردشة، فتأتي ردودك دائمًا في محلّها.',
     private: 'تبقى على آيفونك',
     turnOn: 'فعّل ذاكرة المحادثات',
     notNow: 'ليس الآن',
@@ -695,6 +695,7 @@ export const ar: Strings = {
       replies: 'ردود ذكاء اصطناعي بلا حدود',
       tools: 'إعادة الصياغة والاختصار والتوسيع',
       create: 'أنشئ أمزجتك الخاصة',
+      chatMemory: 'ذاكرة المحادثات: ردود تتابع الدردشة',
     },
   },
 
@@ -1109,6 +1110,8 @@ export const ar: Strings = {
   },
 
   home: {
+    chatMemoryOff: 'فعّل ذاكرة المحادثات',
+    chatMemoryA11y: 'ذاكرة المحادثات. تفتح الإعدادات.',
     title: 'وصلتك رسالة؟',
     subtitle: 'الصقها واختر مزاجًا، وسيجد Flittry الكلمات.',
     inputPlaceholder: 'الصق الرسالة التي وصلتك…',
@@ -1173,6 +1176,7 @@ export const ar: Strings = {
     getPlus: 'احصل على Flittry Plus',
     remembered: 'محفوظ',
     rememberedFirst: 'تذكّر Flittry هذه الدردشة',
+    rememberedTip: 'واصل لصق كل رسالة جديدة: يتابع Flittry الدردشة.',
     rememberedA11y: 'تذكّر Flittry هذه الدردشة. انقر مرتين لمسحها.',
     forgetChatTitle: 'مسح هذه الدردشة؟',
     forgetChatBody: 'سيعامل Flittry الرسالة التالية كمحادثة جديدة.',

@@ -75,6 +75,12 @@ struct KeyboardStrings {
     let forgotThisChat: String
     /// How many conversations are remembered (Settings panel).
     let chatMemoryCount: (Int) -> String
+    /// Chat Memory's nudge in the replies panel (a second paste from the same chat).
+    let memoryNudgePlus: String
+    let memoryNudgeTurnOn: String
+    let memoryNudgeFree: String
+    let memoryNudgeGetPlus: String
+    let chatMemoryTurnedOn: String
     /// Auto-correct in the Settings panel: the title, Off / On, and what it does.
     let autocorrectTitle: String
     let autocorrectModes: [String]
@@ -244,10 +250,15 @@ struct KeyboardStrings {
         chatMemoryPlusOnly: "Chat Memory is part of Flittry Plus. Get it in the Flittry app 👑",
         chatMemoryNeedsFullAccess: "Chat Memory needs Full Access.",
         chatRemembered: "Flittry remembered this chat",
-        chatRememberedFirst: "🧠 Flittry remembered this chat",
+        chatRememberedFirst: "🧠 Flittry remembered this chat. Keep pasting each new message.",
         forgetThisChat: "Forget this chat",
         forgotThisChat: "Chat forgotten",
         chatMemoryCount: { n in n == 0 ? "Nothing remembered yet" : n == 1 ? "Remembering 1 conversation" : "Remembering \(n) conversations" },
+        memoryNudgePlus: "Same chat? 🧠 Let Flittry remember it",
+        memoryNudgeTurnOn: "Turn on",
+        memoryNudgeFree: "🧠 With Plus, Flittry would remember this chat",
+        memoryNudgeGetPlus: "Plus",
+        chatMemoryTurnedOn: "🧠 Chat Memory is on. Keep pasting each new message.",
         autocorrectTitle: "Auto-correct",
         autocorrectModes: ["Off", "On"],
         autocorrectHint: "On: a misspelled word is fixed when you type a space. Delete right after to undo. Off: the fix is only suggested above the keys.",
@@ -386,10 +397,15 @@ struct KeyboardStrings {
         chatMemoryPlusOnly: "La mémoire des conversations fait partie de Flittry Plus. Passe à Plus dans l’app Flittry 👑",
         chatMemoryNeedsFullAccess: "La mémoire des conversations a besoin de l’Accès complet.",
         chatRemembered: "Flittry s’est souvenu de cette discussion",
-        chatRememberedFirst: "🧠 Flittry s’est souvenu de cette discussion",
+        chatRememberedFirst: "🧠 Flittry s’est souvenu de cette discussion. Continue de coller chaque nouveau message.",
         forgetThisChat: "Oublier cette discussion",
         forgotThisChat: "Discussion oubliée",
         chatMemoryCount: { n in n == 0 ? "Rien en mémoire pour l’instant" : n == 1 ? "1 conversation en mémoire" : "\(n) conversations en mémoire" },
+        memoryNudgePlus: "Même discussion ? 🧠 Laisse Flittry s’en souvenir",
+        memoryNudgeTurnOn: "Activer",
+        memoryNudgeFree: "🧠 Avec Plus, Flittry se souviendrait de cette discussion",
+        memoryNudgeGetPlus: "Plus",
+        chatMemoryTurnedOn: "🧠 Mémoire activée. Colle chaque nouveau message.",
         autocorrectTitle: "Correction auto",
         autocorrectModes: ["Désactivée", "Activée"],
         autocorrectHint: "Activée : un mot mal écrit est corrigé quand tu tapes une espace. Efface juste après pour annuler. Désactivée : la correction est seulement proposée au-dessus des touches.",
@@ -528,10 +544,15 @@ struct KeyboardStrings {
         chatMemoryPlusOnly: "ذاكرة المحادثات جزء من Flittry Plus. احصل عليه من تطبيق Flittry 👑",
         chatMemoryNeedsFullAccess: "تحتاج ذاكرة المحادثات إلى «السماح بالوصول الكامل».",
         chatRemembered: "تذكّر Flittry هذه الدردشة",
-        chatRememberedFirst: "🧠 تذكّر Flittry هذه الدردشة",
+        chatRememberedFirst: "🧠 تذكّر Flittry هذه الدردشة. واصل لصق كل رسالة جديدة.",
         forgetThisChat: "امسح هذه الدردشة",
         forgotThisChat: "تم مسح الدردشة",
         chatMemoryCount: { n in n == 0 ? "لا شيء محفوظ بعد" : n == 1 ? "محادثة واحدة محفوظة" : n == 2 ? "محادثتان محفوظتان" : "\(n) محادثات محفوظة" },
+        memoryNudgePlus: "نفس الدردشة؟ 🧠 دع Flittry يتذكّرها",
+        memoryNudgeTurnOn: "فعّل",
+        memoryNudgeFree: "🧠 مع Plus، سيتذكّر Flittry هذه الدردشة",
+        memoryNudgeGetPlus: "Plus",
+        chatMemoryTurnedOn: "🧠 الذاكرة مفعّلة. الصق كل رسالة جديدة.",
         autocorrectTitle: "التصحيح التلقائي",
         autocorrectModes: ["متوقف", "مفعّل"],
         autocorrectHint: "مفعّل: تُصحَّح الكلمة الخاطئة عند كتابة مسافة. احذف بعدها مباشرة للتراجع. متوقف: يُقترح التصحيح فقط فوق المفاتيح.",

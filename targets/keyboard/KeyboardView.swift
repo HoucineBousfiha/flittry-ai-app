@@ -175,6 +175,11 @@ final class KeyboardView: UIView {
     /// mood, "Write new replies") keeps it there and the picked reply lands in it.
     /// `remembered`: the replies followed earlier messages of that conversation (the 🧠 sign shows).
     private var chatMatch: (message: String, chatId: String, remembered: Bool)?
+    /// Chat Memory's nudge: this message came soon after another paste (likely the same chat) and
+    /// memory is off, so its replies end with "Same chat? Let Flittry remember it". Once per
+    /// keyboard session, 3 times ever.
+    private var nudgeThisMessage = false
+    private var nudgedThisSession = false
     /// Reading the clipboard needs Full Access (an iOS rule); set by the controller.
     var hasFullAccess = false
     /// The clipboard's changeCount when we last pasted (or saw it empty): a message already
@@ -930,6 +935,14 @@ final class KeyboardView: UIView {
                 // first time, a short note saying so).
                 let remembered = memory != nil && self.chatMatch?.message == message && self.chatMatch?.remembered == true
                 self.repliesPanel.setRemembered(remembered)
+                // A second paste from the same chat with memory off: the nudge, once the replies are in.
+                if self.nudgeThisMessage, memory == nil {
+                    self.nudgeThisMessage = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+                        guard let self, self.showingReplies, self.lastReplies?.message == message else { return }
+                        self.showMemoryNudge()
+                    }
+                }
                 if remembered, !UserDefaults.standard.bool(forKey: "flittry.chatRememberedShown") {
                     UserDefaults.standard.set(true, forKey: "flittry.chatRememberedShown")
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.toast.show(self?.strings.chatRememberedFirst ?? "") }
@@ -961,6 +974,47 @@ final class KeyboardView: UIView {
         // Remembered: a saved conversation was continued (asked again: it had messages before this one).
         let remembered = chat.index >= 0 && (!payload.known || !(payload.chats.first?.turns.isEmpty ?? true))
         chatMatch = (message, saved.chatId, remembered)
+    }
+
+    /// Notes a new pasted message (when, and a fingerprint of it: never the text) and says whether
+    /// it's time for Chat Memory's nudge: another message was pasted less than 10 minutes ago,
+    /// memory is off (not turned off on purpose, for Plus), and the nudge hasn't been shown this
+    /// session or 3 times already. Free users get the Plus version of the nudge.
+    private func notePaste(_ message: String) -> Bool {
+        let defaults = UserDefaults.standard
+        let now = Date().timeIntervalSince1970
+        let fingerprint = String(message.unicodeScalars.reduce(UInt64(5381)) { ($0 &* 33) &+ UInt64($1.value) })
+        let previousAt = defaults.double(forKey: "flittry.lastPasteAt")
+        let previous = defaults.string(forKey: "flittry.lastPasteFingerprint")
+        defaults.set(now, forKey: "flittry.lastPasteAt")
+        defaults.set(fingerprint, forKey: "flittry.lastPasteFingerprint")
+        guard previousAt > 0, now - previousAt < 600, previous != fingerprint,
+              !nudgedThisSession, defaults.integer(forKey: "flittry.memoryNudges") < 3,
+              hasFullAccess, !ChatMemory.isOn(settings: sharedSettings, hasFullAccess: hasFullAccess),
+              let plus = sharedSettings?.plus else { return false }
+        // A Plus user who turned it off on purpose isn't asked again.
+        if plus, ChatMemory.choice(settings: sharedSettings)?.on == false { return false }
+        return true
+    }
+
+    /// Chat Memory's nudge under the replies: Turn on (Plus) or Get Plus (free).
+    private func showMemoryNudge() {
+        let s = strings
+        let defaults = UserDefaults.standard
+        nudgedThisSession = true
+        defaults.set(defaults.integer(forKey: "flittry.memoryNudges") + 1, forKey: "flittry.memoryNudges")
+        if sharedSettings?.plus == true {
+            repliesPanel.showTip(s.memoryNudgePlus, button: s.memoryNudgeTurnOn, plus: false) { [weak self] in
+                guard let self else { return }
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                ChatMemory.saveChoice(true, settings: self.sharedSettings)
+                // Never nudged again once it's on.
+                defaults.set(3, forKey: "flittry.memoryNudges")
+                self.toast.show(self.strings.chatMemoryTurnedOn)
+            }
+        } else {
+            repliesPanel.showTip(s.memoryNudgeFree, button: s.memoryNudgeGetPlus, plus: true) { [weak self] in self?.openPaywall() }
+        }
     }
 
     /// Chat Memory: the reply the user picked is what they (probably) said next in that conversation.
@@ -1052,6 +1106,7 @@ final class KeyboardView: UIView {
             if replyMemoryMessage != message {
                 replyMemory.removeAll()
                 replyMemoryMessage = message
+                nudgeThisMessage = pasteBar.message == message && notePaste(message)
             }
             let key = replyMemoryKey(mood: mood)
             if !again, let remembered = replyMemory[key] {
@@ -2269,9 +2324,12 @@ final class ToastView: UIView {
 
     func show(_ text: String) {
         label.text = text
-        let size = label.intrinsicContentSize
+        // Up to two lines, never wider than the keyboard (a longer note wraps).
+        label.numberOfLines = 2
+        let maxWidth = max(120, (superview?.bounds.width ?? 360) - 32)
+        let size = label.sizeThatFits(CGSize(width: maxWidth - 32, height: .greatestFiniteMagnitude))
         let center = self.center
-        bounds = CGRect(x: 0, y: 0, width: ceil(size.width) + 32, height: 38)
+        bounds = CGRect(x: 0, y: 0, width: min(maxWidth, ceil(size.width) + 32), height: max(38, ceil(size.height) + 18))
         self.center = center
         surface.frame = bounds
         label.frame = bounds
@@ -2288,6 +2346,7 @@ final class ToastView: UIView {
             UIView.animate(withDuration: 0.25) { self?.alpha = 0 }
         }
         hideWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4, execute: work)
+        // Long enough to read: a longer note stays up longer (up to 4 s).
+        DispatchQueue.main.asyncAfter(deadline: .now() + min(4, 1.4 + Double(max(0, text.count - 30)) * 0.04), execute: work)
     }
 }

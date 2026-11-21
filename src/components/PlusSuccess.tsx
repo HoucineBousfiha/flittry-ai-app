@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, Switch } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -25,6 +25,7 @@ import { useT } from '@/i18n';
 import { useAccount } from '@/lib/auth';
 import { refreshPlan } from '@/lib/purchases';
 import { successArtUri, successBgUri, type SuccessArt } from '@/lib/imagekit';
+import { getChatMemory, setChatMemory, useChatMemory } from '@/lib/chatMemory';
 import { Fonts, useTheme } from '@/theme';
 import { Text } from '@/components/AppText';
 
@@ -103,6 +104,13 @@ export function PlusSuccess({ onContinue }: { onContinue: () => void }) {
   /** An entrance that runs at `at` ms (short slide up), or nothing with Reduce Motion. */
   const enter = (at: number) => (reduce ? undefined : FadeInDown.delay(at).duration(220).withInitialValues({ transform: [{ translateY: 8 }] }));
 
+  // Chat Memory comes with Plus: turned on here (the line below says so, with its switch), unless
+  // the user already decided (turned it on, or off on purpose, in onboarding, Settings or the keyboard).
+  const memory = useChatMemory();
+  useEffect(() => {
+    if (ready && getChatMemory().at === 0) setChatMemory(true);
+  }, [ready]);
+
   const features: { icon: SFSymbol; label: string }[] = [
     // In this order (Houcine, 2026-11-16): replies, the writing tools, Translate, own moods.
     { icon: 'infinity', label: tr.paywall.successFeatures.replies },
@@ -166,6 +174,24 @@ export function PlusSuccess({ onContinue }: { onContinue: () => void }) {
                     <Text style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: ob.s(16.5), lineHeight: ob.s(22), color: t.ink }}>{f.label}</Text>
                   </Animated.View>
                 ))}
+                {/* Chat Memory, on, with its switch (turn it off here or later in Settings). */}
+                <Animated.View entering={enter(FEATURES_AT + features.length * FEATURE_STEP)} style={{ flexDirection: 'row', alignItems: 'center', gap: ob.s(14) }}>
+                  <View
+                    style={{
+                      width: ob.s(40),
+                      height: ob.s(40),
+                      borderRadius: ob.s(20),
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundImage: t.primaryGradient,
+                      borderWidth: 1.5,
+                      borderColor: t.primaryBorder,
+                    }}>
+                    <SymbolView name="brain.head.profile" size={ob.s(19)} weight="semibold" tintColor={t.onPrimary} />
+                  </View>
+                  <Text style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: ob.s(16.5), lineHeight: ob.s(22), color: t.ink }}>{tr.paywall.successFeatures.chatMemory}</Text>
+                  <Switch value={memory.on} onValueChange={(on) => setChatMemory(on)} trackColor={{ true: t.violetDeep }} accessibilityLabel={tr.paywall.successFeatures.chatMemory} />
+                </Animated.View>
               </View>
             </GlassCard>
             </Animated.View>
