@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, View } from 'react-native';
 
 import { AuthSheet } from '@/components/auth/AuthSheet';
@@ -28,7 +28,8 @@ export default function GetStarted() {
   const [restoring, setRestoring] = useState(false);
   const running = useRef(false);
 
-  const restore = useCallback(async () => {
+  // A function declaration, so "Try again" in the alert can run it again.
+  async function restore() {
     if (running.current) return;
     running.current = true;
     setSignInOpen(false);
@@ -38,8 +39,14 @@ export default function GetStarted() {
     running.current = false;
     if (result === 'restored') router.replace('/home');
     else if (result === 'fresh') goNext('/onboarding/get-started');
-    else Alert.alert(tr.auth.loginTitle, tr.auth.restoreFailed);
-  }, [restoreAccount, tr]);
+    else
+      // Never a dead end (App Review, 2.1(a)): try again, or carry on; the sign-in itself worked,
+      // and the account is joined to this phone in the background (`AccountLinker`).
+      Alert.alert(tr.auth.loginTitle, tr.auth.restoreFailed, [
+        { text: tr.auth.restoreContinue, style: 'cancel', onPress: () => goNext('/onboarding/get-started') },
+        { text: tr.auth.restoreRetry, onPress: () => void restore() },
+      ]);
+  }
 
   return (
     <OnboardingPage

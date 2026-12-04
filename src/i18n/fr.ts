@@ -858,7 +858,9 @@ export const fr: Strings = {
     plusSubtitle: 'Connecte-toi pour recevoir tes reçus par e-mail et garder Plus sur tous tes iPhone.',
     notNow: 'Plus tard',
     restoring: 'On récupère ton Flittry…',
-    restoreFailed: 'Impossible de récupérer ton Flittry. Vérifie ta connexion et réessaie.',
+    restoreFailed: 'Tu es connecté, mais tes réglages n’ont pas pu être chargés. Réessaie, ou continue et règle-les maintenant.',
+    restoreRetry: 'Réessayer',
+    restoreContinue: 'Continuer',
   },
 
   profile: {

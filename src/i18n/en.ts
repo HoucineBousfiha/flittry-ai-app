@@ -904,7 +904,9 @@ export const en = {
     plusSubtitle: 'Sign in to get your receipts by email and keep Plus on all your iPhones.',
     notNow: 'Not now',
     restoring: 'Getting your Flittry back…',
-    restoreFailed: 'Couldn’t get your Flittry back. Check your connection and try again.',
+    restoreFailed: 'You’re signed in, but your saved settings didn’t load. Try again, or continue and set them up now.',
+    restoreRetry: 'Try again',
+    restoreContinue: 'Continue',
   },
 
   profile: {

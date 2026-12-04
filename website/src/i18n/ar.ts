@@ -12,7 +12,7 @@ export const ar: Dict = {
   },
   place: 'الدار البيضاء، المغرب',
   city: 'الدار البيضاء',
-  legalUpdated: '17 نوفمبر 2026',
+  legalUpdated: '4 ديسمبر 2026',
   nav: { how: 'كيف يعمل', moods: 'الأمزجة', plans: 'الخطط', about: 'من نحن', support: 'المساعدة', main: 'الرئيسية', home: 'Flittry، الصفحة الرئيسية', menu: 'القائمة', theme: 'التبديل بين الوضع الفاتح والداكن', skip: 'انتقل إلى المحتوى', language: 'اللغة' },
   store: { get: 'حمّل Flittry على iPhone', see: 'شاهد كيف يعمل Flittry', short: 'حمّل Flittry', soon: 'قريبًا', soonA11y: 'حمّل Flittry، قريبًا على App Store' },
   footer: {

@@ -9,6 +9,7 @@ import { checkMoodRemote, deleteAccount, deleteMoodRemote, fetchMoods, linkAccou
 import { refreshPlan } from '@/lib/purchases';
 import { clearCustomMoods, getCustomMood, getCustomMoods, setCustomMoods, type CustomMood } from '@/lib/customMoods';
 import { env } from '@/lib/env';
+import { Sentry } from '@/lib/sentry';
 import { resetAnalytics } from '@/lib/analytics';
 import { forgetChatMemory } from '@/lib/chatMemory';
 import { Settings } from '@/lib/settings';
@@ -163,11 +164,34 @@ export const useDeleteAccount: () => () => Promise<boolean> = AUTH_READY
     };
 
 /** "I already have an account": restores the signed-in account's settings on this phone. */
+/** Retries for the restore right after a sign-in (App Review hit a dead end here, 2.1(a), 2026-12-02). */
+const TOKEN_TRIES = 6;
+const TOKEN_WAIT_MS = 500;
+const RESTORE_RETRY_MS = 1500;
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * Right after Sign in with Apple, Google or email, Clerk's first session token may not be ready
+ * yet, and a phone just back from Apple's sheet may drop the first request. So: wait for the token
+ * (up to ~3 s), and try the restore twice. A failure is reported to Sentry (why, never who).
+ */
 function useClerkRestoreAccount() {
   const { getToken } = useAuth();
   return async () => {
-    const session = await getToken().catch(() => null);
-    return session ? restoreAccount(session) : ('failed' as const);
+    let session: string | null = null;
+    for (let i = 0; i < TOKEN_TRIES && !session; i++) {
+      session = await getToken().catch(() => null);
+      if (!session) await wait(TOKEN_WAIT_MS);
+    }
+    if (!session) {
+      Sentry.captureMessage('Account restore failed', { level: 'warning', tags: { area: 'auth', step: 'restore', reason: 'no_token' } });
+      return 'failed' as const;
+    }
+    const first = await restoreAccount(session);
+    if (first !== 'failed') return first;
+    await wait(RESTORE_RETRY_MS);
+    const fresh = (await getToken().catch(() => null)) ?? session;
+    return restoreAccount(fresh);
   };
 }
 

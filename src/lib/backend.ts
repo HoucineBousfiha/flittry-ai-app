@@ -7,6 +7,7 @@ import type { AiConsentRecord } from '@/lib/aiDisclosure';
 import { clearCustomMoods } from '@/lib/customMoods';
 import { APP_VERSION, markUpdateRequired } from '@/lib/appGate';
 import { env } from '@/lib/env';
+import { Sentry } from '@/lib/sentry';
 import { getAnswers, isOnboardingDone, markNeedsSync, markOnboardingSynced, needsOnboardingSync, resetOnboarding, saveAnswers, setOnboardingDone } from '@/components/onboarding/answers';
 import { chosenMood, personaFor, type Answers } from '@/components/onboarding/recap';
 import { getLanguage } from '@/i18n';
@@ -404,7 +405,17 @@ export async function restoreAccount(clerkSessionToken: string): Promise<'restor
   let saved: Saved;
   try {
     saved = (await call('/api/account', { clerk: clerkSessionToken })) as Saved;
-  } catch {
+  } catch (error) {
+    // Why it failed (status and code, or the network), never who: App Review hit this (2.1(a)).
+    Sentry.captureMessage('Account restore failed', {
+      level: 'warning',
+      tags: {
+        area: 'auth',
+        step: 'restore',
+        reason: error instanceof BackendError ? `http_${error.status}` : error instanceof UnauthorizedError ? 'http_401' : 'network',
+        code: error instanceof BackendError ? (error.code ?? 'none') : 'none',
+      },
+    });
     return 'failed';
   }
   const { profile, answers } = saved;

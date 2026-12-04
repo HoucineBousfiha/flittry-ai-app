@@ -1,4 +1,4 @@
-# Flittry: App Store page (v1.0)
+# Flittry: App Store page (v1.1)
 
 Everything to paste into App Store Connect for the first release. Check the lengths with
 `node scripts/check-listing.mjs` after any edit. Apple's own counter is the final word: it counts some
@@ -53,6 +53,7 @@ DO MORE WITH YOUR WORDS
 • Rewrite what you wrote in the mood you want
 • Shorten or expand a message in one tap
 • Create your own moods with your own rules
+• Chat Memory: replies that follow the whole conversation
 
 A REAL KEYBOARD
 Flittry is a full keyboard with suggestions, auto-correct you control, emoji and number keys. Typing works without Full Access. Full Access is only needed for the AI features.
@@ -60,12 +61,13 @@ Flittry is a full keyboard with suggestions, auto-correct you control, emoji and
 PRIVATE BY DESIGN
 • Nothing is sent until you agree. You see what is sent, and to whom.
 • Your message goes to OpenAI only to write the reply. Flittry keeps your settings, not your conversations.
+• Chat Memory is your choice: recent conversations stay on your iPhone only, for 48 hours.
 • No ads. We never sell your data.
 • Delete your account and data from inside the app.
 
 FLITTRY PLUS
 Free: 3 AI replies a day, all five moods.
-Plus: unlimited replies (personal fair use), Translate, Rewrite, Shorten, Expand and your own moods.
+Plus: unlimited replies (personal fair use), Translate, Rewrite, Shorten, Expand, your own moods and Chat Memory.
 Choose Weekly or Yearly. Yearly starts with a 7-day free trial.
 
 Payment is charged to your Apple Account when you confirm the purchase. Your subscription renews automatically unless it is cancelled at least 24 hours before the end of the current period. Your account is charged for the renewal within 24 hours before the end of the period. You can manage or cancel your subscription in your Apple Account settings. Any unused part of a free trial ends when you buy a subscription.
@@ -120,6 +122,7 @@ FAIS PLUS AVEC TES MOTS
 • Réécris ce que tu as écrit dans l'humeur de ton choix
 • Raccourcis ou développe un message en un geste
 • Crée tes propres humeurs, avec tes propres règles
+• Mémoire des conversations : des réponses qui suivent toute la discussion
 
 UN VRAI CLAVIER
 Flittry est un clavier complet avec suggestions, correction automatique que tu contrôles, emoji et chiffres. La saisie fonctionne sans l'accès complet. L'accès complet sert uniquement aux fonctions IA.
@@ -127,12 +130,13 @@ Flittry est un clavier complet avec suggestions, correction automatique que tu c
 PRIVÉ DÈS LA CONCEPTION
 • Rien n'est envoyé avant ton accord. Tu vois ce qui est envoyé, et à qui.
 • Ton message est envoyé à OpenAI uniquement pour écrire la réponse. Flittry garde tes réglages, pas tes conversations.
+• La mémoire des conversations, c'est toi qui choisis : les conversations récentes restent uniquement sur ton iPhone, pendant 48 heures.
 • Aucune publicité. Nous ne vendons jamais tes données.
 • Supprime ton compte et tes données depuis l'app.
 
 FLITTRY PLUS
 Gratuit : 3 réponses IA par jour, les cinq humeurs.
-Plus : réponses illimitées (usage personnel raisonnable), Traduire, Réécrire, Raccourcir, Développer et tes propres humeurs.
+Plus : réponses illimitées (usage personnel raisonnable), Traduire, Réécrire, Raccourcir, Développer, tes propres humeurs et la mémoire des conversations.
 Choisis Hebdo ou Annuel. L'abonnement annuel commence par 7 jours d'essai gratuit.
 
 Le paiement est débité de ton compte Apple à la confirmation de l'achat. L'abonnement se renouvelle automatiquement s'il n'est pas annulé au moins 24 heures avant la fin de la période en cours. Le renouvellement est débité dans les 24 heures précédant la fin de la période. Tu peux gérer ou annuler ton abonnement dans les réglages de ton compte Apple. Toute partie inutilisée d'un essai gratuit prend fin à l'achat d'un abonnement.
@@ -185,6 +189,7 @@ Flittry: كيبورد وردود ذكية
 • أعد صياغة ما كتبته بالمزاج الذي تريده
 • اختصر الرسالة أو وسّعها بلمسة
 • أنشئ أمزجتك الخاصة بقواعدك الخاصة
+• ذاكرة المحادثات: ردود تتابع المحادثة كاملة
 
 لوحة مفاتيح حقيقية
 Flittry لوحة مفاتيح كاملة مع اقتراحات وتصحيح تلقائي تتحكم فيه ورموز تعبيرية وأرقام. الكتابة تعمل دون الوصول الكامل، والوصول الكامل مطلوب فقط لميزات الذكاء الاصطناعي.
@@ -192,12 +197,13 @@ Flittry لوحة مفاتيح كاملة مع اقتراحات وتصحيح تل
 خصوصيتك أولًا
 • لا يُرسل أي شيء قبل موافقتك. ترى ما يُرسل وإلى من.
 • تُرسل رسالتك إلى OpenAI فقط لكتابة الرد. يحتفظ Flittry بإعداداتك، لا بمحادثاتك.
+• ذاكرة المحادثات باختيارك: تبقى المحادثات الأخيرة على هاتفك فقط، لمدة 48 ساعة.
 • بلا إعلانات. لا نبيع بياناتك أبدًا.
 • احذف حسابك وبياناتك من داخل التطبيق.
 
 Flittry Plus
 مجانًا: 3 ردود بالذكاء الاصطناعي يوميًا، والأمزجة الخمسة.
-Plus: ردود غير محدودة (استخدام شخصي معقول)، والترجمة وإعادة الصياغة والاختصار والتوسيع وأمزجتك الخاصة.
+Plus: ردود غير محدودة (استخدام شخصي معقول)، والترجمة وإعادة الصياغة والاختصار والتوسيع وأمزجتك الخاصة وذاكرة المحادثات.
 اختر أسبوعي أو سنوي. يبدأ الاشتراك السنوي بتجربة مجانية لمدة 7 أيام.
 
 يُخصم المبلغ من حساب Apple عند تأكيد الشراء. يتجدد الاشتراك تلقائيًا ما لم يُلغَ قبل 24 ساعة على الأقل من نهاية الفترة الحالية، ويُخصم مبلغ التجديد خلال 24 ساعة قبل نهاية الفترة. يمكنك إدارة اشتراكك أو إلغاؤه من إعدادات حساب Apple. ينتهي أي جزء غير مستخدم من التجربة المجانية عند شراء اشتراك.
@@ -268,7 +274,7 @@ WHAT IT IS
 Flittry is an iPhone keyboard (custom keyboard extension) plus a companion app. The user pastes a message they received, picks a "mood", and the AI writes three suggested replies. The same features are also available inside the app (Home > message field) for people who don't use the keyboard.
 
 NO ACCOUNT NEEDED
-Flittry starts as a guest. Sign-in (Apple, Google, email) is optional. No demo account is needed.
+Flittry starts as a guest. Sign-in (Apple, Google, email) is optional. No demo account is needed. Sign in with Apple is in Settings > Account, and on the first screen under "I already have an account".
 
 HOW TO TRY IT IN THE APP
 1. Open Flittry and go through the welcome screens. Before anything is sent to the AI, a consent screen explains what is sent (the pasted message and reply settings), to whom (OpenAI) and what is never sent. Tap Agree.
@@ -281,10 +287,13 @@ HOW TO ADD THE KEYBOARD (guideline 4.4.1)
 The keyboard has a next-keyboard (globe) key, works without Full Access for typing, never opens the app, and collects no typed text.
 
 SUBSCRIPTIONS
-Free users get 3 AI replies a day. Flittry Plus (Weekly, or Yearly with a 7-day free trial) unlocks unlimited replies (personal fair use), Translate, Rewrite, Shorten, Expand and custom moods. The paywall shows at the end of onboarding and from Settings > Flittry Plus > Upgrade. Purchases work with sandbox accounts. Restore is on the paywall (top right).
+Free users get 3 AI replies a day. Flittry Plus (Weekly, or Yearly with a 7-day free trial) unlocks unlimited replies (personal fair use), Translate, Rewrite, Shorten, Expand, custom moods and Chat Memory. The paywall shows at the end of onboarding and from Settings > Flittry Plus > Upgrade. Purchases work with sandbox accounts. Restore is on the paywall (top right).
 
 AI AND SAFETY
 Replies are written by OpenAI. A report button (flag) under the replies lets users report any AI content (guideline 1.2). Harmful requests are filtered. The "Sassy" mood is flirty and suggestive (never explicit) and is only available after the user confirms they are 18 or older.
+
+CHAT MEMORY (Plus, new in 1.1)
+With Chat Memory on, the keyboard and the Write screen remember recent conversations (pasted messages and picked replies) so the next replies fit the chat. It is stored only on the iPhone, forgotten after 48 hours, and can be turned off or erased in Settings > Chat Memory. It is switched on when Plus starts (with a switch on the Subscription activated screen) and explained in Settings > Chat Memory > How it works.
 
 PRIVACY
 Nothing is sent before consent. Messages are not stored. Account deletion: Settings > Delete account, or Profile (top right on Home) > Delete account. Guests can erase everything with Profile > Delete my data.
