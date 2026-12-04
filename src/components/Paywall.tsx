@@ -166,7 +166,7 @@ export function Paywall({ inApp = false, from }: { inApp?: boolean; from?: Paywa
         accessibilityState={{ selected: on }}
         onPress={() => choose(p)}
         style={{
-          height: ob.s(72),
+          height: ob.s(64),
           paddingHorizontal: ob.s(16),
           flexDirection: 'row',
           alignItems: 'center',
@@ -226,12 +226,13 @@ export function Paywall({ inApp = false, from }: { inApp?: boolean; from?: Paywa
             // Slightly into the bottom margin, so the whole block sits lower.
             <View style={{ marginBottom: -ob.s(8) }}>
               {/* What will be charged, for the plan picked: the billed amount first (App Store 3.1.2(c)). */}
-              <View style={{ marginBottom: ob.s(10) }}>
-                <BillingLine plan={plan} />
+              <View style={{ marginBottom: ob.s(8) }}>
+                <BillingLine plan={plan} compact />
               </View>
               <PrimaryButton label={cta} onPress={buy} locked={busy} />
               <Text style={{ marginTop: ob.s(10), minHeight: ob.s(36), fontFamily: Fonts.body, fontSize: ob.s(12.5), lineHeight: ob.s(17), color: t.inkMuted, textAlign: 'center' }}>
-                {plan === 'yearly' ? tr.paywall.yearlyTerms(prices.yearly) : tr.paywall.weeklyTerms(prices.weekly)}
+                {/* How to cancel; the price and the renewal are in the line above the button. */}
+                {plan === 'yearly' ? tr.paywall.yearlyTerms : tr.paywall.weeklyTerms}
               </Text>
               {/* Legal links, on one line: the website's pages in the app language. */}
               <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: ob.s(8), marginTop: 0, marginBottom: ob.s(10) }}>
@@ -268,7 +269,7 @@ export function Paywall({ inApp = false, from }: { inApp?: boolean; from?: Paywa
           <Title hero>{tr.paywall.title}</Title>
 
           {/* Free vs Plus */}
-          <GlassCard radius={ob.s(20)} style={{ marginTop: ob.s(16), paddingLeft: ob.s(14), overflow: 'hidden' }}>
+          <GlassCard radius={ob.s(20)} style={{ marginTop: ob.s(12), paddingLeft: ob.s(14), overflow: 'hidden' }}>
             {/* The Plus column, highlighted */}
             <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: colW, backgroundColor: `${t.accent}1F` }} />
             <View style={{ flexDirection: 'row', alignItems: 'center', height: ob.s(28) }}>
@@ -277,7 +278,7 @@ export function Paywall({ inApp = false, from }: { inApp?: boolean; from?: Paywa
               <Text style={{ width: colW, textAlign: 'center', fontFamily: Fonts.displayBold, fontSize: ob.s(16), color: t.accent }}>{tr.paywall.plus}</Text>
             </View>
             {compare.map((row) => (
-              <View key={row.label} style={{ flexDirection: 'row', alignItems: 'center', height: ob.s(27), borderTopWidth: 1, borderTopColor: t.divider }}>
+              <View key={row.label} style={{ flexDirection: 'row', alignItems: 'center', height: ob.s(25), borderTopWidth: 1, borderTopColor: t.divider }}>
                 <Text numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, fontFamily: Fonts.bodySemi, fontSize: ob.s(14.5), color: t.ink }}>{row.label}</Text>
                 {[row.free, row.plus].map((value, c) => (
                   <View key={c} style={{ width: colW, alignItems: 'center' }}>
@@ -294,7 +295,7 @@ export function Paywall({ inApp = false, from }: { inApp?: boolean; from?: Paywa
             ))}
           </GlassCard>
 
-          <View style={{ marginTop: ob.s(24), gap: ob.s(14) }}>
+          <View style={{ marginTop: ob.s(20), gap: ob.s(12) }}>
             {card('yearly', tr.paywall.yearly, tr.paywall.perMonth(prices.yearlyPerMonth), prices.yearly, tr.paywall.perYear, prices.saving ? tr.paywall.save(prices.saving) : undefined)}
             {card('weekly', tr.paywall.weekly, tr.paywall.billedWeekly, prices.weekly, tr.paywall.perWeek)}
           </View>
