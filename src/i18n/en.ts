@@ -39,7 +39,6 @@ export const en = {
     stepOf: (step: number, total: number) => `Step ${step} of ${total}`,
     phew: 'Phew, okay',
     waitingSam: 'Waiting for Sam…',
-    tryFree: 'Try for $0.00',
   },
 
   brand: { slogan: 'Your mood. Your words. Your Flittry.' },
@@ -639,13 +638,6 @@ export const en = {
     pasteHint: 'Now tap Paste in the Flittry keyboard ✨',
   },
 
-  review: {
-    title: 'Loving **Flittry**\nso far? 💜',
-    subtitle: 'A quick rating helps more people\nfind their words, too.',
-    rate: 'Rate us',
-    later: 'Maybe Later',
-    stars: (n: number) => `${n} star${n > 1 ? 's' : ''}`,
-  },
 
   chatMemoryExplainer: {
     plus: 'Flittry Plus',
@@ -688,9 +680,7 @@ export const en = {
     subtitle: 'We’ll send you a reminder before\nyour free trial ends',
     today: { title: 'Today', text: 'Full access to everything.' },
     dayFive: { title: 'Day 5', text: 'We’ll send you a friendly reminder.' },
-    daySeven: { title: 'Day 7', text: 'Your plan starts. Cancel anytime before.' },
-    noPayment: 'No payment due now',
-    yearlyPrice: (price: string) => `just ${price} per year`,
+    daySeven: { title: 'Day 7', text: (price: string) => `You’re charged ${price} for the year, unless you cancel before.` },
   },
 
   paywall: {
@@ -713,9 +703,12 @@ export const en = {
     billedWeekly: 'Billed every week',
     save: (percent: number) => `Save ${percent}%`,
     trialBadge: '7-day free trial',
-    startTrial: 'Start free trial',
-    yearlyTerms: (price: string) => `Free for 7 days, then ${price} a year. Cancel before the trial ends and you won’t be charged.`,
-    weeklyTerms: (price: string) => `${price} a week. Cancel anytime.`,
+    yearlyTerms: (price: string) => `Free for 7 days, then ${price} every year. Renews automatically until you cancel. Cancel anytime in your App Store settings, at least 24 hours before the trial ends, to avoid being charged.`,
+    weeklyTerms: (price: string) => `${price} every week. Renews automatically until you cancel. Cancel anytime in your App Store settings.`,
+    billedYearly: (price: string) => `${price}/year`,
+    billedPerWeek: (price: string) => `${price}/week`,
+    afterTrial: 'after a 7-day free trial · renews automatically',
+    weeklyRenews: 'renews automatically every week',
     terms: 'Terms of use',
     privacy: 'Privacy policy',
     restore: 'Restore',
@@ -900,6 +893,7 @@ export const en = {
     close: 'Close',
     notReady: 'Sign-in isn’t set up yet.',
     genericError: 'Something went wrong. Please try again.',
+    appleFailed: 'Sign in with Apple didn’t work this time. Try again, or continue with your email.',
     invalidEmail: 'Enter a valid email address.',
     plusA11y: 'Create your own mood',
     loginTitle: 'Welcome back',

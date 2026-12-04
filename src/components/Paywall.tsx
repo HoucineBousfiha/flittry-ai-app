@@ -13,6 +13,7 @@ import { HomeScreen } from '@/components/HomeScreen';
 import { PrimaryButton, TextLink } from '@/components/onboarding/Buttons';
 import { OnboardingPage } from '@/components/onboarding/OnboardingPage';
 import { PlusSuccess } from '@/components/PlusSuccess';
+import { BillingLine } from '@/components/onboarding/BillingLine';
 import { GlassCard, Radio } from '@/components/onboarding/Surfaces';
 import { LIQUID_GLASS, useOB } from '@/components/onboarding/tokens';
 import { Title } from '@/components/onboarding/Typography';
@@ -109,7 +110,8 @@ export function Paywall({ inApp = false, from }: { inApp?: boolean; from?: Paywa
       }),
     );
   };
-  const cta = busy ? tr.paywall.processing : plan === 'yearly' ? tr.paywall.startTrial : tr.common.continue;
+  // The button stays plain; the billed amount right above it is the clearest price (3.1.2(c)).
+  const cta = busy ? tr.paywall.processing : tr.common.continue;
 
   const buy = async () => {
     if (busy) return;
@@ -223,8 +225,12 @@ export function Paywall({ inApp = false, from }: { inApp?: boolean; from?: Paywa
           footer={
             // Slightly into the bottom margin, so the whole block sits lower.
             <View style={{ marginBottom: -ob.s(8) }}>
+              {/* What will be charged, for the plan picked: the billed amount first (App Store 3.1.2(c)). */}
+              <View style={{ marginBottom: ob.s(10) }}>
+                <BillingLine plan={plan} />
+              </View>
               <PrimaryButton label={cta} onPress={buy} locked={busy} />
-              <Text style={{ marginTop: ob.s(12), minHeight: ob.s(36), fontFamily: Fonts.body, fontSize: ob.s(13.5), lineHeight: ob.s(18), color: t.inkMuted, textAlign: 'center' }}>
+              <Text style={{ marginTop: ob.s(10), minHeight: ob.s(36), fontFamily: Fonts.body, fontSize: ob.s(12.5), lineHeight: ob.s(17), color: t.inkMuted, textAlign: 'center' }}>
                 {plan === 'yearly' ? tr.paywall.yearlyTerms(prices.yearly) : tr.paywall.weeklyTerms(prices.weekly)}
               </Text>
               {/* Legal links, on one line: the website's pages in the app language. */}

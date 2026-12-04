@@ -18,7 +18,6 @@ export const fr: Strings = {
     stepOf: (step, total) => `Étape ${step} sur ${total}`,
     phew: 'Ouf, d’accord',
     waitingSam: 'On attend Sam…',
-    tryFree: 'Essayer pour 0,00 $',
   },
 
   brand: { slogan: 'Ton humeur. Tes mots. Ton Flittry.' },
@@ -595,13 +594,6 @@ export const fr: Strings = {
     pasteHint: 'Maintenant, touche Coller dans le clavier Flittry ✨',
   },
 
-  review: {
-    title: 'Tu aimes **Flittry**\njusqu’ici ? 💜',
-    subtitle: 'Une petite note aide d’autres personnes\nà trouver leurs mots, elles aussi.',
-    rate: 'Noter l’app',
-    later: 'Plus tard',
-    stars: (n) => `${n} étoile${n > 1 ? 's' : ''}`,
-  },
 
   chatMemoryExplainer: {
     plus: 'Flittry Plus',
@@ -644,9 +636,7 @@ export const fr: Strings = {
     subtitle: 'On t’enverra un rappel avant\nla fin de ton essai gratuit',
     today: { title: 'Aujourd’hui', text: 'Accès complet à tout.' },
     dayFive: { title: 'Jour 5', text: 'On t’envoie un petit rappel.' },
-    daySeven: { title: 'Jour 7', text: 'Ton abonnement commence. Annule quand tu veux avant.' },
-    noPayment: 'Rien à payer maintenant',
-    yearlyPrice: (price) => `seulement ${price} par an`,
+    daySeven: { title: 'Jour 7', text: (price) => `Tu es débité de ${price} pour l’année, sauf si tu annules avant.` },
   },
 
   paywall: {
@@ -669,9 +659,12 @@ export const fr: Strings = {
     billedWeekly: 'Facturé chaque semaine',
     save: (percent) => `-${percent} %`,
     trialBadge: 'Essai gratuit 7 jours',
-    startTrial: 'Commencer l’essai',
-    yearlyTerms: (price) => `Gratuit pendant 7 jours, puis ${price} par an. Annule avant la fin de l’essai et tu ne paieras rien.`,
-    weeklyTerms: (price) => `${price} par semaine. Annule quand tu veux.`,
+    yearlyTerms: (price) => `Gratuit pendant 7 jours, puis ${price} par an. L’abonnement se renouvelle automatiquement jusqu’à ce que tu l’annules. Annule à tout moment dans les réglages de l’App Store, au moins 24 heures avant la fin de l’essai, pour ne pas être débité.`,
+    weeklyTerms: (price) => `${price} par semaine. L’abonnement se renouvelle automatiquement jusqu’à ce que tu l’annules. Annule à tout moment dans les réglages de l’App Store.`,
+    billedYearly: (price) => `${price}/an`,
+    billedPerWeek: (price) => `${price}/semaine`,
+    afterTrial: 'après 7 jours d’essai gratuit · renouvellement automatique',
+    weeklyRenews: 'renouvellement automatique chaque semaine',
     terms: 'Conditions d’utilisation',
     privacy: 'Confidentialité',
     restore: 'Restaurer',
@@ -854,6 +847,7 @@ export const fr: Strings = {
     close: 'Fermer',
     notReady: 'La connexion n’est pas encore configurée.',
     genericError: 'Un problème est survenu. Réessaie.',
+    appleFailed: 'La connexion avec Apple n’a pas fonctionné cette fois. Réessaie, ou continue avec ton e-mail.',
     invalidEmail: 'Saisis une adresse e-mail valide.',
     plusA11y: 'Créer ta propre humeur',
     loginTitle: 'Content de te revoir',

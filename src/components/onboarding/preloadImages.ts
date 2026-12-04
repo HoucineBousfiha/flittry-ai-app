@@ -44,7 +44,7 @@ export function preloadOnboardingImages(): Promise<unknown> {
       emojiUri(mood),
       allSetMascotUri(mood),
     ]),
-    ...['burst', 'burst-small', 'keyboard-bubble', 'lock', 'shield', 'sparkle', 'sparkles', 'confident-peek', 'confident-paws', 'rate-hero', 'star-gold', 'star-empty-v3', 'swoosh', 'toggle', 'num-1', 'num-2', 'num-3', 'num-4', 'gear', 'keyboard', 'chevron'].map(markUri),
+    ...['burst', 'burst-small', 'keyboard-bubble', 'lock', 'shield', 'sparkle', 'sparkles', 'confident-peek', 'confident-paws', 'star-gold', 'swoosh', 'toggle', 'num-1', 'num-2', 'num-3', 'num-4', 'gear', 'keyboard', 'chevron'].map(markUri),
     paywallBgUri(),
     // Notifications screen
     ...['notif-hero', 'star-sky', 'heart-pink', 'num-5', 'num-7', 'check-badge', 'alert-gray'].map((m) => markUri(m)),

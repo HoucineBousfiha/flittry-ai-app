@@ -29,6 +29,7 @@ import { track } from '@/lib/analytics';
 import { setChatMemory, useChatMemory } from '@/lib/chatMemory';
 import { chatMemoryActive, loadChats, memoryBody, payload, picked, record, saveChats, type Payload } from '@/lib/chatMemoryStore';
 import { usePlan } from '@/lib/purchases';
+import { noteGoodMoment } from '@/lib/reviewPrompt';
 import { Settings } from '@/lib/settings';
 import { Fonts, ONBOARDING_MOODS, useTheme, type MoodId } from '@/theme';
 import { Text, TextInput } from '@/components/AppText';
@@ -795,6 +796,8 @@ function CopyCard({ text, meaning, big, onCopied }: { text: string; meaning?: st
     Clipboard.setStringAsync(text).catch(() => {});
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     onCopied?.(text);
+    // A good moment: after enough real use, the App Store rating request (never in onboarding, 5.6.3).
+    noteGoodMoment();
     setCopied(true);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), 1500);

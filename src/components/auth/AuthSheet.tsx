@@ -14,6 +14,7 @@ import { useT } from '@/i18n';
 import { AUTH_READY, useSignOut } from '@/lib/auth';
 import { env } from '@/lib/env';
 import { openWebPage, type WebPage } from '@/lib/links';
+import { Sentry } from '@/lib/sentry';
 import { Fonts, ONBOARDING_MOODS, useTheme } from '@/theme';
 import { Text, TextInput } from '@/components/AppText';
 
@@ -107,6 +108,22 @@ export function messageOf(error: unknown, fallback: string): string {
 }
 export const codeOf = (error: unknown) => (error as { errors?: { code?: string }[]; code?: string } | null)?.errors?.[0]?.code ?? (error as { code?: string } | null)?.code;
 
+/** A Clerk error (it has a readable message), not Apple's or the network's. */
+const isClerkError = (error: unknown) => Array.isArray((error as { errors?: unknown } | null)?.errors);
+
+/**
+ * A sign-in with Apple or Google that failed, sent to Sentry: where, the error's code and message,
+ * never the email or a token. App Review hit an error on Sign in with Apple (2.1(a), 2026-12-02)
+ * and nothing recorded what it was; now it lands in Sentry (area: auth).
+ */
+function reportSignInFailure(step: 'apple' | 'google', error: unknown, extra: Record<string, string> = {}) {
+  Sentry.captureMessage(`Sign-in with ${step} failed`, {
+    level: 'warning',
+    tags: { area: 'auth', step, code: String(codeOf(error) ?? 'unknown') },
+    extra: { message: messageOf(error, (error as { message?: string } | null)?.message ?? ''), ...extra },
+  });
+}
+
 /**
  * Email accounts use a password. One flow for new and returning users:
  * email → (known) password, with Forgot password → code → new password twice
@@ -147,14 +164,24 @@ function SignInSteps({ reason, onNotNow }: { reason: AuthReason; onNotNow: () =>
     setBusy('apple');
     setError(null);
     try {
-      const { createdSessionId, setActive } = await startAppleAuthenticationFlow();
+      const { createdSessionId, setActive, signUp } = await startAppleAuthenticationFlow();
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });
         done();
+      } else if (signUp?.status === 'missing_requirements') {
+        // A new account Clerk can't finish from Apple alone (a field the instance requires): never
+        // a silent no-op; the user can still use their email.
+        reportSignInFailure('apple', null, { missing: (signUp.missingFields ?? []).join(',') || 'unknown' });
+        setError(tr.auth.appleFailed);
       }
+      // No session and nothing missing: the user closed Apple's sheet.
     } catch (e) {
       // Closing Apple's sheet isn't an error.
-      if (codeOf(e) !== 'ERR_REQUEST_CANCELED') fail(e);
+      if (codeOf(e) !== 'ERR_REQUEST_CANCELED') {
+        reportSignInFailure('apple', e);
+        // Clerk's own message when there is one; Apple's or the network's are technical.
+        setError(isClerkError(e) ? messageOf(e, tr.auth.appleFailed) : tr.auth.appleFailed);
+      }
     } finally {
       setBusy(null);
     }
@@ -171,6 +198,7 @@ function SignInSteps({ reason, onNotNow }: { reason: AuthReason; onNotNow: () =>
         done();
       }
     } catch (e) {
+      reportSignInFailure('google', e);
       fail(e);
     } finally {
       setBusy(null);

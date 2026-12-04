@@ -141,7 +141,7 @@ describe('first sign-in with Plus active: "your receipts will come here"', () =>
   async function account(clerkUserId: string, plus: boolean) {
     const userId = await newUser(`${clerkUserId}@example.com`);
     await getDb().update(users).set({ clerkUserId }).where(eq(users.id, userId));
-    if (plus) await getDb().insert(subscriptions).values({ userId, status: 'active', productId: 'flittry_plus_weekly', expiresAt: new Date(Date.UTC(2026, 10, 23, 12)) });
+    if (plus) await getDb().insert(subscriptions).values({ userId, status: 'active', productId: 'flittry_plus_weekly', expiresAt: new Date(Date.UTC(2036, 10, 23, 12)) }); // far ahead: a fixed date in the past failed the test once it went by
     return userId;
   }
 
@@ -154,7 +154,7 @@ describe('first sign-in with Plus active: "your receipts will come here"', () =>
     const body = JSON.parse(init!.body as string);
     expect(body.subject).toBe('Your Flittry Plus receipts will come here 💜');
     expect(body.text).toContain('Flittry Plus · Weekly');
-    expect(body.text).toContain('Next renewal: November 23, 2026');
+    expect(body.text).toContain('Next renewal: November 23, 2036');
   });
 
   it('nothing without active Plus', async () => {

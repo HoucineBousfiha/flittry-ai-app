@@ -10,6 +10,7 @@ import { TrialFooter } from '@/components/onboarding/TrialFooter';
 import { Subtitle, Title } from '@/components/onboarding/Typography';
 import { useT } from '@/i18n';
 import { markUri } from '@/lib/imagekit';
+import { paywallPrices, usePlan } from '@/lib/purchases';
 import { Fonts, useTheme } from '@/theme';
 import { Text } from '@/components/AppText';
 
@@ -26,9 +27,11 @@ export default function Trial() {
   const tr = useT();
   const reduceMotion = useReducedMotion();
   const dot = ob.s(44);
+  // Day 7 says what is charged, in the App Store's own price (3.1.2(c)).
+  const prices = paywallPrices(usePlan().packages);
 
   return (
-    <OnboardingPage header={false} scroll={false} contentStyle={{ justifyContent: 'center' }} primary={{ label: tr.common.tryFree }} footer={<TrialFooter label={tr.common.tryFree} onPress={() => goNext('/onboarding/trial')} />}>
+    <OnboardingPage header={false} scroll={false} contentStyle={{ justifyContent: 'center' }} primary={{ label: tr.common.continue }} footer={<TrialFooter label={tr.common.continue} onPress={() => goNext('/onboarding/trial')} />}>
       <Title hero>{tr.trial.title}</Title>
       <Subtitle style={{ marginTop: ob.space.xs }}>{tr.trial.subtitle}</Subtitle>
 
@@ -42,7 +45,7 @@ export default function Trial() {
               </View>
               <View style={{ flex: 1, paddingTop: ob.s(2), paddingBottom: i < TIMELINE.length - 1 ? ob.space.md : 0 }}>
                 <Text style={{ fontFamily: Fonts.displayBold, fontSize: ob.s(18), color: t.ink }}>{tr.trial[step.id].title}</Text>
-                <Text style={{ marginTop: ob.s(2), fontFamily: Fonts.body, fontSize: ob.s(14.5), lineHeight: ob.s(20), color: t.inkMuted }}>{tr.trial[step.id].text}</Text>
+                <Text style={{ marginTop: ob.s(2), fontFamily: Fonts.body, fontSize: ob.s(14.5), lineHeight: ob.s(20), color: t.inkMuted }}>{step.id === 'daySeven' ? tr.trial.daySeven.text(prices.yearly) : tr.trial[step.id].text}</Text>
               </View>
             </Animated.View>
           ))}

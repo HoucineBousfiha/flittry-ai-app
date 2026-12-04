@@ -53,8 +53,8 @@ export default function AllSet() {
       backdrop={<AliveBackdrop mood={mood} />}
       // Equal gaps around the three blocks (mascot, text, list); scrolls on small phones.
       contentStyle={{ justifyContent: 'space-evenly', paddingVertical: 0 }}
-      primary={{ label: tr.common.tryFree }}
-      footer={<TrialFooter label={tr.common.tryFree} onPress={next} />}>
+      primary={{ label: tr.common.continue }}
+      footer={<TrialFooter label={tr.common.continue} onPress={next} />}>
       {/* Mascot, fixed, on a soft glow in its color with a floor shadow */}
       <View style={{ alignSelf: 'center', width: heroW, height: heroH, alignItems: 'center' }}>
         <View style={{ position: 'absolute', top: -heroH * 0.1, width: heroW * 1.25, height: heroH * 1.2, borderRadius: 999, backgroundImage: `radial-gradient(ellipse, ${MoodColors[mood]}40 0%, ${MoodColors[mood]}00 70%)` }} />

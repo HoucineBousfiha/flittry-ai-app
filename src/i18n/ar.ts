@@ -21,7 +21,6 @@ export const ar: Strings = {
     stepOf: (step, total) => `الخطوة ${step} من ${total}`,
     phew: 'أوف، حسنًا',
     waitingSam: 'في انتظار سام…',
-    tryFree: 'جرّب مقابل 0.00$',
   },
 
   brand: { slogan: 'مزاجك. كلماتك. Flittry الخاص بك.' },
@@ -598,13 +597,6 @@ export const ar: Strings = {
     pasteHint: 'الآن اضغط لصق في لوحة مفاتيح Flittry ✨',
   },
 
-  review: {
-    title: 'هل أعجبك\n\u200F**Flittry** حتى الآن؟ 💜',
-    subtitle: 'تقييم سريع يساعد المزيد من الناس\nعلى إيجاد كلماتهم أيضًا.',
-    rate: 'قيّمنا',
-    later: 'ربما لاحقًا',
-    stars: (n) => (n === 1 ? 'نجمة واحدة' : n === 2 ? 'نجمتان' : `${n} نجوم`),
-  },
 
   chatMemoryExplainer: {
     plus: 'Flittry Plus',
@@ -647,9 +639,7 @@ export const ar: Strings = {
     subtitle: 'سنرسل لك تذكيرًا قبل\nانتهاء تجربتك المجانية',
     today: { title: 'اليوم', text: 'وصول كامل إلى كل شيء.' },
     dayFive: { title: 'اليوم 5', text: 'سنرسل لك تذكيرًا لطيفًا.' },
-    daySeven: { title: 'اليوم 7', text: 'يبدأ اشتراكك. يمكنك الإلغاء قبل ذلك في أي وقت.' },
-    noPayment: 'لا يوجد دفع الآن',
-    yearlyPrice: (price) => `فقط ${price} في السنة`,
+    daySeven: { title: 'اليوم 7', text: (price) => `يُخصم ${price} مقابل السنة، إلا إذا ألغيت قبل ذلك.` },
   },
 
   paywall: {
@@ -672,9 +662,12 @@ export const ar: Strings = {
     billedWeekly: 'يُدفع كل أسبوع',
     save: (percent) => `وفّر ${percent}%`,
     trialBadge: 'تجربة مجانية 7 أيام',
-    startTrial: 'ابدأ التجربة المجانية',
-    yearlyTerms: (price) => `مجانًا لمدة 7 أيام، ثم ${price} في السنة. ألغِ قبل انتهاء التجربة ولن يتم خصم أي مبلغ.`,
-    weeklyTerms: (price) => `${price} في الأسبوع. يمكنك الإلغاء في أي وقت.`,
+    yearlyTerms: (price) => `مجانًا لمدة 7 أيام، ثم ${price} سنويًا. يتجدد الاشتراك تلقائيًا حتى تلغيه. يمكنك الإلغاء في أي وقت من إعدادات App Store، قبل 24 ساعة على الأقل من نهاية التجربة، لتجنب الدفع.`,
+    weeklyTerms: (price) => `${price} أسبوعيًا. يتجدد الاشتراك تلقائيًا حتى تلغيه. يمكنك الإلغاء في أي وقت من إعدادات App Store.`,
+    billedYearly: (price) => `${price} / سنة`,
+    billedPerWeek: (price) => `${price} / أسبوع`,
+    afterTrial: 'بعد تجربة مجانية لمدة 7 أيام · يتجدد تلقائيًا',
+    weeklyRenews: 'يتجدد تلقائيًا كل أسبوع',
     terms: 'شروط الاستخدام',
     privacy: 'سياسة الخصوصية',
     restore: 'استعادة',
@@ -857,6 +850,7 @@ export const ar: Strings = {
     close: 'إغلاق',
     notReady: 'تسجيل الدخول غير مُعدّ بعد.',
     genericError: 'حدث خطأ ما. حاول مرة أخرى.',
+    appleFailed: 'لم ينجح تسجيل الدخول عبر Apple هذه المرة. حاول مرة أخرى، أو تابع باستخدام بريدك الإلكتروني.',
     invalidEmail: 'أدخل بريدًا إلكترونيًا صحيحًا.',
     plusA11y: 'أنشئ مزاجك الخاص',
     loginTitle: 'مرحبًا بعودتك',

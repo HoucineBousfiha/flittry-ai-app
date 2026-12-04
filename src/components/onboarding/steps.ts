@@ -27,14 +27,13 @@ export const STEPS = [
   '/onboarding/persona',
   '/onboarding/keyboard-setup',
   '/onboarding/keyboard-check',
-  '/onboarding/review',
   '/onboarding/notifications',
   '/onboarding/all-set',
   '/onboarding/trial',
   '/onboarding/paywall',
 ] as const satisfies readonly Href[];
 
-/** Screen 15 ("Your turn, for real") was dropped and the Flittry card was merged into the persona screen, and Flittry Squad was removed; age got its own screen after gender; the AI consent screen comes right after Texting style: 23 screens (Chat Memory isn't one: it's a Plus feature, shown once Plus is on, 2026-11-21). */
+/** Screen 15 ("Your turn, for real") was dropped and the Flittry card was merged into the persona screen, and Flittry Squad was removed; age got its own screen after gender; the AI consent screen comes right after Texting style: 22 screens (the rating screen was removed for App Store 5.6.3, 2026-12-04; Chat Memory isn't one: it's a Plus feature, shown once Plus is on, 2026-11-21). */
 export const TOTAL_STEPS = STEPS.length;
 
 /** Screens without the progress bar (the paywall has its own close button). */
