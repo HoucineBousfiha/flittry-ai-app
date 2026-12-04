@@ -75,6 +75,18 @@ export const fr: Dict = {
     ],
     replies: ['peut-être. convaincs-moi 😏', 'ça dépend qui demande 😏', 'pour toi, peut-être 😏'],
   },
+  screens: {
+    eyebrow: 'En action',
+    h2: 'Flittry, là où tu écris.',
+    lede: 'Ton clavier, tes humeurs, tes mots. Voilà à quoi ça ressemble sur ton iPhone.',
+    alts: [
+      'Le clavier Flittry avec trois réponses à « so… what are we? »',
+      'La barre d’espace maintenue pour choisir l’une des cinq humeurs',
+      'Créer ta propre humeur et l’essayer sur un message',
+      'Réécrire, Raccourcir, Développer et Traduire dans l’écran Écrire',
+      'La mémoire des conversations : des réponses qui suivent la discussion',
+    ],
+  },
   tools: {
     eyebrow: 'Dans ton clavier',
     h2: 'Tout ce qu’il faut pour répondre, juste au-dessus des touches.',

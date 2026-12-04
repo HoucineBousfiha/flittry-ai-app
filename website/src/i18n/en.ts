@@ -68,6 +68,18 @@ export const en = {
     ],
     replies: ['I could be. convince me 😏', 'depends who’s asking 😏', 'for you, maybe 😏'],
   },
+  screens: {
+    eyebrow: 'See it in action',
+    h2: 'Flittry, right where you text.',
+    lede: 'Your keyboard, your moods, your words. Here is what it looks like on your iPhone.',
+    alts: [
+      'The Flittry keyboard with three replies to “so… what are we?”',
+      'Holding the space bar to pick one of the five moods',
+      'Creating your own mood and trying it on a message',
+      'Rewrite, Shorten, Expand and Translate in the Write screen',
+      'Chat Memory: replies that follow the conversation',
+    ] as [string, string, string, string, string],
+  },
   tools: {
     eyebrow: 'In your keyboard',
     h2: 'Everything a reply needs, right above your keys.',

@@ -84,6 +84,9 @@ const files = [
   ...['instagram', 'tiktok', 'x-logo'].map((n) => [`design/social/${n}.png`, '/flittry/social', `${n}.png`]),
   // The website's link preview (WhatsApp, iMessage…): 1200×630, one per language.
   ...['en', 'fr', 'ar'].map((l) => [`design/share/share-${l}.png`, '/flittry/share', `share-${l}.png`]),
+  // The App Store screenshots (marketing/app-store-mockups, 1206×2622, one set per language), shown
+  // on the website's home page ("See it in action").
+  ...['en', 'fr', 'ar'].flatMap((l) => ['01', '02', '03', '04', '05'].map((n) => [`marketing/app-store-mockups/${l}/${n}.png`, `/flittry/screenshots/${l}`, `${n}.png`])),
   ['design/Flittry Logo Kit/wordmark/flittry-wordmark-flat.png', '/flittry/brand', 'wordmark.png'],
   // 3D glossy wordmark with the sparkle (design/Flittry Logo Kit/wordmark)
   ['design/Flittry Logo Kit/wordmark/flittry-wordmark@3x.png', '/flittry/brand', 'wordmark-3d.png'],

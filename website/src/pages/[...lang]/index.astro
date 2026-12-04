@@ -111,6 +111,33 @@ const labText = { moods: t.moods.map(({ name, voice, tagline }) => ({ name, voic
   </section>
 
   <!-- What the keyboard can do besides replies: the tools behind the grid button. -->
+  <!-- The App Store screenshots, in the visitor's language: a row on wide screens, a swipeable strip on phones. -->
+  <section class="section" id="screens">
+    <div class="wrap">
+      <div class="section__head" data-reveal-group>
+        <p class="eyebrow">{t.screens.eyebrow}</p>
+        <h2 class="h2">{t.screens.h2}</h2>
+        <p class="lede">{t.screens.lede}</p>
+      </div>
+      <ul class="shots" data-reveal-group data-stagger="90" aria-label={t.screens.h2}>
+        {t.screens.alts.map((alt, i) => (
+          <li class="shot">
+            <img
+              src={IMG.screen(lang, i + 1, 600)}
+              srcset={`${IMG.screen(lang, i + 1, 400)} 400w, ${IMG.screen(lang, i + 1, 600)} 600w, ${IMG.screen(lang, i + 1, 900)} 900w`}
+              sizes="(max-width: 860px) 62vw, 220px"
+              alt={alt}
+              width="1206"
+              height="2622"
+              loading="lazy"
+              decoding="async"
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
   <section class="section" id="tools">
     <div class="wrap">
       <div class="section__head" data-reveal-group>
