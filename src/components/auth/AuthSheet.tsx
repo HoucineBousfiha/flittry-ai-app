@@ -145,6 +145,12 @@ function SignInSteps({ reason, onNotNow }: { reason: AuthReason; onNotNow: () =>
   const [repeat, setRepeat] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /**
+   * The technical code behind an Apple or Google error, shown small under it so a tester (or App
+   * Review's screenshot) tells us what failed. Kept with the message it belongs to: shown only while
+   * that message is.
+   */
+  const [errorCode, setErrorCode] = useState<{ message: string; code: string } | null>(null);
   const [busy, setBusy] = useState<'apple' | 'google' | null>(null);
   const fetching = signInStatus === 'fetching' || signUpStatus === 'fetching';
   const field = useFieldStyle();
@@ -160,27 +166,38 @@ function SignInSteps({ reason, onNotNow }: { reason: AuthReason; onNotNow: () =>
 
   const done = () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 
+  /** An Apple or Google error: the message, and its code under it. */
+  const failWith = (message: string, code: string | undefined) => {
+    setError(message);
+    setErrorCode(code ? { message, code } : null);
+  };
+
   const apple = async () => {
     setBusy('apple');
     setError(null);
+    // Clerk hands back the sign-up in progress even when the user closed Apple's sheet: an email
+    // sign-up left unfinished earlier is still "missing requirements". Only a new one (Apple's
+    // token made it) is this attempt's.
+    const earlierSignUp = signUp?.id;
     try {
-      const { createdSessionId, setActive, signUp } = await startAppleAuthenticationFlow();
+      const { createdSessionId, setActive, signUp: attempt } = await startAppleAuthenticationFlow();
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });
         done();
-      } else if (signUp?.status === 'missing_requirements') {
+      } else if (attempt?.status === 'missing_requirements' && attempt.id && attempt.id !== earlierSignUp) {
         // A new account Clerk can't finish from Apple alone (a field the instance requires): never
         // a silent no-op; the user can still use their email.
-        reportSignInFailure('apple', null, { missing: (signUp.missingFields ?? []).join(',') || 'unknown' });
-        setError(tr.auth.appleFailed);
+        const missing = (attempt.missingFields ?? []).join(',') || 'unknown';
+        reportSignInFailure('apple', null, { missing });
+        failWith(tr.auth.appleFailed, `missing_requirements: ${missing}`);
       }
-      // No session and nothing missing: the user closed Apple's sheet.
+      // No session and no new sign-up: the user closed Apple's sheet.
     } catch (e) {
       // Closing Apple's sheet isn't an error.
       if (codeOf(e) !== 'ERR_REQUEST_CANCELED') {
         reportSignInFailure('apple', e);
         // Clerk's own message when there is one; Apple's or the network's are technical.
-        setError(isClerkError(e) ? messageOf(e, tr.auth.appleFailed) : tr.auth.appleFailed);
+        failWith(isClerkError(e) ? messageOf(e, tr.auth.appleFailed) : tr.auth.appleFailed, String(codeOf(e) ?? 'unknown'));
       }
     } finally {
       setBusy(null);
@@ -199,7 +216,7 @@ function SignInSteps({ reason, onNotNow }: { reason: AuthReason; onNotNow: () =>
       }
     } catch (e) {
       reportSignInFailure('google', e);
-      fail(e);
+      failWith(messageOf(e, tr.auth.genericError), String(codeOf(e) ?? 'unknown'));
     } finally {
       setBusy(null);
     }
@@ -434,6 +451,11 @@ function SignInSteps({ reason, onNotNow }: { reason: AuthReason; onNotNow: () =>
         </Header>
       )}
       {error && <Text style={{ marginTop: ob.space.sm, textAlign: 'center', fontFamily: Fonts.bodySemi, fontSize: ob.caption.size + 1, color: t.danger }}>{error}</Text>}
+      {error && errorCode?.message === error && (
+        <Text selectable style={{ marginTop: 2, textAlign: 'center', fontFamily: Fonts.body, fontSize: ob.caption.size - 2, color: t.inkSoft }}>
+          {errorCode.code}
+        </Text>
+      )}
       {/* Clerk's bot protection mounts here (required wherever a sign-up can start). */}
       <View nativeID="clerk-captcha" />
     </>
